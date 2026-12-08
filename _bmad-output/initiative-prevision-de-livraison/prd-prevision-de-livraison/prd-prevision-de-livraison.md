@@ -68,6 +68,8 @@ Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour attei
 **Plus tard**
 - Sauvegarde côté serveur et partage par lien : à reconsidérer si l'export JSON ne suffit pas aux scrum masters et PO. C'est ce qui déciderait de PostgreSQL.
 
+- Réglages avancés du modèle (rampe, accompagnement, réserve, bruit, plafond du run, tailles des US de feedback) : à ouvrir après quelques mois de mesure de la calibration (OKR-1), pour savoir quoi régler.
+
 **Jamais**
 - Prévision consolidée de plusieurs équipes.
 
@@ -79,6 +81,8 @@ Règles tenues ou non, héritées par tous les epics.
 - **INV-1 — Jamais une date sans probabilité :** L'outil doit afficher chaque nombre de sprints avec sa probabilité (P50, P85 ou chances de tenir l'échéance).
 - **INV-2 — Gauss sans aléas :** La loi de Gauss ne doit intégrer ni le run, ni le feedback des sprint reviews, ni l'évolution de l'équipe.
 - **INV-3 — 10 000 tirages :** Chaque simulation Monte Carlo doit faire exactement 10 000 tirages.
+- **INV-4 — Paramètres par défaut, écarts visibles :** Chaque paramètre du modèle doit avoir pour valeur par défaut celle de l'ébauche.
+- **INV-4b — Paramètre modifié signalé :** IF un utilisateur change un paramètre du modèle, THEN l'écran et chaque export doivent signaler ce paramètre avec sa valeur par défaut et sa nouvelle valeur.
 - **INV-5 — Hypothèses jointes :** Chaque export PDF et JSON doit contenir les hypothèses de la prévision : historique, cible, échéance, run, feedback, équipe, nombre de tirages et date de la prévision.
 - **INV-6 — Prévision rejouable :** WHEN un utilisateur réimporte un export JSON, l'outil doit redonner les mêmes P50, P85 et probabilités, grâce à la graine aléatoire exportée.
 - **INV-7 — Aller-retour sans perte :** WHEN un utilisateur réimporte un export JSON, l'outil doit restituer toutes les saisies et tous les réglages à l'identique.
