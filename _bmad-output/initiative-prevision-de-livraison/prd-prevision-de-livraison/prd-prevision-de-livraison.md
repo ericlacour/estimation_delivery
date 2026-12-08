@@ -133,6 +133,43 @@ flowchart LR
 ## Journeys
 <!-- open -->
 
+**UJ-1 — Annoncer la date du MVP.** Le PO de l'équipe Scrum prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.
+
+| Étape | Epic |
+|---|---|
+| Coller le backlog depuis Excel, ou importer un fichier CSV ou un export Jira | E01, E06 |
+| Choisir la technique de priorisation et la cible livrée (le MVP) | E01 |
+| Saisir l'historique de vélocité et l'échéance | E01 |
+| Ajouter le run et les US de feedback attendues | E03 |
+| Indiquer un changement d'équipe s'il y en a un | E04 |
+| Lire P50, P85 et probabilité, Monte Carlo à côté de Gauss | E01, E02 |
+| Exporter le PDF et le JSON ; envoyer le PDF à la direction de programme | E05 |
+
+**UJ-2 — Arbitrer le périmètre pour une échéance imposée.** La direction de programme fixe une échéance. Le PO cherche ce qu'il peut promettre.
+
+| Étape | Epic |
+|---|---|
+| Réimporter le JSON de la dernière prévision | E05 |
+| Fixer l'échéance imposée | E01 |
+| Comparer la probabilité de plusieurs cibles livrées (Must, Must + Should…) | E01 |
+| Tester l'effet d'un renfort d'équipe | E04 |
+| Exporter la variante retenue | E05 |
+
+**UJ-3 — Vérifier une prévision à la revue trimestrielle.** Le PO et la direction de programme reprennent une prévision annoncée trois mois plus tôt.
+
+| Étape | Epic |
+|---|---|
+| Réimporter le JSON de l'annonce ; l'outil redonne les mêmes résultats (INV-6) | E05 |
+| Comparer le P85 annoncé au sprint de livraison réel, hors de l'outil, pour OKR-1 | — |
+
+**UJ-4 — Affiner la prévision en cours de projet.** Des sprints sont finis et des US sont réalisées. Le PO vérifie s'il tient toujours le délai annoncé.
+
+| Étape | Epic |
+|---|---|
+| Réimporter le JSON de la prévision initiale | E05 |
+| Marquer les US réalisées et ajouter la vélocité des sprints finis | E07 |
+| Relancer la prévision sur le reste à faire et la comparer à la prévision initiale | E07 |
+
 ## Capabilities Matrix
 <!-- open -->
 
