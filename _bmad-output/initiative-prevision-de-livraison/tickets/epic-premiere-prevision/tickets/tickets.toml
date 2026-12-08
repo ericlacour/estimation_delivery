@@ -1,0 +1,49 @@
+# Stories de E01, dans l'ordre de construction. Un seul couloir de code : forecast et ui.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Le PO obtient une première prévision Monte Carlo"
+description = "Le PO colle son backlog, choisit technique et cible, saisit vélocité et échéance, et lit P50, P85, chances et histogramme Monte Carlo. Pose le socle : Angular, moteur pur avec graine, format Prévision v1, CI avec test de performance."
+verify = "Avec `npm run preview`, coller un backlog MoSCoW de dix US, choisir « Must + Should », saisir dix sprints : P50, P85, chances et histogramme s'affichent, et les mêmes saisies redonnent les mêmes chiffres."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-32", "E01-REQ-16", "E01-REQ-17", "E01-REQ-18", "E01-REQ-19", "E01-REQ-22", "E01-REQ-23", "E01-REQ-24", "E01-REQ-30"]
+okrs = ["OKR-5"]
+invariants = ["INV-1", "INV-3", "INV-4", "INV-11", "INV-12"]
+context = ["_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "docs/ebauche/prevision-de-livraison.html"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#interaction-primitives", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-1, AD-3, AD-4, AD-5, AD-6, AD-7, AD-9, AD-10)"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Le PO édite son backlog et compare les cibles"
+description = "Le PO corrige, ajoute, supprime et recolle des US dans le tableau, et compare d'un coup d'œil les chances de chaque cible de tenir l'échéance. S'appuie sur le moteur et le validateur de la story 1."
+verify = "Dans le tableau, corriger une US en rouge, en ajouter une, en supprimer une : la prévision suit. La comparaison montre chaque cible MoSCoW avec points, P85 et chances ; un clic sur « Les Must » l'affiche."
+covers = ["E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-20", "E01-REQ-21", "E01-REQ-24"]
+okrs = ["OKR-4", "OKR-5"]
+invariants = ["INV-1", "INV-3", "INV-11"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#key-flows", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-4, AD-9)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Le PO retrouve sa prévision et l'utilise en ligne"
+description = "Le PO retrouve sa prévision après un rechargement, démarre avec l'exemple, comprend le calcul grâce à l'aide, et utilise le site publié sur Render. Une personne relie le dépôt à Render."
+verify = "Sur le site Render : charger l'exemple, recharger la page (la prévision revient), ouvrir « Comment ça marche ? », puis « Nouvelle prévision » ramène au premier lancement."
+covers = ["E01-REQ-25", "E01-REQ-26", "E01-REQ-27", "E01-REQ-28", "E01-REQ-29", "E01-REQ-31"]
+okrs = ["OKR-3"]
+invariants = ["INV-4", "INV-12"]
+context = ["_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#voice-and-tone", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-2, AD-5, AD-6, AD-8, AD-10)"]
+after = [2]
+hitl = true
+risk = "medium"
+refine = true
