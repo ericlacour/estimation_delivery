@@ -31,20 +31,20 @@ Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, age
 ## OKRs
 <!-- open -->
 
-Le PO et la direction de programme jugent la livraison. [ASSUMPTION: toutes les bandes ci-dessous sont des propositions de John, à valider.]
+Le PO et la direction de programme jugent la livraison. Le programme compte trois équipes ; une seule, l'équipe Scrum, utilisera l'outil.
 
 **Objectif 1 — Des prévisions fiables :** les dates annoncées avec l'outil se vérifient dans les faits.
 
 | ID | Mesure | Aujourd'hui | Passable | Bon | Excellent | Comment et quand on mesure | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-1 — Calibration du P85** | Part des cibles livrées au plus tard au P85 annoncé | Inconnu (l'Excel ne donne pas de probabilité) | ≥ 70 % | 80 à 90 % | 85 % ± 3 sur au moins 10 cibles | Le PO garde l'export JSON de la prévision au moment de l'annonce ; la direction de programme compare au sprint de livraison réel, à chaque revue trimestrielle | E01, E03, E04 |
+| **OKR-1 — Calibration du P85** | Part des cibles livrées au plus tard au P85 annoncé | Inconnu (l'Excel ne donne pas de probabilité) | ≥ 75 % | 80 à 90 % | 85 % ± 3 sur au moins 10 cibles | Le PO garde l'export JSON de la prévision au moment de l'annonce ; la direction de programme compare au sprint de livraison réel, à chaque revue trimestrielle | E01, E03, E04 |
 | **OKR-2 — Écart au P50** | Écart médian entre le sprint réel de livraison et le P50 annoncé | Inconnu | ≤ 2 sprints | ≤ 1 sprint | ≤ 1 sprint, sans biais (autant d'avance que de retard) | Même relevé que OKR-1 | E01, E03, E04 |
 
 **Objectif 2 — Un outil de simulation qui remplace l'Excel :** les arbitrages de date et de périmètre se font avec l'outil.
 
 | ID | Mesure | Aujourd'hui | Passable | Bon | Excellent | Comment et quand on mesure | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-3 — Remplacement de l'Excel** | Part des équipes du programme dont la prévision présentée en revue vient de l'outil | 0 % (deux fichiers Excel) | 50 % | 80 % | 100 %, fichiers Excel retirés | La direction de programme compte les prévisions présentées, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage) | E01, E05 |
+| **OKR-3 — Remplacement de l'Excel** | Part des prévisions présentées en revue de programme par l'équipe Scrum qui viennent de l'outil | 0 % (deux fichiers Excel) | 50 % (Excel encore en parallèle) | 100 % | 100 %, fichiers Excel retirés | La direction de programme compte les prévisions présentées, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage) [ASSUMPTION: reformulé pour une seule équipe, à valider] | E01, E05 |
 | **OKR-4 — Arbitrage par simulation** | Part des arbitrages de périmètre où au moins deux cibles ou deux scénarios ont été comparés | 0 % (une seule date, sans scénario) | 30 % | 60 % | 90 % | Le PO le déclare en revue de programme | E01, E02, E03, E04 |
 | **OKR-5 — Réponse immédiate** | Temps entre un changement de réglage et l'affichage de la prévision (10 000 tirages), sur un poste de travail standard | ~ instantané dans l'ébauche | ≤ 2 s | ≤ 500 ms | ≤ 200 ms | Test automatisé dans la CI, à chaque livraison | E01 |
 
