@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Architecture — Prévision de livraison</title>
+<style>
+:root{
+  --violine:#511227;--cavalier:#82072A;--point:#FF2822;--sable:#C8B39F;--ble:#E2D3BF;--page:#F7F2EA;--blanc:#FFFFFF;
+  --txt:#000000;--txt2:#555555;--txt-teinte:#4A3A3F;--txt-discret:#6B5A5F;--rose:#F8E1E8;--creme:#FBF8F4;
+  --ok:oklch(0.72 0.18 145.7);--ok-pale:oklch(0.96 0.04 146.2);--vig:oklch(0.72 0.16 65.7);--vig-pale:oklch(0.97 0.04 77.3);--danger-pale:#FFE9E8;
+  --r:14px;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--page);color:var(--txt);font:14px/1.6 Aptos,"Aptos Display",Arial,Helvetica,sans-serif;overflow-x:clip}
+a{color:var(--cavalier)}
+:focus-visible{outline:2px solid var(--cavalier);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+
+/* Bandeau */
+.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--ble)}
+.top::after{content:"";display:block;height:3px;background:linear-gradient(90deg,#511227 0%,#82072A 70%,#FF2822 100%)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
+.logo{font-weight:700;font-size:18px;letter-spacing:0;white-space:nowrap}.logo b{color:var(--violine)}.logo i{font-style:normal;color:var(--point)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--txt-teinte);font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid transparent;transition:background .2s ease,color .2s ease}
+nav.tabs a:hover{border-color:var(--sable)}
+nav.tabs a.on{background:var(--cavalier);color:#F3E9DC}
+
+/* En-tête */
+header.hero{padding:40px 0 8px}
+.rub{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--cavalier);margin:0 0 8px}
+.rub::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--point)}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.15;color:var(--violine);margin:0 0 12px;font-weight:700;text-wrap:balance}
+.lede{font-size:17px;line-height:1.55;color:var(--txt-teinte);max-width:72ch;margin:0 0 16px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--blanc);border:1px solid var(--ble);color:var(--txt-teinte);white-space:nowrap}
+.pill.final{background:var(--ok-pale);border-color:var(--ok);color:#1d5a35}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 8px}
+.kpi{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:14px 16px}
+.kpi .v{font-size:32px;font-weight:700;color:var(--violine);line-height:1.1}
+.kpi .k{font-size:12px;color:var(--txt-discret)}
+
+/* Sections */
+section{padding:36px 0 8px}
+h2{font-size:22px;color:var(--violine);margin:0 0 6px;font-weight:700}
+h3{font-size:16px;color:var(--violine);margin:0 0 6px}
+.intro{color:var(--txt-teinte);max-width:75ch;margin:0 0 16px}
+.card{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:18px 20px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.muted{color:var(--txt-discret);font-size:12px}
+ul.clean{margin:0;padding-left:18px}ul.clean li{margin:4px 0}
+
+/* Avant / après */
+.vs .card h3{display:flex;align-items:center;gap:8px}
+.tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:2px 8px;border-radius:999px}
+.tag.before{background:var(--danger-pale);color:var(--cavalier)}
+.tag.after{background:var(--ok-pale);color:#1d5a35}
+
+/* Tableaux */
+.tbl{overflow-x:auto;background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--ble)}
+th{font-size:12px;color:var(--txt-discret);font-weight:600;background:var(--creme)}
+tr:last-child td{border-bottom:0}
+td b{color:var(--violine)}
+.id{font-weight:700;color:var(--cavalier);white-space:nowrap}
+
+/* OKR */
+.okr{margin:0 0 14px}
+.okr .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin:0 0 10px}
+.okr .head .id{font-size:13px}
+.okr .head .name{font-weight:700;color:var(--violine);font-size:15px}
+.okr .q{color:var(--txt-teinte);margin:0 0 10px}
+.bands{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.band{border-radius:10px;padding:8px 10px;font-size:13px}
+.band small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
+.band.now{background:var(--creme);border:1px dashed var(--sable);color:var(--txt-discret)}
+.band.p{background:#F3E9DC}.band.p small{color:var(--txt-discret)}
+.band.b{background:var(--rose)}.band.b small{color:var(--cavalier)}
+.band.e{background:var(--violine);color:#F3E9DC}.band.e small{color:var(--sable)}
+.okr .how{font-size:12px;color:var(--txt-discret);display:flex;flex-wrap:wrap;gap:6px 16px}
+.obj{font-size:15px;margin:22px 0 10px;color:var(--txt-teinte)}.obj b{color:var(--violine)}
+.counter{border-left:3px solid var(--point);background:var(--blanc);border-radius:0 var(--r) var(--r) 0;padding:12px 16px;margin-top:14px}
+
+/* Périmètre */
+.scope .card h3{font-size:14px;text-transform:uppercase;letter-spacing:.08em}
+.scope .now{border-top:4px solid var(--cavalier)}
+.scope .later{border-top:4px solid var(--sable)}
+.scope .never{border-top:4px solid var(--point)}
+
+/* Règles */
+.inv-group{margin:0 0 14px}
+.inv-group > p{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--cavalier);margin:0 0 8px}
+.inv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.inv .card{padding:14px 16px;transition:transform .2s ease,box-shadow .2s ease}
+.inv .card:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(81,18,39,.12)}
+.inv .card .id{font-size:12px}
+.inv .card h3{font-size:14px;margin:2px 0 4px}
+.inv .card p{margin:0;color:var(--txt-teinte);font-size:13px}
+.kw{font-weight:700;color:var(--cavalier)}
+
+/* Schéma */
+.diagram{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:12px;margin-top:14px}
+.diagram svg{width:100%;height:auto;display:block}
+
+/* Parcours */
+.jtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.jtabs button{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--ble);background:var(--blanc);color:var(--txt-teinte);cursor:pointer;min-height:36px}
+.jtabs button[aria-selected=true]{background:var(--cavalier);border-color:var(--cavalier);color:#F3E9DC}
+.journey[hidden]{display:none}
+.journey .who{color:var(--txt-teinte);margin:0 0 12px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ble)}
+ol.steps li:last-child{border-bottom:0}
+ol.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--rose);color:var(--cavalier);font-weight:700;font-size:12px;display:grid;place-items:center}
+.chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--violine);color:#F3E9DC;text-decoration:none;white-space:nowrap}
+.chip.none{background:var(--ble);color:var(--txt-discret)}
+
+/* Epics */
+.order{display:flex;align-items:stretch;gap:0;margin:0 0 18px;overflow-x:auto;padding-bottom:4px}
+.order a{flex:1 0 116px;text-decoration:none;color:inherit;position:relative;padding:12px 10px 12px 18px;background:var(--blanc);border:1px solid var(--ble);margin-right:-1px;transition:background .2s ease}
+.order a:first-child{border-radius:var(--r) 0 0 var(--r)}
+.order a:last-child{border-radius:0 var(--r) var(--r) 0;margin-right:0}
+.order a:hover{background:var(--rose)}
+.order .n{font-size:11px;color:var(--txt-discret);font-weight:600}
+.order .e{display:block;font-weight:700;color:var(--violine);font-size:15px}
+.order .t{display:block;font-size:12px;color:var(--txt-teinte);line-height:1.35}
+.order a.first{background:var(--violine);border-color:var(--violine)}
+.order a.first .n,.order a.first .t{color:var(--ble)}.order a.first .e{color:#fff}
+.order a.doubt::after{content:"à confirmer";position:absolute;top:8px;right:8px;font-size:10px;font-weight:700;color:#7a4a00;background:var(--vig-pale);border:1px solid var(--vig);border-radius:999px;padding:0 6px}
+.epics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.epic{scroll-margin-top:96px}
+.epic .eh{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.epic .badge{font-weight:700;font-size:13px;color:#fff;background:var(--cavalier);border-radius:10px;padding:4px 9px}
+.epic h3{margin:0;font-size:16px}
+.epic dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px 10px;margin:0;font-size:13px}
+.epic dt{color:var(--txt-discret);font-size:12px;font-weight:600}
+.epic dd{margin:0;color:var(--txt-teinte)}
+.saved{margin-top:10px;background:var(--creme);border:1px solid var(--ble);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--txt-teinte)}
+.saved b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--cavalier)}
+.epic.doubt{border-color:var(--vig);box-shadow:inset 0 0 0 1px var(--vig)}
+.warn{display:inline-block;font-size:11px;font-weight:700;color:#7a4a00;background:var(--vig-pale);border:1px solid var(--vig);border-radius:999px;padding:1px 8px;margin-left:auto;white-space:nowrap}
+
+/* Risques */
+.risks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.risks .card{border-left:4px solid var(--vig)}
+.risks h3{font-size:14px}
+.risks p{margin:0;font-size:13px;color:var(--txt-teinte)}
+
+footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
+
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2,.grid3,.inv,.epics,.risks{grid-template-columns:minmax(0,1fr)}
+  .bands{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .logo{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+@media print{.top{position:static}nav.tabs{display:none}.journey[hidden]{display:block}.jtabs{display:none}section{break-inside:avoid-page}}
+
+.ad .eh{display:flex;align-items:center;gap:10px;margin:0 0 8px}.ad .badge{font-weight:700;font-size:13px;color:#fff;background:var(--cavalier);border-radius:10px;padding:4px 9px;white-space:nowrap}.ad h3{margin:0;font-size:15px}
+.ad dl{display:grid;grid-template-columns:78px minmax(0,1fr);gap:6px 10px;margin:0;font-size:13px}.ad dt{color:var(--txt-discret);font-size:12px;font-weight:600}.ad dd{margin:0;color:var(--txt-teinte)}
+.ads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+code{font-family:Consolas,"Courier New",monospace;font-size:.92em;background:var(--creme);border:1px solid var(--ble);border-radius:6px;padding:0 4px}
+pre{background:var(--violine);color:#F3E9DC;border-radius:var(--r);padding:16px 18px;overflow-x:auto;font:12.5px/1.6 Consolas,"Courier New",monospace;margin:0}
+.choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.choice .card{position:relative}.choice .card.win{border:2px solid var(--cavalier)}.choice .card.win::after{content:"Retenu";position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;color:#F3E9DC;background:var(--cavalier);border-radius:999px;padding:1px 9px}
+.choice h3{font-size:14px;padding-right:70px}.choice p{margin:0;font-size:13px;color:var(--txt-teinte)}
+@media (max-width:860px){.ads,.choice{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="top"><div class="wrap"><span class="logo"><b>OV</b><i>IA</i> · Architecture</span>
+<nav class="tabs" aria-label="Sections du document"><a href="#choix">Choix structurant</a><a href="#modules">Modules</a><a href="#decisions">Décisions</a><a href="#conventions">Conventions</a><a href="#stack">Stack</a><a href="#exploitation">Déploiement</a><a href="#epics">Epics</a><a href="#differe">Reporté</a></nav></div></div>
+<main class="wrap">
+<header class="hero"><p class="rub">Épine d'architecture · Prévision de livraison</p>
+<h1>Un site statique où tout se calcule dans le navigateur</h1>
+<p class="lede">Une application Angular sans serveur applicatif en V1 : un moteur de prévision pur en TypeScript, rejouable à l'identique grâce à une graine, aucun appel réseau, un format JSON versionné comme seul contrat. Déployée sur Render à chaque fusion sur <code>main</code>, puis sur OpenShift.</p>
+<div class="meta"><span class="pill final">Version finale</span><span class="pill">8 décembre 2026</span><span class="pill">Rédigé avec Winston (architecte)</span><span class="pill">S'appuie sur le PRD de l'initiative</span></div>
+<div class="kpis"><div class="kpi"><div class="v">10</div><div class="k">décisions d'architecture (AD-1 à AD-10)</div></div><div class="kpi"><div class="v">0</div><div class="k">serveur applicatif et appel réseau en V1</div></div><div class="kpi"><div class="v">≤ 500 ms</div><div class="k">pour 10 000 tirages, vérifié par la CI</div></div><div class="kpi"><div class="v">1</div><div class="k">contrat partagé : le format Prévision</div></div></div></header>
+
+<section id="choix"><h2>Le choix structurant : où tourne la simulation</h2><p class="intro">Trois options étaient sur la table pour la question du webservice en V1 (OQ-1 du PRD).</p>
+<div class="choice"><div class="card"><h3>A. Tout dans le navigateur</h3><p>Pas de serveur, pas de réveil, « rien ne quitte le poste » par construction. Mais aucune porte pour un serveur futur.</p></div>
+<div class="card"><h3>B. Webservice Spring Boot qui calcule</h3><p>Même stack que planning-poker, mais le backlog transite par un serveur, et le réveil de Render (30 s ou plus) ferait échouer la réponse en 2 s.</p></div>
+<div class="card win"><h3>C. Navigateur aujourd'hui, webservice plus tard</h3><p>A en V1, avec un moteur isolé derrière un port. Le webservice et PostgreSQL arrivent avec la sauvegarde côté serveur.</p></div></div>
+<p class="muted" style="margin-top:12px">Deux scrum masters peuvent utiliser l'outil en même temps : chaque navigateur porte sa propre prévision, rien n'est partagé, donc rien n'entre en conflit.</p></section>
+
+<section id="modules"><h2>Modules et sens des dépendances</h2><p class="intro">Le moteur et le modèle ne dépendent de rien. Seul le service <code>forecast</code> modifie la Prévision ; le Résultat est recalculé, jamais stocké.</p>
+<div class="diagram" role="img" aria-label="ui dépend de backlog-import, forecast, charts et export ; forecast dépend de engine et model ; backlog-import, charts et export dépendent de model."><svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" font-family="Aptos, Arial, sans-serif"><defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#82072A"/></marker></defs>
+<g font-size="13" font-weight="700" text-anchor="middle">
+<rect x="370" y="14" width="160" height="46" rx="14" fill="#F8E1E8" stroke="#82072A"/><text x="450" y="42" fill="#82072A">ui (écrans)</text>
+<rect x="40" y="130" width="160" height="46" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="120" y="158" fill="#511227">backlog-import</text>
+<rect x="250" y="130" width="160" height="46" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="330" y="158" fill="#511227">forecast</text>
+<rect x="490" y="130" width="160" height="46" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="570" y="152" fill="#511227">charts</text><text x="570" y="168" fill="#4A3A3F" font-size="10" font-weight="400">seul à utiliser Chart.js</text>
+<rect x="700" y="130" width="160" height="46" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="780" y="158" fill="#511227">export</text>
+<rect x="170" y="250" width="200" height="56" rx="14" fill="#511227"/><text x="270" y="275" fill="#fff">engine</text><text x="270" y="293" fill="#E2D3BF" font-size="11" font-weight="400">moteur pur, ne dépend de rien</text>
+<rect x="500" y="250" width="200" height="56" rx="14" fill="#82072A"/><text x="600" y="275" fill="#fff">model</text><text x="600" y="293" fill="#F3E9DC" font-size="11" font-weight="400">types, défauts, format JSON</text></g>
+<g stroke="#82072A" stroke-width="2" fill="none" marker-end="url(#b)"><path d="M400 60 L140 128"/><path d="M430 60 L340 128"/><path d="M470 60 L560 128"/><path d="M500 60 L770 128"/>
+<path d="M310 176 L280 248"/><path d="M370 176 L560 248"/><path d="M140 176 L540 250"/><path d="M570 176 L590 248"/><path d="M770 176 L660 248"/></g></svg></div>
+<div style="margin-top:14px"><div class="tbl"><table><thead><tr><th>Module</th><th>Rôle</th><th>Peut dépendre de</th></tr></thead><tbody><tr><td><code>engine</code></td><td>Simulation Monte Carlo, loi de Gauss, modèle d'équipe, générateur avec graine</td><td>rien</td></tr><tr><td><code>model</code></td><td>Types de la Prévision, valeurs par défaut, format JSON et conversions de versions</td><td>rien</td></tr><tr><td><code>backlog-import</code></td><td>Copier-coller, CSV, export Jira → backlog et erreurs par ligne</td><td><code>model</code></td></tr><tr><td><code>forecast</code></td><td>Service d'état unique : Prévision en cours, brouillon local, appel du moteur</td><td><code>engine</code>, <code>model</code></td></tr><tr><td><code>charts</code></td><td>Composants de graphique, seuls à utiliser Chart.js</td><td><code>model</code></td></tr><tr><td><code>export</code></td><td>PDF et JSON, réimport</td><td><code>model</code></td></tr><tr><td><code>ui</code></td><td>Écrans et composants Angular</td><td>tous sauf <code>engine</code> directement</td></tr></tbody></table></div></div></section>
+
+<section id="decisions"><h2>Décisions d'architecture</h2><p class="intro">Ce que tous les epics construisent de la même façon. Chaque décision a été vérifiée contre les règles absolues du PRD et l'objectif de réponse immédiate.</p>
+<div class="ads"><article class="card ad" id="AD-1"><div class="eh"><span class="badge">AD-1</span><h3>Prévision rejouable à l'identique dans tous les navigateurs</h3></div>
+<dl><dt>Porte sur</dt><dd>tous les epics</dd><dt>Évite</dt><dd>un export JSON réimporté qui redonne d'autres P50, P85 ou probabilités selon le navigateur, ce qui casserait INV-7 et la mesure de OKR-1.</dd><dt>Règle</dt><dd>Le moteur tire ses nombres d'un générateur avec graine en arithmétique entière 32 bits, écrit dans le dépôt. Le tirage du nombre d'US de feedback (loi de Poisson) utilise des seuils <code>exp(-λ)</code> précalculés pour les valeurs de λ autorisées, jamais <code>Math.exp</code> à l'exécution. <code>Math.random</code> est interdit dans tout le code par une règle de lint. La graine fait partie de la Prévision exportée.</dd><dt>Pourquoi</dt><dd>la norme JavaScript ne fixe pas la précision de <code>Math.exp</code> ; deux moteurs peuvent donner des résultats différents.</dd></dl></article>
+<article class="card ad" id="AD-2"><div class="eh"><span class="badge">AD-2</span><h3>Brouillon dans le navigateur</h3></div>
+<dl><dt>Porte sur</dt><dd>E01, E05, E07</dd><dt>Évite</dt><dd>une prévision perdue au rechargement de la page ; un brouillon envoyé à un serveur (INV-12).</dd><dt>Règle</dt><dd>Le front enregistre la Prévision en cours dans le stockage local du navigateur, au même format que l'export JSON. Le bouton « Nouvelle prévision » efface ce brouillon.</dd></dl></article>
+<article class="card ad" id="AD-3"><div class="eh"><span class="badge">AD-3</span><h3>Graphiques Chart.js, enfermés dans des composants</h3></div>
+<dl><dt>Porte sur</dt><dd>E01, E02, E03, E04, E07</dd><dt>Évite</dt><dd>une dépendance à Chart.js répandue dans les écrans, qui empêcherait de passer à des graphiques SVG maison ; un PDF flou ; un graphique illisible pour un lecteur d'écran.</dd><dt>Règle</dt><dd>Seuls les composants du module <code>charts</code> importent Chart.js, qui est intégré au site, jamais chargé d'un CDN. Chaque graphique est dessiné avec <code>devicePixelRatio</code> au moins égal à 3. Chaque graphique porte un texte de remplacement qui donne ses chiffres (P50, P85, probabilité).</dd><dt>Pourquoi</dt><dd>l'utilisateur a choisi Chart.js après un essai d'export PDF : la haute résolution donne un rendu net.</dd></dl></article>
+<article class="card ad" id="AD-4"><div class="eh"><span class="badge">AD-4</span><h3>Moteur pur, calcul dans le fil principal</h3></div>
+<dl><dt>Porte sur</dt><dd>E01, E02, E03, E04, E07</dd><dt>Évite</dt><dd>des règles de calcul dispersées dans les composants ; une Prévision qui dépend de l'heure ou du navigateur ; un calcul trop lent qui viole OKR-5.</dd><dt>Règle</dt><dd>Le module <code>engine</code> reçoit une Prévision et une graine et rend un Résultat, sans effet de bord ni import d'Angular ou du DOM (règle de lint). Il implémente la loi de Gauss de l'ébauche : écart-type d'échantillon (n − 1) et approximation de <code>erf</code>, sans run, feedback ni équipe (INV-2). Le calcul tourne dans le fil principal ; un test de la CI échoue si le meilleur de cinq calculs de 10 000 tirages dépasse 500 ms (OKR-5, niveau Bon).</dd><dt>Pourquoi</dt><dd>10 000 tirages prennent quelques millisecondes ; un Web Worker n'apporterait que de la complexité.</dd></dl></article>
+<article class="card ad" id="AD-5"><div class="eh"><span class="badge">AD-5</span><h3>Format Prévision : contrat d'abord, versionné</h3></div>
+<dl><dt>Porte sur</dt><dd>tous les epics</dd><dt>Évite</dt><dd>un fichier JSON exporté par une version de l'outil et illisible par la suivante ; deux epics qui ajoutent le même champ sous deux noms.</dd><dt>Règle</dt><dd>Le format de la Prévision est un schéma JSON dans <code>contract/</code>, avec un champ entier <code>schemaVersion</code>. Chaque ajout de champ par un epic crée une nouvelle version et une fonction de conversion depuis la précédente, qui donne la valeur par défaut. L'import valide le fichier contre le schéma, convertit les anciennes versions (INV-10) et refuse tout le fichier en cas d'erreur, avec la raison (INV-9). Le brouillon local (AD-2) et l'export JSON utilisent ce même format.</dd><dt>Pourquoi</dt><dd>repris de planning-poker (contrat d'abord).</dd></dl></article>
+<article class="card ad" id="AD-6"><div class="eh"><span class="badge">AD-6</span><h3>Une seule source pour les paramètres du modèle</h3></div>
+<dl><dt>Porte sur</dt><dd>E01, E03, E04, E05</dd><dt>Évite</dt><dd>des valeurs par défaut recopiées et divergentes entre moteur, écran et export (INV-4, INV-5).</dd><dt>Règle</dt><dd>Les paramètres du modèle et leurs valeurs par défaut (celles de l'ébauche) sont définis une seule fois, dans <code>model</code>. La Prévision ne stocke que les paramètres modifiés ; l'écran et l'export les comparent aux valeurs par défaut pour les signaler.</dd></dl></article>
+<article class="card ad" id="AD-7"><div class="eh"><span class="badge">AD-7</span><h3>Aucun appel réseau en V1</h3></div>
+<dl><dt>Porte sur</dt><dd>tous les epics</dd><dt>Évite</dt><dd>un backlog envoyé à un serveur (INV-12) ; une police ou une bibliothèque chargée depuis Internet (charte : aucune police web).</dd><dt>Règle</dt><dd>Le site ne fait aucune requête hors de ses propres fichiers statiques. La politique de sécurité du contenu (CSP), écrite dans <code>index.html</code> pour être identique en local, sur Render et sur OpenShift, l'impose : <code>connect-src 'none'</code>, scripts, styles et polices limités à l'origine du site. Le jour où un webservice arrive (sauvegarde côté serveur), il passe par un port de <code>forecast</code>, sans toucher à <code>engine</code>.</dd></dl></article>
+<article class="card ad" id="AD-8"><div class="eh"><span class="badge">AD-8</span><h3>Un site statique, déployé sur Render puis OpenShift</h3></div>
+<dl><dt>Porte sur</dt><dd>tous les epics</dd><dt>Évite</dt><dd>deux façons de construire le site selon l'hébergeur ; une image refusée par OpenShift.</dd><dt>Règle</dt><dd>Le build produit un dossier statique unique. Render le sert comme site statique, décrit par un blueprint dans <code>deploy/</code>. Pour OpenShift, une image <code>nginx-unprivileged</code> sert ce même dossier, sous un UID arbitraire, en lecture seule.</dd></dl></article>
+<article class="card ad" id="AD-9"><div class="eh"><span class="badge">AD-9</span><h3>Un seul chemin d'import du backlog</h3></div>
+<dl><dt>Porte sur</dt><dd>E01, E06</dd><dt>Évite</dt><dd>un CSV ou un export Jira traité avec d'autres règles que le copier-coller ; une ligne invalide ignorée sans le dire (INV-11).</dd><dt>Règle</dt><dd>Toute source de backlog passe par un adaptateur qui produit des lignes brutes, puis par un seul validateur commun qui rend la liste des US et la liste des erreurs, chacune avec son numéro de ligne et sa raison.</dd></dl></article>
+<article class="card ad" id="AD-10"><div class="eh"><span class="badge">AD-10</span><h3>Le poste local reproduit la production</h3></div>
+<dl><dt>Porte sur</dt><dd>tous les epics</dd><dt>Évite</dt><dd>une application qui marche en développement et casse sur Render (CSP, chemins, build de production) ; un déploiement non essayé.</dd><dt>Règle</dt><dd>Deux commandes depuis <code>frontend/</code> : <code>npm start</code> lance le serveur de développement ; <code>npm run preview</code> construit le site de production et le sert en local tel que Render le servira, CSP comprise. La CI exécute les tests Playwright contre ce même build de production. Le <code>README.md</code> décrit ces commandes et les prérequis.</dd><dt>Pourquoi</dt><dd>l'utilisateur teste sur son poste avant chaque déploiement sur Render.</dd></dl></article>
+</div></section>
+
+<section id="conventions"><h2>Conventions communes</h2><div class="tbl"><table><thead><tr><th>Sujet</th><th>Convention</th></tr></thead><tbody><tr><td>Langue</td><td>Identifiants du code en anglais ; textes de l'interface, commentaires, documentation et messages de commit en français (AGENTS.md).</td></tr><tr><td>Nommage des notions</td><td>Les noms du PRD, traduits une fois : Prévision → <code>Forecast</code>, Cible livrée → <code>DeliveryTarget</code>, Historique de vélocité → <code>VelocityHistory</code>, Résultat → <code>ForecastResult</code>, Paramètres du modèle → <code>ModelParameters</code>.</td></tr><tr><td>Fichiers</td><td><code>kebab-case</code>, un composant Angular autonome par dossier.</td></tr><tr><td>Nombres affichés</td><td>Format français : virgule décimale, espace insécable avant <code>%</code>. Sprints en entiers.</td></tr><tr><td>Dates dans le JSON</td><td>ISO 8601 (<code>2026-12-08T14:30:00Z</code>).</td></tr><tr><td>Erreurs de saisie</td><td><code>{ line, field, reason }</code>, <code>reason</code> en français, montrée à l'utilisateur.</td></tr><tr><td>Aléa</td><td>Jamais <code>Math.random</code> ; toujours le générateur avec graine du moteur (AD-1).</td></tr><tr><td>État</td><td>Seul le service <code>forecast</code> modifie la Prévision ; les composants la lisent par des signaux Angular.</td></tr><tr><td>Charte</td><td>Couleurs, typographie, formes et mouvement de la charte OVIA ; graphiques : Monte Carlo en Point <code>#FF2822</code>, Gauss en Cavalier <code>#82072A</code>. Aucun bleu, aucune police web.</td></tr><tr><td>Tests</td><td>Moteur : Vitest avec graine fixe et valeurs attendues. Parcours UJ-1 à UJ-4 : Playwright. Performance : test CI de OKR-5.</td></tr></tbody></table></div></section>
+
+<section id="stack"><h2>Stack</h2><p class="intro">Versions vérifiées sur npm le 8 décembre 2026.</p><div class="tbl"><table><thead><tr><th>Élément</th><th>Version</th></tr></thead><tbody><tr><td>Angular</td><td>22.3 (vérifié sur npm le 2026-12-08 : 22.3.2)</td></tr><tr><td>TypeScript</td><td>6.0 (Angular 22.3 exige <code>&gt;=6.0 &lt;6.1</code> ; la 7.0 n'est pas prise en charge)</td></tr><tr><td>Node.js (build)</td><td>24 LTS, <code>&gt;= 24.15.0</code> (exigence d'Angular 22 ; comme planning-poker)</td></tr><tr><td>Vitest</td><td>5.1</td></tr><tr><td>Playwright</td><td>1.65</td></tr><tr><td>Prettier</td><td>3.10</td></tr><tr><td>Hébergement V1</td><td>Render, site statique</td></tr><tr><td>Cible entreprise</td><td>OpenShift + GitLab CI</td></tr></tbody></table></div></section>
+
+<section id="exploitation"><h2>Déploiement et test sur le poste</h2><p class="intro">Un seul environnement, la production. L'utilisateur teste sur son poste avant chaque déploiement, dans les conditions de la production (AD-10). Prérequis : Git et Node.js 24 LTS ; Docker seulement pour essayer l'image OpenShift.</p>
+<div class="diagram" role="img" aria-label="Poste local, puis pull request avec CI, puis fusion sur main qui déploie sur Render ; plus tard, le même dossier statique est servi par OpenShift."><svg viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg" font-family="Aptos, Arial, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#82072A"/></marker></defs>
+<g font-size="13" font-weight="700" text-anchor="middle">
+<rect x="10" y="20" width="160" height="64" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="90" y="47" fill="#511227">Poste local</text><text x="90" y="67" fill="#4A3A3F" font-size="11" font-weight="400">npm start · npm run preview</text>
+<rect x="240" y="20" width="160" height="64" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="320" y="47" fill="#511227">Pull request</text><text x="320" y="67" fill="#4A3A3F" font-size="11" font-weight="400">CI : lint, tests, build, Playwright</text>
+<rect x="470" y="20" width="160" height="64" rx="14" fill="#F8E1E8" stroke="#82072A"/><text x="550" y="47" fill="#82072A">Fusion sur main</text><text x="550" y="67" fill="#4A3A3F" font-size="11" font-weight="400">déploiement automatique</text>
+<rect x="700" y="20" width="180" height="64" rx="14" fill="#511227"/><text x="790" y="47" fill="#FFFFFF">Render</text><text x="790" y="67" fill="#E2D3BF" font-size="11" font-weight="400">site statique (V1)</text>
+<rect x="700" y="146" width="180" height="64" rx="14" fill="#FFFFFF" stroke="#C8B39F" stroke-dasharray="5 4"/><text x="790" y="173" fill="#511227">OpenShift</text><text x="790" y="193" fill="#4A3A3F" font-size="11" font-weight="400">image nginx-unprivileged</text>
+<rect x="470" y="146" width="160" height="64" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="550" y="173" fill="#511227">Même dossier statique</text><text x="550" y="193" fill="#4A3A3F" font-size="11" font-weight="400">un seul build (AD-8)</text></g>
+<g stroke="#82072A" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M170 52 L238 52"/><path d="M400 52 L468 52"/><path d="M630 52 L698 52"/><path d="M630 178 L698 178" stroke-dasharray="6 4"/><path d="M550 86 L550 144"/></g>
+<text x="664" y="170" font-size="11" fill="#4A3A3F" text-anchor="middle">plus tard</text></svg></div>
+<div style="margin-top:14px"><div><h3>Arborescence</h3><pre>contract/
+  forecast.schema.json      # format Prévision, versionné (AD-5)
+  examples/                 # exemples valides et invalides, testés
+frontend/
+  src/app/engine/           # moteur pur (AD-4, AD-1)
+  src/app/model/            # types, valeurs par défaut, conversions (AD-5, AD-6)
+  src/app/backlog-import/   # adaptateurs et validateur (AD-9)
+  src/app/forecast/         # service d&#x27;état, brouillon local (AD-2)
+  src/app/charts/           # composants Chart.js (AD-3)
+  src/app/export/           # PDF, JSON, réimport
+  src/app/ui/               # écrans
+deploy/
+  render.yaml               # site statique Render (AD-8)
+  Dockerfile                # image nginx-unprivileged pour OpenShift (AD-8)
+.github/workflows/ci.yml
+</pre></div>
+<div style="margin-top:18px"><h3>Contrat partagé</h3><div class="tbl"><table><thead><tr><th>Contrat</th><th>État</th><th>Epic responsable</th><th>Chemin</th></tr></thead><tbody><tr><td>Format Prévision (JSON, versionné)</td><td>À créer</td><td>E01 (création), E05 (versions et import) ; chaque epic l'étend</td><td><code>contract/forecast.schema.json</code></td></tr></tbody></table></div><h3 style="margin-top:14px">Exploitation</h3><p style="color:var(--txt-teinte);margin:0">Aucun serveur à surveiller, aucune sauvegarde : les données sont dans le navigateur et dans les fichiers JSON de l'utilisateur. Coût d'hébergement nul sur Render.</p></div></div></section>
+
+<section id="epics"><h2>Où chaque epic travaille</h2><div class="tbl"><table><thead><tr><th>Epic</th><th>Modules</th><th>Décisions</th></tr></thead><tbody><tr><td>E01 — Première prévision</td><td><code>engine</code>, <code>model</code>, <code>backlog-import</code>, <code>forecast</code>, <code>charts</code>, <code>ui</code></td><td>AD-1 à AD-7, AD-9</td></tr><tr><td>E02 — Comparaison avec Gauss</td><td><code>engine</code>, <code>charts</code></td><td>AD-3, AD-4</td></tr><tr><td>E03 — Run et sprint reviews</td><td><code>engine</code>, <code>model</code>, <code>charts</code></td><td>AD-1, AD-4, AD-5, AD-6</td></tr><tr><td>E04 — Évolution de l'équipe</td><td><code>engine</code>, <code>model</code>, <code>charts</code></td><td>AD-4, AD-5, AD-6</td></tr><tr><td>E05 — Exporter et réimporter</td><td><code>export</code>, <code>model</code></td><td>AD-5, AD-7</td></tr><tr><td>E06 — Importer CSV et Jira</td><td><code>backlog-import</code></td><td>AD-9</td></tr><tr><td>E07 — Affiner en cours de projet</td><td><code>model</code>, <code>forecast</code>, <code>charts</code></td><td>AD-2, AD-5</td></tr><tr><td>Hébergement et test local</td><td><code>deploy/</code>, <code>frontend/</code></td><td>AD-8, AD-10</td></tr></tbody></table></div>
+<h3 style="margin-top:18px">Signaux transversaux relevés dans les notes du PRD</h3><div class="tbl"><table><thead><tr><th>Note d'epic (PRD)</th><th>Signal transversal</th><th>Où c'est réglé</th></tr></thead><tbody><tr><td>E01 : paramètres par défaut de l'ébauche (INV-4)</td><td>Une seule source de valeurs par défaut, lue par le moteur, l'écran et l'export</td><td>AD-6</td></tr><tr><td>E03 : comparer le décalage à la marge de sécurité habituelle</td><td>Aucun : affaire d'écran dans E03</td><td>Différé à E03</td></tr><tr><td>E06 : correspondance des priorités Jira</td><td>Tous les imports produisent le même backlog, avec les mêmes erreurs par ligne</td><td>AD-9</td></tr><tr><td>E07 : l'historique garde tous les sprints</td><td>Le format Prévision évolue epic par epic sans casser les anciens fichiers</td><td>AD-5</td></tr></tbody></table></div></section>
+
+<section id="differe"><h2>Décisions reportées</h2><p class="intro">Laissées aux epics qui en ont besoin, chacune avec son déclencheur.</p><div class="tbl"><table><thead><tr><th>Décision</th><th>Epic</th><th>Quand y revenir</th></tr></thead><tbody><tr><td>Mécanisme et mise en page du PDF (impression du navigateur ou bibliothèque)</td><td>E05 (OQ-4 du PRD, avec Sally)</td><td>Avant E05</td></tr><tr><td>Champs exacts du schéma Prévision</td><td>E01, puis chaque epic</td><td>À la création de chaque epic</td></tr><tr><td>Correspondance des priorités Jira</td><td>E06 (OQ-5 du PRD)</td><td>Avant E06</td></tr><tr><td>Comment E07 garde la prévision initiale pour la comparaison</td><td>E07</td><td>Avant E07</td></tr><tr><td>Webservice et PostgreSQL</td><td>Sauvegarde côté serveur (« plus tard »)</td><td>Quand l'export JSON ne suffit plus</td></tr><tr><td>Calcul dans un Web Worker</td><td>Tout epic</td><td>Si le test de OKR-5 dépasse 200 ms</td></tr><tr><td>Date du passage à OpenShift</td><td>Hébergement</td><td>Quand la plateforme de l'entreprise est prête</td></tr></tbody></table></div>
+<div class="counter"><h3>Question ouverte</h3><p style="margin:0">Le PRD dit qu'une seule équipe utilise l'outil ; deux scrum masters pourront l'utiliser en même temps. John met à jour le PRD. Aucun impact sur l'architecture.</p></div></section>
+</main>
+<footer><div class="wrap">Épine d'architecture « Prévision de livraison » · version finale du 8 décembre 2026 · source : arch-spine-prevision-de-livraison.md, dans le même dossier.</div></footer>
+<script>(function(){var l=[].slice.call(document.querySelectorAll('nav.tabs a')),s=l.map(function(a){return document.querySelector(a.getAttribute('href'))});if('IntersectionObserver'in window){var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){var i=s.indexOf(x.target);l.forEach(function(a,k){a.classList.toggle('on',k===i)})}})},{rootMargin:'-40% 0px -55% 0px'});s.forEach(function(x){io.observe(x)})}})();</script>
+</body></html>

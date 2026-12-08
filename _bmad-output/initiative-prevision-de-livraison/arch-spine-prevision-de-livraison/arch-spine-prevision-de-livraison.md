@@ -3,7 +3,7 @@ title: "Architecture — Prévision de livraison"
 template: arch-spine
 label: "Architecture Spine"
 version: 1.0.0
-status: draft
+status: final
 created: "2026-12-08"
 updated: "2026-12-08"
 sources: [../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../AGENTS.md, ../../../docs/ebauche/prevision-de-livraison.html, ../../../docs/charte-graphique-ovia.md, "ericlacour/planning-poker (ARCHITECTURE-SPINE.md, lecture seule)"]
@@ -104,7 +104,7 @@ flowchart TD
 ### AD-4 — Moteur pur, calcul dans le fil principal
 - **Binds:** E01, E02, E03, E04, E07
 - **Prevents:** des règles de calcul dispersées dans les composants ; une Prévision qui dépend de l'heure ou du navigateur ; un calcul trop lent qui viole OKR-5.
-- **Rule:** Le module `engine` reçoit une Prévision et une graine et rend un Résultat, sans effet de bord ni import d'Angular ou du DOM (règle de lint). Il implémente la loi de Gauss de l'ébauche : écart-type d'échantillon (n − 1) et approximation de `erf`, sans run, feedback ni équipe (INV-2). Le calcul tourne dans le fil principal ; un test de la CI échoue au-delà de 500 ms (OKR-5, niveau Bon) pour les 10 000 tirages.
+- **Rule:** Le module `engine` reçoit une Prévision et une graine et rend un Résultat, sans effet de bord ni import d'Angular ou du DOM (règle de lint). Il implémente la loi de Gauss de l'ébauche : écart-type d'échantillon (n − 1) et approximation de `erf`, sans run, feedback ni équipe (INV-2). Le calcul tourne dans le fil principal ; un test de la CI échoue si le meilleur de cinq calculs de 10 000 tirages dépasse 500 ms (OKR-5, niveau Bon).
 - **Why:** 10 000 tirages prennent quelques millisecondes ; un Web Worker n'apporterait que de la complexité.
 
 ### AD-5 — Format Prévision : contrat d'abord, versionné
