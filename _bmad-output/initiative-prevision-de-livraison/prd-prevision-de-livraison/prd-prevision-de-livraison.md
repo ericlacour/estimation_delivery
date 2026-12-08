@@ -12,12 +12,18 @@ sources: [README.md, docs/ebauche/prevision-de-livraison.html, docs/charte-graph
 # PRD — Prévision de livraison
 
 ## Table of Contents
-<!-- open -->
 
+- [Problem and users](#problem-and-users)
+- [OKRs](#okrs)
+- [Scope and non-goals](#scope-and-non-goals)
+- [Invariants](#invariants)
+- [Shared nouns and seams](#shared-nouns-and-seams)
+- [Journeys](#journeys)
+- [Capabilities Matrix](#capabilities-matrix)
+- [Epic map](#epic-map)
+- [Deferred decisions and risks](#deferred-decisions-and-risks)
 
 ## Problem and users
-<!-- open -->
-
 Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, agents de code). Il s'appuie sur le [README](../../../README.md), l'[ébauche HTML](../../../docs/ebauche/prevision-de-livraison.html) et la [charte OVIA](../../../docs/charte-graphique-ovia.md).
 
 **Le problème.** Le scrum master et le PO doivent répondre à deux questions : « quand aura-t-on le MVP ? » et « avec cette échéance, que peut-on promettre : les Must seuls, ou Must + Should ? ». Aujourd'hui, ils y répondent avec deux fichiers Excel qui divisent le reste à faire par la vélocité moyenne. Ce calcul ignore le run (correctifs, support) et les nouvelles US issues des sprint reviews. Il donne une date unique, sans probabilité.
@@ -29,8 +35,6 @@ Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, age
 - **Direction de programme** : elle reçoit la prévision (export PDF) et juge sa fiabilité au fil des livraisons. Elle n'utilise pas l'outil elle-même.
 
 ## OKRs
-<!-- open -->
-
 Le PO et la direction de programme jugent la livraison. Le programme compte trois équipes ; une seule, l'équipe Scrum, utilisera l'outil.
 
 **Objectif 1 — Des prévisions fiables :** les dates annoncées avec l'outil se vérifient dans les faits.
@@ -55,8 +59,6 @@ Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour attei
 - Usage de façade, qui fausse OKR-3 : la prévision présentée doit inclure le run et le feedback quand l'équipe en a.
 
 ## Scope and non-goals
-<!-- open -->
-
 **Dans cette livraison**
 - Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, MVP ou note), cible, historique de vélocité, échéance.
 - Simulation Monte Carlo et loi de Gauss, côte à côte.
@@ -76,26 +78,22 @@ Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour attei
 - Prévision consolidée de plusieurs équipes.
 
 ## Invariants
-<!-- open -->
-
 Règles tenues ou non, héritées par tous les epics.
 
 - **INV-1 — Jamais une date sans probabilité :** L'outil doit afficher chaque nombre de sprints avec sa probabilité (P50, P85 ou chances de tenir l'échéance).
 - **INV-2 — Gauss sans aléas :** La loi de Gauss ne doit intégrer ni le run, ni le feedback des sprint reviews, ni l'évolution de l'équipe.
 - **INV-3 — 10 000 tirages :** Chaque simulation Monte Carlo doit faire exactement 10 000 tirages.
 - **INV-4 — Paramètres par défaut, écarts visibles :** Chaque paramètre du modèle doit avoir pour valeur par défaut celle de l'ébauche.
-- **INV-4b — Paramètre modifié signalé :** IF un utilisateur change un paramètre du modèle, THEN l'écran et chaque export doivent signaler ce paramètre avec sa valeur par défaut et sa nouvelle valeur.
-- **INV-5 — Hypothèses jointes :** Chaque export PDF et JSON doit contenir les hypothèses de la prévision : historique, cible, échéance, run, feedback, équipe, nombre de tirages et date de la prévision.
-- **INV-6 — Prévision rejouable :** WHEN un utilisateur réimporte un export JSON, l'outil doit redonner les mêmes P50, P85 et probabilités, grâce à la graine aléatoire exportée.
-- **INV-7 — Aller-retour sans perte :** WHEN un utilisateur réimporte un export JSON, l'outil doit restituer toutes les saisies et tous les réglages à l'identique.
-- **INV-8 — Format versionné :** IF un fichier JSON est abîmé ou d'une version que l'outil ne sait pas convertir, THEN l'outil doit refuser tout le fichier et expliquer la raison.
-- **INV-8b — Conversion des anciennes versions :** WHEN un utilisateur importe un JSON d'une version antérieure prise en charge, l'outil doit le convertir au format courant.
-- **INV-9 — Aucune erreur avalée :** IF une ligne du backlog ou une vélocité est invalide, THEN l'outil doit montrer la donnée en cause et la raison, avant tout calcul qui l'ignore.
-- **INV-10 — Rien ne quitte le poste :** Le système ne doit conserver ni le backlog ni l'historique de vélocité côté serveur.
+- **INV-5 — Paramètre modifié signalé :** IF un utilisateur change un paramètre du modèle, THEN l'écran et chaque export doivent signaler ce paramètre avec sa valeur par défaut et sa nouvelle valeur.
+- **INV-6 — Hypothèses jointes :** Chaque export PDF et JSON doit contenir les hypothèses de la prévision : historique, cible, échéance, run, feedback, équipe, nombre de tirages et date de la prévision.
+- **INV-7 — Prévision rejouable :** WHEN un utilisateur réimporte un export JSON, l'outil doit redonner les mêmes P50, P85 et probabilités, grâce à la graine aléatoire exportée.
+- **INV-8 — Aller-retour sans perte :** WHEN un utilisateur réimporte un export JSON, l'outil doit restituer toutes les saisies et tous les réglages à l'identique.
+- **INV-9 — Format versionné :** IF un fichier JSON est abîmé ou d'une version que l'outil ne sait pas convertir, THEN l'outil doit refuser tout le fichier et expliquer la raison.
+- **INV-10 — Conversion des anciennes versions :** WHEN un utilisateur importe un JSON d'une version antérieure prise en charge, l'outil doit le convertir au format courant.
+- **INV-11 — Aucune erreur avalée :** IF une ligne du backlog ou une vélocité est invalide, THEN l'outil doit montrer la donnée en cause et la raison, avant tout calcul qui l'ignore.
+- **INV-12 — Rien ne quitte le poste :** Le système ne doit conserver ni le backlog ni l'historique de vélocité côté serveur.
 
 ## Shared nouns and seams
-<!-- open -->
-
 | Notion | Ce que c'est | Où elle vit |
 |---|---|---|
 | **Prévision** | L'ensemble des saisies, des réglages et de la graine aléatoire. On l'exporte et on la réimporte. | Navigateur, fichier JSON |
@@ -133,8 +131,6 @@ flowchart LR
 ```
 
 ## Journeys
-<!-- open -->
-
 **UJ-1 — Annoncer la date du MVP.** Le PO de l'équipe Scrum prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.
 
 | Étape | Epic |
@@ -161,7 +157,7 @@ flowchart LR
 
 | Étape | Epic |
 |---|---|
-| Réimporter le JSON de l'annonce ; l'outil redonne les mêmes résultats (INV-6) | E05 |
+| Réimporter le JSON de l'annonce ; l'outil redonne les mêmes résultats (INV-7) | E05 |
 | Comparer le P85 annoncé au sprint de livraison réel, hors de l'outil, pour OKR-1 | — |
 
 **UJ-4 — Affiner la prévision en cours de projet.** Des sprints sont finis et des US sont réalisées. Le PO vérifie s'il tient toujours le délai annoncé.
@@ -173,8 +169,6 @@ flowchart LR
 | Relancer la prévision sur le reste à faire et la comparer à la prévision initiale | E07 |
 
 ## Capabilities Matrix
-<!-- open -->
-
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
 | CAP-1 | **Backlog et cible livrée** | E01, E06 | OKR-3, OKR-4 |
@@ -186,7 +180,7 @@ flowchart LR
 | CAP-7 | **Suivi en cours de projet** | E07 | OKR-2, OKR-3 |
 
 ## Epic map
-<!-- open -->
+Ordre de livraison : E01, E05, E03, E02, E04, E06, E07. E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. Les epics dont le PO est le moins sûr sont E03 et E04 (OQ-6).
 
 ### E01: Première prévision
 - CAP-1, CAP-2. Le PO colle son backlog depuis Excel, choisit la technique de priorisation et la cible livrée, saisit vélocité et échéance.
@@ -206,6 +200,9 @@ Saved for this epic:
 - Vérifiable : avec du run ou du feedback, Monte Carlo s'écarte de Gauss, et l'écran montre combien de points le feedback ajoute.
 - Fait bouger OKR-1, OKR-2, OKR-4. Dépend de E01.
 
+Saved for this epic:
+- L'équipe prend souvent une marge de sécurité : le décalage dû au run et au feedback doit se comparer à cette marge (OQ-6).
+
 ### E04: Évolution de l'équipe
 - CAP-2, CAP-5. Arrivées et départs, goulot, sprint du changement, montée en compétence.
 - Vérifiable : l'écran montre la capacité sprint par sprint et le P85 avec et sans le changement d'équipe.
@@ -213,7 +210,7 @@ Saved for this epic:
 
 ### E05: Exporter et réimporter une prévision
 - CAP-6. Export PDF pour la direction de programme ; export JSON versionné avec la graine ; réimport.
-- Vérifiable : un JSON réimporté redonne les mêmes saisies et les mêmes résultats (INV-6, INV-7).
+- Vérifiable : un JSON réimporté redonne les mêmes saisies et les mêmes résultats (INV-7, INV-8).
 - Fait bouger OKR-1, OKR-3. Dépend de E01 ; chaque epic suivant ajoute ses saisies au format JSON.
 
 ### E06: Importer le backlog (CSV et export Jira)
@@ -233,18 +230,17 @@ Saved for this epic:
 - L'historique de vélocité garde tous les sprints, anciens et nouveaux.
 
 ## Deferred decisions and risks
-<!-- open -->
-
 | ID | Décision ou question | Qui tranche | Pour quand |
 |---|---|---|---|
-| **OQ-1 — Webservice en V1** | Sans sauvegarde côté serveur (INV-10), le calcul peut tourner dans le navigateur : un webservice Java est-il utile en V1 ? PostgreSQL attend la sauvegarde côté serveur (« plus tard »). | Winston (architecte) | Avant E01 |
+| **OQ-1 — Webservice en V1** | Sans sauvegarde côté serveur (INV-12), le calcul peut tourner dans le navigateur : un webservice Java est-il utile en V1 ? PostgreSQL attend la sauvegarde côté serveur (« plus tard »). | Winston (architecte) | Avant E01 |
 | **OQ-2 — Hébergement** | Où et comment le site est hébergé (Render, comme planning-poker ?). | Winston (architecte) | Avant la première mise en service |
-| **OQ-3 — Format JSON** | Structure et numéro de version du fichier JSON, et versions antérieures à convertir (INV-8). | E05, avec l'architecte | Avant E05 |
+| **OQ-3 — Format JSON** | Structure et numéro de version du fichier JSON, et versions antérieures à convertir (INV-9). | E05, avec l'architecte | Avant E05 |
 | **OQ-4 — Mise en page du PDF** | Ce que le PDF montre, et comment, selon la charte OVIA. | E05, avec Sally (UX) | Avant E05 |
 | **OQ-5 — Priorité Jira** | Correspondance entre la priorité Jira et MoSCoW, MVP ou note. | E06 | Avant E06 |
+| **OQ-6 — Valeur de E03 et E04** | Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ? | Le PO | Avant E03, puis avant E04 |
 
 **Risques**
 - **Peu de cibles pour juger la calibration** : une seule équipe utilise l'outil. Réponse : chaque cible annoncée compte pour une (OKR-1).
 - **L'Excel reste en parallèle** : la prévision présentée peut encore venir de l'Excel. Réponse : OKR-3 le mesure à chaque revue trimestrielle.
-- **Prévision non rejouable** : si la source aléatoire avec graine donne des résultats différents d'un navigateur à l'autre, INV-6 tombe. Réponse : l'architecte choisit une source aléatoire déterministe (OQ-3).
+- **Prévision non rejouable** : si la source aléatoire avec graine donne des résultats différents d'un navigateur à l'autre, INV-7 tombe. Réponse : l'architecte choisit une source aléatoire déterministe (OQ-3).
 
