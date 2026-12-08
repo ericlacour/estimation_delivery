@@ -1,0 +1,89 @@
+/**
+ * Types de la Prévision (format v1, `contract/forecast.schema.json`) et du Résultat.
+ */
+
+/** Technique de priorisation du backlog. */
+export type PrioritizationTechnique = 'moscow' | 'mvp' | 'note';
+
+export const TECHNIQUES: readonly PrioritizationTechnique[] = ['moscow', 'mvp', 'note'];
+
+/**
+ * US telle que saisie : la Prévision garde les saisies brutes pour ne rien corriger
+ * en silence (INV-11) et pour relire les priorités au changement de technique.
+ */
+export interface RawUserStory {
+  readonly title: string;
+  readonly points: string;
+  readonly priority: string;
+}
+
+export type MoscowPriority = 'M' | 'S' | 'C' | 'W';
+
+/** Priorité lue selon la technique : lettre MoSCoW, appartenance au MVP ou note. */
+export type Priority =
+  | { readonly technique: 'moscow'; readonly value: MoscowPriority }
+  | { readonly technique: 'mvp'; readonly value: boolean }
+  | { readonly technique: 'note'; readonly value: number };
+
+/** US validée, prête pour le calcul. */
+export interface UserStory {
+  /** Numéro de l'US dans le backlog, à partir de 1 (« US k »). */
+  readonly number: number;
+  readonly title: string;
+  readonly points: number;
+  readonly priority: Priority;
+}
+
+export type DeliveryTargetKind =
+  'must' | 'mustShould' | 'mustShouldCould' | 'mvp' | 'notesUpTo' | 'all';
+
+/** Cible livrée ; `noteMax` (1 à 100) n'existe que pour `notesUpTo`. */
+export interface DeliveryTarget {
+  readonly kind: DeliveryTargetKind;
+  readonly noteMax?: number;
+}
+
+/** Prévision en cours, au format v1. */
+export interface Forecast {
+  readonly schemaVersion: 1;
+  readonly seed: number;
+  readonly technique: PrioritizationTechnique;
+  readonly userStories: readonly RawUserStory[];
+  readonly target: DeliveryTarget;
+  /** Historique de vélocité tel que saisi, du plus ancien au plus récent. */
+  readonly velocityHistory: string;
+  readonly deadline: number;
+}
+
+/** Erreur de saisie, montrée à l'utilisateur (INV-11). */
+export interface InputError {
+  /** Numéro de l'US ou du sprint, à partir de 1. */
+  readonly line: number;
+  readonly field: 'title' | 'points' | 'priority' | 'velocity';
+  /** Raison, en français. */
+  readonly reason: string;
+}
+
+/** Part des tirages finis en `sprints` sprints. */
+export interface SprintShare {
+  readonly sprints: number;
+  readonly share: number;
+}
+
+/** Résultat d'une prévision : recalculé, jamais stocké. */
+export interface ForecastResult {
+  readonly targetPoints: number;
+  readonly deadline: number;
+  readonly seed: number;
+  readonly trials: number;
+  readonly monteCarlo: {
+    readonly p50: number;
+    readonly p85: number;
+    /** Part des tirages finis en un nombre de sprints inférieur ou égal à l'échéance. */
+    readonly chancesWithinDeadline: number;
+    /** Distribution, du plus petit au plus grand nombre de sprints tiré. */
+    readonly distribution: readonly SprintShare[];
+    /** Tirages arrêtés au plafond sans avoir livré la cible. */
+    readonly cappedTrials: number;
+  };
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261208,
+  "technique": "mvp",
+  "userStories": [],
+  "target": { "kind": "mvp" },
+  "velocityHistory": "",
+  "deadline": 6
+}

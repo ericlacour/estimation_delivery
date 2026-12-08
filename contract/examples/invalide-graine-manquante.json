@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "technique": "moscow",
+  "userStories": [],
+  "target": { "kind": "must" },
+  "velocityHistory": "",
+  "deadline": 6
+}

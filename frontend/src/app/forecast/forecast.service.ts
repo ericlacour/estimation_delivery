@@ -1,0 +1,230 @@
+import { Injectable, Signal, computed, signal } from '@angular/core';
+import {
+  ParsedVelocityHistory,
+  ValidatedBacklog,
+  parseVelocityHistory,
+  pasteToRawUserStories,
+  validateBacklog,
+} from '../backlog-import';
+import { VelocityStats, computeVelocityStats, simulateMonteCarlo } from '../engine';
+import {
+  DEADLINE_MAX,
+  DEADLINE_MIN,
+  DeliveryTarget,
+  Forecast,
+  ForecastResult,
+  MAX_SPRINTS,
+  MIN_VELOCITY_SPRINTS,
+  NOTE_MAX,
+  NOTE_MIN,
+  PrioritizationTechnique,
+  SprintShare,
+  TARGET_KINDS,
+  TRIAL_COUNT,
+  createEmptyForecast,
+  defaultTargetFor,
+  isInTarget,
+  isTargetOf,
+} from '../model';
+
+/** Une cible proposée, avec ses points. */
+export interface TargetOption {
+  readonly target: DeliveryTarget;
+  readonly points: number;
+  readonly storyCount: number;
+}
+
+/** Résumé de la cible affichée. */
+export interface TargetSummary {
+  readonly points: number;
+  readonly storyCount: number;
+  readonly backlogPoints: number;
+  readonly backlogStoryCount: number;
+  /** Part des points du backlog, de 0 à 1. */
+  readonly pointsShare: number;
+  /** Numéros des US de la cible. */
+  readonly storyNumbers: ReadonlySet<number>;
+}
+
+/** Ce qui manque pour calculer. */
+export interface MissingInputs {
+  readonly backlog: boolean;
+  readonly target: boolean;
+  readonly velocity: boolean;
+}
+
+/** Données ignorées par le calcul, annoncées au-dessus du résultat (INV-11). */
+export interface IgnoredInputs {
+  readonly userStories: number;
+  readonly sprints: number;
+}
+
+/**
+ * Service d'état unique : seul à modifier la Prévision. Les composants la lisent par des
+ * signaux ; le Résultat est recalculé à chaque changement, jamais stocké.
+ */
+@Injectable({ providedIn: 'root' })
+export class ForecastService {
+  private readonly state = signal<Forecast>(createEmptyForecast());
+
+  /** Prévision en cours, en lecture seule. */
+  readonly forecast: Signal<Forecast> = this.state.asReadonly();
+
+  readonly backlog: Signal<ValidatedBacklog> = computed(() => {
+    const { userStories, technique } = this.state();
+    return validateBacklog(userStories, technique);
+  });
+
+  readonly velocity: Signal<ParsedVelocityHistory> = computed(() =>
+    parseVelocityHistory(this.state().velocityHistory),
+  );
+
+  readonly velocityStats: Signal<VelocityStats> = computed(() =>
+    computeVelocityStats(this.velocity().velocities),
+  );
+
+  readonly targetOptions: Signal<readonly TargetOption[]> = computed(() => {
+    const { technique, target } = this.state();
+    return TARGET_KINDS[technique].map((kind) => {
+      const option: DeliveryTarget =
+        kind === target.kind ? target : kind === 'notesUpTo' ? defaultTargetFor('note') : { kind };
+      const stories = this.backlog().userStories.filter((story) => isInTarget(story, option));
+      return {
+        target: option,
+        points: sumPoints(stories),
+        storyCount: stories.length,
+      };
+    });
+  });
+
+  readonly targetSummary: Signal<TargetSummary> = computed(() => {
+    const target = this.state().target;
+    const all = this.backlog().userStories;
+    const inTarget = all.filter((story) => isInTarget(story, target));
+    const points = sumPoints(inTarget);
+    const backlogPoints = sumPoints(all);
+    return {
+      points,
+      storyCount: inTarget.length,
+      backlogPoints,
+      backlogStoryCount: all.length,
+      pointsShare: backlogPoints > 0 ? points / backlogPoints : 0,
+      storyNumbers: new Set(inTarget.map((story) => story.number)),
+    };
+  });
+
+  readonly missingInputs: Signal<MissingInputs> = computed(() => ({
+    backlog: this.backlog().userStories.length === 0,
+    target: this.targetSummary().points <= 0,
+    velocity: this.velocity().velocities.length < MIN_VELOCITY_SPRINTS,
+  }));
+
+  readonly ignoredInputs: Signal<IgnoredInputs> = computed(() => ({
+    userStories: this.backlog().invalidNumbers.size,
+    sprints: this.velocity().errors.length,
+  }));
+
+  /** Résultat calculé, ou `null` tant qu'une saisie manque. */
+  readonly result: Signal<ForecastResult | null> = computed(() => {
+    const missing = this.missingInputs();
+    if (missing.backlog || missing.target || missing.velocity) {
+      return null;
+    }
+    const { seed, deadline } = this.state();
+    const targetPoints = this.targetSummary().points;
+    const output = simulateMonteCarlo({
+      velocities: this.velocity().velocities,
+      targetPoints,
+      deadline,
+      trials: TRIAL_COUNT,
+      maxSprints: MAX_SPRINTS,
+      seed,
+    });
+    const distribution: SprintShare[] = [];
+    output.sprintCounts.forEach((count, sprints) => {
+      if (count > 0) {
+        distribution.push({ sprints, share: count / output.trials });
+      }
+    });
+    return {
+      targetPoints,
+      deadline,
+      seed,
+      trials: output.trials,
+      monteCarlo: {
+        p50: output.p50,
+        p85: output.p85,
+        chancesWithinDeadline: output.chancesWithinDeadline,
+        distribution,
+        cappedTrials: output.cappedTrials,
+      },
+    };
+  });
+
+  /** Remplace le backlog par le collage, dans l'ordre du collage. */
+  replaceBacklogFromPaste(text: string): void {
+    this.update({ userStories: pasteToRawUserStories(text) });
+  }
+
+  /** Change de technique : les priorités sont relues et la première cible est proposée. */
+  setTechnique(technique: PrioritizationTechnique): void {
+    if (technique === this.state().technique) {
+      return;
+    }
+    this.update({ technique, target: defaultTargetFor(technique) });
+  }
+
+  setTarget(target: DeliveryTarget): void {
+    if (!isTargetOf(this.state().technique, target)) {
+      return;
+    }
+    if (target.kind === 'notesUpTo') {
+      const noteMax = target.noteMax ?? this.currentNoteMax();
+      if (!isValidNoteMax(noteMax)) {
+        return;
+      }
+      this.update({ target: { kind: 'notesUpTo', noteMax } });
+      return;
+    }
+    this.update({ target: { kind: target.kind } });
+  }
+
+  /** Règle N de la cible « les notes de 1 à N » ; rend `false` si N est refusé. */
+  setNoteMax(noteMax: number): boolean {
+    if (this.state().technique !== 'note' || !isValidNoteMax(noteMax)) {
+      return false;
+    }
+    this.update({ target: { kind: 'notesUpTo', noteMax } });
+    return true;
+  }
+
+  setVelocityHistory(text: string): void {
+    this.update({ velocityHistory: text });
+  }
+
+  /** Règle l'échéance, ramenée entre ses bornes. */
+  setDeadline(deadline: number): void {
+    if (!Number.isFinite(deadline)) {
+      return;
+    }
+    const clamped = Math.min(DEADLINE_MAX, Math.max(DEADLINE_MIN, Math.round(deadline)));
+    this.update({ deadline: clamped });
+  }
+
+  private currentNoteMax(): number {
+    const options = this.targetOptions().find((option) => option.target.kind === 'notesUpTo');
+    return options?.target.noteMax ?? defaultTargetFor('note').noteMax!;
+  }
+
+  private update(changes: Partial<Forecast>): void {
+    this.state.update((forecast) => ({ ...forecast, ...changes }));
+  }
+}
+
+function sumPoints(stories: readonly { points: number }[]): number {
+  return stories.reduce((sum, story) => sum + story.points, 0);
+}
+
+function isValidNoteMax(noteMax: number): boolean {
+  return Number.isInteger(noteMax) && noteMax >= NOTE_MIN && noteMax <= NOTE_MAX;
+}

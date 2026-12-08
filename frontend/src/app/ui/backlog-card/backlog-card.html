@@ -1,0 +1,87 @@
+<section class="card" aria-labelledby="backlog-title">
+  <h2 id="backlog-title"><span class="card-number" aria-hidden="true">1</span>Backlog</h2>
+  @if (subtitle()) {
+    <p class="card-subtitle">{{ subtitle() }}</p>
+  }
+
+  <p class="field-label field-label-first" id="technique-label">Technique de priorisation</p>
+  <div class="segmented" role="group" aria-labelledby="technique-label">
+    @for (item of techniques; track item.id) {
+      <button
+        type="button"
+        [class.active]="item.id === technique()"
+        [attr.aria-pressed]="item.id === technique()"
+        (click)="selectTechnique(item.id)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </div>
+
+  <div class="paste-zone">
+    <label class="field-label field-label-first" for="backlog-paste"
+      >Collez votre backlog depuis Excel</label
+    >
+    <textarea
+      #pasteArea
+      id="backlog-paste"
+      spellcheck="false"
+      aria-describedby="backlog-paste-hint"
+      placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."
+      (paste)="onPaste($event)"
+      (change)="onChange(pasteArea.value)"
+    ></textarea>
+    <p class="hint" id="backlog-paste-hint">
+      Une US par ligne : titre, points, priorité ({{ priorityFormat() }}). Colonnes d'Excel ou
+      séparateur « ; ». Le collage remplace le backlog.
+    </p>
+  </div>
+
+  @if (rows().length > 0) {
+    <div class="backlog-table-wrap">
+      <table class="backlog-table">
+        <caption class="visually-hidden">
+          US du backlog, dans l'ordre du collage ; en gras, les US de la cible livrée
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">Numéro</span></th>
+            <th scope="col">US</th>
+            <th scope="col" class="numeric">Points</th>
+            <th scope="col">{{ priorityHeader() }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.number) {
+            <tr
+              [class.in-target]="row.inTarget"
+              [class.out-of-target]="!row.inTarget"
+              [class.invalid]="row.invalidFields.size > 0"
+              [attr.data-us]="row.number"
+            >
+              <th scope="row" class="row-number">US {{ row.number }}</th>
+              <td [class.cell-invalid]="row.invalidFields.has('title')">{{ row.title }}</td>
+              <td class="numeric" [class.cell-invalid]="row.invalidFields.has('points')">
+                {{ row.points }}
+              </td>
+              <td [class.cell-invalid]="row.invalidFields.has('priority')">
+                <span class="priority-pill">{{ row.priority }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (ignoredStories().length > 0) {
+    <div class="alert" role="alert" data-testid="ignored-stories">
+      <p class="alert-title">{{ ignoredTitle() }}</p>
+      <ul>
+        @for (story of ignoredStories(); track story.number) {
+          <li>US {{ story.number }} : {{ story.reasons }}.</li>
+        }
+      </ul>
+    </div>
+  }
+</section>

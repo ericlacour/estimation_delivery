@@ -3,14 +3,14 @@ title: 'Le PO obtient une première prévision Monte Carlo'
 type: feature
 ticket: '1'
 created: '2026-12-08'
-status: in-progress
+status: in-review
 baseline_revision: '190ac91f50e269306153b10a18bc488c02eaf399'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md
@@ -79,20 +79,20 @@ Dépôt vierge de code : tout est créé. Ne pas toucher `_bmad/`, `_bmad-output
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/` (package.json, angular.json, tsconfig*, eslint.config.js, .prettierrc, playwright.config.ts) -- échafauder Angular 22.3 autonome, sans zone ; scripts `start`, `build`, `preview`, `test`, `lint`, `format:check`, `e2e` ; ESLint : `no-restricted-imports` dans `engine` (Angular, Chart.js), `no-restricted-globals`/`no-restricted-properties` pour `Math.random`, `document`, `window` dans `engine` -- AD-4, AD-10.
-- [ ] `frontend/scripts/preview.mjs` -- serveur statique Node sans dépendance, repli sur `index.html` -- AD-10.
-- [ ] `frontend/src/index.html` -- CSP en `<meta>`, `lang="fr"`, aucune ressource externe ; `inlineCritical: false` dans angular.json -- REQ-30.
-- [ ] `contract/forecast.schema.json`, `contract/examples/{valide,invalide}-*.json` -- format v1 -- REQ-22, AD-5.
-- [ ] `frontend/src/app/model/` -- types `Forecast`, `UserStory`, `DeliveryTarget`, `ForecastResult`, constantes par défaut -- AD-6.
-- [ ] `frontend/src/app/engine/` -- `seeded-random.ts` (mulberry32, `Math.imul`), `monte-carlo.ts`, `velocity-stats.ts` + specs Vitest (matrice, graine, plafond, performance best-of-5) -- REQ-17, 18, 22, 24.
-- [ ] `frontend/src/app/backlog-import/` -- `paste-adapter.ts` (texte → lignes brutes), `backlog-validator.ts` (lignes + technique → US et erreurs `{ line, field, reason }`), `velocity-parser.ts` + specs -- REQ-01..03, 10..12, 14, 32.
-- [ ] `frontend/src/app/forecast/forecast.service.ts` -- signaux : Prévision, US validées, cibles, résumé, Résultat calculé (`computed`) ; seules méthodes de mutation -- REQ-09, 13, 23.
-- [ ] `frontend/src/app/charts/histogram-chart/` -- Chart.js (barres Point, 45 % au-delà de l'échéance, trait Violine étiqueté, axe jusqu'à l'échéance, `devicePixelRatio: 3`, animations coupées si mouvement réduit, texte de remplacement) -- REQ-19.
-- [ ] `frontend/src/app/ui/` -- bandeau ; cartes 1 Backlog (technique, collage, tableau en lecture, erreurs), 2 Cible, 3 Vélocité et échéance (curseur 2–20, − / +, flèches) ; colonne prévision (encart vide, bandeau partiel, indicateur Monte Carlo, emplacement Gauss vide, graphique) -- REQ-04, 09..16, 18, 23.
-- [ ] `frontend/src/styles.css` -- toute la feuille de style, jetons de DESIGN.md -- CSP sans `'unsafe-inline'`.
-- [ ] `frontend/e2e/*.spec.ts` -- parcours de la matrice contre le build de production, écoute des requêtes, CSP -- REQ-03, 04, 09..12, 14, 19, 22, 30.
-- [ ] `.github/workflows/ci.yml` -- Node 24 : `npm ci`, lint, format, tests (perf comprise), build, Playwright Chromium et Firefox contre `preview` -- REQ-24, AD-10.
-- [ ] `README.md`, `AGENTS.md` (section Running) -- prérequis et commandes réelles -- AD-10.
+- [x] `frontend/` (package.json, angular.json, tsconfig*, eslint.config.js, .prettierrc, playwright.config.ts) -- échafauder Angular 22.3 autonome, sans zone ; scripts `start`, `build`, `preview`, `test`, `lint`, `format:check`, `e2e` ; ESLint : `no-restricted-imports` dans `engine` (Angular, Chart.js), `no-restricted-globals`/`no-restricted-properties` pour `Math.random`, `document`, `window` dans `engine` -- AD-4, AD-10.
+- [x] `frontend/scripts/preview.mjs` -- serveur statique Node sans dépendance, repli sur `index.html` -- AD-10.
+- [x] `frontend/src/index.html` -- CSP en `<meta>`, `lang="fr"`, aucune ressource externe ; `inlineCritical: false` dans angular.json -- REQ-30.
+- [x] `contract/forecast.schema.json`, `contract/examples/{valide,invalide}-*.json` -- format v1 -- REQ-22, AD-5.
+- [x] `frontend/src/app/model/` -- types `Forecast`, `UserStory`, `DeliveryTarget`, `ForecastResult`, constantes par défaut -- AD-6.
+- [x] `frontend/src/app/engine/` -- `seeded-random.ts` (mulberry32, `Math.imul`), `monte-carlo.ts`, `velocity-stats.ts` + specs Vitest (matrice, graine, plafond, performance best-of-5) -- REQ-17, 18, 22, 24.
+- [x] `frontend/src/app/backlog-import/` -- `paste-adapter.ts` (texte → lignes brutes), `backlog-validator.ts` (lignes + technique → US et erreurs `{ line, field, reason }`), `velocity-parser.ts` + specs -- REQ-01..03, 10..12, 14, 32.
+- [x] `frontend/src/app/forecast/forecast.service.ts` -- signaux : Prévision, US validées, cibles, résumé, Résultat calculé (`computed`) ; seules méthodes de mutation -- REQ-09, 13, 23.
+- [x] `frontend/src/app/charts/histogram-chart/` -- Chart.js (barres Point, 45 % au-delà de l'échéance, trait Violine étiqueté, axe jusqu'à l'échéance, `devicePixelRatio: 3`, animations coupées si mouvement réduit, texte de remplacement) -- REQ-19.
+- [x] `frontend/src/app/ui/` -- bandeau ; cartes 1 Backlog (technique, collage, tableau en lecture, erreurs), 2 Cible, 3 Vélocité et échéance (curseur 2–20, − / +, flèches) ; colonne prévision (encart vide, bandeau partiel, indicateur Monte Carlo, emplacement Gauss vide, graphique) -- REQ-04, 09..16, 18, 23.
+- [x] `frontend/src/styles.css` -- toute la feuille de style, jetons de DESIGN.md -- CSP sans `'unsafe-inline'`.
+- [x] `frontend/e2e/*.spec.ts` -- parcours de la matrice contre le build de production, écoute des requêtes, CSP -- REQ-03, 04, 09..12, 14, 19, 22, 30.
+- [x] `.github/workflows/ci.yml` -- Node 24 : `npm ci`, lint, format, tests (perf comprise), build, Playwright Chromium et Firefox contre `preview` -- REQ-24, AD-10.
+- [x] `README.md`, `AGENTS.md` (section Running) -- prérequis et commandes réelles -- AD-10.
 
 **Acceptance Criteria:**
 - E01-REQ-13 : QUAND la cible change, l'outil doit afficher ses points, son nombre d'US et sa part des points du backlog, et mettre en gras les US de la cible.
@@ -104,7 +104,19 @@ Dépôt vierge de code : tout est créé. Ne pas toucher `_bmad/`, `_bmad-output
 
 ## Implementation Notes
 
+- Échafaudage par `ng new` (Angular 22.3.2, TypeScript 6.0.3, Vitest 5.1 via `ng test`, Playwright 1.65.2, ESLint 10 + angular-eslint 22.8, Prettier 3.10, Chart.js 4.6). Ni routeur ni formulaires Angular.
+- Valeurs connues de la graine par défaut sur l'exemple de l'ébauche (historique `28;35;22;31;40;26;33;12;30;29`) : Must + Should (128 points), échéance 6 → P50 5, P85 6, 98,95 % (affiché 99 %) ; échéance 5 → 83 %. Vérifiées en Vitest et en Playwright.
+- Contrôle de risque : la spec du moteur rejoue l'algorithme de l'ébauche (avec un générateur congruentiel à la place de `Math.random`) sur trois jeux de données ; écart de P50 et P85 ≤ 1 sprint.
+- Le test de performance chronomètre les quatre cibles MoSCoW par calcul (meilleur de cinq ≤ 500 ms), pour couvrir d'avance la comparaison des cibles de la story 1.2.
+- ESLint refuse aussi `Math.exp` et les imports relatifs hors du dossier dans `engine`, Chart.js hors de `charts`, et toute propriété `styles`/`styleUrl` de composant (CSP).
+- `npm start` : `hmr` et `liveReload` coupés dans `angular.json`, la CSP bloquant la websocket de Vite.
+- Firefox n'a pas pu être téléchargé dans l'environnement de développement : les parcours n'ont tourné que sous Chromium en local ; Firefox tourne en CI.
+
 ## Plan Change Log
+
+- Ligne d'en-tête (REQ-02) : la première ligne n'est ignorée que si ses points ne sont pas numériques **et ne contiennent aucun chiffre** (« Points »). Une première US aux points mal saisis (« 8? ») reste visible en rouge au lieu d'être avalée (INV-11).
+- Note de priorité : entière de 1 à 100 (story, E01-REQ-12), là où l'ébauche acceptait les décimales.
+- Collage : le séparateur est la tabulation si la ligne en contient une, sinon « ; » (comme l'esquisse), pour garder les « ; » d'un titre venu d'Excel.
 
 ## Review Triage Log
 

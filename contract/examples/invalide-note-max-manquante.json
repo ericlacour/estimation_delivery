@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261208,
+  "technique": "note",
+  "userStories": [],
+  "target": { "kind": "notesUpTo" },
+  "velocityHistory": "",
+  "deadline": 6
+}

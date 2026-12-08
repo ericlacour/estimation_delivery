@@ -20,7 +20,8 @@ Outil de prévision de livraison agile : à partir de l'historique de vélocité
 
 ## Running and verifying
 
-- TODO : aucune commande n'existe encore. Décidé (AD-10) : depuis `frontend/`, `npm start` pour le développement et `npm run preview` pour servir le build de production en local. À vérifier au premier refresh après la création du code.
+- Depuis `frontend/` (AD-10) : `npm start` (développement, http://localhost:4200/, sans rechargement automatique : la CSP le bloque) et `npm run preview` (build de production servi sur http://127.0.0.1:4173/ par `scripts/preview.mjs`).
+- Vérifier avant toute pull request : `npm run lint`, `npm run format:check`, `npm test` (Vitest, perf comprise), puis `npm run build` et `npx playwright test`. Sans Chromium Playwright installé, passer `PW_CHROMIUM_EXECUTABLE=<chemin>` ; Firefox ne tourne qu'en CI (ou avec `PW_FIREFOX=1`).
 - Garder TypeScript en 6.0 : Angular 22 refuse la 7.0, pourtant la dernière publiée. Node.js 24 LTS.
 
 ## Conventions that differ from defaults
