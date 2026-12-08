@@ -44,6 +44,17 @@ Ce document fixe ce que les sept epics de l'[initiative](../initiative-prevision
 ## Invariants and decisions
 <!-- open -->
 
+### AD-1 — Prévision rejouable à l'identique dans tous les navigateurs
+- **Binds:** all
+- **Prevents:** un export JSON réimporté qui redonne d'autres P50, P85 ou probabilités selon le navigateur, ce qui casserait INV-7 et la mesure de OKR-1.
+- **Rule:** Le moteur tire ses nombres d'un générateur avec graine en arithmétique entière 32 bits, écrit dans le dépôt. Le tirage du nombre d'US de feedback (loi de Poisson) utilise des seuils `exp(-λ)` précalculés pour les valeurs de λ autorisées, jamais `Math.exp` à l'exécution. `Math.random` est interdit dans tout le code par une règle de lint. La graine fait partie de la Prévision exportée.
+- **Why:** la norme JavaScript ne fixe pas la précision de `Math.exp` ; deux moteurs peuvent donner des résultats différents.
+
+### AD-2 — Brouillon dans le navigateur
+- **Binds:** E01, E05, E07
+- **Prevents:** une prévision perdue au rechargement de la page ; un brouillon envoyé à un serveur (INV-12).
+- **Rule:** Le front enregistre la Prévision en cours dans le stockage local du navigateur, au même format que l'export JSON. Le bouton « Nouvelle prévision » efface ce brouillon.
+
 ## Consistency conventions
 <!-- open -->
 
