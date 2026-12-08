@@ -26,9 +26,31 @@ Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, age
 
 **Pour qui.**
 - **Scrum master et PO** : ils saisissent les données, règlent les hypothèses et lisent la prévision pour décider de la date annoncée ou du périmètre promis.
+- **Direction de programme** : elle reçoit la prévision (export PDF) et juge sa fiabilité au fil des livraisons. Elle n'utilise pas l'outil elle-même.
 
 ## OKRs
 <!-- open -->
+
+Le PO et la direction de programme jugent la livraison. [ASSUMPTION: toutes les bandes ci-dessous sont des propositions de John, à valider.]
+
+**Objectif 1 — Des prévisions fiables :** les dates annoncées avec l'outil se vérifient dans les faits.
+
+| ID | Mesure | Aujourd'hui | Passable | Bon | Excellent | Comment et quand on mesure | Epics |
+|---|---|---|---|---|---|---|---|
+| **OKR-1 — Calibration du P85** | Part des cibles livrées au plus tard au P85 annoncé | Inconnu (l'Excel ne donne pas de probabilité) | ≥ 70 % | 80 à 90 % | 85 % ± 3 sur au moins 10 cibles | Le PO garde l'export JSON de la prévision au moment de l'annonce ; la direction de programme compare au sprint de livraison réel, à chaque revue trimestrielle | E01, E03, E04 |
+| **OKR-2 — Écart au P50** | Écart médian entre le sprint réel de livraison et le P50 annoncé | Inconnu | ≤ 2 sprints | ≤ 1 sprint | ≤ 1 sprint, sans biais (autant d'avance que de retard) | Même relevé que OKR-1 | E01, E03, E04 |
+
+**Objectif 2 — Un outil de simulation qui remplace l'Excel :** les arbitrages de date et de périmètre se font avec l'outil.
+
+| ID | Mesure | Aujourd'hui | Passable | Bon | Excellent | Comment et quand on mesure | Epics |
+|---|---|---|---|---|---|---|---|
+| **OKR-3 — Remplacement de l'Excel** | Part des équipes du programme dont la prévision présentée en revue vient de l'outil | 0 % (deux fichiers Excel) | 50 % | 80 % | 100 %, fichiers Excel retirés | La direction de programme compte les prévisions présentées, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage) | E01, E05 |
+| **OKR-4 — Arbitrage par simulation** | Part des arbitrages de périmètre où au moins deux cibles ou deux scénarios ont été comparés | 0 % (une seule date, sans scénario) | 30 % | 60 % | 90 % | Le PO le déclare en revue de programme | E01, E02, E03, E04 |
+| **OKR-5 — Réponse immédiate** | Temps entre un changement de réglage et l'affichage de la prévision (10 000 tirages), sur un poste de travail standard | ~ instantané dans l'ébauche | ≤ 2 s | ≤ 500 ms | ≤ 200 ms | Test automatisé dans la CI, à chaque livraison | E01 |
+
+**Contre-mesures**
+- Pessimisme excessif, qui fausse OKR-1 : la part des cibles livrées avant le P50 reste entre 35 % et 65 %. Un P85 trop large tient toujours, mais n'aide personne.
+- Usage de façade, qui fausse OKR-3 : la prévision présentée doit inclure le run et le feedback quand l'équipe en a.
 
 ## Scope and non-goals
 <!-- open -->
@@ -42,9 +64,9 @@ Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, age
 - Export de toute la prévision en JSON, et réimport de ce JSON pour retrouver toutes les saisies et réglages.
 
 **Plus tard**
-- Sauvegarde côté serveur et partage par lien. [ASSUMPTION: arrive si l'export JSON ne suffit pas aux scrum masters et PO ; c'est ce qui déciderait de PostgreSQL.]
+- Sauvegarde côté serveur et partage par lien : à reconsidérer si l'export JSON ne suffit pas aux scrum masters et PO. C'est ce qui déciderait de PostgreSQL.
 
-**Jamais** [ASSUMPTION: à confirmer]
+**Jamais**
 - Prévision consolidée de plusieurs équipes.
 
 ## Invariants
