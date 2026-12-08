@@ -94,6 +94,42 @@ Règles tenues ou non, héritées par tous les epics.
 ## Shared nouns and seams
 <!-- open -->
 
+| Notion | Ce que c'est | Où elle vit |
+|---|---|---|
+| **Prévision** | L'ensemble des saisies, des réglages et de la graine aléatoire. On l'exporte et on la réimporte. | Navigateur, fichier JSON |
+| **US** | Titre, points, priorité. | Prévision |
+| **Technique de priorisation** | MoSCoW, MVP ou note de 1 à 100. | Prévision |
+| **Cible livrée** | Les US qu'on veut livrer : par exemple Must + Should, le MVP, ou les notes 1 à 10. | Prévision |
+| **Historique de vélocité** | Points livrés par sprint, au moins trois sprints. | Prévision |
+| **Échéance** | Nombre de sprints disponibles. | Prévision |
+| **Aléas** | Le run (début et fin de projet) et les US de feedback des sprint reviews. | Prévision |
+| **Composition de l'équipe** | Développeurs et testeurs pendant l'historique et à venir, goulot, sprint du changement. | Prévision |
+| **Paramètres du modèle** | Rampe, accompagnement, réserve, bruit, plafond du run, tailles des US de feedback. | Valeurs par défaut de l'outil |
+| **Résultat** | P50, P85, probabilité de tenir l'échéance et distribution, pour Monte Carlo et pour Gauss. | Calculé, jamais stocké |
+| **Export** | Le PDF pour la direction de programme, et le JSON réimportable. | Poste de l'utilisateur |
+
+**Échanges avec l'extérieur**
+
+| Système | Ce qui passe | Qui le possède |
+|---|---|---|
+| **Excel** | Le backlog, copié-collé en colonnes. | Équipe Scrum |
+| **Fichier CSV** | Le backlog, importé comme fichier. | Équipe Scrum |
+| **Export Jira** | Le backlog, importé depuis le fichier d'export de Jira. | Équipe Scrum (Jira) |
+| **Fichier JSON** | La prévision complète, au format versionné : c'est le contrat de cette initiative. | Cette initiative |
+| **PDF** | Le résultat et ses hypothèses, pour la direction de programme. | Cette initiative |
+| **Hébergement** | Le site lui-même. | À trancher par l'architecte |
+
+```mermaid
+flowchart LR
+  XL[Excel] -- copier-coller du backlog --> OUT[Outil de prévision]
+  CSV[Fichier CSV] -- import du backlog --> OUT
+  JI[Export Jira] -- import du backlog --> OUT
+  OUT -- export --> JS[Fichier JSON]
+  JS -- réimport --> OUT
+  OUT -- export --> PDF[PDF]
+  PDF --> DP[Direction de programme]
+```
+
 ## Journeys
 <!-- open -->
 
