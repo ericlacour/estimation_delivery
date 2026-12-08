@@ -86,20 +86,18 @@ export class BacklogCard {
     this.service.setTechnique(technique);
   }
 
-  /** Collage : le backlog est remplacé tout de suite. */
+  /** Collage : le backlog est remplacé tout de suite par le texte collé. */
   protected onPaste(event: ClipboardEvent): void {
     const pasted = event.clipboardData?.getData('text/plain');
     if (pasted === undefined) {
       return;
     }
     event.preventDefault();
+    // Le collage remplace tout le contenu de la zone, donc tout le backlog.
     const area = event.target as HTMLTextAreaElement;
-    const start = area.selectionStart ?? area.value.length;
-    const end = area.selectionEnd ?? area.value.length;
-    area.value = area.value.slice(0, start) + pasted + area.value.slice(end);
-    const caret = start + pasted.length;
-    area.setSelectionRange(caret, caret);
-    this.service.replaceBacklogFromPaste(area.value);
+    area.value = pasted;
+    area.setSelectionRange(pasted.length, pasted.length);
+    this.service.replaceBacklogFromPaste(pasted);
   }
 
   /** Saisie au clavier : le backlog est remplacé quand on quitte la zone. */

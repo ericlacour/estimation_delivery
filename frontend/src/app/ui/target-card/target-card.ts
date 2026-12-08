@@ -1,6 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
-import { DeliveryTargetKind, NOTE_MAX, NOTE_MIN } from '../../model';
+import { DeliveryTargetKind, NOTE_MAX, NOTE_MIN, defaultTargetFor } from '../../model';
 import { formatPercent, formatPoints } from '../format';
 import { targetLabel } from '../labels';
 
@@ -16,6 +16,10 @@ export class TargetCard {
   protected readonly noteMax = NOTE_MAX;
   protected readonly hasStories = computed(() => this.service.backlog().userStories.length > 0);
   protected readonly target = computed(() => this.service.forecast().target);
+  /** Libellé de la cible par défaut de la technique, montré tant que le backlog est vide. */
+  protected readonly defaultTargetLabel = computed(() =>
+    targetLabel(defaultTargetFor(this.service.forecast().technique)),
+  );
   protected readonly options = computed(() =>
     this.service.targetOptions().map((option) => ({
       kind: option.target.kind,
@@ -31,8 +35,11 @@ export class TargetCard {
     };
   });
 
-  /** N refusé, montré tel que saisi avec sa raison. */
-  protected readonly noteMaxError = signal<string | null>(null);
+  /** N refusé, montré tel que saisi avec sa raison ; effacé quand la cible ou la technique change. */
+  protected readonly noteMaxError = linkedSignal<unknown, string | null>({
+    source: () => this.service.forecast().target,
+    computation: () => null,
+  });
 
   protected onTargetChange(kind: string): void {
     this.noteMaxError.set(null);

@@ -13,7 +13,7 @@
     type="text"
     inputmode="decimal"
     autocomplete="off"
-    placeholder="28 ; 35 ; 22 ; 31 (au moins trois sprints)"
+    [placeholder]="placeholder"
     aria-describedby="velocity-help"
     [value]="history()"
     [class.field-invalid]="errors().length > 0"

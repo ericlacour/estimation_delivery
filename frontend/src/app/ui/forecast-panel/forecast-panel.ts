@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
 import { ForecastService } from '../../forecast/forecast.service';
 import { MAX_SPRINTS, MIN_VELOCITY_SPRINTS, TRIAL_COUNT } from '../../model';
-import { formatInteger, formatPercent, formatSprints } from '../format';
+import { formatInteger, formatPercent, formatSprints, spellOut } from '../format';
 
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
 @Component({
@@ -53,9 +53,11 @@ export class ForecastPanel {
       return null;
     }
     const mc = result.monteCarlo;
+    // Un percentile au plafond, avec des tirages arrêtés, veut dire « plus de 200 sprints ».
+    const beyondCap = (sprints: number) => mc.cappedTrials > 0 && sprints >= MAX_SPRINTS;
     return {
-      p85: mc.p85,
-      p50: formatSprints(mc.p50),
+      p85: beyondCap(mc.p85) ? `plus de ${MAX_SPRINTS}` : String(mc.p85),
+      p50: beyondCap(mc.p50) ? `plus de ${MAX_SPRINTS} sprints` : formatSprints(mc.p50),
       p85Unit: mc.p85 >= 2 ? 'sprints' : 'sprint',
       chances: formatPercent(mc.chancesWithinDeadline),
       chancesWidth: mc.chancesWithinDeadline * 100,
@@ -66,8 +68,4 @@ export class ForecastPanel {
           : '',
     };
   });
-}
-
-function spellOut(count: number): string {
-  return ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq'][count] ?? String(count);
 }

@@ -9,8 +9,17 @@ export function formatNumber(value: number, maxDecimals = 1): string {
   return String(rounded).replace('.', ',');
 }
 
-/** Part de 0 à 1, en pourcentage entier : « 83 % ». */
+/**
+ * Part de 0 à 1, en pourcentage entier : « 83 % ». Seuls 0 et 1 exacts donnent « 0 % » et
+ * « 100 % » ; une part presque certaine ou presque nulle s'affiche « > 99 % » ou « < 1 % ».
+ */
 export function formatPercent(share: number): string {
+  if (share > 0.99 && share < 1) {
+    return `>${NBSP}99${NBSP}%`;
+  }
+  if (share > 0 && share < 0.01) {
+    return `<${NBSP}1${NBSP}%`;
+  }
   return `${Math.round(share * 100)}${NBSP}%`;
 }
 
@@ -27,6 +36,11 @@ export function formatPoints(points: number): string {
 /** « 1 sprint », « 6 sprints ». */
 export function formatSprints(sprints: number): string {
   return pluralize(sprints, 'sprint');
+}
+
+/** Nombre en toutes lettres jusqu'à cinq, en chiffres au-delà. */
+export function spellOut(count: number): string {
+  return ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq'][count] ?? String(count);
 }
 
 /** Entier avec espace insécable pour les milliers : « 10 000 ». */

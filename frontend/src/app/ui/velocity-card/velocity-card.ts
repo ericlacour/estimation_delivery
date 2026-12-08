@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DEADLINE_MAX, DEADLINE_MIN, MIN_VELOCITY_SPRINTS } from '../../model';
-import { formatNumber, formatSprints } from '../format';
+import { formatNumber, formatSprints, spellOut } from '../format';
 
 /** Carte 3 : historique de vélocité et curseur d'échéance. */
 @Component({
@@ -11,6 +11,7 @@ import { formatNumber, formatSprints } from '../format';
 export class VelocityCard {
   private readonly service = inject(ForecastService);
 
+  protected readonly placeholder = `28 ; 35 ; 22 ; 31 (au moins ${spellOut(MIN_VELOCITY_SPRINTS)} sprints)`;
   protected readonly deadlineMin = DEADLINE_MIN;
   protected readonly deadlineMax = DEADLINE_MAX;
   protected readonly ticks = [2, 5, 10, 15, 20].map((value) => ({

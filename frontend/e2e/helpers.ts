@@ -25,17 +25,27 @@ export const EXAMPLE_MOSCOW = [
 
 export const EXAMPLE_HISTORY = '28 ; 35 ; 22 ; 31 ; 40 ; 26 ; 33 ; 12 ; 30 ; 29';
 
-/** Colle du texte dans la zone de collage, comme un Ctrl+V (événement `paste`). */
-export async function pasteBacklog(page: Page, text: string): Promise<void> {
-  await page.locator('#backlog-paste').evaluate((area: HTMLTextAreaElement, value: string) => {
-    area.focus();
-    area.select();
-    const data = new DataTransfer();
-    data.setData('text/plain', value);
-    area.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
+/**
+ * Colle du texte dans la zone de collage, comme un Ctrl+V (événement `paste`).
+ * Par défaut, tout le contenu est sélectionné avant ; `selectAll: false` colle au curseur.
+ */
+export async function pasteBacklog(page: Page, text: string, selectAll = true): Promise<void> {
+  await page.locator('#backlog-paste').evaluate(
+    (area: HTMLTextAreaElement, [value, select]: [string, boolean]) => {
+      area.focus();
+      if (select) {
+        area.select();
+      } else {
+        area.setSelectionRange(area.value.length, area.value.length);
+      }
+      const data = new DataTransfer();
+      data.setData('text/plain', value);
+      area.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    },
+    [text, selectAll] as [string, boolean],
+  );
 }
 
 /** Saisit l'historique de vélocité puis quitte le champ. */

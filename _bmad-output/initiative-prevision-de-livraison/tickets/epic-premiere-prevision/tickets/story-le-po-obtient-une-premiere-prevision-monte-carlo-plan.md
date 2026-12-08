@@ -3,7 +3,7 @@ title: 'Le PO obtient une première prévision Monte Carlo'
 type: feature
 ticket: '1'
 created: '2026-12-08'
-status: in-review
+status: built
 baseline_revision: '190ac91f50e269306153b10a18bc488c02eaf399'
 route: full
 route_source: auto

@@ -21,13 +21,15 @@ test('E01-REQ-30 : aucune requête hors de l’origine, CSP présente et respect
   });
   page.on('pageerror', (error) => problems.push(error.message));
 
-  await page.goto('/');
-  await page.evaluate(() => {
+  // Écoute posée avant le chargement : les violations pendant le démarrage sont comptées.
+  await page.addInitScript(() => {
+    const store = window as unknown as { violations: string[] };
+    store.violations = [];
     document.addEventListener('securitypolicyviolation', (event) => {
-      (window as unknown as { violations: string[] }).violations ??= [];
-      (window as unknown as { violations: string[] }).violations.push(event.violatedDirective);
+      store.violations.push(event.violatedDirective);
     });
   });
+  await page.goto('/');
 
   const csp = await page
     .locator('meta[http-equiv="Content-Security-Policy"]')
@@ -62,7 +64,8 @@ test('E01-REQ-30 : aucune requête hors de l’origine, CSP présente et respect
   expect(violations.filter((directive) => !directive.startsWith('connect-src'))).toEqual([]);
   expect(outside).toEqual([]);
   expect(
-    problems.filter((text) => !/example\.com|connect-src|Content Security Policy/i.test(text)),
+    // Seul le refus attendu de la requête vers example.com est toléré.
+    problems.filter((text) => !/example\.com|connect-src/i.test(text)),
   ).toEqual([]);
 });
 

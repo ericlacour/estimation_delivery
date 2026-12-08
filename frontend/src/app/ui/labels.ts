@@ -1,16 +1,16 @@
-import { DeliveryTarget, PrioritizationTechnique, Priority } from '../model';
+import { DeliveryTarget, NOTE_MAX, NOTE_MIN, PrioritizationTechnique, Priority } from '../model';
 
 /** Textes d'interface liés aux techniques et aux cibles. */
 export const TECHNIQUE_LABELS: Readonly<Record<PrioritizationTechnique, string>> = {
   moscow: 'MoSCoW',
   mvp: 'MVP',
-  note: 'Note 1 à 100',
+  note: `Note ${NOTE_MIN} à ${NOTE_MAX}`,
 };
 
 export const PRIORITY_FORMATS: Readonly<Record<PrioritizationTechnique, string>> = {
   moscow: 'M, S, C ou W',
   mvp: 'oui ou non',
-  note: 'une note entière de 1 à 100',
+  note: `une note entière de ${NOTE_MIN} à ${NOTE_MAX}`,
 };
 
 export const PRIORITY_HEADERS: Readonly<Record<PrioritizationTechnique, string>> = {

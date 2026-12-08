@@ -118,6 +118,12 @@ test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', 
   await noteMax.press('Tab');
   await expect(page.locator('#note-max-error')).toContainText('« 150 »');
   await expect(select.locator('option').first()).toHaveText(/^\s*Les notes de 1 à 50/);
+
+  // L'erreur sur N ne survit pas à un changement de technique.
+  await page.getByRole('button', { name: 'MoSCoW' }).click();
+  await page.getByRole('button', { name: 'Note 1 à 100' }).click();
+  await expect(page.locator('#note-max')).toHaveValue('10');
+  await expect(page.locator('#note-max-error')).toHaveCount(0);
 });
 
 test('E01-REQ-13 : résumé de la cible et US de la cible en gras', async ({ page }) => {
@@ -214,7 +220,8 @@ test('E01-REQ-23 : changement de cible recalculé tout de suite', async ({ page 
   await pasteBacklog(page, EXAMPLE_MOSCOW);
   await typeHistory(page, EXAMPLE_HISTORY);
   await setDeadline(page, 5);
-  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('100 %');
+  // 99,98 % : presque certain, mais pas certain.
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('> 99 %');
   await page.locator('#target-select').selectOption('mustShould');
   await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('83 %');
 });
@@ -225,5 +232,28 @@ test('INV-11 : backlog entièrement invalide, la prévision dit quoi corriger', 
   await expect(backlogRows(page)).toHaveCount(2);
   await expect(page.getByTestId('empty-state')).toContainText(
     'Corrigez les US en rouge pour les inclure.',
+  );
+});
+
+test('E01-REQ-01 : un second collage remplace le backlog, même sans tout sélectionner', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'Login;3;M\nExport;5;S\nThèmes;8;C');
+  await expect(backlogRows(page)).toHaveCount(3);
+  await pasteBacklog(page, 'Archive;2;M\nMobile;13;W', false);
+  await expect(backlogRows(page)).toHaveCount(2);
+  await expect(backlogRows(page).first()).toContainText('Archive');
+  await expect(page.locator('#backlog-paste')).toHaveValue('Archive;2;M\nMobile;13;W');
+});
+
+test('E01-REQ-17 : au plafond, la prévision dit « plus de 200 sprints »', async ({ page }) => {
+  await pasteBacklog(page, 'Énorme;100000;M');
+  await typeHistory(page, '1;1;1');
+  await expect(page.getByTestId('p85')).toHaveText('plus de 200');
+  await expect(page.getByTestId('p50')).toHaveText('plus de 200 sprints');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('0 %');
+  const label = await page.getByTestId('histogram').getAttribute('aria-label');
+  expect(label?.replace(/\s+/g, ' ')).toBe(
+    'P50 : plus de 200 sprints, P85 : plus de 200 sprints, 0 % de chances en 6 sprints',
   );
 });
