@@ -36,6 +36,8 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 <!-- open -->
 
 - **Curseur d'échéance** : de 2 à 20 sprints, avec des boutons − et + et les flèches du clavier. Pendant qu'on le fait glisser, seule la prévision se met à jour ; la colonne des saisies n'est pas redessinée, pour que le glissement reste fluide. Le graphique s'élargit jusqu'à l'échéance choisie.
+- **Backlog en tableau éditable** : le premier collage depuis Excel crée le tableau (titre, points, priorité, suppression). On ajoute une US, ou on colle d'autres lignes à la fin ou à la place du backlog. Une case invalide reste dans le tableau, en rouge, avec la raison dessous ; l'US est exclue du calcul jusqu'à correction.
+- **Comparaison des cibles** : à côté des indicateurs Monte Carlo et Gauss, un tableau donne pour chaque cible ses points et ses chances de tenir l'échéance. Un clic sur une ligne affiche cette cible.
 
 ## Interaction and accessibility
 <!-- open -->
@@ -47,6 +49,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 <!-- open -->
 
 - [esquisses/mises-en-page.html](esquisses/mises-en-page.html) : trois mises en page comparées (une page, deux colonnes, étapes), avec les états prévision, premier lancement et erreurs de saisie, au poste et au vidéoprojecteur.
+- [esquisses/ecran-principal.html](esquisses/ecran-principal.html) : écran principal en mise en page B, avec backlog éditable, comparaison des cibles, curseur d'échéance de 2 à 20 sprints, et états prévision, premier lancement et erreurs de saisie.
 
 ## Open questions
 <!-- open -->
