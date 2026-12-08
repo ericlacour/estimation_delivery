@@ -23,7 +23,7 @@ body{font-family:Aptos,"Aptos Display",Arial,Helvetica,sans-serif;background:var
 button,input,select,textarea{font:inherit;color:inherit}
 /* Barre de l'esquisse (hors maquette) */
 .sk{position:sticky;top:0;z-index:20;background:#2b2b2b;color:#eee;font-size:12px;display:flex;gap:18px;align-items:center;padding:8px 16px;flex-wrap:wrap}
-.sk b{color:#fff}.sk .grp{display:flex;gap:4px;align-items:center}
+.sk b{color:#fff}.sk #skn b{color:#FFB3AF;margin-right:6px}.sk .grp{display:flex;gap:4px;align-items:center}
 .sk button{background:#444;border:0;color:#eee;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
 .sk button.on{background:var(--point);color:#fff}
 /* Bandeau simple */
@@ -90,8 +90,9 @@ details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
 .kpi.mc .pc{color:#D81A14}.kpi.ga .pc{color:var(--cavalier)}
 .prob .bar{flex:1;height:8px;border-radius:999px;background:var(--ble);overflow:hidden}.prob .bar i{display:block;height:100%}
 .kpi.mc .bar i{background:var(--point)}.kpi.ga .bar i{background:var(--cavalier)}
-.fig{margin-top:14px}
-.fig svg{width:100%;height:auto;display:block}
+.fig{margin:14px 0 0;display:flex;flex-direction:column}
+.plot{position:relative;height:calc(280px*var(--s))}
+.plot>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .legend{display:flex;gap:16px;font-size:calc(12px*var(--s));color:var(--teinte);margin-top:4px;flex-wrap:wrap}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .sw{width:14px;height:10px;border-radius:3px;display:inline-block}
@@ -109,7 +110,14 @@ details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
 .A .res .kpis{grid-template-columns:1fr}
 .B .two{display:grid;grid-template-columns:minmax(360px,420px) minmax(0,1fr);gap:20px;align-items:start}
 .B .left{display:grid;gap:14px}
-.B .right{position:sticky;top:130px;display:grid;gap:14px}
+.B .right{position:sticky;top:var(--top,120px);height:calc(100vh - var(--top,120px) - 16px);min-height:420px}
+.B .right>.card{height:100%;display:flex;flex-direction:column;overflow:hidden}
+.B .right .fig{flex:1;min-height:0}
+.B .right .plot{flex:1;height:auto;min-height:150px}
+.B .right .kpi{padding:10px 14px}
+.B .right .kpi .big{margin-top:2px}
+.B .right .prob{margin-top:6px}
+.B .right .card .sub{margin-bottom:10px}
 .C .steps{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
 .C .step{display:flex;align-items:center;gap:8px;border:1px solid var(--ble);background:var(--blanc);border-radius:999px;padding:7px 14px 7px 8px;cursor:pointer;font-weight:600;color:var(--teinte)}
 .C .step .num{margin:0;background:var(--ble);color:var(--violine)}
@@ -129,6 +137,7 @@ details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
   <b>Esquisse</b>
   <div class="grp">Mise en page : <button data-l="A" class="on">A · Une page</button><button data-l="B">B · Deux colonnes</button><button data-l="C">C · Étapes</button></div>
   <div class="grp">État : <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></div>
+  <div class="grp" id="skn" style="flex-basis:100%;order:10;color:#ccc"></div>
   <div class="grp">Affichage : <button data-p="0" class="on">Poste</button><button data-p="1">Vidéoprojecteur</button></div>
 </div>
 
@@ -170,24 +179,24 @@ const pct=(f,p)=>{for(let n=1;n<40;n++)if(f(n)>=p)return n};
 const R={mP50:pct(mcCum,.5),mP85:pct(mcCum,.85),gP50:pct(gCum,.5),gP85:pct(gCum,.85)};
 const prob=(f)=>Math.round(f(S.dl)*100);
 
-function chart(){
-  const W=720,H=260,L=44,B=34,T=14,Rr=12,iw=W-L-Rr,ih=H-T-B,n=ks.length,bw=iw/n;
+function chart(){return `<figure class="fig"><div class="plot" role="img" aria-label="${altText()}"></div><div class="legend"><span><i class="sw" style="background:#FF2822"></i>Monte Carlo (10 000 tirages) : part des tirages finis en N sprints</span><span><i class="sw" style="background:none;border-top:2.5px dashed #82072A;height:0;border-radius:0"></i>Loi de Gauss</span></div></figure>`}
+const altText=()=>`Probabilité de livrer la cible en N sprints. Monte Carlo : P50 ${R.mP50} sprints, P85 ${R.mP85} sprints, ${prob(mcCum)} % de chances en ${S.dl} sprints. Gauss : P50 ${R.gP50}, P85 ${R.gP85}, ${prob(gCum)} %.`;
+function drawPlot(el){
+  const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const fz=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--s"))||1;const L=44,B=34,T=14,Rr=12,iw=W-L-Rr,ih=H-T-B,n=ks.length,bw=iw/n;
   const mx=Math.max(...ks.map(k=>Math.max(mcP(k),gCum(k)-gCum(k-1))))*1.15;
   const y=v=>T+ih-v/mx*ih;
   let g='';
-  for(let v=0;v<=mx;v+=.1){g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#EFE5D6"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#6B5A5F">${Math.round(v*100)} %</text>`}
+  for(let v=0;v<=mx;v+=.1){g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#EFE5D6"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="${11*fz}" fill="#6B5A5F">${Math.round(v*100)} %</text>`}
   ks.forEach((k,i)=>{const v=mcP(k),x=L+i*bw+bw*.18,w=bw*.64;
     g+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${T+ih-y(v)}" rx="5" fill="#FF2822" opacity="${k<=S.dl?1:.45}"/>`;
-    g+=`<text x="${L+i*bw+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="12" fill="#4A3A3F">${k}</text>`});
+    g+=`<text x="${L+i*bw+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="${12*fz}" fill="#4A3A3F">${k}</text>`});
   const pts=ks.map((k,i)=>`${L+i*bw+bw/2},${y(gCum(k)-gCum(k-1))}`).join(' ');
   g+=`<polyline points="${pts}" fill="none" stroke="#82072A" stroke-width="2.5" stroke-dasharray="6 4"/>`;
   ks.forEach((k,i)=>g+=`<circle cx="${L+i*bw+bw/2}" cy="${y(gCum(k)-gCum(k-1))}" r="3.5" fill="#82072A"/>`);
   const xd=L+(ks.indexOf(S.dl)+1)*bw;
-  g+=`<line x1="${xd}" x2="${xd}" y1="${T}" y2="${T+ih}" stroke="#511227" stroke-width="1.5"/><text x="${xd-6}" y="${T+12}" text-anchor="end" font-size="12" font-weight="700" fill="#511227">Échéance : ${S.dl} sprints</text>`;
-  g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="#6B5A5F">Nombre de sprints pour livrer la cible</text>`;
-  const alt=`Probabilité de livrer la cible en N sprints. Monte Carlo : P50 ${R.mP50} sprints, P85 ${R.mP85} sprints, ${prob(mcCum)} % de chances en ${S.dl} sprints. Gauss : P50 ${R.gP50}, P85 ${R.gP85}, ${prob(gCum)} %.`;
-  return `<figure class="fig" style="margin:14px 0 0"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${alt}">${g}</svg>
-  <div class="legend"><span><i class="sw" style="background:#FF2822"></i>Monte Carlo (10 000 tirages) : part des tirages finis en N sprints</span><span><i class="sw" style="background:none;border-top:2.5px dashed #82072A;height:0;border-radius:0"></i>Loi de Gauss</span></div></figure>`;
+  g+=`<line x1="${xd}" x2="${xd}" y1="${T}" y2="${T+ih}" stroke="#511227" stroke-width="1.5"/><text x="${xd-6}" y="${T+12}" text-anchor="end" font-size="${12*fz}" font-weight="700" fill="#511227">Échéance : ${S.dl} sprints</text>`;
+  g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle" font-size="${12*fz}" fill="#6B5A5F">Nombre de sprints pour livrer la cible</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
 }
 
 function kpis(){
@@ -268,10 +277,15 @@ function C(){
   const nav=`<div class="nav"><button class="btn" data-go="${Math.max(1,S.step-1)}" ${S.step===1?'disabled style="visibility:hidden"':''}>Étape précédente</button>${S.step<4?`<button class="btn pri" data-go="${S.step+1}">Étape suivante</button>`:'<button class="btn pri" data-go="1">Tester une variante</button>'}</div>`;
   return `<p class="note"><b>C · Étapes</b> Un assistant en quatre étapes : guide la première prévision, mais chaque variante oblige à revenir en arrière.</p>${bar}<div class="stepbody">${body}${nav}</div>`;
 }
-function render(){
+const ro=new ResizeObserver(es=>es.forEach(e=>drawPlot(e.target)));
+function setTop(){const sk=document.querySelector('.sk').offsetHeight,hd=document.querySelector('header.bd');hd.style.top=sk+'px';document.documentElement.style.setProperty('--top',Math.round(sk+hd.offsetHeight+22)+'px')}
+addEventListener('resize',setTop);
+function render(){setTop();
   const app=document.getElementById('app');app.className=S.l;
   app.innerHTML=S.l==='A'?A():S.l==='B'?B():C();
   app.querySelectorAll('[data-step],[data-go]').forEach(b=>b.onclick=()=>{S.step=+(b.dataset.step||b.dataset.go);render()});
+  const nt=app.querySelector('.note');document.getElementById('skn').innerHTML=nt?nt.innerHTML:'';if(nt)nt.remove();setTop();
+  app.querySelectorAll('.plot').forEach(el=>{drawPlot(el);ro.observe(el)});
   const dl=app.querySelector('#dl');if(dl)dl.oninput=e=>{S.dl=+e.target.value;if(S.dl<2)S.dl=2;if(S.dl>9)S.dl=9;render();document.getElementById('dl').focus()};
 }
 document.querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{
@@ -280,6 +294,7 @@ document.querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{
   if(b.dataset.p)document.documentElement.style.setProperty('--s',b.dataset.p==='1'?'1.3':'1');
   render()});
 render();
+setTimeout(setTop,50);
 })();
 </script>
 </body>

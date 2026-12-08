@@ -29,6 +29,9 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 ## Information architecture
 <!-- open -->
 
+- **Mise en page retenue : B, deux colonnes.** Les saisies à gauche (backlog, cible livrée, vélocité et échéance, puis les emplacements des epics suivants). La prévision à droite, mise à jour à chaque réglage.
+- **Colonne de la prévision toujours entière** : elle reste fixe pendant qu'on fait défiler les saisies, et sa hauteur s'adapte à la fenêtre ; le graphique prend la place qui reste. Vérifié de 1280 × 720 à 1920 × 1080, au poste et au vidéoprojecteur.
+
 ## Component and state patterns
 <!-- open -->
 
