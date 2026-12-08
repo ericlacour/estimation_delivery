@@ -239,3 +239,4 @@ erDiagram
 
 ## Open questions
 
+Aucune. Le PRD (version 1.6.0) prévoit désormais l'usage simultané par deux scrum masters, chacun pour son équipe ; l'architecture n'en est pas modifiée.

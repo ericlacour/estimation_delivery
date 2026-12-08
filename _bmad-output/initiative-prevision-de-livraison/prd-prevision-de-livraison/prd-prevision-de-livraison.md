@@ -2,7 +2,7 @@
 title: "PRD — Prévision de livraison"
 template: prd
 label: "Initiative PRD"
-version: 1.5.0
+version: 1.6.0
 status: final
 created: "2026-12-08"
 updated: "2026-12-08"
@@ -32,12 +32,12 @@ Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, age
 **Ce que c'est.** Un outil web autonome, comme planning-poker. À partir de l'historique de vélocité et d'un backlog priorisé (MoSCoW, MVP ou note), il donne le nombre de sprints pour livrer une cible, avec sa probabilité, par simulation Monte Carlo, comparée à la loi de Gauss.
 
 **Pour qui.**
-- **Scrum master et PO** : ils saisissent les données, règlent les hypothèses et lisent la prévision pour décider de la date annoncée ou du périmètre promis.
+- **Scrum masters et PO** : ils saisissent les données, règlent les hypothèses et lisent la prévision pour décider de la date annoncée ou du périmètre promis. Deux scrum masters peuvent utiliser l'outil en même temps, chacun pour son équipe et dans son navigateur ; ils ne partagent rien.
 - **Direction de programme** : elle reçoit la prévision (export PDF) et juge sa fiabilité au fil des livraisons. Elle n'utilise pas l'outil elle-même.
 
 ## OKRs
 
-Le PO et la direction de programme jugent la livraison. Le programme compte trois équipes ; une seule, l'équipe Scrum, utilisera l'outil.
+Le PO et la direction de programme jugent la livraison. Le programme compte trois équipes ; deux scrum masters utiliseront l'outil, chacun pour son équipe. Chaque prévision porte sur une seule équipe.
 
 **Objectif 1 — Des prévisions fiables :** les dates annoncées avec l'outil se vérifient dans les faits.
 
@@ -50,7 +50,7 @@ Le PO et la direction de programme jugent la livraison. Le programme compte troi
 
 | ID | Mesure | Aujourd'hui | Passable | Bon | Excellent | Comment et quand on mesure | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-3 — Remplacement de l'Excel** | Part des prévisions présentées en revue de programme par l'équipe Scrum qui viennent de l'outil | 0 % (deux fichiers Excel) | 50 % (Excel encore en parallèle) | 100 % | 100 %, fichiers Excel retirés | La direction de programme compte les prévisions présentées, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage) | E01, E05 |
+| **OKR-3 — Remplacement de l'Excel** | Part des prévisions présentées en revue de programme qui viennent de l'outil, pour chaque équipe qui l'utilise | 0 % (deux fichiers Excel) | 50 % pour chaque équipe (Excel encore en parallèle) | 100 % pour chaque équipe | 100 % pour chaque équipe, fichiers Excel retirés | La direction de programme compte les prévisions présentées, équipe par équipe, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage) | E01, E05 |
 | **OKR-4 — Arbitrage par simulation** | Part des arbitrages de périmètre où au moins deux cibles ou deux scénarios ont été comparés | 0 % (une seule date, sans scénario) | 30 % | 60 % | 90 % | Le PO le déclare en revue de programme | E01, E02, E03, E04 |
 | **OKR-5 — Réponse immédiate** | Temps entre un changement de réglage et l'affichage de la prévision (10 000 tirages), sur un poste de travail standard | ~ instantané dans l'ébauche | ≤ 2 s | ≤ 500 ms | ≤ 200 ms | Test automatisé dans la CI, à chaque livraison | E01 |
 
@@ -136,7 +136,7 @@ flowchart LR
 
 ## Journeys
 
-**UJ-1 — Annoncer la date du MVP.** Le PO de l'équipe Scrum prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.
+**UJ-1 — Annoncer la date du MVP.** Le PO d'une équipe prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.
 
 | Étape | Epic |
 |---|---|
@@ -248,7 +248,7 @@ Saved for this epic:
 | **OQ-6 — Valeur de E03 et E04** | Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ? | Le PO | Avant E03, puis avant E04 |
 
 **Risques**
-- **Peu de cibles pour juger la calibration** : une seule équipe utilise l'outil. Réponse : chaque cible annoncée compte pour une (OKR-1).
+- **Peu de cibles pour juger la calibration** : deux équipes au plus utilisent l'outil. Réponse : chaque cible annoncée compte pour une, quelle que soit l'équipe (OKR-1).
 - **L'Excel reste en parallèle** : la prévision présentée peut encore venir de l'Excel. Réponse : OKR-3 le mesure à chaque revue trimestrielle.
 - **Prévision non rejouable** : si la source aléatoire avec graine donne des résultats différents d'un navigateur à l'autre, INV-7 tombe. Réponse : l'architecte choisit une source aléatoire déterministe (OQ-3).
 

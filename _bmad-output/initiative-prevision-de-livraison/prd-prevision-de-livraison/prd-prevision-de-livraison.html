@@ -178,7 +178,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
 <header class="hero">
   <p class="rub">PRD d'initiative · Prévision de livraison</p>
   <h1>Annoncer une date de livraison avec sa probabilité, plutôt qu'une moyenne Excel</h1>
-  <p class="lede">Un outil web autonome qui remplace les deux fichiers Excel de l'équipe Scrum : à partir de la vélocité passée et d'un backlog priorisé, il répond à « quand ? » et à « quoi pour telle échéance ? » avec une probabilité, par simulation Monte Carlo comparée à la loi de Gauss, en tenant compte du run et des demandes issues des sprint reviews.</p>
+  <p class="lede">Un outil web autonome qui remplace les deux fichiers Excel des scrum masters : à partir de la vélocité passée et d'un backlog priorisé, il répond à « quand ? » et à « quoi pour telle échéance ? » avec une probabilité, par simulation Monte Carlo comparée à la loi de Gauss, en tenant compte du run et des demandes issues des sprint reviews.</p>
   <div class="meta">
     <span class="pill final">Version finale</span>
     <span class="pill">8 décembre 2026</span>
@@ -215,10 +215,10 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
     </div>
   </div>
   <div class="grid2" style="margin-top:14px">
-    <div class="card"><h3>Scrum master et PO</h3><p style="margin:0;color:var(--txt-teinte)">Ils saisissent les données, règlent les hypothèses et lisent la prévision pour décider de la date annoncée ou du périmètre promis.</p></div>
+    <div class="card"><h3>Scrum masters et PO</h3><p style="margin:0;color:var(--txt-teinte)">Ils saisissent les données, règlent les hypothèses et lisent la prévision pour décider de la date annoncée ou du périmètre promis. Deux scrum masters peuvent utiliser l'outil en même temps, chacun pour son équipe et dans son navigateur ; ils ne partagent rien.</p></div>
     <div class="card"><h3>Direction de programme</h3><p style="margin:0;color:var(--txt-teinte)">Elle reçoit la prévision (export PDF) et juge sa fiabilité au fil des livraisons. Elle n'utilise pas l'outil elle-même.</p></div>
   </div>
-  <p class="muted" style="margin-top:12px">Le programme compte trois équipes ; une seule, l'équipe Scrum, utilisera l'outil. Sources : README, ébauche HTML, charte OVIA.</p>
+  <p class="muted" style="margin-top:12px">Le programme compte trois équipes ; deux scrum masters utiliseront l'outil, chacun pour son équipe. Chaque prévision porte sur une seule équipe. Sources : README, ébauche HTML, charte OVIA.</p>
 </section>
 
 <section id="okr" aria-labelledby="h-okr">
@@ -255,14 +255,14 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
 
   <div class="card okr">
     <div class="head"><span class="id">OKR-3</span><span class="name">Remplacement de l'Excel</span></div>
-    <p class="q">Part des prévisions présentées en revue de programme par l'équipe Scrum qui viennent de l'outil.</p>
+    <p class="q">Part des prévisions présentées en revue de programme qui viennent de l'outil, pour chaque équipe qui l'utilise.</p>
     <div class="bands">
       <div class="band now"><small>Aujourd'hui</small>0 % (deux fichiers Excel)</div>
-      <div class="band p"><small>Passable</small>50 % (Excel encore en parallèle)</div>
-      <div class="band b"><small>Bon</small>100 %</div>
-      <div class="band e"><small>Excellent</small>100 %, fichiers Excel retirés</div>
+      <div class="band p"><small>Passable</small>50 % pour chaque équipe (Excel encore en parallèle)</div>
+      <div class="band b"><small>Bon</small>100 % pour chaque équipe</div>
+      <div class="band e"><small>Excellent</small>100 % pour chaque équipe, fichiers Excel retirés</div>
     </div>
-    <div class="how"><span>Mesure : la direction de programme compte les prévisions présentées, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage).</span><span>Epics : E01, E05</span></div>
+    <div class="how"><span>Mesure : la direction de programme compte les prévisions présentées, équipe par équipe, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage).</span><span>Epics : E01, E05</span></div>
   </div>
 
   <div class="card okr">
@@ -422,7 +422,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
     <button role="tab" id="t4" aria-controls="j4" aria-selected="false">UJ-4 · Affiner en cours de projet</button>
   </div>
   <div class="card journey" id="j1" role="tabpanel" aria-labelledby="t1">
-    <p class="who">Le PO de l'équipe Scrum prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.</p>
+    <p class="who">Le PO d'une équipe prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.</p>
     <ol class="steps">
       <li><span>Coller le backlog depuis Excel, ou importer un fichier CSV ou un export Jira</span><span class="chips"><a class="chip" href="#E01">E01</a><a class="chip" href="#E06">E06</a></span></li>
       <li><span>Choisir la technique de priorisation et la cible livrée (le MVP)</span><span class="chips"><a class="chip" href="#E01">E01</a></span></li>
@@ -582,7 +582,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
     </tbody>
   </table></div>
   <div class="risks">
-    <div class="card"><h3>Peu de cibles pour juger la calibration</h3><p>Une seule équipe utilise l'outil. Réponse : chaque cible annoncée compte pour une (OKR-1).</p></div>
+    <div class="card"><h3>Peu de cibles pour juger la calibration</h3><p>Deux équipes au plus utilisent l'outil. Réponse : chaque cible annoncée compte pour une, quelle que soit l'équipe (OKR-1).</p></div>
     <div class="card"><h3>L'Excel reste en parallèle</h3><p>La prévision présentée peut encore venir de l'Excel. Réponse : OKR-3 le mesure à chaque revue trimestrielle.</p></div>
     <div class="card"><h3>Prévision non rejouable</h3><p>Si la source aléatoire avec graine donne des résultats différents d'un navigateur à l'autre, <a href="#INV-7">INV-7</a> tombe. Réponse : l'architecte choisit une source aléatoire déterministe (OQ-3).</p></div>
   </div>
