@@ -62,6 +62,8 @@ Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour attei
 - Simulation Monte Carlo et loi de Gauss, côte à côte.
 - Run (début et fin de projet) et US de feedback des sprint reviews, dans Monte Carlo.
 - Évolution de l'équipe (arrivées, départs, goulot, montée en compétence), dans Monte Carlo.
+- Import du backlog par copier-coller Excel, fichier CSV ou export Jira.
+- Affinage en cours de projet : US réalisées, sprints finis, nouvelle prévision comparée à l'initiale.
 - Export du résultat en PDF.
 - Export de toute la prévision en JSON, et réimport de ce JSON pour retrouver toutes les saisies et réglages.
 
@@ -173,8 +175,76 @@ flowchart LR
 ## Capabilities Matrix
 <!-- open -->
 
+| ID | Capability | Owning Epics | OKRs Moved |
+|---|---|---|---|
+| CAP-1 | **Backlog et cible livrée** | E01, E06 | OKR-3, OKR-4 |
+| CAP-2 | **Simulation Monte Carlo** | E01, E03, E04 | OKR-1, OKR-2, OKR-5 |
+| CAP-3 | **Référence Gauss** | E02 | OKR-4 |
+| CAP-4 | **Aléas (run et feedback)** | E03 | OKR-1, OKR-2, OKR-4 |
+| CAP-5 | **Évolution de l'équipe** | E04 | OKR-1, OKR-2, OKR-4 |
+| CAP-6 | **Export, réimport et traçabilité** | E05 | OKR-1, OKR-3 |
+| CAP-7 | **Suivi en cours de projet** | E07 | OKR-2, OKR-3 |
+
 ## Epic map
 <!-- open -->
 
+### E01: Première prévision
+- CAP-1, CAP-2. Le PO colle son backlog depuis Excel, choisit la technique de priorisation et la cible livrée, saisit vélocité et échéance.
+- Vérifiable : il lit P50, P85, probabilité de tenir l'échéance et l'histogramme Monte Carlo (10 000 tirages).
+- Fait bouger OKR-3, OKR-4, OKR-5. Ne dépend d'aucun epic.
+
+Saved for this epic:
+- Les paramètres du modèle prennent les valeurs par défaut de l'ébauche (INV-4).
+
+### E02: Comparaison avec Gauss
+- CAP-3. La courbe et les indicateurs de la loi de Gauss, à côté de Monte Carlo.
+- Vérifiable : sans run, sans feedback et sans changement d'équipe, les deux méthodes donnent des résultats proches.
+- Fait bouger OKR-4. Dépend de E01.
+
+### E03: Run et sprint reviews
+- CAP-2, CAP-4. Le run au début et à la fin du projet, et les US de feedback qui entrent dans la cible livrée.
+- Vérifiable : avec du run ou du feedback, Monte Carlo s'écarte de Gauss, et l'écran montre combien de points le feedback ajoute.
+- Fait bouger OKR-1, OKR-2, OKR-4. Dépend de E01.
+
+### E04: Évolution de l'équipe
+- CAP-2, CAP-5. Arrivées et départs, goulot, sprint du changement, montée en compétence.
+- Vérifiable : l'écran montre la capacité sprint par sprint et le P85 avec et sans le changement d'équipe.
+- Fait bouger OKR-1, OKR-2, OKR-4. Dépend de E01.
+
+### E05: Exporter et réimporter une prévision
+- CAP-6. Export PDF pour la direction de programme ; export JSON versionné avec la graine ; réimport.
+- Vérifiable : un JSON réimporté redonne les mêmes saisies et les mêmes résultats (INV-6, INV-7).
+- Fait bouger OKR-1, OKR-3. Dépend de E01 ; chaque epic suivant ajoute ses saisies au format JSON.
+
+### E06: Importer le backlog (CSV et export Jira)
+- CAP-1. Import d'un fichier CSV ou d'un export Jira, en plus du copier-coller.
+- Vérifiable : un export Jira de l'équipe donne le même backlog que son copier-coller Excel.
+- Fait bouger OKR-3. Dépend de E01.
+
+Saved for this epic:
+- La priorité Jira n'est ni MoSCoW ni une note : il faut une correspondance.
+
+### E07: Affiner une prévision en cours de projet
+- CAP-7. À partir d'un JSON réimporté, marquer les US réalisées, ajouter la vélocité des sprints finis, relancer et comparer à la prévision initiale.
+- Vérifiable : le PO voit si le délai annoncé tient toujours, à côté de la prévision initiale.
+- Fait bouger OKR-2, OKR-3. Dépend de E05.
+
+Saved for this epic:
+- L'historique de vélocité garde tous les sprints, anciens et nouveaux.
+
 ## Deferred decisions and risks
 <!-- open -->
+
+| ID | Décision ou question | Qui tranche | Pour quand |
+|---|---|---|---|
+| **OQ-1 — Webservice en V1** | Sans sauvegarde côté serveur (INV-10), le calcul peut tourner dans le navigateur : un webservice Java est-il utile en V1 ? PostgreSQL attend la sauvegarde côté serveur (« plus tard »). | Winston (architecte) | Avant E01 |
+| **OQ-2 — Hébergement** | Où et comment le site est hébergé (Render, comme planning-poker ?). | Winston (architecte) | Avant la première mise en service |
+| **OQ-3 — Format JSON** | Structure et numéro de version du fichier JSON, et versions antérieures à convertir (INV-8). | E05, avec l'architecte | Avant E05 |
+| **OQ-4 — Mise en page du PDF** | Ce que le PDF montre, et comment, selon la charte OVIA. | E05, avec Sally (UX) | Avant E05 |
+| **OQ-5 — Priorité Jira** | Correspondance entre la priorité Jira et MoSCoW, MVP ou note. | E06 | Avant E06 |
+
+**Risques**
+- **Peu de cibles pour juger la calibration** : une seule équipe utilise l'outil. Réponse : chaque cible annoncée compte pour une (OKR-1).
+- **L'Excel reste en parallèle** : la prévision présentée peut encore venir de l'Excel. Réponse : OKR-3 le mesure à chaque revue trimestrielle.
+- **Prévision non rejouable** : si la source aléatoire avec graine donne des résultats différents d'un navigateur à l'autre, INV-6 tombe. Réponse : l'architecte choisit une source aléatoire déterministe (OQ-3).
+
