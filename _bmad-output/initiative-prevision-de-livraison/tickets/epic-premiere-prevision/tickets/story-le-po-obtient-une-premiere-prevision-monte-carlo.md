@@ -8,7 +8,7 @@ okrs: [OKR-5]
 invariants: [INV-1, INV-3, INV-4, INV-11, INV-12]
 context: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html, docs/ebauche/prevision-de-livraison.html]
 after: []
-refined: false
+refined: true
 hitl: false
 risk: high
 ---

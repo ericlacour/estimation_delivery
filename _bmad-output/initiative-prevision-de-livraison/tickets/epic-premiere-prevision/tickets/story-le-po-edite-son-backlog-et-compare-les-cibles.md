@@ -8,7 +8,7 @@ okrs: [OKR-4, OKR-5]
 invariants: [INV-1, INV-3, INV-11]
 context: [_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html]
 after: [1]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
