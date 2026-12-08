@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévision de livraison — écran principal (esquisse)</title>
+<meta name="claude:search" content="Esquisse cliquable de l'écran principal d'un outil de prévision de livraison agile, en deux colonnes : à gauche le backlog priorisé en tableau éditable (collé depuis Excel), la cible livrée, la vélocité et l'échéance ; à droite P50, P85 et la probabilité de tenir l'échéance, Monte Carlo à côté de la loi de Gauss, un tableau qui compare les cibles et un histogramme. États prévision, premier lancement et erreurs de saisie.">
+<style>
+/* Esquisse de Sally : écran principal, mise en page B (deux colonnes) retenue.
+   Charte OVIA : couleurs, typographie, formes, mouvement. Aucun bleu, aucune police web, aucun appel réseau.
+   Monte Carlo en Point #FF2822, Gauss en Cavalier #82072A. */
+:root{
+  --violine:#511227;--cavalier:#82072A;--point:#FF2822;--sable:#C8B39F;--ble:#E2D3BF;--page:#F7F2EA;--blanc:#FFFFFF;
+  --txt:#000;--txt2:#555;--teinte:#4A3A3F;--discret:#6B5A5F;--sur-cavalier:#F3E9DC;
+  --rose:#F8E1E8;--creme:#FBF8F4;--danger-pale:#FFE9E8;--vert:#2E9E5B;
+  --r:14px;--r-sm:10px;--r-md:12px;
+  --ombre:0 16px 32px rgba(81,18,39,.16);
+  --s:1; /* échelle : 1 au poste, 1.3 au vidéoprojecteur */
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Aptos,"Aptos Display",Arial,Helvetica,sans-serif;background:var(--page);color:var(--txt);font-size:calc(14px*var(--s));line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+/* Barre de l'esquisse (hors maquette) */
+.sk{position:fixed;left:12px;bottom:12px;z-index:30;max-width:min(400px,calc(100vw - 24px));background:rgba(43,43,43,.96);color:#eee;font-size:12px;display:flex;gap:8px 14px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.sk.min>:not(#skt){display:none}
+#skt{background:var(--point)!important;color:#fff!important;font-weight:700}
+.sk b{color:#fff}.sk #skn b{color:#FFB3AF;margin-right:6px}.sk .grp{display:flex;gap:4px;align-items:center}
+.sk button{white-space:nowrap;background:#444;border:0;color:#eee;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
+.sk button.on{background:var(--point);color:#fff}
+/* Bandeau simple */
+header.bd{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--ble)}
+header.bd::after{content:"";display:block;height:3px;background:linear-gradient(90deg,#511227 0%,#82072A 70%,#FF2822 100%)}
+.bd .in{max-width:1440px;margin:0 auto;padding:12px 28px;min-height:68px;display:flex;align-items:center;gap:16px}
+.logo{width:34px;height:34px;flex:none}
+.rub{font-size:calc(11px*var(--s));font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cavalier);display:flex;align-items:center;gap:6px}
+.rub::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--point)}
+h1{margin:0;font-size:calc(22px*var(--s));color:var(--violine);font-weight:700;line-height:1.15}
+.bd .act{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{border-radius:999px;padding:8px 16px;border:1px solid var(--ble);background:var(--blanc);cursor:pointer;font-weight:600;font-size:calc(13px*var(--s));transition:transform .18s ease,box-shadow .18s ease;white-space:nowrap}
+.btn:hover{transform:translateY(-2px)}
+.btn.pri{background:var(--cavalier);color:var(--sur-cavalier);border-color:var(--cavalier)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--cavalier)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:2px solid var(--cavalier);outline-offset:2px}
+.tag{display:inline-block;font-size:calc(11px*var(--s));font-weight:600;border-radius:999px;padding:2px 9px;background:var(--rose);color:var(--cavalier);white-space:nowrap}
+.tag.ok{background:#E6F4EC;color:#1F6E40}
+main{max-width:1440px;margin:0 auto;padding:22px 28px 60px}
+.card{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:18px 20px}
+.card h2{margin:0 0 2px;font-size:calc(16px*var(--s));color:var(--violine)}
+.card .sub{margin:0 0 12px;color:var(--discret);font-size:calc(12px*var(--s))}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--violine);color:#fff;font-size:12px;font-weight:700;margin-right:8px;vertical-align:2px}
+label.l{display:block;font-size:calc(12px*var(--s));font-weight:600;color:var(--teinte);margin:12px 0 5px}
+.seg{display:inline-flex;background:var(--page);border:1px solid var(--ble);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:5px 13px;cursor:pointer;font-size:calc(13px*var(--s));color:var(--teinte)}
+.seg button.on{background:var(--cavalier);color:var(--sur-cavalier);font-weight:600}
+textarea,input[type=text],select{width:100%;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm);padding:8px 10px}
+textarea{font-family:Consolas,"Courier New",monospace;font-size:calc(12.5px*var(--s));height:190px;resize:vertical;line-height:1.5}
+.hint{font-size:calc(12px*var(--s));color:var(--discret);margin:5px 0 0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(90deg,var(--cavalier) var(--pc,20%),var(--ble) var(--pc,20%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:var(--ble)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:999px;background:var(--cavalier)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--blanc);border:3px solid var(--cavalier);box-shadow:0 2px 6px rgba(81,18,39,.3)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blanc);border:3px solid var(--cavalier);box-shadow:0 2px 6px rgba(81,18,39,.3)}
+.dlrow{display:flex;align-items:center;gap:8px}
+.dlrow .st{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--ble);background:var(--blanc);color:var(--cavalier);font-size:18px;font-weight:700;cursor:pointer;line-height:1}
+.dlrow .st:hover{background:var(--rose)}
+.ticks{display:flex;justify-content:space-between;font-size:calc(11px*var(--s));color:var(--discret);margin:0 46px 0 46px}
+.B #res{display:contents}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:7px;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm)}
+.chip{background:var(--blanc);border:1px solid var(--ble);border-radius:999px;padding:2px 9px;font-size:calc(12.5px*var(--s));font-variant-numeric:tabular-nums}
+.chip.bad{border-color:var(--point);background:var(--danger-pale);color:#B0130E;font-weight:600}
+.sum{display:flex;gap:14px;align-items:center;margin-top:10px;padding:10px 12px;background:var(--page);border-radius:var(--r-md)}
+.sum b{font-size:calc(22px*var(--s));color:var(--violine)}
+.meter{flex:1;height:8px;background:var(--ble);border-radius:999px;overflow:hidden}.meter i{display:block;height:100%;background:var(--cavalier)}
+table.us{width:100%;border-collapse:collapse;font-size:calc(12.5px*var(--s))}
+table.us th{text-align:left;color:var(--discret);font-weight:600;font-size:calc(11px*var(--s));text-transform:uppercase;letter-spacing:.06em;padding:4px 6px;border-bottom:1px solid var(--ble)}
+table.us td{padding:4px 6px;border-bottom:1px solid #F0E6D8}
+table.us td.p{text-align:right;font-variant-numeric:tabular-nums}
+table.us tr.in td{font-weight:600}
+table.us tr.out td{color:#8A7A7F}
+.prio{font-size:calc(11px*var(--s));border-radius:999px;padding:1px 8px;background:var(--page);border:1px solid var(--ble)}
+.scroll{max-height:250px;overflow:auto;border:1px solid var(--ble);border-radius:var(--r-sm)}
+details.ext{border:1px dashed var(--sable);border-radius:var(--r-md);padding:8px 12px;margin-top:12px;background:#FDFBF8}
+details.ext summary{cursor:pointer;font-weight:600;color:var(--teinte);font-size:calc(13px*var(--s))}
+details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
+.err{background:var(--danger-pale);border:1px solid #FFC9C6;border-left:4px solid var(--point);border-radius:var(--r-sm);padding:9px 12px;margin-top:10px;font-size:calc(13px*var(--s))}
+.err b{color:#B0130E}.err ul{margin:4px 0 0;padding-left:18px}
+.err code{background:#fff;border-radius:6px;padding:0 5px}
+/* Résultat */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{border:1px solid var(--ble);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden;background:var(--blanc)}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}
+.kpi.mc::before{background:var(--point)}.kpi.ga::before{background:var(--cavalier)}
+.kpi .m{font-size:calc(12px*var(--s));font-weight:700;color:var(--teinte);display:flex;align-items:center;gap:6px}
+.kpi .big{font-size:calc(34px*var(--s));font-weight:700;color:var(--violine);line-height:1.05;margin-top:6px}
+.kpi .big small{font-size:calc(15px*var(--s));font-weight:600;color:var(--teinte)}
+.kpi .l2{color:var(--teinte);margin-top:2px}
+.prob{margin-top:10px;display:flex;align-items:center;gap:10px}
+.prob .pc{font-size:calc(22px*var(--s));font-weight:700}
+.kpi.mc .pc{color:#D81A14}.kpi.ga .pc{color:var(--cavalier)}
+.prob .bar{flex:1;height:8px;border-radius:999px;background:var(--ble);overflow:hidden}.prob .bar i{display:block;height:100%}
+.kpi.mc .bar i{background:var(--point)}.kpi.ga .bar i{background:var(--cavalier)}
+.fig{margin:14px 0 0;display:flex;flex-direction:column}
+.plot{position:relative;height:calc(280px*var(--s))}
+.plot>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.legend{display:flex;gap:16px;font-size:calc(12px*var(--s));color:var(--teinte);margin-top:4px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:10px;border-radius:3px;display:inline-block}
+.hyp{margin-top:12px;font-size:calc(12px*var(--s));color:var(--discret);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{display:grid;place-items:center;text-align:center;padding:40px 20px;color:var(--teinte);border:1px dashed var(--sable);border-radius:var(--r);background:#FDFBF8}
+.empty svg{width:72px;height:72px;margin-bottom:8px;opacity:.9}
+.empty h3{margin:0 0 4px;color:var(--violine);font-size:calc(16px*var(--s))}
+.empty p{margin:0;max-width:420px}
+.blocked{opacity:.35;filter:grayscale(.6);pointer-events:none}
+/* Mises en page */
+.B .two{display:grid;grid-template-columns:minmax(360px,420px) minmax(0,1fr);gap:20px;align-items:start}
+.B .left{display:grid;gap:14px}
+main.B{padding-bottom:22px}
+.B .right{position:sticky;top:var(--top,94px);height:calc(100vh - var(--top,94px) - 22px)}
+.B .right>.card{height:100%;display:flex;flex-direction:column;overflow-y:auto}
+.B .right>.card>*{flex:none}
+.B .right .fig{flex:1 0 auto}
+.B .right .plot{flex:1 0 auto;height:auto;min-height:150px}
+.B .right .kpi{padding:10px 14px}
+.B .right .kpi .big{margin-top:2px}
+.B .right .prob{margin-top:6px}
+.B .right .card .sub{margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.B .two{grid-template-columns:minmax(380px,460px) minmax(0,1fr)}
+/* Tableau éditable du backlog */
+table.ed{width:100%;border-collapse:collapse;font-size:calc(13px*var(--s))}
+table.ed th{position:sticky;top:0;background:var(--blanc);z-index:1;text-align:left;color:var(--discret);font-weight:600;font-size:calc(11px*var(--s));text-transform:uppercase;letter-spacing:.06em;padding:6px 4px;border-bottom:1px solid var(--ble)}
+table.ed td{padding:2px 3px;border-bottom:1px solid #F0E6D8;vertical-align:middle}
+table.ed td.n{color:var(--discret);font-size:calc(11px*var(--s));text-align:right;width:26px;padding-right:6px}
+table.ed tr.in td.n{color:var(--cavalier);font-weight:700;box-shadow:inset 3px 0 0 var(--cavalier)}
+table.ed input,table.ed select{width:100%;border:1px solid transparent;background:transparent;border-radius:8px;padding:5px 6px;font-size:inherit}
+table.ed tr.in input.t{font-weight:600}
+table.ed tr.out input.t{color:#6B5A5F}
+table.ed input:hover,table.ed select:hover{border-color:var(--ble);background:var(--creme)}
+table.ed input:focus,table.ed select:focus{border-color:var(--cavalier);background:var(--blanc);outline:none;box-shadow:0 0 0 4px rgba(255,40,34,.16)}
+table.ed input.p{text-align:right;font-variant-numeric:tabular-nums;width:56px}
+table.ed select{width:86px;cursor:pointer}
+table.ed .bad{border-color:var(--point)!important;background:var(--danger-pale)!important;color:#B0130E;font-weight:700}
+table.ed .del{border:0;background:transparent;color:#8A7A7F;cursor:pointer;width:28px;height:28px;border-radius:50%;font-size:16px;line-height:1}
+table.ed .del:hover{background:var(--rose);color:var(--cavalier)}
+.edwrap{max-height:calc(340px*var(--s));overflow:auto;border:1px solid var(--ble);border-radius:var(--r-sm);margin-top:10px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn.sm{padding:6px 12px;font-size:calc(12.5px*var(--s))}
+.paste{margin-top:10px;padding:12px;border:1px dashed var(--sable);border-radius:var(--r-md);background:#FDFBF8}
+.paste textarea{height:120px}
+/* Comparaison des cibles */
+table.cmp{width:100%;border-collapse:collapse;font-size:calc(13px*var(--s));margin-top:12px}
+table.cmp th{text-align:left;color:var(--discret);font-weight:600;font-size:calc(11px*var(--s));text-transform:uppercase;letter-spacing:.06em;padding:4px 8px;border-bottom:1px solid var(--ble)}
+table.cmp th.r,table.cmp td.r{text-align:right}
+table.cmp td{padding:5px 8px;border-bottom:1px solid #F0E6D8;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.cmp tbody tr{cursor:pointer;transition:background .18s ease}
+table.cmp tbody tr:hover{background:var(--page)}
+table.cmp tbody tr.on{background:var(--rose)}
+table.cmp tbody tr.on td:first-child{font-weight:700;color:var(--violine);box-shadow:inset 4px 0 0 var(--cavalier)}
+table.cmp .mc{color:#D81A14;font-weight:700}table.cmp .ga{color:var(--cavalier);font-weight:700}
+table.cmp .mini{display:inline-block;width:54px;height:6px;border-radius:999px;background:var(--ble);vertical-align:middle;margin-left:6px;overflow:hidden}
+table.cmp .mini i{display:block;height:100%}
+.cmpcap{font-size:calc(12px*var(--s));color:var(--discret);margin:10px 0 0}
+/* Colonne de la prévision : indicateurs et comparaison côte à côte */
+.right .top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:stretch}
+.right .kpis{grid-template-columns:1fr;gap:8px}
+.B .right .kpi{padding:8px 12px 8px 16px}
+.B .right .kpi .big{font-size:calc(28px*var(--s));margin-top:0}
+.B .right .kpi .big small{font-size:calc(13px*var(--s))}
+.B .right .prob{margin-top:2px}.B .right .prob .pc{font-size:calc(18px*var(--s))}
+.kpi .lc{font-size:calc(12px*var(--s))}
+.cmpbox{border:1px solid var(--ble);border-radius:var(--r);padding:8px 10px}
+.cmpt{margin:0 0 2px;font-weight:700;color:var(--violine);font-size:calc(13px*var(--s))}
+table.cmp{margin-top:0}
+table.cmp td{padding:6px 6px}
+.gnote{font-size:calc(11px*var(--s));color:var(--discret)}
+.B .right .fig{margin-top:10px}
+.B .right .hyp{margin-top:6px}
+.hyp .tag{font-size:calc(10.5px*var(--s))}
+table.cmp th{text-transform:none;letter-spacing:0;font-size:calc(12px*var(--s))}
+table.cmp td:first-child{white-space:normal}
+table.cmp .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.kpi .lc{color:var(--teinte);white-space:nowrap}
+.B .right .card>h2{margin-bottom:8px}
+@media (max-height:700px){.B .right .plot{min-height:120px}}
+table.cmp th{white-space:nowrap}
+
+input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
+</head>
+<body>
+<div class="sk min" role="toolbar" aria-label="Commandes de l'esquisse">
+  <button id="skt" aria-expanded="false" title="Replier ou déplier les commandes">Esquisse ▸</button>
+  <div class="grp">État : <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></div>
+  <div class="grp">Affichage : <button data-p="0" class="on">Poste</button><button data-p="1">Vidéoprojecteur</button></div>
+</div>
+
+<header class="bd"><div class="in">
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 20)"><g fill="#511227"><path d="M0-19 4-4 0 0-4-4Z"/><path d="M0 19 4 4 0 0-4 4Z"/><path d="M-19 0-4-4 0 0-4 4Z"/><path d="M19 0 4-4 0 0 4 4Z"/></g><g fill="#C8B39F" transform="rotate(45)"><path d="M0-12 2.5-3 0 0-2.5-3Z"/><path d="M0 12 2.5 3 0 0-2.5 3Z"/><path d="M-12 0-3-2.5 0 0-3 2.5Z"/><path d="M12 0 3-2.5 0 0 3 2.5Z"/></g><circle r="3.6" fill="#FF2822"/></g></svg>
+  <div><div class="rub">Pilotage agile</div><h1>Prévision de livraison</h1></div>
+  <div class="act">
+    <span class="tag ok" title="Paramètres du modèle">Paramètres par défaut</span>
+    <button class="btn ghost">Nouvelle prévision</button>
+    <button class="btn">Importer un JSON</button>
+    <button class="btn pri">Exporter</button>
+  </div>
+</div></header>
+
+<main id="app" class="B"></main>
+<script>
+{
+/* Données d'exemple de l'ébauche */
+const BASE=[['Connexion SSO',8,'M'],['Calcul P50 / P85',13,'M'],['Saisie de la vélocité',5,'M'],['Tableau de bord équipe',13,'M'],['Connecteur Jira',21,'M'],['Import CSV des tickets',8,'M'],['Gestion des droits',13,'M'],['Historique des prévisions',13,'S'],['Comparaison de scénarios',13,'S'],['Export PDF du rapport',8,'S'],['Filtre par épopée',5,'S'],['Notifications Teams',8,'S'],['Statistiques avancées',13,'C'],['Traduction anglaise',8,'C'],['Mode sombre',3,'C'],['Thèmes de couleur',5,'C'],['Archivage automatique',5,'W'],['Application mobile',21,'W']];
+const HIST=[28,35,22,31,40,26,33,12,30,29];
+const MO={M:'Must',S:'Should',C:'Could',W:"Won't"};
+const SHORT={M:'Must',MS:'Must + Should',MSC:'Must + Should + Could',ALL:'Tout le backlog'};
+const TG=[['M','Les Must',['M']],['MS','Must + Should',['M','S']],['MSC','Must + Should + Could',['M','S','C']],['ALL',"Tout le backlog, Won't compris",['M','S','C','W']]];
+const S={s:'ok',tg:'MS',dl:5,paste:false,bk:[],hist:[]};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fr=x=>String(x).replace('.',',');
+
+function load(state){
+  S.s=state;S.paste=false;
+  if(state==='vide'){S.bk=[];S.hist=[];return}
+  S.bk=BASE.map(b=>({t:b[0],p:String(b[1]),pr:b[2]}));
+  S.hist=HIST.map(String);
+  if(state==='erreur'){S.bk[4].p='2l';S.bk[9].pr='X';S.hist[7]='12,5,'}
+}
+
+/* Validation : une ligne invalide est montrée, jamais avalée */
+const blank=u=>!u.t.trim()&&!String(u.p).trim();
+function check(u){
+  if(blank(u))return null;
+  const e=[];const n=Number(String(u.p).replace(',','.'));
+  if(!u.t.trim())e.push(['t','le titre est vide']);
+  if(!String(u.p).trim())e.push(['p','les points sont vides']);
+  else if(!Number.isFinite(n)||n<=0)e.push(['p',`« ${u.p} » n'est pas un nombre de points`]);
+  if(!MO[u.pr])e.push(['pr',`« ${u.pr} » n'est pas une priorité MoSCoW (M, S, C ou W)`]);
+  return e;
+}
+const pts=u=>Number(String(u.p).replace(',','.'));
+const validUs=()=>S.bk.filter(u=>{const e=check(u);return e&&!e.length});
+const badUs=()=>S.bk.map((u,i)=>[i,check(u)]).filter(x=>x[1]&&x[1].length);
+const goodHist=()=>S.hist.map(Number).filter((v,i)=>/^\d+([.,]\d+)?$/.test(S.hist[i])&&v>=0);
+const badHist=()=>S.hist.map((v,i)=>[i,v]).filter(x=>!/^\d+([.,]\d+)?$/.test(x[1]));
+const tgPts=code=>{const pr=TG.find(t=>t[0]===code)[2];return validUs().filter(u=>pr.includes(u.pr)).reduce((a,u)=>a+pts(u),0)};
+const tgCount=code=>{const pr=TG.find(t=>t[0]===code)[2];return validUs().filter(u=>pr.includes(u.pr)).length};
+
+/* Calcul d'esquisse : tirage avec graine (jamais Math.random), 10 000 tirages */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
+const Phi=z=>.5*(1+erf(z/Math.SQRT2));
+const cache=new Map();
+function sim(tp){
+  const h=goodHist(),key=tp+'|'+h.join(',');if(cache.has(key))return cache.get(key);
+  const N=10000,cnt={},rnd=mulberry(20261208);
+  for(let i=0;i<N;i++){let s=0,k=0;while(s<tp&&k<200){s+=h[Math.floor(rnd()*h.length)];k++}cnt[k]=(cnt[k]||0)+1}
+  const mean=h.reduce((a,b)=>a+b,0)/h.length,sd=Math.sqrt(h.reduce((a,b)=>a+(b-mean)**2,0)/(h.length-1));
+  const mcCum=n=>{let c=0;for(const k in cnt)if(+k<=n)c+=cnt[k];return c/N};
+  const gCum=n=>n<=0?0:Phi((n*mean-tp)/(sd*Math.sqrt(n)));
+  const pct=(f,p)=>{for(let n=1;n<200;n++)if(f(n)>=p)return n};
+  const r={tp,mean,sd,mcP:k=>(cnt[k]||0)/N,mcCum,gCum,mP50:pct(mcCum,.5),mP85:pct(mcCum,.85),gP50:pct(gCum,.5),gP85:pct(gCum,.85)};
+  cache.set(key,r);return r;
+}
+const ready=()=>validUs().length>0&&goodHist().length>=3&&tgPts(S.tg)>0;
+const pc=(f)=>Math.round(f(S.dl)*100);
+
+/* ---------- Colonne de gauche ---------- */
+function backlogCard(){
+  const tech=`<label class="l" style="margin-top:0">Technique de priorisation</label>
+  <div class="seg" role="group" aria-label="Technique de priorisation"><button class="on">MoSCoW</button><button title="Non dessiné dans l'esquisse">MVP</button><button title="Non dessiné dans l'esquisse">Note 1 à 100</button></div>`;
+  const pasteBox=(first)=>`<div class="paste"><label class="l" for="pz" style="margin-top:0">${first?'Collez votre backlog depuis Excel':'Coller des lignes depuis Excel'}</label>
+    <textarea id="pz" spellcheck="false" placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."></textarea>
+    <p class="hint">Une US par ligne : titre, points, priorité (M, S, C ou W). Colonnes d'Excel ou séparateur « ; ».</p>
+    <div class="tools">${first?`<button class="btn sm pri" data-act="paste-replace">Créer le tableau</button><button class="btn sm" data-act="example">Charger l'exemple</button>`:`<button class="btn sm pri" data-act="paste-add">Ajouter à la fin</button><button class="btn sm" data-act="paste-replace">Remplacer le backlog</button><button class="btn sm ghost" data-act="paste-close">Annuler</button>`}</div></div>`;
+  if(!S.bk.length)return card(1,'Backlog','',tech+pasteBox(true)+ext('Importer un fichier CSV ou un export Jira','Emplacement réservé (epic E06).'));
+  const inT=TG.find(t=>t[0]===S.tg)[2];
+  const rows=S.bk.map((u,i)=>{const e=check(u)||[],bad=k=>e.some(x=>x[0]===k)?' bad':'',ok=!e.length&&!blank(u),inn=ok&&inT.includes(u.pr);
+    const opts=Object.keys(MO).map(k=>`<option value="${k}"${u.pr===k?' selected':''}>${MO[k]}</option>`).join('')+(MO[u.pr]?'':`<option value="${esc(u.pr)}" selected>${esc(u.pr)} ?</option>`);
+    return `<tr class="${inn?'in':'out'}"><td class="n">${i+1}</td>
+      <td><input class="t${bad('t')}" id="t${i}" data-i="${i}" data-k="t" value="${esc(u.t)}" aria-label="Titre de l'US ${i+1}"></td>
+      <td><input class="p${bad('p')}" id="p${i}" data-i="${i}" data-k="p" value="${esc(u.p)}" inputmode="decimal" aria-label="Points de l'US ${i+1}"></td>
+      <td><select class="${bad('pr').trim()}" id="r${i}" data-i="${i}" data-k="pr" aria-label="Priorité de l'US ${i+1}">${opts}</select></td>
+      <td><button class="del" data-del="${i}" aria-label="Supprimer l'US ${i+1}" title="Supprimer">×</button></td></tr>`}).join('');
+  const bads=badUs();
+  const err=bads.length?`<div class="err" role="alert"><b>${bads.length} US ignorée${bads.length>1?'s':''} tant qu'elle${bads.length>1?'s ne sont':' n\'est'} pas corrigée${bads.length>1?'s':''}</b><ul>${bads.map(([i,e])=>`<li>US ${i+1} : ${e.map(x=>esc(x[1])).join(' ; ')}.</li>`).join('')}</ul></div>`:'';
+  return card(1,'Backlog',`${validUs().length} US · ${validUs().reduce((a,u)=>a+pts(u),0)} points · en gras, les US de la cible livrée`,
+    tech+`<div class="edwrap"><table class="ed"><thead><tr><th></th><th>US</th><th style="text-align:right">Points</th><th>Priorité</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${err}
+    <div class="tools"><button class="btn sm" data-act="add">+ Ajouter une US</button><button class="btn sm" data-act="paste-open">Coller depuis Excel</button></div>
+    ${S.paste?pasteBox(false):''}`+ext('Importer un fichier CSV ou un export Jira','Emplacement réservé (epic E06).'));
+}
+function targetCard(){
+  if(!validUs().length)return card(2,'Cible livrée','',`<select disabled aria-label="Cible livrée"><option>Les Must</option></select><div class="sum"><span style="color:var(--discret)">Aucune US pour l'instant</span></div>`);
+  const all=validUs().reduce((a,u)=>a+pts(u),0),tp=tgPts(S.tg);
+  return card(2,'Cible livrée','',`<select id="tg" aria-label="Cible livrée">${TG.map(t=>`<option value="${t[0]}"${t[0]===S.tg?' selected':''}>${t[1]} · ${tgPts(t[0])} points</option>`).join('')}</select>
+  <div class="sum"><div><b>${tp} points</b><div style="color:var(--discret);font-size:12px">${tgCount(S.tg)} US sur ${validUs().length} · ${Math.round(tp/all*100)} % du backlog</div></div><div class="meter"><i style="width:${tp/all*100}%"></i></div></div>`);
+}
+function velocityCard(){
+  const g=goodHist(),r=g.length>=2?sim(1):null;
+  const bh=badHist();
+  return card(3,'Vélocité et échéance','',`<label class="l" style="margin-top:0">Historique de vélocité <span style="font-weight:400;color:var(--discret)">· points livrés par sprint, du plus ancien au plus récent</span></label>
+  <input type="text" id="hi" class="${bh.length?'bad':''}" value="${esc(S.hist.join(' ; '))}" placeholder="28 ; 35 ; 22 ; 31 (au moins trois sprints)" inputmode="decimal" aria-describedby="hih">
+  <div id="hih">${bh.length?`<div class="err" role="alert"><b>Sprint ${bh[0][0]+1} ignoré</b> : « ${esc(bh[0][1])} » n'est pas un nombre.</div>`:`<p class="hint">${g.length<3?'Au moins trois sprints.':`${g.length} sprints · moyenne ${fr(r.mean.toFixed(1))} points · écart-type ${fr(r.sd.toFixed(1))}`}</p>`}</div>
+  <div class="row"><label class="l" for="dl">Échéance</label><b id="dlv">${S.dl} sprints</b></div>
+  <div class="dlrow"><button class="st" data-dd="-1" aria-label="Un sprint de moins">−</button><input id="dl" type="range" min="2" max="20" step="1" value="${S.dl}" aria-valuetext="${S.dl} sprints" style="--pc:${(S.dl-2)/18*100}%"><button class="st" data-dd="1" aria-label="Un sprint de plus">+</button></div>
+  <div class="ticks"><span>2</span><span>5</span><span>10</span><span>15</span><span>20</span></div>`
+  +ext('Run et US de feedback · Monte Carlo seulement','Run au départ et en fin de projet, US de feedback par sprint review. Emplacement réservé (epic E03).')
+  +ext("Composition de l'équipe · Monte Carlo seulement",'Développeurs et testeurs, goulot, sprint du changement. Emplacement réservé (epic E04).'));
+}
+const ext=(t,p)=>`<details class="ext"><summary>${t}</summary><p>${p}</p></details>`;
+
+/* ---------- Colonne de droite ---------- */
+function kpis(r){
+  const k=(cls,name,p50,p85,f,extra)=>`<div class="kpi ${cls}"><div class="m"><i class="sw" style="background:${cls==='mc'?'#FF2822':'#82072A'}"></i>${name}${extra?`<span style="font-weight:400;color:var(--discret)">${extra}</span>`:''}</div>
+   <div class="big">${p85} <small>sprints au P85 · P50 : ${p50}</small></div>
+   <div class="prob"><span class="pc">${pc(f)} %</span><span class="lc">en ${S.dl} sprints</span><div class="bar"><i style="width:${pc(f)}%"></i></div></div></div>`;
+  return `<div class="kpis">${k('mc','Monte Carlo',r.mP50,r.mP85,r.mcCum)}${k('ga','Loi de Gauss',r.gP50,r.gP85,r.gCum,'')}</div>`;
+}
+function compare(){
+  const rows=TG.filter(t=>tgPts(t[0])>0).map(t=>{const r=sim(tgPts(t[0])),m=pc(r.mcCum),g=pc(r.gCum);
+    return `<tr class="${t[0]===S.tg?'on':''}" data-tg="${t[0]}" tabindex="0" aria-selected="${t[0]===S.tg}"><td>${SHORT[t[0]]}</td><td class="r">${tgPts(t[0])}</td><td class="r mc">${m} %</td><td class="r ga">${g} %</td></tr>`}).join('');
+  return `<div class="cmpbox"><p class="cmpt" title="Chances de livrer chaque cible dans l'échéance. Cliquez une ligne pour l'afficher.">Chances de tenir ${S.dl} sprints, par cible</p><table class="cmp"><thead><tr><th>Cible</th><th class="r">Points</th><th class="r"><i class="dot" style="background:#FF2822"></i>MC</th><th class="r"><i class="dot" style="background:#82072A"></i>Gauss</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+let R=null,ks=[];
+function chart(r){
+  const alt=`Probabilité de livrer la cible en N sprints. Monte Carlo : P50 ${r.mP50} sprints, P85 ${r.mP85} sprints, ${pc(r.mcCum)} % de chances en ${S.dl} sprints. Gauss : P50 ${r.gP50}, P85 ${r.gP85}, ${pc(r.gCum)} %.`;
+  return `<figure class="fig"><div class="plot" role="img" aria-label="${alt}"></div><div class="legend"><span><i class="sw" style="background:#FF2822"></i>Monte Carlo (10 000 tirages) : part des tirages finis en N sprints</span><span><i class="sw" style="background:none;border-top:2.5px dashed #82072A;height:0;border-radius:0"></i>Loi de Gauss</span></div></figure>`;
+}
+function drawPlot(el){
+  const r=R;if(!r)return;
+  const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const fz=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'))||1;
+  const lo=Math.max(1,Math.min(r.mP50,r.gP50)-3),hi=Math.max(S.dl+1,r.mP85+3,r.gP85+3);ks=[];for(let k=lo;k<=hi;k++)ks.push(k);
+  const L=44,B=34,T=16,Rr=12,iw=W-L-Rr,ih=H-T-B,bw=iw/ks.length;
+  const gp=k=>r.gCum(k)-r.gCum(k-1);
+  const mx=Math.max(...ks.map(k=>Math.max(r.mcP(k),gp(k))))*1.15||1;
+  const y=v=>T+ih-v/mx*ih,step=mx>.5?.2:mx>.25?.1:.05;
+  let g='';
+  for(let v=0;v<=mx+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#EFE5D6"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="${11*fz}" fill="#6B5A5F">${Math.round(v*100)} %</text>`;
+  const every=bw<22?2:1;
+  ks.forEach((k,i)=>{const v=r.mcP(k),x=L+i*bw+bw*.18,w=bw*.64;
+    g+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${T+ih-y(v)}" rx="${Math.min(5,w/3)}" fill="#FF2822" opacity="${k<=S.dl?1:.45}"/>`;
+    if(i%every===0)g+=`<text x="${L+i*bw+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="${12*fz}" fill="#4A3A3F">${k}</text>`});
+  g+=`<polyline points="${ks.map((k,i)=>`${L+i*bw+bw/2},${y(gp(k))}`).join(' ')}" fill="none" stroke="#82072A" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  ks.forEach((k,i)=>g+=`<circle cx="${L+i*bw+bw/2}" cy="${y(gp(k))}" r="3.5" fill="#82072A"/>`);
+  const xd=L+(ks.indexOf(S.dl)+1)*bw,lbl=`Échéance : ${S.dl} sprints`,left=xd>W*.5;
+  g+=`<line x1="${xd}" x2="${xd}" y1="${T-4}" y2="${T+ih}" stroke="#511227" stroke-width="1.5"/><text x="${left?xd-6:xd+6}" y="${T+8}" text-anchor="${left?'end':'start'}" font-size="${12*fz}" font-weight="700" fill="#511227">${lbl}</text>`;
+  g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle" font-size="${12*fz}" fill="#6B5A5F">Nombre de sprints pour livrer la cible</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+}
+function result(){
+  if(!ready()){R=null;return `<div class="empty"><div><svg viewBox="0 0 72 72" aria-hidden="true"><rect x="8" y="40" width="9" height="22" rx="3" fill="#E2D3BF"/><rect x="21" y="26" width="9" height="36" rx="3" fill="#C8B39F"/><rect x="34" y="14" width="9" height="48" rx="3" fill="#FF2822"/><rect x="47" y="30" width="9" height="32" rx="3" fill="#C8B39F"/><circle cx="62" cy="12" r="5" fill="#FF2822"/></svg>
+  <h3>La prévision apparaîtra ici</h3><p>${!validUs().length?'Collez votre backlog depuis Excel':'Choisissez une cible qui contient des US'}${goodHist().length<3?' et saisissez au moins trois sprints de vélocité':''}. Le calcul se fait sur votre poste ; rien n'est envoyé.</p>
+  <p style="margin-top:12px"><button class="btn" data-act="example">Charger l'exemple</button> <button class="btn">Importer un JSON</button></p></div></div>`}
+  R=sim(tgPts(S.tg));
+  const nb=badUs().length,nh=badHist().length;
+  const banner=nb||nh?`<div class="err" style="margin:0 0 12px"><b>Prévision calculée sans ${[nb?`${nb} US`:'',nh?`${nh} sprint`:''].filter(Boolean).join(' et ')}</b> : corrigez les cases en rouge pour les inclure.</div>`:'';
+  const t=TG.find(x=>x[0]===S.tg)[1];
+  return `${banner}<div class="top2">${kpis(R)}${compare()}</div>${chart(R)}
+  <div class="hyp"><span class="tag">${t} · ${R.tp} points</span><span class="tag">${goodHist().length} sprints d'historique</span><span class="tag">Échéance ${S.dl} sprints</span><span class="tag">Graine 20261208</span><span class="tag ok">Paramètres par défaut</span><span class="gnote">Gauss : sans run, feedback ni équipe</span></div>`;
+}
+const card=(n,t,sub,body)=>`<section class="card"><h2>${n?`<span class="num">${n}</span>`:''}${t}</h2>${sub?`<p class="sub">${sub}</p>`:''}${body}</section>`;
+
+/* ---------- Rendu ---------- */
+const ro=new ResizeObserver(es=>es.forEach(e=>drawPlot(e.target)));
+function setTop(){const hd=document.querySelector('header.bd');document.documentElement.style.setProperty('--top',Math.round(hd.offsetHeight+22)+'px')}
+addEventListener('resize',setTop);
+function renderRight(){const res=document.getElementById('res');res.innerHTML=result();bindRight();res.querySelectorAll('.plot').forEach(el=>{drawPlot(el);ro.observe(el)})}
+function renderLeft(){
+  const a=document.activeElement,fid=a&&a.id,sel=a&&a.selectionStart,wrap=document.querySelector('.edwrap'),sc=wrap?wrap.scrollTop:0;
+  document.getElementById('left').innerHTML=backlogCard()+targetCard()+velocityCard();bindLeft();
+  const w2=document.querySelector('.edwrap');if(w2)w2.scrollTop=sc;
+  if(fid){const e=document.getElementById(fid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(_){}}}
+}
+function render(){setTop();
+  document.getElementById('app').innerHTML=`<div class="two"><div class="left" id="left"></div><div class="right">${card('','La prévision','','<div id="res"></div>')}</div></div>`;
+  renderLeft();renderRight();
+}
+function setDl(v){
+  S.dl=Math.min(20,Math.max(2,v));
+  const dl=document.getElementById('dl');if(dl){if(+dl.value!==S.dl)dl.value=S.dl;dl.setAttribute('aria-valuetext',S.dl+' sprints');dl.style.setProperty('--pc',(S.dl-2)/18*100+'%')}
+  const v2=document.getElementById('dlv');if(v2)v2.textContent=S.dl+' sprints';
+  renderRight();
+}
+function parse(txt){return txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const c=l.includes('\t')?l.split('\t'):l.split(';');return {t:(c[0]||'').trim(),p:(c[1]||'').trim(),pr:(c[2]||'').trim().toUpperCase().charAt(0)||''}}).filter(u=>!/^titre$/i.test(u.t))}
+function bindLeft(){
+  const L=document.getElementById('left');
+  L.querySelectorAll('table.ed [data-k]').forEach(e=>e.onchange=()=>{S.bk[+e.dataset.i][e.dataset.k]=e.value;setTimeout(()=>{renderLeft();renderRight()},0)});
+  L.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.bk.splice(+b.dataset.del,1);renderLeft();renderRight()});
+  L.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+  const hi=L.querySelector('#hi');if(hi)hi.onchange=()=>{S.hist=hi.value.split(/\s*[;\s]\s*/).filter(Boolean);setTimeout(()=>{renderLeft();renderRight()},0)};
+  const tg=L.querySelector('#tg');if(tg)tg.onchange=()=>{S.tg=tg.value;renderLeft();renderRight()};
+  const dl=L.querySelector('#dl');if(dl)dl.oninput=e=>setDl(+e.target.value);
+  L.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>setDl(S.dl+ +b.dataset.dd));
+}
+function bindRight(){
+  const res=document.getElementById('res');
+  res.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+  res.querySelectorAll('tr[data-tg]').forEach(r=>{const go=()=>{S.tg=r.dataset.tg;renderLeft();renderRight()};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+function act(a){
+  const pz=document.getElementById('pz');
+  if(a==='example'){load('ok');document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s==='ok'))}
+  else if(a==='add'){S.bk.push({t:'',p:'',pr:'M'});renderLeft();const w=document.querySelector('.edwrap');w.scrollTop=w.scrollHeight;document.getElementById('t'+(S.bk.length-1)).focus();return}
+  else if(a==='paste-open')S.paste=true;
+  else if(a==='paste-close')S.paste=false;
+  else if(a==='paste-add'&&pz){S.bk=S.bk.concat(parse(pz.value));S.paste=false}
+  else if(a==='paste-replace'&&pz){const n=parse(pz.value);if(!n.length){pz.focus();return}S.bk=n;S.paste=false}
+  renderLeft();renderRight();
+}
+document.getElementById('skt').onclick=e=>{const sk=document.querySelector('.sk');sk.classList.toggle('min');e.target.setAttribute('aria-expanded',!sk.classList.contains('min'));e.target.textContent=sk.classList.contains('min')?'Esquisse ▸':'Esquisse ▾'};
+document.querySelectorAll('.sk button[data-s],.sk button[data-p]').forEach(b=>b.onclick=()=>{
+  b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  if(b.dataset.s)load(b.dataset.s);
+  if(b.dataset.p)document.documentElement.style.setProperty('--s',b.dataset.p==='1'?'1.3':'1');
+  render()});
+load('ok');render();setTimeout(setTop,50);
+}
+
+</script>
+</body>
+</html>
