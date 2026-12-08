@@ -12,11 +12,20 @@ sources: [../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../
 # Architecture — Prévision de livraison
 
 ## Table of Contents
-<!-- open -->
 
+- [Context and inherited invariants](#context-and-inherited-invariants)
+- [Coupling radar](#coupling-radar)
+- [Design paradigm and boundaries](#design-paradigm-and-boundaries)
+- [Invariants and decisions](#invariants-and-decisions)
+- [Consistency conventions](#consistency-conventions)
+- [Stack](#stack)
+- [Structural seed and operations](#structural-seed-and-operations)
+- [Contract index](#contract-index)
+- [Capability map](#capability-map)
+- [Explicitly deferred decisions](#explicitly-deferred-decisions)
+- [Open questions](#open-questions)
 
 ## Context and inherited invariants
-<!-- open -->
 
 Ce document fixe ce que les sept epics de l'[initiative](../initiative-prevision-de-livraison.md) doivent construire de la même façon. Il s'appuie sur le [PRD](../prd-prevision-de-livraison/prd-prevision-de-livraison.md).
 
@@ -31,7 +40,6 @@ Ce document fixe ce que les sept epics de l'[initiative](../initiative-prevision
 **Usage simultané** : deux scrum masters peuvent utiliser l'outil en même temps, chacun pour son équipe. Chaque navigateur porte sa propre prévision ; rien n'est partagé.
 
 ## Coupling radar
-<!-- open -->
 
 | Note d'epic (PRD) | Signal transversal | Où c'est réglé |
 |---|---|---|
@@ -41,7 +49,6 @@ Ce document fixe ce que les sept epics de l'[initiative](../initiative-prevision
 | E07 : l'historique garde tous les sprints | Le format Prévision évolue epic par epic sans casser les anciens fichiers | AD-5 |
 
 ## Design paradigm and boundaries
-<!-- open -->
 
 Application monopage Angular, sans serveur applicatif en V1. Le cœur est un **moteur de prévision pur** en TypeScript : il ne connaît ni Angular, ni le navigateur, ni Chart.js. Autour de lui, des modules d'entrée (saisie et import du backlog), un service d'état unique, les écrans, les graphiques et l'export.
 
@@ -75,13 +82,7 @@ flowchart TD
 
 **Mesure des OKR** : aucune donnée d'usage n'est collectée (INV-12). OKR-1 et OKR-2 se mesurent avec les exports JSON ; OKR-5 avec un test de performance dans la CI.
 
-## AI and probabilistic boundaries
-<!-- open -->
-
-<!-- settled out: aucun LLM ni composant d'apprentissage ; le seul aléa est la simulation Monte Carlo, traitée par les décisions sur la graine. -->
-
 ## Invariants and decisions
-<!-- open -->
 
 ### AD-1 — Prévision rejouable à l'identique dans tous les navigateurs
 - **Binds:** all
@@ -104,36 +105,41 @@ flowchart TD
 - **Binds:** E01, E02, E03, E04, E07
 - **Prevents:** des règles de calcul dispersées dans les composants ; une Prévision qui dépend de l'heure ou du navigateur ; un calcul trop lent qui viole OKR-5.
 - **Rule:** Le module `engine` reçoit une Prévision et une graine et rend un Résultat, sans effet de bord ni import d'Angular ou du DOM (règle de lint). Il implémente la loi de Gauss de l'ébauche : écart-type d'échantillon (n − 1) et approximation de `erf`, sans run, feedback ni équipe (INV-2). Le calcul tourne dans le fil principal ; un test de la CI échoue au-delà de 500 ms (OKR-5, niveau Bon) pour les 10 000 tirages.
-- **Why:** 10 000 tirages prennent quelques millisecondes ; un Web Worker n'apporterait que de la complexité. [ASSUMPTION: proposé par Winston, à valider]
+- **Why:** 10 000 tirages prennent quelques millisecondes ; un Web Worker n'apporterait que de la complexité.
 
 ### AD-5 — Format Prévision : contrat d'abord, versionné
 - **Binds:** all
 - **Prevents:** un fichier JSON exporté par une version de l'outil et illisible par la suivante ; deux epics qui ajoutent le même champ sous deux noms.
 - **Rule:** Le format de la Prévision est un schéma JSON dans `contract/`, avec un champ entier `schemaVersion`. Chaque ajout de champ par un epic crée une nouvelle version et une fonction de conversion depuis la précédente, qui donne la valeur par défaut. L'import valide le fichier contre le schéma, convertit les anciennes versions (INV-10) et refuse tout le fichier en cas d'erreur, avec la raison (INV-9). Le brouillon local (AD-2) et l'export JSON utilisent ce même format.
-- **Why:** repris de planning-poker (contrat d'abord). [ASSUMPTION: proposé par Winston, à valider]
+- **Why:** repris de planning-poker (contrat d'abord).
 
 ### AD-6 — Une seule source pour les paramètres du modèle
 - **Binds:** E01, E03, E04, E05
 - **Prevents:** des valeurs par défaut recopiées et divergentes entre moteur, écran et export (INV-4, INV-5).
-- **Rule:** Les paramètres du modèle et leurs valeurs par défaut (celles de l'ébauche) sont définis une seule fois, dans `model`. La Prévision ne stocke que les paramètres modifiés ; l'écran et l'export les comparent aux valeurs par défaut pour les signaler. [ASSUMPTION: proposé par Winston, à valider]
+- **Rule:** Les paramètres du modèle et leurs valeurs par défaut (celles de l'ébauche) sont définis une seule fois, dans `model`. La Prévision ne stocke que les paramètres modifiés ; l'écran et l'export les comparent aux valeurs par défaut pour les signaler.
 
 ### AD-7 — Aucun appel réseau en V1
 - **Binds:** all
 - **Prevents:** un backlog envoyé à un serveur (INV-12) ; une police ou une bibliothèque chargée depuis Internet (charte : aucune police web).
-- **Rule:** Le site ne fait aucune requête hors de ses propres fichiers statiques. La politique de sécurité du contenu (CSP) l'impose : `connect-src 'none'`, scripts, styles et polices limités à l'origine du site. Le jour où un webservice arrive (sauvegarde côté serveur), il passe par un port de `forecast`, sans toucher à `engine`. [ASSUMPTION: proposé par Winston, à valider]
+- **Rule:** Le site ne fait aucune requête hors de ses propres fichiers statiques. La politique de sécurité du contenu (CSP), écrite dans `index.html` pour être identique en local, sur Render et sur OpenShift, l'impose : `connect-src 'none'`, scripts, styles et polices limités à l'origine du site. Le jour où un webservice arrive (sauvegarde côté serveur), il passe par un port de `forecast`, sans toucher à `engine`.
 
 ### AD-8 — Un site statique, déployé sur Render puis OpenShift
 - **Binds:** all
 - **Prevents:** deux façons de construire le site selon l'hébergeur ; une image refusée par OpenShift.
-- **Rule:** Le build produit un dossier statique unique. Render le sert comme site statique, décrit par un blueprint dans `deploy/`. Pour OpenShift, une image `nginx-unprivileged` sert ce même dossier, sous un UID arbitraire, en lecture seule. [ASSUMPTION: proposé par Winston, à valider]
+- **Rule:** Le build produit un dossier statique unique. Render le sert comme site statique, décrit par un blueprint dans `deploy/`. Pour OpenShift, une image `nginx-unprivileged` sert ce même dossier, sous un UID arbitraire, en lecture seule.
 
 ### AD-9 — Un seul chemin d'import du backlog
 - **Binds:** E01, E06
 - **Prevents:** un CSV ou un export Jira traité avec d'autres règles que le copier-coller ; une ligne invalide ignorée sans le dire (INV-11).
-- **Rule:** Toute source de backlog passe par un adaptateur qui produit des lignes brutes, puis par un seul validateur commun qui rend la liste des US et la liste des erreurs, chacune avec son numéro de ligne et sa raison. [ASSUMPTION: proposé par Winston, à valider]
+- **Rule:** Toute source de backlog passe par un adaptateur qui produit des lignes brutes, puis par un seul validateur commun qui rend la liste des US et la liste des erreurs, chacune avec son numéro de ligne et sa raison.
+
+### AD-10 — Le poste local reproduit la production
+- **Binds:** all
+- **Prevents:** une application qui marche en développement et casse sur Render (CSP, chemins, build de production) ; un déploiement non essayé.
+- **Rule:** Deux commandes depuis `frontend/` : `npm start` lance le serveur de développement ; `npm run preview` construit le site de production et le sert en local tel que Render le servira, CSP comprise. La CI exécute les tests Playwright contre ce même build de production. Le `README.md` décrit ces commandes et les prérequis.
+- **Why:** l'utilisateur teste sur son poste avant chaque déploiement sur Render.
 
 ## Consistency conventions
-<!-- open -->
 
 | Concern | Convention |
 |---|---|
@@ -149,7 +155,6 @@ flowchart TD
 | Tests | Moteur : Vitest avec graine fixe et valeurs attendues. Parcours UJ-1 à UJ-4 : Playwright. Performance : test CI de OKR-5. |
 
 ## Stack
-<!-- open -->
 
 | Name | Version |
 |---|---|
@@ -163,11 +168,12 @@ flowchart TD
 | Cible entreprise | OpenShift + GitLab CI |
 
 ## Structural seed and operations
-<!-- open -->
 
 **Environnements** : un seul, la production. Pas de préproduction : il n'y a ni données ni serveur à protéger.
 
-**Déploiement** : CI GitHub Actions à chaque pull request (lint, tests, build, Playwright). [ASSUMPTION: déploiement à chaque fusion sur `main`, à valider]
+**Déploiement** : CI GitHub Actions à chaque pull request (lint, tests, build, Playwright). Déploiement sur Render à chaque fusion sur `main` : il n'y a ni séance ni donnée serveur à protéger.
+
+**Test sur le poste avant Render** : l'utilisateur clone le dépôt et lance l'application sur son poste, en mode développement puis dans les conditions de la production (AD-10). Prérequis : Git et Node.js 24 LTS ; Docker seulement pour essayer l'image OpenShift.
 
 **Exploitation** : aucun serveur à surveiller, aucune sauvegarde (les données sont dans le navigateur et les fichiers JSON de l'utilisateur), coût d'hébergement nul sur Render.
 
@@ -201,14 +207,12 @@ erDiagram
 ```
 
 ## Contract index
-<!-- open -->
 
 | Contract | Status | Owning epic | Canonical path |
 |---|---|---|---|
 | Format Prévision (JSON, versionné) | À créer | E01 (création), E05 (versions et import) ; chaque epic l'étend | `contract/forecast.schema.json` |
 
 ## Capability map
-<!-- open -->
 
 | Epic | Modules | Décisions |
 |---|---|---|
@@ -219,10 +223,9 @@ erDiagram
 | E05 — Exporter et réimporter | `export`, `model` | AD-5, AD-7 |
 | E06 — Importer CSV et Jira | `backlog-import` | AD-9 |
 | E07 — Affiner en cours de projet | `model`, `forecast`, `charts` | AD-2, AD-5 |
-| Hébergement | `deploy/` | AD-8 |
+| Hébergement et test local | `deploy/`, `frontend/` | AD-8, AD-10 |
 
 ## Explicitly deferred decisions
-<!-- open -->
 
 | Décision | Epic | Quand y revenir |
 |---|---|---|
@@ -235,4 +238,4 @@ erDiagram
 | Date du passage à OpenShift | Hébergement | Quand la plateforme de l'entreprise est prête |
 
 ## Open questions
-<!-- open -->
+
