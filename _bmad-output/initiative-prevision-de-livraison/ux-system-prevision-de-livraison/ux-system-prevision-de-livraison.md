@@ -37,7 +37,11 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 
 - **Curseur d'échéance** : de 2 à 20 sprints, avec des boutons − et + et les flèches du clavier. Pendant qu'on le fait glisser, seule la prévision se met à jour ; la colonne des saisies n'est pas redessinée, pour que le glissement reste fluide. Le graphique s'élargit jusqu'à l'échéance choisie.
 - **Backlog en tableau éditable** : le premier collage depuis Excel crée le tableau (titre, points, priorité, suppression). On ajoute une US, ou on colle d'autres lignes à la fin ou à la place du backlog. Une case invalide reste dans le tableau, en rouge, avec la raison dessous ; l'US est exclue du calcul jusqu'à correction.
-- **Comparaison des cibles** : à côté des indicateurs Monte Carlo et Gauss, un tableau donne pour chaque cible ses points et ses chances de tenir l'échéance. Un clic sur une ligne affiche cette cible.
+- **Comparaison des cibles** : à côté des indicateurs Monte Carlo et Gauss, un tableau donne pour chaque cible ses points, son P85 Monte Carlo et ses chances de tenir l'échéance (Monte Carlo et Gauss). Un clic sur une ligne affiche cette cible.
+- **Techniques de priorisation** : changer de technique change la colonne de priorité du tableau et les cibles proposées.
+  - MoSCoW : Must, Should, Could, Won't. Cibles : Les Must, Must + Should, Must + Should + Could, tout le backlog.
+  - MVP : MVP ou Hors MVP. Cibles : le MVP, tout le backlog.
+  - Note de 1 à 100 : cible « les notes de 1 à N », N réglable. La comparaison propose 10, 25, 50, la valeur N choisie et tout le backlog.
 
 ## Interaction and accessibility
 <!-- open -->

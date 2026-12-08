@@ -187,6 +187,9 @@ table.cmp .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margi
 .B .right .card>h2{margin-bottom:8px}
 @media (max-height:700px){.B .right .plot{min-height:120px}}
 table.cmp th{white-space:nowrap}
+table.cmp .pts{display:inline;margin-left:6px;white-space:nowrap;font-size:calc(11px*var(--s));color:var(--discret);font-weight:400}
+table.cmp td{padding:4px 6px}
+table.cmp .p85{font-weight:700;color:var(--violine)}
 
 input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
 </head>
@@ -212,21 +215,29 @@ input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
 <script>
 {
 /* Données d'exemple de l'ébauche */
-const BASE=[['Connexion SSO',8,'M'],['Calcul P50 / P85',13,'M'],['Saisie de la vélocité',5,'M'],['Tableau de bord équipe',13,'M'],['Connecteur Jira',21,'M'],['Import CSV des tickets',8,'M'],['Gestion des droits',13,'M'],['Historique des prévisions',13,'S'],['Comparaison de scénarios',13,'S'],['Export PDF du rapport',8,'S'],['Filtre par épopée',5,'S'],['Notifications Teams',8,'S'],['Statistiques avancées',13,'C'],['Traduction anglaise',8,'C'],['Mode sombre',3,'C'],['Thèmes de couleur',5,'C'],['Archivage automatique',5,'W'],['Application mobile',21,'W']];
+const BASE=[['Connexion SSO',8,'M',1,5],['Calcul P50 / P85',13,'M',1,2],['Saisie de la vélocité',5,'M',1,3],['Tableau de bord équipe',13,'M',1,8],['Connecteur Jira',21,'M',1,10],['Import CSV des tickets',8,'M',1,12],['Gestion des droits',13,'M',1,15],['Historique des prévisions',13,'S',1,18],['Comparaison de scénarios',13,'S',0,22],['Export PDF du rapport',8,'S',0,25],['Filtre par épopée',5,'S',0,30],['Notifications Teams',8,'S',0,40],['Statistiques avancées',13,'C',0,55],['Traduction anglaise',8,'C',0,60],['Mode sombre',3,'C',0,70],['Thèmes de couleur',5,'C',0,85],['Archivage automatique',5,'W',0,90],['Application mobile',21,'W',0,95]];
 const HIST=[28,35,22,31,40,26,33,12,30,29];
 const MO={M:'Must',S:'Should',C:'Could',W:"Won't"};
-const SHORT={M:'Must',MS:'Must + Should',MSC:'Must + Should + Could',ALL:'Tout le backlog'};
-const TG=[['M','Les Must',['M']],['MS','Must + Should',['M','S']],['MSC','Must + Should + Could',['M','S','C']],['ALL',"Tout le backlog, Won't compris",['M','S','C','W']]];
-const S={s:'ok',tg:'MS',dl:5,paste:false,bk:[],hist:[]};
+/* Trois techniques de priorisation : la priorité de chaque US est rangée par technique */
+const TECH={moscow:{k:'m',name:'MoSCoW',fmt:'M, S, C ou W',def:'MS'},mvp:{k:'v',name:'MVP',fmt:'MVP ou Hors MVP',def:'MVP'},note:{k:'n',name:'Note 1 à 100',fmt:'une note de 1 à 100',def:'N10'}};
+const MV={oui:'MVP',non:'Hors MVP'};
+function targets(){
+  if(S.tech==='moscow')return [['M','Les Must','Must',u=>u.m==='M'],['MS','Must + Should','Must + Should',u=>'MS'.includes(u.m)],['MSC','Must + Should + Could','Must + Should + Could',u=>'MSC'.includes(u.m)],['ALL',"Tout le backlog, Won't compris",'Tout le backlog',()=>true]];
+  if(S.tech==='mvp')return [['MVP','Le MVP','Le MVP',u=>u.v==='oui'],['ALL','Tout le backlog','Tout le backlog',()=>true]];
+  const ns=[...new Set([10,25,50,S.noteN])].filter(n=>n<100).sort((a,b)=>a-b);
+  return ns.map(n=>['N'+n,`Les notes 1 à ${n}`,`Notes 1 à ${n}`.replace('Notes ',''),u=>+u.n<=n]).concat([['ALL','Tout le backlog','Tout le backlog',()=>true]]);
+}
+const tgOf=code=>targets().find(t=>t[0]===code)||targets()[0];
+const S={s:'ok',tech:'moscow',tg:'MS',noteN:10,dl:5,paste:false,bk:[],hist:[]};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fr=x=>String(x).replace('.',',');
 
 function load(state){
   S.s=state;S.paste=false;
   if(state==='vide'){S.bk=[];S.hist=[];return}
-  S.bk=BASE.map(b=>({t:b[0],p:String(b[1]),pr:b[2]}));
+  S.bk=BASE.map(b=>({t:b[0],p:String(b[1]),m:b[2],v:b[3]?'oui':'non',n:String(b[4])}));
   S.hist=HIST.map(String);
-  if(state==='erreur'){S.bk[4].p='2l';S.bk[9].pr='X';S.hist[7]='12,5,'}
+  if(state==='erreur'){S.bk[4].p='2l';S.bk[9].m='X';S.bk[9].v='peut-être';S.bk[9].n='150';S.hist[7]='12,5,'}
 }
 
 /* Validation : une ligne invalide est montrée, jamais avalée */
@@ -237,7 +248,10 @@ function check(u){
   if(!u.t.trim())e.push(['t','le titre est vide']);
   if(!String(u.p).trim())e.push(['p','les points sont vides']);
   else if(!Number.isFinite(n)||n<=0)e.push(['p',`« ${u.p} » n'est pas un nombre de points`]);
-  if(!MO[u.pr])e.push(['pr',`« ${u.pr} » n'est pas une priorité MoSCoW (M, S, C ou W)`]);
+  const v=u[TECH[S.tech].k];
+  if(S.tech==='moscow'&&!MO[v])e.push(['pr',`« ${v} » n'est pas une priorité MoSCoW (M, S, C ou W)`]);
+  if(S.tech==='mvp'&&!MV[v])e.push(['pr',`« ${v} » n'est ni MVP ni Hors MVP`]);
+  if(S.tech==='note'&&!(/^\d+$/.test(v)&&+v>=1&&+v<=100))e.push(['pr',`« ${v} » n'est pas une note de 1 à 100`]);
   return e;
 }
 const pts=u=>Number(String(u.p).replace(',','.'));
@@ -245,8 +259,8 @@ const validUs=()=>S.bk.filter(u=>{const e=check(u);return e&&!e.length});
 const badUs=()=>S.bk.map((u,i)=>[i,check(u)]).filter(x=>x[1]&&x[1].length);
 const goodHist=()=>S.hist.map(Number).filter((v,i)=>/^\d+([.,]\d+)?$/.test(S.hist[i])&&v>=0);
 const badHist=()=>S.hist.map((v,i)=>[i,v]).filter(x=>!/^\d+([.,]\d+)?$/.test(x[1]));
-const tgPts=code=>{const pr=TG.find(t=>t[0]===code)[2];return validUs().filter(u=>pr.includes(u.pr)).reduce((a,u)=>a+pts(u),0)};
-const tgCount=code=>{const pr=TG.find(t=>t[0]===code)[2];return validUs().filter(u=>pr.includes(u.pr)).length};
+const tgPts=code=>validUs().filter(tgOf(code)[3]).reduce((a,u)=>a+pts(u),0);
+const tgCount=code=>validUs().filter(tgOf(code)[3]).length;
 
 /* Calcul d'esquisse : tirage avec graine (jamais Math.random), 10 000 tirages */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -270,31 +284,35 @@ const pc=(f)=>Math.round(f(S.dl)*100);
 /* ---------- Colonne de gauche ---------- */
 function backlogCard(){
   const tech=`<label class="l" style="margin-top:0">Technique de priorisation</label>
-  <div class="seg" role="group" aria-label="Technique de priorisation"><button class="on">MoSCoW</button><button title="Non dessiné dans l'esquisse">MVP</button><button title="Non dessiné dans l'esquisse">Note 1 à 100</button></div>`;
+  <div class="seg" role="group" aria-label="Technique de priorisation">${Object.keys(TECH).map(k=>`<button data-tech="${k}" class="${S.tech===k?'on':''}" aria-pressed="${S.tech===k}">${TECH[k].name}</button>`).join('')}</div>`;
   const pasteBox=(first)=>`<div class="paste"><label class="l" for="pz" style="margin-top:0">${first?'Collez votre backlog depuis Excel':'Coller des lignes depuis Excel'}</label>
     <textarea id="pz" spellcheck="false" placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."></textarea>
-    <p class="hint">Une US par ligne : titre, points, priorité (M, S, C ou W). Colonnes d'Excel ou séparateur « ; ».</p>
+    <p class="hint">Une US par ligne : titre, points, priorité (${TECH[S.tech].fmt}). Colonnes d'Excel ou séparateur « ; ».</p>
     <div class="tools">${first?`<button class="btn sm pri" data-act="paste-replace">Créer le tableau</button><button class="btn sm" data-act="example">Charger l'exemple</button>`:`<button class="btn sm pri" data-act="paste-add">Ajouter à la fin</button><button class="btn sm" data-act="paste-replace">Remplacer le backlog</button><button class="btn sm ghost" data-act="paste-close">Annuler</button>`}</div></div>`;
   if(!S.bk.length)return card(1,'Backlog','',tech+pasteBox(true)+ext('Importer un fichier CSV ou un export Jira','Emplacement réservé (epic E06).'));
-  const inT=TG.find(t=>t[0]===S.tg)[2];
-  const rows=S.bk.map((u,i)=>{const e=check(u)||[],bad=k=>e.some(x=>x[0]===k)?' bad':'',ok=!e.length&&!blank(u),inn=ok&&inT.includes(u.pr);
-    const opts=Object.keys(MO).map(k=>`<option value="${k}"${u.pr===k?' selected':''}>${MO[k]}</option>`).join('')+(MO[u.pr]?'':`<option value="${esc(u.pr)}" selected>${esc(u.pr)} ?</option>`);
+  const inT=tgOf(S.tg)[3],K=TECH[S.tech].k;
+  const rows=S.bk.map((u,i)=>{const e=check(u)||[],bad=k=>e.some(x=>x[0]===k)?' bad':'',ok=!e.length&&!blank(u),inn=ok&&inT(u);
+    const val=u[K],L=S.tech==='moscow'?MO:MV;
+    const prCell=S.tech==='note'?`<input class="p${bad('pr')}" id="r${i}" data-i="${i}" data-k="${K}" value="${esc(val)}" inputmode="numeric" aria-label="Note de l'US ${i+1}">`
+      :`<select class="${bad('pr').trim()}" id="r${i}" data-i="${i}" data-k="${K}" aria-label="Priorité de l'US ${i+1}">${Object.keys(L).map(k=>`<option value="${k}"${val===k?' selected':''}>${L[k]}</option>`).join('')+(L[val]?'':`<option value="${esc(val)}" selected>${esc(val)} ?</option>`)}</select>`;
     return `<tr class="${inn?'in':'out'}"><td class="n">${i+1}</td>
       <td><input class="t${bad('t')}" id="t${i}" data-i="${i}" data-k="t" value="${esc(u.t)}" aria-label="Titre de l'US ${i+1}"></td>
       <td><input class="p${bad('p')}" id="p${i}" data-i="${i}" data-k="p" value="${esc(u.p)}" inputmode="decimal" aria-label="Points de l'US ${i+1}"></td>
-      <td><select class="${bad('pr').trim()}" id="r${i}" data-i="${i}" data-k="pr" aria-label="Priorité de l'US ${i+1}">${opts}</select></td>
+      <td>${prCell}</td>
       <td><button class="del" data-del="${i}" aria-label="Supprimer l'US ${i+1}" title="Supprimer">×</button></td></tr>`}).join('');
   const bads=badUs();
   const err=bads.length?`<div class="err" role="alert"><b>${bads.length} US ignorée${bads.length>1?'s':''} tant qu'elle${bads.length>1?'s ne sont':' n\'est'} pas corrigée${bads.length>1?'s':''}</b><ul>${bads.map(([i,e])=>`<li>US ${i+1} : ${e.map(x=>esc(x[1])).join(' ; ')}.</li>`).join('')}</ul></div>`:'';
   return card(1,'Backlog',`${validUs().length} US · ${validUs().reduce((a,u)=>a+pts(u),0)} points · en gras, les US de la cible livrée`,
-    tech+`<div class="edwrap"><table class="ed"><thead><tr><th></th><th>US</th><th style="text-align:right">Points</th><th>Priorité</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${err}
+    tech+`<div class="edwrap"><table class="ed"><thead><tr><th></th><th>US</th><th style="text-align:right">Points</th><th${S.tech==='note'?' style="text-align:right"':''}>${S.tech==='note'?'Note':S.tech==='mvp'?'MVP':'Priorité'}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${err}
     <div class="tools"><button class="btn sm" data-act="add">+ Ajouter une US</button><button class="btn sm" data-act="paste-open">Coller depuis Excel</button></div>
     ${S.paste?pasteBox(false):''}`+ext('Importer un fichier CSV ou un export Jira','Emplacement réservé (epic E06).'));
 }
 function targetCard(){
   if(!validUs().length)return card(2,'Cible livrée','',`<select disabled aria-label="Cible livrée"><option>Les Must</option></select><div class="sum"><span style="color:var(--discret)">Aucune US pour l'instant</span></div>`);
   const all=validUs().reduce((a,u)=>a+pts(u),0),tp=tgPts(S.tg);
-  return card(2,'Cible livrée','',`<select id="tg" aria-label="Cible livrée">${TG.map(t=>`<option value="${t[0]}"${t[0]===S.tg?' selected':''}>${t[1]} · ${tgPts(t[0])} points</option>`).join('')}</select>
+  const sel=S.tech==='note'?`<div class="row" style="align-items:center;gap:10px;justify-content:flex-start"><label for="nn" style="white-space:nowrap">Les notes de 1 à</label><input type="text" id="nn" value="${S.noteN}" inputmode="numeric" style="width:80px;text-align:right" aria-label="Note maximale de la cible"><span style="color:var(--discret);white-space:nowrap">· ${tgPts(S.tg)} points</span></div>`
+    :`<select id="tg" aria-label="Cible livrée">${targets().map(t=>`<option value="${t[0]}"${t[0]===S.tg?' selected':''}>${t[1]} · ${tgPts(t[0])} points</option>`).join('')}</select>`;
+  return card(2,'Cible livrée','',`${sel}
   <div class="sum"><div><b>${tp} points</b><div style="color:var(--discret);font-size:12px">${tgCount(S.tg)} US sur ${validUs().length} · ${Math.round(tp/all*100)} % du backlog</div></div><div class="meter"><i style="width:${tp/all*100}%"></i></div></div>`);
 }
 function velocityCard(){
@@ -319,9 +337,9 @@ function kpis(r){
   return `<div class="kpis">${k('mc','Monte Carlo',r.mP50,r.mP85,r.mcCum)}${k('ga','Loi de Gauss',r.gP50,r.gP85,r.gCum,'')}</div>`;
 }
 function compare(){
-  const rows=TG.filter(t=>tgPts(t[0])>0).map(t=>{const r=sim(tgPts(t[0])),m=pc(r.mcCum),g=pc(r.gCum);
-    return `<tr class="${t[0]===S.tg?'on':''}" data-tg="${t[0]}" tabindex="0" aria-selected="${t[0]===S.tg}"><td>${SHORT[t[0]]}</td><td class="r">${tgPts(t[0])}</td><td class="r mc">${m} %</td><td class="r ga">${g} %</td></tr>`}).join('');
-  return `<div class="cmpbox"><p class="cmpt" title="Chances de livrer chaque cible dans l'échéance. Cliquez une ligne pour l'afficher.">Chances de tenir ${S.dl} sprints, par cible</p><table class="cmp"><thead><tr><th>Cible</th><th class="r">Points</th><th class="r"><i class="dot" style="background:#FF2822"></i>MC</th><th class="r"><i class="dot" style="background:#82072A"></i>Gauss</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const rows=targets().filter(t=>tgPts(t[0])>0).map(t=>{const r=sim(tgPts(t[0])),m=pc(r.mcCum),g=pc(r.gCum);
+    return `<tr class="${t[0]===S.tg?'on':''}" data-tg="${t[0]}" tabindex="0" aria-selected="${t[0]===S.tg}"><td>${t[2]}<span class="pts">${tgPts(t[0])} pts</span></td><td class="r p85">${r.mP85}</td><td class="r mc">${m} %</td><td class="r ga">${g} %</td></tr>`}).join('');
+  return `<div class="cmpbox"><p class="cmpt" title="Chances de livrer chaque cible dans l'échéance. Cliquez une ligne pour l'afficher.">Chances de tenir ${S.dl} sprints, par cible</p><table class="cmp"><thead><tr><th>${S.tech==='note'?'Notes':'Cible'}</th><th class="r" title="Nombre de sprints pour livrer la cible avec 85 % de chances (Monte Carlo)">P85 MC</th><th class="r"><i class="dot" style="background:#FF2822"></i>MC</th><th class="r"><i class="dot" style="background:#82072A"></i>Gauss</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 let R=null,ks=[];
 function chart(r){
@@ -357,7 +375,7 @@ function result(){
   R=sim(tgPts(S.tg));
   const nb=badUs().length,nh=badHist().length;
   const banner=nb||nh?`<div class="err" style="margin:0 0 12px"><b>Prévision calculée sans ${[nb?`${nb} US`:'',nh?`${nh} sprint`:''].filter(Boolean).join(' et ')}</b> : corrigez les cases en rouge pour les inclure.</div>`:'';
-  const t=TG.find(x=>x[0]===S.tg)[1];
+  const t=tgOf(S.tg)[1];
   return `${banner}<div class="top2">${kpis(R)}${compare()}</div>${chart(R)}
   <div class="hyp"><span class="tag">${t} · ${R.tp} points</span><span class="tag">${goodHist().length} sprints d'historique</span><span class="tag">Échéance ${S.dl} sprints</span><span class="tag">Graine 20261208</span><span class="tag ok">Paramètres par défaut</span><span class="gnote">Gauss : sans run, feedback ni équipe</span></div>`;
 }
@@ -384,13 +402,16 @@ function setDl(v){
   const v2=document.getElementById('dlv');if(v2)v2.textContent=S.dl+' sprints';
   renderRight();
 }
-function parse(txt){return txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const c=l.includes('\t')?l.split('\t'):l.split(';');return {t:(c[0]||'').trim(),p:(c[1]||'').trim(),pr:(c[2]||'').trim().toUpperCase().charAt(0)||''}}).filter(u=>!/^titre$/i.test(u.t))}
+function parse(txt){return txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const c=l.includes('\t')?l.split('\t'):l.split(';');const raw=(c[2]||'').trim(),u={t:(c[0]||'').trim(),p:(c[1]||'').trim(),m:'',v:'',n:''};
+  if(S.tech==='moscow')u.m=raw.toUpperCase().charAt(0);else if(S.tech==='mvp')u.v=/^(oui|mvp|x|1)$/i.test(raw)?'oui':/^(non|hors mvp|0|)$/i.test(raw)?'non':raw;else u.n=raw;return u}).filter(u=>!/^titre$/i.test(u.t))}
 function bindLeft(){
   const L=document.getElementById('left');
   L.querySelectorAll('table.ed [data-k]').forEach(e=>e.onchange=()=>{S.bk[+e.dataset.i][e.dataset.k]=e.value;setTimeout(()=>{renderLeft();renderRight()},0)});
   L.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.bk.splice(+b.dataset.del,1);renderLeft();renderRight()});
   L.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
   const hi=L.querySelector('#hi');if(hi)hi.onchange=()=>{S.hist=hi.value.split(/\s*[;\s]\s*/).filter(Boolean);setTimeout(()=>{renderLeft();renderRight()},0)};
+  L.querySelectorAll('[data-tech]').forEach(b=>b.onclick=()=>{S.tech=b.dataset.tech;S.tg=TECH[S.tech].def;if(S.tech==='note')S.noteN=10;renderLeft();renderRight()});
+  const nn=L.querySelector('#nn');if(nn)nn.onchange=()=>{const v=Math.round(+nn.value);if(v>=1&&v<=100){S.noteN=v;S.tg=v>=100?'ALL':'N'+v}setTimeout(()=>{renderLeft();renderRight()},0)};
   const tg=L.querySelector('#tg');if(tg)tg.onchange=()=>{S.tg=tg.value;renderLeft();renderRight()};
   const dl=L.querySelector('#dl');if(dl)dl.oninput=e=>setDl(+e.target.value);
   L.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>setDl(S.dl+ +b.dataset.dd));
@@ -398,12 +419,12 @@ function bindLeft(){
 function bindRight(){
   const res=document.getElementById('res');
   res.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
-  res.querySelectorAll('tr[data-tg]').forEach(r=>{const go=()=>{S.tg=r.dataset.tg;renderLeft();renderRight()};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  res.querySelectorAll('tr[data-tg]').forEach(r=>{const go=()=>{S.tg=r.dataset.tg;if(S.tg[0]==='N')S.noteN=+S.tg.slice(1);renderLeft();renderRight()};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
 }
 function act(a){
   const pz=document.getElementById('pz');
   if(a==='example'){load('ok');document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s==='ok'))}
-  else if(a==='add'){S.bk.push({t:'',p:'',pr:'M'});renderLeft();const w=document.querySelector('.edwrap');w.scrollTop=w.scrollHeight;document.getElementById('t'+(S.bk.length-1)).focus();return}
+  else if(a==='add'){S.bk.push({t:'',p:'',m:'M',v:'non',n:'50'});renderLeft();const w=document.querySelector('.edwrap');w.scrollTop=w.scrollHeight;document.getElementById('t'+(S.bk.length-1)).focus();return}
   else if(a==='paste-open')S.paste=true;
   else if(a==='paste-close')S.paste=false;
   else if(a==='paste-add'&&pz){S.bk=S.bk.concat(parse(pz.value));S.paste=false}
