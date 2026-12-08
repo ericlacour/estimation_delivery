@@ -209,7 +209,7 @@ Cartes 14 px, champs 10 px, encadrés internes 12 px, fenêtre d'aide 18 px. Bou
 - **Curseur d'échéance** : piste de 8 px, poignée de 24 px, boutons ronds − et + de 34 px, repères 2, 5, 10, 15, 20.
 - **Pastilles d'hypothèses** : sous le graphique, en rose. La pastille « Paramètres par défaut » est verte ; un paramètre modifié la remplace par une pastille rose qui le nomme (INV-5).
 - **Emplacement réservé** : bloc repliable à bord pointillé Sable, pour les saisies des epics à venir (run et feedback, équipe, import CSV et Jira).
-- **Fenêtre d'aide** : voile Violine, carte blanche de 900 px au plus, deux colonnes Monte Carlo et Gauss à filet gauche.
+- **Fenêtre d'aide** : voile Violine, carte blanche de 900 px au plus, deux colonnes Monte Carlo et Gauss à filet gauche. Dessous, sur toute la largeur, l'encadré « Et si l'équipe change ? » à filet Point : la liste des effets à gauche, l'exemple de capacité en barres Point à droite (la barre « Avant » en rose pâle).
 
 ## Do's and Don'ts
 

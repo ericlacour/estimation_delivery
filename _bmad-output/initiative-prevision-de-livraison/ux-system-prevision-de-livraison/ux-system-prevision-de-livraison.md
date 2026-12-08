@@ -57,7 +57,7 @@ Détail des composants et des états (premier lancement, saisie incomplète, err
   - MoSCoW : Must, Should, Could, Won't. Cibles : Les Must, Must + Should, Must + Should + Could, tout le backlog.
   - MVP : MVP ou Hors MVP. Cibles : le MVP, tout le backlog.
   - Note de 1 à 100 : cible « les notes de 1 à N », N réglable. La comparaison propose 10, 25, 50, la valeur N choisie et tout le backlog.
-- **Aide « Comment ça marche ? »** : un bouton du bandeau ouvre une fenêtre qui explique les deux méthodes côte à côte, avec les chiffres de la prévision en cours.
+- **Aide « Comment ça marche ? »** : un bouton du bandeau ouvre une fenêtre qui explique les deux méthodes côte à côte, avec les chiffres de la prévision en cours, puis, en quelques lignes et un exemple chiffré, l'impact d'un changement d'équipe sur Monte Carlo.
   - Monte Carlo : trois futurs tirés au hasard dans l'historique, puis le compte sur 10 000 futurs.
   - Gauss : moyenne, écart-type et courbe en cloche des points livrés à l'échéance.
   - En bas : le sens de P50 et P85, et pourquoi les deux méthodes peuvent s'écarter.
@@ -84,7 +84,7 @@ Protagoniste : le PO d'une équipe. Parcours détaillés dans [EXPERIENCE.md, Ke
 ## Artifacts and handoffs
 
 - [esquisses/mises-en-page.html](esquisses/mises-en-page.html) : trois mises en page comparées (une page, deux colonnes, étapes), avec les états prévision, premier lancement et erreurs de saisie, au poste et au vidéoprojecteur.
-- [esquisses/ecran-principal.html](esquisses/ecran-principal.html) : écran principal en mise en page B, avec backlog éditable, comparaison des cibles, curseur d'échéance de 2 à 20 sprints, aide « Comment ça marche ? », et états prévision, premier lancement et erreurs de saisie. Référence de composition ; en cas d'écart, EXPERIENCE.md prime.
+- [esquisses/ecran-principal.html](esquisses/ecran-principal.html) : écran principal en mise en page B, avec backlog éditable, comparaison des cibles, curseur d'échéance de 2 à 20 sprints, aide « Comment ça marche ? » (avec l'impact d'un changement d'équipe), et états prévision, premier lancement et erreurs de saisie. Référence de composition ; en cas d'écart, EXPERIENCE.md prime.
 - [DESIGN.md](DESIGN.md) : jetons visuels et règles d'apparence, pour le développement Angular.
 - [EXPERIENCE.md](EXPERIENCE.md) : comportement, microcopie, états et parcours.
 - **Pour Sofia, au découpage de E01** :

@@ -44,7 +44,7 @@ Le PO retrouve sa prévision après un rechargement, démarre avec l'exemple, co
 - Binding invariants: `INV-4` (paramètres par défaut), `INV-12` (rien ne quitte le poste)
 - Must not change: le calcul et l'édition des stories 1 et 2.
 - Le brouillon reste dans le navigateur ; aucune donnée n'est envoyée (AD-2, AD-7).
-- Pas de partie Gauss dans l'aide : elle arrive avec E02. Pas de boutons d'import ni d'export actifs : ils arrivent avec E05.
+- Pas de partie Gauss dans l'aide : elle arrive avec E02. Pas d'encadré « Et si l'équipe change ? » : il arrive avec E04. Pas de boutons d'import ni d'export actifs : ils arrivent avec E05.
 
 ## Verification
 
