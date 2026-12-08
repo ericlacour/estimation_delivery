@@ -3,7 +3,7 @@ title: "PRD — Prévision de livraison"
 template: prd
 label: "Initiative PRD"
 version: 1.5.0
-status: draft
+status: final
 created: "2026-12-08"
 updated: "2026-12-08"
 sources: [README.md, docs/ebauche/prevision-de-livraison.html, docs/charte-graphique-ovia.md, AGENTS.md]
@@ -24,6 +24,7 @@ sources: [README.md, docs/ebauche/prevision-de-livraison.html, docs/charte-graph
 - [Deferred decisions and risks](#deferred-decisions-and-risks)
 
 ## Problem and users
+
 Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, agents de code). Il s'appuie sur le [README](../../../README.md), l'[ébauche HTML](../../../docs/ebauche/prevision-de-livraison.html) et la [charte OVIA](../../../docs/charte-graphique-ovia.md).
 
 **Le problème.** Le scrum master et le PO doivent répondre à deux questions : « quand aura-t-on le MVP ? » et « avec cette échéance, que peut-on promettre : les Must seuls, ou Must + Should ? ». Aujourd'hui, ils y répondent avec deux fichiers Excel qui divisent le reste à faire par la vélocité moyenne. Ce calcul ignore le run (correctifs, support) et les nouvelles US issues des sprint reviews. Il donne une date unique, sans probabilité.
@@ -35,6 +36,7 @@ Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, age
 - **Direction de programme** : elle reçoit la prévision (export PDF) et juge sa fiabilité au fil des livraisons. Elle n'utilise pas l'outil elle-même.
 
 ## OKRs
+
 Le PO et la direction de programme jugent la livraison. Le programme compte trois équipes ; une seule, l'équipe Scrum, utilisera l'outil.
 
 **Objectif 1 — Des prévisions fiables :** les dates annoncées avec l'outil se vérifient dans les faits.
@@ -48,7 +50,7 @@ Le PO et la direction de programme jugent la livraison. Le programme compte troi
 
 | ID | Mesure | Aujourd'hui | Passable | Bon | Excellent | Comment et quand on mesure | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-3 — Remplacement de l'Excel** | Part des prévisions présentées en revue de programme par l'équipe Scrum qui viennent de l'outil | 0 % (deux fichiers Excel) | 50 % (Excel encore en parallèle) | 100 % | 100 %, fichiers Excel retirés | La direction de programme compte les prévisions présentées, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage) [ASSUMPTION: reformulé pour une seule équipe, à valider] | E01, E05 |
+| **OKR-3 — Remplacement de l'Excel** | Part des prévisions présentées en revue de programme par l'équipe Scrum qui viennent de l'outil | 0 % (deux fichiers Excel) | 50 % (Excel encore en parallèle) | 100 % | 100 %, fichiers Excel retirés | La direction de programme compte les prévisions présentées, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage) | E01, E05 |
 | **OKR-4 — Arbitrage par simulation** | Part des arbitrages de périmètre où au moins deux cibles ou deux scénarios ont été comparés | 0 % (une seule date, sans scénario) | 30 % | 60 % | 90 % | Le PO le déclare en revue de programme | E01, E02, E03, E04 |
 | **OKR-5 — Réponse immédiate** | Temps entre un changement de réglage et l'affichage de la prévision (10 000 tirages), sur un poste de travail standard | ~ instantané dans l'ébauche | ≤ 2 s | ≤ 500 ms | ≤ 200 ms | Test automatisé dans la CI, à chaque livraison | E01 |
 
@@ -59,6 +61,7 @@ Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour attei
 - Usage de façade, qui fausse OKR-3 : la prévision présentée doit inclure le run et le feedback quand l'équipe en a.
 
 ## Scope and non-goals
+
 **Dans cette livraison**
 - Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, MVP ou note), cible, historique de vélocité, échéance.
 - Simulation Monte Carlo et loi de Gauss, côte à côte.
@@ -71,13 +74,13 @@ Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour attei
 
 **Plus tard**
 - Sauvegarde côté serveur et partage par lien : à reconsidérer si l'export JSON ne suffit pas aux scrum masters et PO. C'est ce qui déciderait de PostgreSQL.
-
 - Réglages avancés du modèle (rampe, accompagnement, réserve, bruit, plafond du run, tailles des US de feedback) : à ouvrir après quelques mois de mesure de la calibration (OKR-1), pour savoir quoi régler.
 
 **Jamais**
 - Prévision consolidée de plusieurs équipes.
 
 ## Invariants
+
 Règles tenues ou non, héritées par tous les epics.
 
 - **INV-1 — Jamais une date sans probabilité :** L'outil doit afficher chaque nombre de sprints avec sa probabilité (P50, P85 ou chances de tenir l'échéance).
@@ -94,6 +97,7 @@ Règles tenues ou non, héritées par tous les epics.
 - **INV-12 — Rien ne quitte le poste :** Le système ne doit conserver ni le backlog ni l'historique de vélocité côté serveur.
 
 ## Shared nouns and seams
+
 | Notion | Ce que c'est | Où elle vit |
 |---|---|---|
 | **Prévision** | L'ensemble des saisies, des réglages et de la graine aléatoire. On l'exporte et on la réimporte. | Navigateur, fichier JSON |
@@ -131,6 +135,7 @@ flowchart LR
 ```
 
 ## Journeys
+
 **UJ-1 — Annoncer la date du MVP.** Le PO de l'équipe Scrum prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.
 
 | Étape | Epic |
@@ -169,6 +174,7 @@ flowchart LR
 | Relancer la prévision sur le reste à faire et la comparer à la prévision initiale | E07 |
 
 ## Capabilities Matrix
+
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
 | CAP-1 | **Backlog et cible livrée** | E01, E06 | OKR-3, OKR-4 |
@@ -180,6 +186,7 @@ flowchart LR
 | CAP-7 | **Suivi en cours de projet** | E07 | OKR-2, OKR-3 |
 
 ## Epic map
+
 Ordre de livraison : E01, E05, E03, E02, E04, E06, E07. E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. Les epics dont le PO est le moins sûr sont E03 et E04 (OQ-6).
 
 ### E01: Première prévision
@@ -230,6 +237,7 @@ Saved for this epic:
 - L'historique de vélocité garde tous les sprints, anciens et nouveaux.
 
 ## Deferred decisions and risks
+
 | ID | Décision ou question | Qui tranche | Pour quand |
 |---|---|---|---|
 | **OQ-1 — Webservice en V1** | Sans sauvegarde côté serveur (INV-12), le calcul peut tourner dans le navigateur : un webservice Java est-il utile en V1 ? PostgreSQL attend la sauvegarde côté serveur (« plus tard »). | Winston (architecte) | Avant E01 |
