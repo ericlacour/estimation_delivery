@@ -99,7 +99,15 @@ Une note rappelle que Gauss est calculée sans run, feedback ni équipe (INV-2).
 **Aide « Comment ça marche ? ».** Une fenêtre en deux colonnes, avec les chiffres de la prévision en cours.
 - Monte Carlo : trois futurs tirés dans l'historique, puis le compte sur 10 000 futurs.
 - Gauss : moyenne, écart-type et courbe en cloche des points livrés à l'échéance.
+- « Et si l'équipe change ? » (E04), sous les deux colonnes, à filet Point : ce que Monte Carlo fait d'un changement d'équipe, en quatre lignes, avec les paramètres du modèle.
+  - Arrivée : le nouveau vaut 30 %, 60 % puis 90 % d'un collègue sur ses trois premiers sprints, et son accompagnement coûte 0,2 / 0,2 / 0,1 personne.
+  - Départ : effet dès le sprint du changement.
+  - Goulot : la capacité suit le rôle le plus limitant ; un rôle qui avait de la marge garde 25 % de réserve.
+  - Incertitude : ±20 % sur les trois sprints qui suivent, puis ±10 %.
+  - Un exemple chiffré l'illustre : un dév arrive dans une équipe de 4 dont les dév étaient le goulot, capacité 100 %, 102 %, 110 %, 120 %, puis 125 %. Il porte un texte de remplacement.
 - En bas : le sens de P50 et P85, et pourquoi les deux méthodes peuvent s'écarter.
+- Les textes de l'aide lisent les paramètres du modèle dans `model` (AD-6) ; ils ne recopient aucune valeur.
+- La fenêtre tient entière à partir de 1280 × 900 ; en dessous, elle défile.
 - Fermeture par ×, par Échap ou par un clic à côté. Le focus revient au bouton.
 
 **Nouvelle prévision.** Une confirmation demande avant d'effacer : « Effacer la prévision en cours ? Exportez-la en JSON si vous voulez la garder. » Elle propose « Effacer » ou « Annuler ». « Effacer » vide le brouillon local (AD-2) et ramène l'écran à son premier lancement.

@@ -46,4 +46,5 @@ INV-1, INV-2, INV-3, INV-4, INV-5 : voir le [ticket de l'initiative](../../initi
 
 ## Notes
 
+- Decision: 2026-12-08 — l'aide « Comment ça marche ? » reçoit l'encadré « Et si l'équipe change ? » (EXPERIENCE.md, esquisse de l'écran principal) : arrivée, départ, goulot, incertitude et un exemple chiffré. Il entre avec cet epic.
 - Open question: OQ-6 Valeur de E04 face à la marge de sécurité habituelle — le PO, avant E04.

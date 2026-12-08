@@ -225,7 +225,24 @@ table.cmp .p85{font-weight:700;color:var(--violine)}
 .fut .sp{min-width:0;overflow:hidden}
 .fut .end{width:62px;text-align:right}
 .fut .cap{color:var(--discret);font-size:11px}
-@media (max-height:760px){.help{padding-top:12px}.hbox{padding:16px 20px 14px}.hbox .lead{margin-bottom:10px}.hcol ol{margin-top:6px}}
+/* Aide : changement d'équipe (E04) */
+.hteam{margin-top:14px;border:1px solid var(--ble);border-radius:var(--r);padding:12px 16px;display:grid;grid-template-columns:1.35fr 1fr;gap:6px 20px;position:relative;overflow:hidden}
+.hteam::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--point)}
+.hteam h3{grid-column:1/-1;margin:0;font-size:15px;color:var(--violine)}
+.hteam h3 small{font-weight:600;font-size:12px;color:var(--discret);margin-left:6px}
+.hteam ul{margin:0;padding-left:18px;color:var(--teinte);font-size:13px}
+.hteam li{margin:2px 0}
+.hteam li b{color:var(--violine)}
+.cap{align-self:center}
+.cap .ttl{font-size:12px;color:var(--discret);margin-bottom:6px}
+.cap .bars{display:flex;align-items:flex-end;gap:6px;height:56px;border-bottom:1px solid var(--sable)}
+.cap .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.cap .bar i{display:block;width:100%;border-radius:4px 4px 0 0;background:#FFD2CF}
+.cap .bar.chg i{background:var(--point)}
+.cap .bar span{font-size:11px;font-weight:700;color:#8A1210;font-variant-numeric:tabular-nums;margin-bottom:2px}
+.cap .lbs{display:flex;gap:6px;margin-top:3px}
+.cap .lbs span{flex:1;text-align:center;font-size:10.5px;color:var(--discret)}
+@media (max-height:960px){.help{padding-top:12px}.hbox{padding:16px 20px 14px}.hbox .lead{margin-bottom:10px}.hcol ol{margin-top:6px}.hteam{margin-top:10px}}
 
 footer.skf{padding:2px 4px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--discret)}
 footer.skf button{border:1px dashed var(--sable);background:transparent;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--teinte);cursor:pointer}
@@ -474,6 +491,23 @@ document.querySelectorAll('footer.skf button[data-s]').forEach(b=>b.onclick=()=>
   document.querySelectorAll('footer.skf button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.s);render();scrollTo(0,0)});
 
 /* ---------- Aide : Monte Carlo et loi de Gauss, en clair ---------- */
+/* Paramètres de l'évolution d'équipe (ébauche, AGENTS.md) : rampe, accompagnement, réserve du goulot, bruit. */
+const TEAM={ramp:[0.3,0.6,0.9],mentor:[0.2,0.2,0.1],slack:0.25,noise:[0.2,0.1]};
+/* Exemple de l'aide : un développeur arrive dans une équipe de 4 dév et 1 testeur ; les dév étaient le goulot. */
+function teamExample(){const d0=4,arr=1,pct=x=>Math.round(x*100);
+  const cap=j=>{const k=j-1,dev=j>3?d0+arr:d0-TEAM.mentor[k]*arr+arr*TEAM.ramp[k];return Math.min(dev/d0,1+TEAM.slack)};
+  return [{lb:'Avant',v:1},{lb:'Sprint 1',v:cap(1)},{lb:'Sprint 2',v:cap(2)},{lb:'Sprint 3',v:cap(3)},{lb:'Ensuite',v:cap(4)}].map(x=>({...x,p:pct(x.v)}))}
+function teamHtml(){const ex=teamExample(),mx=Math.max(...ex.map(x=>x.v)),p=x=>Math.round(x*100)+'&nbsp;%';
+  return `<section class="hteam"><h3>Et si l'équipe change ?<small>Monte Carlo seulement</small></h3>
+  <ul><li><b>Arrivée</b> : le nouveau vaut ${TEAM.ramp.map(p).join(', ').replace(/, ([^,]*)$/,' puis $1')} d'un collègue sur ses trois premiers sprints, et son accompagnement coûte ${TEAM.mentor.map(x=>fmt(x)).join(' / ')} personne.</li>
+  <li><b>Départ</b> : effet dès le sprint du changement.</li>
+  <li><b>Goulot</b> : la capacité suit le rôle le plus limitant ; un rôle qui avait de la marge garde ${p(TEAM.slack)} de réserve.</li>
+  <li><b>Incertitude</b> : ±${p(TEAM.noise[0])} sur les trois sprints qui suivent, puis ±${p(TEAM.noise[1])}.</li></ul>
+  <div class="cap" role="img" aria-label="Exemple : un développeur arrive dans une équipe de 4 ; capacité ${ex.map(x=>x.lb.toLowerCase()+' '+x.p+' %').join(', ')}.">
+   <div class="ttl">Exemple : +1 dév dans une équipe de 4, capacité par rapport à l'historique</div>
+   <div class="bars" aria-hidden="true">${ex.map((x,i)=>`<div class="bar${i?' chg':''}"><span>${x.p}&nbsp;%</span><i style="height:${x.v/mx*38}px"></i></div>`).join('')}</div>
+   <div class="lbs" aria-hidden="true">${ex.map(x=>`<span>${x.lb}</span>`).join('')}</div></div>
+  </section>`}
 function helpHtml(){
   const g=goodHist(),ok=g.length>=3&&validUs().length;
   const h=ok?g:HIST,tp=ok&&tgPts(S.tg)>0?tgPts(S.tg):128,r=sim0(h,tp);
@@ -514,6 +548,7 @@ function helpHtml(){
     <li>La part de la courbe au-delà de la cible donne la probabilité : <b>${gp} %</b>.</li></ol>
     <p class="plus">Rapide et classique, mais elle ne voit ni le run, ni le feedback, ni les changements d'équipe.</p></section>
   </div>
+  ${teamHtml()}
   <div class="hread"><b>P50</b><span>Une chance sur deux de livrer à ce sprint ou avant.</span><b>P85</b><span>85 chances sur 100 : le sprint qu'on peut annoncer avec confiance.</span></div>
   <p class="hwhy">Si les deux méthodes donnent presque la même chose, l'historique suffit. Si elles s'écartent, c'est que le run, le feedback ou l'équipe pèsent : Monte Carlo en tient compte, Gauss non.</p>`;
 }
