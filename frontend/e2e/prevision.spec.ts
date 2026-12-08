@@ -1,0 +1,259 @@
+import { expect, test } from '@playwright/test';
+import {
+  EXAMPLE_HISTORY,
+  EXAMPLE_MOSCOW,
+  backlogRows,
+  pasteBacklog,
+  setDeadline,
+  textOf,
+  typeHistory,
+} from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
+
+test('premier lancement : la prévision apparaîtra ici', async ({ page }) => {
+  const empty = page.getByTestId('empty-state');
+  await expect(empty).toContainText('La prévision apparaîtra ici');
+  await expect(empty).toContainText('Collez votre backlog depuis Excel');
+  await expect(empty).toContainText('saisissez au moins trois sprints de vélocité');
+  await expect(empty).toContainText("Le calcul se fait sur votre poste ; rien n'est envoyé.");
+});
+
+test('E01-REQ-01, 02 : collage avec en-tête, tabulations ou « ; »', async ({ page }) => {
+  await pasteBacklog(page, 'Titre;Points;Priorité\nLogin;3;M\nExport;5;S\nThèmes;8;C');
+  await expect(backlogRows(page)).toHaveCount(3);
+  await expect(backlogRows(page).first()).toContainText('US 1');
+  await expect(backlogRows(page).first()).toContainText('Login');
+  await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
+
+  await pasteBacklog(page, 'Titre\tPoints\tPriorité\nLogin\t3\tM\nExport\t5\tS\nThèmes\t8\tC');
+  await expect(backlogRows(page)).toHaveCount(3);
+  await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
+});
+
+test('E01-REQ-01 : virgule décimale', async ({ page }) => {
+  await pasteBacklog(page, 'Login ; 2,5 ; M');
+  await expect(backlogRows(page)).toHaveCount(1);
+  await expect(backlogRows(page).first().locator('td.numeric')).toHaveText('2,5');
+  await expect.poll(() => textOf(page.getByTestId('target-summary'))).toContain('2,5 points');
+});
+
+test('E01-REQ-01 : saisie au clavier prise en compte en quittant la zone', async ({ page }) => {
+  const area = page.locator('#backlog-paste');
+  await area.fill('Login;3;M\nExport;5;S');
+  await expect(backlogRows(page)).toHaveCount(0);
+  await area.press('Tab');
+  await expect(backlogRows(page)).toHaveCount(2);
+});
+
+test('E01-REQ-03, 04 : US et sprint invalides en rouge, calcul partiel annoncé', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'Login;3;M\nExport;8?;M\nThèmes;5;Z\nArchive;5;M');
+  const usTwo = page.locator('tr[data-us="2"]');
+  await expect(usTwo.locator('.cell-invalid')).toHaveText('8?');
+  const ignored = page.getByTestId('ignored-stories');
+  await expect(ignored).toContainText("US 2 : « 8? » n'est pas un nombre de points.");
+  await expect(ignored).toContainText('US 3 : priorité « Z » non reconnue.');
+  await expect(page.locator('tr[data-us="3"] .cell-invalid')).toHaveCount(1);
+
+  await typeHistory(page, '10 ; abc ; 12 ; 11');
+  await expect(page.getByTestId('ignored-sprints')).toContainText(
+    "Sprint 2 : « abc » n'est pas un nombre positif.",
+  );
+  await expect
+    .poll(() => textOf(page.getByTestId('partial-banner')))
+    .toBe(
+      'Prévision calculée sans 2 US et 1 sprint : corrigez les cases en rouge pour les inclure.',
+    );
+  // Seules les US 1 et 4 (8 points) sont dans la cible « Les Must ».
+  await expect.poll(() => textOf(page.getByTestId('target-summary'))).toContain('8 points');
+});
+
+test('E01-REQ-04 : pluriel et partie nulle omise', async ({ page }) => {
+  await pasteBacklog(page, 'Login;3;M\nExport;8?;M');
+  await typeHistory(page, '10 ; abc ; 12 ; x ; 11');
+  await expect
+    .poll(() => textOf(page.getByTestId('partial-banner')))
+    .toBe(
+      'Prévision calculée sans 1 US et 2 sprints : corrigez les cases en rouge pour les inclure.',
+    );
+  await typeHistory(page, '10 ; 12 ; 11');
+  await expect
+    .poll(() => textOf(page.getByTestId('partial-banner')))
+    .toBe('Prévision calculée sans 1 US : corrigez les cases en rouge pour les inclure.');
+});
+
+test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', async ({ page }) => {
+  await pasteBacklog(page, 'Login;3;M\nExport;5;oui\nThèmes;8;42');
+  const select = page.locator('#target-select');
+  await expect(select.locator('option')).toHaveText([
+    /^\s*Les Must/,
+    /^\s*Must \+ Should/,
+    /^\s*Must \+ Should \+ Could/,
+    /^\s*Tout le backlog/,
+  ]);
+  await expect(page.getByTestId('ignored-stories')).toContainText('US 2 : priorité « oui »');
+
+  await page.getByRole('button', { name: 'MVP', exact: true }).click();
+  await expect(select.locator('option')).toHaveText([/^\s*Le MVP/, /^\s*Tout le backlog/]);
+  await expect(page.getByTestId('ignored-stories')).toContainText('US 1 : priorité « M »');
+  await expect(page.locator('tr[data-us="2"]')).toHaveClass(/in-target/);
+
+  await page.getByRole('button', { name: 'Note 1 à 100' }).click();
+  await expect(select.locator('option')).toHaveText([
+    /^\s*Les notes de 1 à 10/,
+    /^\s*Tout le backlog/,
+  ]);
+  await expect(page.getByTestId('ignored-stories')).toContainText('US 2 : priorité « oui »');
+  const noteMax = page.locator('#note-max');
+  await noteMax.fill('50');
+  await noteMax.press('Tab');
+  await expect(select.locator('option').first()).toHaveText(/^\s*Les notes de 1 à 50 · 8 points/);
+  await expect(page.locator('tr[data-us="3"]')).toHaveClass(/in-target/);
+
+  await noteMax.fill('150');
+  await noteMax.press('Tab');
+  await expect(page.locator('#note-max-error')).toContainText('« 150 »');
+  await expect(select.locator('option').first()).toHaveText(/^\s*Les notes de 1 à 50/);
+
+  // L'erreur sur N ne survit pas à un changement de technique.
+  await page.getByRole('button', { name: 'MoSCoW' }).click();
+  await page.getByRole('button', { name: 'Note 1 à 100' }).click();
+  await expect(page.locator('#note-max')).toHaveValue('10');
+  await expect(page.locator('#note-max-error')).toHaveCount(0);
+});
+
+test('E01-REQ-13 : résumé de la cible et US de la cible en gras', async ({ page }) => {
+  await pasteBacklog(page, EXAMPLE_MOSCOW);
+  await expect(backlogRows(page)).toHaveCount(18);
+  await expect
+    .poll(() => textOf(page.getByTestId('target-summary')))
+    .toBe('81 points 7 US sur 18 · 44 % des points du backlog');
+  await page.locator('#target-select').selectOption('mustShould');
+  await expect
+    .poll(() => textOf(page.getByTestId('target-summary')))
+    .toBe('128 points 12 US sur 18 · 70 % des points du backlog');
+  await expect(page.locator('tr.in-target')).toHaveCount(12);
+  const weight = await page
+    .locator('tr[data-us="8"] td')
+    .first()
+    .evaluate((cell) => getComputedStyle(cell).fontWeight);
+  expect(Number(weight)).toBeGreaterThanOrEqual(600);
+  await expect(page.locator('tr[data-us="13"]')).toHaveClass(/out-of-target/);
+});
+
+test('E01-REQ-14, 32, 15 : historique court', async ({ page }) => {
+  await pasteBacklog(page, 'Login;3;M');
+  await typeHistory(page, '20;abc;22');
+  await expect(page.getByTestId('ignored-sprints')).toContainText(
+    "Sprint 2 : « abc » n'est pas un nombre positif.",
+  );
+  await expect(page.getByTestId('empty-state')).toContainText(
+    'Saisissez au moins trois sprints de vélocité.',
+  );
+  await expect(page.getByTestId('monte-carlo')).toHaveCount(0);
+});
+
+test('E01-REQ-14 : nombre de sprints, moyenne et écart-type', async ({ page }) => {
+  await typeHistory(page, EXAMPLE_HISTORY);
+  await expect
+    .poll(() => textOf(page.getByTestId('velocity-stats')))
+    .toBe('10 sprints · moyenne 28,6 points · écart-type 7,6');
+});
+
+test('E01-REQ-17, 18 : historique constant', async ({ page }) => {
+  await pasteBacklog(page, 'A;10;M\nB;10;M\nC;10;M');
+  await typeHistory(page, '10;10;10');
+  await setDeadline(page, 3);
+  await expect(page.getByTestId('p85')).toHaveText('3');
+  await expect(page.getByTestId('p50')).toHaveText('3 sprints');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('100 %');
+});
+
+test('E01-REQ-18, 19, 22 : prévision de l’exemple, chiffres connus', async ({ page }) => {
+  await pasteBacklog(page, EXAMPLE_MOSCOW);
+  await page.locator('#target-select').selectOption('mustShould');
+  await typeHistory(page, EXAMPLE_HISTORY);
+  await setDeadline(page, 6);
+
+  const card = page.getByTestId('monte-carlo');
+  await expect(page.getByTestId('p85')).toHaveText('6');
+  await expect(page.getByTestId('p50')).toHaveText('5 sprints');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('99 %');
+  await expect.poll(() => textOf(card)).toContain('de chances en 6 sprints');
+  const label = await page.getByTestId('histogram').getAttribute('aria-label');
+  expect(label?.replace(/\s+/g, ' ')).toBe(
+    'P50 : 5 sprints, P85 : 6 sprints, 99 % de chances en 6 sprints',
+  );
+  await expect(page.locator('.partial-banner')).toHaveCount(0);
+});
+
+test('E01-REQ-16, 23 : curseur d’échéance, boutons et flèches, recalcul immédiat', async ({
+  page,
+}) => {
+  await pasteBacklog(page, EXAMPLE_MOSCOW);
+  await page.locator('#target-select').selectOption('mustShould');
+  await typeHistory(page, EXAMPLE_HISTORY);
+  const value = page.getByTestId('deadline-value');
+  await expect(value).toHaveText('6 sprints');
+
+  await page.getByRole('button', { name: 'Un sprint de moins' }).click();
+  await expect(value).toHaveText('5 sprints');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('83 %');
+
+  await page.locator('#deadline').press('ArrowRight');
+  await expect(value).toHaveText('6 sprints');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('99 %');
+
+  await page.locator('#deadline').press('End');
+  await expect(value).toHaveText('20 sprints');
+  await expect(page.getByRole('button', { name: 'Un sprint de plus' })).toBeDisabled();
+  await page.locator('#deadline').press('Home');
+  await expect(value).toHaveText('2 sprints');
+  await expect(page.getByRole('button', { name: 'Un sprint de moins' })).toBeDisabled();
+});
+
+test('E01-REQ-23 : changement de cible recalculé tout de suite', async ({ page }) => {
+  await pasteBacklog(page, EXAMPLE_MOSCOW);
+  await typeHistory(page, EXAMPLE_HISTORY);
+  await setDeadline(page, 5);
+  // 99,98 % : presque certain, mais pas certain.
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('> 99 %');
+  await page.locator('#target-select').selectOption('mustShould');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('83 %');
+});
+
+test('INV-11 : backlog entièrement invalide, la prévision dit quoi corriger', async ({ page }) => {
+  await pasteBacklog(page, 'Login;0;M\nExport;5;Z');
+  await typeHistory(page, '10;12;11');
+  await expect(backlogRows(page)).toHaveCount(2);
+  await expect(page.getByTestId('empty-state')).toContainText(
+    'Corrigez les US en rouge pour les inclure.',
+  );
+});
+
+test('E01-REQ-01 : un second collage remplace le backlog, même sans tout sélectionner', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'Login;3;M\nExport;5;S\nThèmes;8;C');
+  await expect(backlogRows(page)).toHaveCount(3);
+  await pasteBacklog(page, 'Archive;2;M\nMobile;13;W', false);
+  await expect(backlogRows(page)).toHaveCount(2);
+  await expect(backlogRows(page).first()).toContainText('Archive');
+  await expect(page.locator('#backlog-paste')).toHaveValue('Archive;2;M\nMobile;13;W');
+});
+
+test('E01-REQ-17 : au plafond, la prévision dit « plus de 200 sprints »', async ({ page }) => {
+  await pasteBacklog(page, 'Énorme;100000;M');
+  await typeHistory(page, '1;1;1');
+  await expect(page.getByTestId('p85')).toHaveText('plus de 200');
+  await expect(page.getByTestId('p50')).toHaveText('plus de 200 sprints');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('0 %');
+  const label = await page.getByTestId('histogram').getAttribute('aria-label');
+  expect(label?.replace(/\s+/g, ' ')).toBe(
+    'P50 : plus de 200 sprints, P85 : plus de 200 sprints, 0 % de chances en 6 sprints',
+  );
+});

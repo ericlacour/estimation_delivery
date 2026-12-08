@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261208,
+  "technique": "moscow",
+  "userStories": [{ "title": "Connexion SSO", "points": 8, "priority": "M" }],
+  "target": { "kind": "must" },
+  "velocityHistory": "",
+  "deadline": 6
+}

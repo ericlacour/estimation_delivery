@@ -1,0 +1,78 @@
+<section class="card" aria-labelledby="velocity-title">
+  <h2 id="velocity-title">
+    <span class="card-number" aria-hidden="true">3</span>Vélocité et échéance
+  </h2>
+
+  <label class="field-label field-label-first" for="velocity-history">
+    Historique de vélocité
+    <span class="field-label-note">· points livrés par sprint, du plus ancien au plus récent</span>
+  </label>
+  <input
+    #historyInput
+    id="velocity-history"
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    [placeholder]="placeholder"
+    aria-describedby="velocity-help"
+    [value]="history()"
+    [class.field-invalid]="errors().length > 0"
+    [attr.aria-invalid]="errors().length > 0 ? true : null"
+    (change)="onHistoryChange(historyInput.value)"
+  />
+  <div id="velocity-help">
+    @if (errors().length > 0) {
+      <div class="alert" role="alert" data-testid="ignored-sprints">
+        <p class="alert-title">{{ errorTitle() }}</p>
+        <ul>
+          @for (error of errors(); track error.line) {
+            <li>Sprint {{ error.line }} : {{ error.reason }}.</li>
+          }
+        </ul>
+      </div>
+    }
+    <p class="hint" data-testid="velocity-stats">{{ statsText() }}</p>
+  </div>
+
+  <div class="deadline-heading">
+    <label class="field-label" for="deadline">Échéance</label>
+    <b data-testid="deadline-value">{{ deadlineText() }}</b>
+  </div>
+  <div class="deadline-row">
+    <button
+      type="button"
+      class="step-button"
+      aria-label="Un sprint de moins"
+      [disabled]="deadline() <= deadlineMin"
+      (click)="stepDeadline(-1)"
+    >
+      −
+    </button>
+    <input
+      id="deadline"
+      type="range"
+      step="1"
+      [min]="deadlineMin"
+      [max]="deadlineMax"
+      [value]="deadline()"
+      [attr.aria-valuetext]="deadlineText()"
+      [style.--fill]="deadlineFill()"
+      (input)="onDeadlineInput(deadlineInput.value)"
+      #deadlineInput
+    />
+    <button
+      type="button"
+      class="step-button"
+      aria-label="Un sprint de plus"
+      [disabled]="deadline() >= deadlineMax"
+      (click)="stepDeadline(1)"
+    >
+      +
+    </button>
+  </div>
+  <div class="ticks" aria-hidden="true">
+    @for (tick of ticks; track tick.value) {
+      <span [style.left]="tick.left">{{ tick.value }}</span>
+    }
+  </div>
+</section>

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261208,
+  "technique": "moscow",
+  "userStories": [],
+  "target": { "kind": "must" },
+  "velocityHistory": "",
+  "deadline": 21
+}

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRD — Prévision de livraison</title>
+<style>
+:root{
+  --violine:#511227;--cavalier:#82072A;--point:#FF2822;--sable:#C8B39F;--ble:#E2D3BF;--page:#F7F2EA;--blanc:#FFFFFF;
+  --txt:#000000;--txt2:#555555;--txt-teinte:#4A3A3F;--txt-discret:#6B5A5F;--rose:#F8E1E8;--creme:#FBF8F4;
+  --ok:oklch(0.72 0.18 145.7);--ok-pale:oklch(0.96 0.04 146.2);--vig:oklch(0.72 0.16 65.7);--vig-pale:oklch(0.97 0.04 77.3);--danger-pale:#FFE9E8;
+  --r:14px;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--page);color:var(--txt);font:14px/1.6 Aptos,"Aptos Display",Arial,Helvetica,sans-serif;overflow-x:clip}
+a{color:var(--cavalier)}
+:focus-visible{outline:2px solid var(--cavalier);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+
+/* Bandeau */
+.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--ble)}
+.top::after{content:"";display:block;height:3px;background:linear-gradient(90deg,#511227 0%,#82072A 70%,#FF2822 100%)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
+.logo{font-weight:700;font-size:18px;letter-spacing:0;white-space:nowrap}.logo b{color:var(--violine)}.logo i{font-style:normal;color:var(--point)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--txt-teinte);font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid transparent;transition:background .2s ease,color .2s ease}
+nav.tabs a:hover{border-color:var(--sable)}
+nav.tabs a.on{background:var(--cavalier);color:#F3E9DC}
+
+/* En-tête */
+header.hero{padding:40px 0 8px}
+.rub{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--cavalier);margin:0 0 8px}
+.rub::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--point)}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.15;color:var(--violine);margin:0 0 12px;font-weight:700;text-wrap:balance}
+.lede{font-size:17px;line-height:1.55;color:var(--txt-teinte);max-width:72ch;margin:0 0 16px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--blanc);border:1px solid var(--ble);color:var(--txt-teinte);white-space:nowrap}
+.pill.final{background:var(--ok-pale);border-color:var(--ok);color:#1d5a35}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 8px}
+.kpi{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:14px 16px}
+.kpi .v{font-size:32px;font-weight:700;color:var(--violine);line-height:1.1}
+.kpi .k{font-size:12px;color:var(--txt-discret)}
+
+/* Sections */
+section{padding:36px 0 8px}
+h2{font-size:22px;color:var(--violine);margin:0 0 6px;font-weight:700}
+h3{font-size:16px;color:var(--violine);margin:0 0 6px}
+.intro{color:var(--txt-teinte);max-width:75ch;margin:0 0 16px}
+.card{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:18px 20px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.muted{color:var(--txt-discret);font-size:12px}
+ul.clean{margin:0;padding-left:18px}ul.clean li{margin:4px 0}
+
+/* Avant / après */
+.vs .card h3{display:flex;align-items:center;gap:8px}
+.tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:2px 8px;border-radius:999px}
+.tag.before{background:var(--danger-pale);color:var(--cavalier)}
+.tag.after{background:var(--ok-pale);color:#1d5a35}
+
+/* Tableaux */
+.tbl{overflow-x:auto;background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--ble)}
+th{font-size:12px;color:var(--txt-discret);font-weight:600;background:var(--creme)}
+tr:last-child td{border-bottom:0}
+td b{color:var(--violine)}
+.id{font-weight:700;color:var(--cavalier);white-space:nowrap}
+
+/* OKR */
+.okr{margin:0 0 14px}
+.okr .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin:0 0 10px}
+.okr .head .id{font-size:13px}
+.okr .head .name{font-weight:700;color:var(--violine);font-size:15px}
+.okr .q{color:var(--txt-teinte);margin:0 0 10px}
+.bands{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.band{border-radius:10px;padding:8px 10px;font-size:13px}
+.band small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
+.band.now{background:var(--creme);border:1px dashed var(--sable);color:var(--txt-discret)}
+.band.p{background:#F3E9DC}.band.p small{color:var(--txt-discret)}
+.band.b{background:var(--rose)}.band.b small{color:var(--cavalier)}
+.band.e{background:var(--violine);color:#F3E9DC}.band.e small{color:var(--sable)}
+.okr .how{font-size:12px;color:var(--txt-discret);display:flex;flex-wrap:wrap;gap:6px 16px}
+.obj{font-size:15px;margin:22px 0 10px;color:var(--txt-teinte)}.obj b{color:var(--violine)}
+.counter{border-left:3px solid var(--point);background:var(--blanc);border-radius:0 var(--r) var(--r) 0;padding:12px 16px;margin-top:14px}
+
+/* Périmètre */
+.scope .card h3{font-size:14px;text-transform:uppercase;letter-spacing:.08em}
+.scope .now{border-top:4px solid var(--cavalier)}
+.scope .later{border-top:4px solid var(--sable)}
+.scope .never{border-top:4px solid var(--point)}
+
+/* Règles */
+.inv-group{margin:0 0 14px}
+.inv-group > p{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--cavalier);margin:0 0 8px}
+.inv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.inv .card{padding:14px 16px;transition:transform .2s ease,box-shadow .2s ease}
+.inv .card:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(81,18,39,.12)}
+.inv .card .id{font-size:12px}
+.inv .card h3{font-size:14px;margin:2px 0 4px}
+.inv .card p{margin:0;color:var(--txt-teinte);font-size:13px}
+.kw{font-weight:700;color:var(--cavalier)}
+
+/* Schéma */
+.diagram{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:12px;margin-top:14px}
+.diagram svg{width:100%;height:auto;display:block}
+
+/* Parcours */
+.jtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.jtabs button{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--ble);background:var(--blanc);color:var(--txt-teinte);cursor:pointer;min-height:36px}
+.jtabs button[aria-selected=true]{background:var(--cavalier);border-color:var(--cavalier);color:#F3E9DC}
+.journey[hidden]{display:none}
+.journey .who{color:var(--txt-teinte);margin:0 0 12px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ble)}
+ol.steps li:last-child{border-bottom:0}
+ol.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--rose);color:var(--cavalier);font-weight:700;font-size:12px;display:grid;place-items:center}
+.chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--violine);color:#F3E9DC;text-decoration:none;white-space:nowrap}
+.chip.none{background:var(--ble);color:var(--txt-discret)}
+
+/* Epics */
+.order{display:flex;align-items:stretch;gap:0;margin:0 0 18px;overflow-x:auto;padding-bottom:4px}
+.order a{flex:1 0 116px;text-decoration:none;color:inherit;position:relative;padding:12px 10px 12px 18px;background:var(--blanc);border:1px solid var(--ble);margin-right:-1px;transition:background .2s ease}
+.order a:first-child{border-radius:var(--r) 0 0 var(--r)}
+.order a:last-child{border-radius:0 var(--r) var(--r) 0;margin-right:0}
+.order a:hover{background:var(--rose)}
+.order .n{font-size:11px;color:var(--txt-discret);font-weight:600}
+.order .e{display:block;font-weight:700;color:var(--violine);font-size:15px}
+.order .t{display:block;font-size:12px;color:var(--txt-teinte);line-height:1.35}
+.order a.first{background:var(--violine);border-color:var(--violine)}
+.order a.first .n,.order a.first .t{color:var(--ble)}.order a.first .e{color:#fff}
+.order a.doubt::after{content:"à confirmer";position:absolute;top:8px;right:8px;font-size:10px;font-weight:700;color:#7a4a00;background:var(--vig-pale);border:1px solid var(--vig);border-radius:999px;padding:0 6px}
+.epics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.epic{scroll-margin-top:96px}
+.epic .eh{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.epic .badge{font-weight:700;font-size:13px;color:#fff;background:var(--cavalier);border-radius:10px;padding:4px 9px}
+.epic h3{margin:0;font-size:16px}
+.epic dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px 10px;margin:0;font-size:13px}
+.epic dt{color:var(--txt-discret);font-size:12px;font-weight:600}
+.epic dd{margin:0;color:var(--txt-teinte)}
+.saved{margin-top:10px;background:var(--creme);border:1px solid var(--ble);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--txt-teinte)}
+.saved b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--cavalier)}
+.epic.doubt{border-color:var(--vig);box-shadow:inset 0 0 0 1px var(--vig)}
+.warn{display:inline-block;font-size:11px;font-weight:700;color:#7a4a00;background:var(--vig-pale);border:1px solid var(--vig);border-radius:999px;padding:1px 8px;margin-left:auto;white-space:nowrap}
+
+/* Risques */
+.risks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.risks .card{border-left:4px solid var(--vig)}
+.risks h3{font-size:14px}
+.risks p{margin:0;font-size:13px;color:var(--txt-teinte)}
+
+footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
+
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2,.grid3,.inv,.epics,.risks{grid-template-columns:minmax(0,1fr)}
+  .bands{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .logo{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+@media print{.top{position:static}nav.tabs{display:none}.journey[hidden]{display:block}.jtabs{display:none}section{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="wrap">
+  <span class="logo"><b>OV</b><i>IA</i> · PRD</span>
+  <nav class="tabs" aria-label="Sections du document">
+    <a href="#probleme">Problème</a><a href="#okr">Objectifs</a><a href="#perimetre">Périmètre</a><a href="#regles">Règles</a><a href="#vocabulaire">Vocabulaire</a><a href="#parcours">Parcours</a><a href="#epics">Epics</a><a href="#capacites">Capacités</a><a href="#decisions">Décisions et risques</a>
+  </nav>
+</div></div>
+
+<main class="wrap">
+
+<header class="hero">
+  <p class="rub">PRD d'initiative · Prévision de livraison</p>
+  <h1>Annoncer une date de livraison avec sa probabilité, plutôt qu'une moyenne Excel</h1>
+  <p class="lede">Un outil web autonome qui remplace les deux fichiers Excel des scrum masters : à partir de la vélocité passée et d'un backlog priorisé, il répond à « quand ? » et à « quoi pour telle échéance ? » avec une probabilité, par simulation Monte Carlo comparée à la loi de Gauss, en tenant compte du run et des demandes issues des sprint reviews.</p>
+  <div class="meta">
+    <span class="pill final">Version finale</span>
+    <span class="pill">8 décembre 2026</span>
+    <span class="pill">Rédigé avec John (PM)</span>
+    <span class="pill">Lecteurs : équipe de réalisation, direction de programme</span>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="v">7</div><div class="k">epics, de E01 à E07</div></div>
+    <div class="kpi"><div class="v">5</div><div class="k">indicateurs (OKR) à trois niveaux</div></div>
+    <div class="kpi"><div class="v">12</div><div class="k">règles absolues pour tous les epics</div></div>
+    <div class="kpi"><div class="v">6</div><div class="k">décisions reportées, chacune avec son responsable</div></div>
+  </div>
+</header>
+
+<section id="probleme" aria-labelledby="h-probleme">
+  <h2 id="h-probleme">Le problème et les utilisateurs</h2>
+  <p class="intro">Le scrum master et le PO doivent répondre à deux questions : « quand aura-t-on le MVP ? » et « avec cette échéance, que peut-on promettre : les Must seuls, ou Must + Should ? ».</p>
+  <div class="grid2 vs">
+    <div class="card">
+      <h3><span class="tag before">Aujourd'hui</span> Deux fichiers Excel</h3>
+      <ul class="clean">
+        <li>Reste à faire divisé par la vélocité moyenne.</li>
+        <li>Ignore le run (correctifs, support) et les nouvelles US issues des sprint reviews.</li>
+        <li>Donne une date unique, sans probabilité.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag after">Demain</span> Un outil de simulation</h3>
+      <ul class="clean">
+        <li>Monte Carlo (10 000 tirages) à côté de la loi de Gauss.</li>
+        <li>Intègre run, feedback des sprint reviews et évolution de l'équipe.</li>
+        <li>Donne P50, P85 et la probabilité de tenir l'échéance.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h3>Scrum masters et PO</h3><p style="margin:0;color:var(--txt-teinte)">Ils saisissent les données, règlent les hypothèses et lisent la prévision pour décider de la date annoncée ou du périmètre promis. Deux scrum masters peuvent utiliser l'outil en même temps, chacun pour son équipe et dans son navigateur ; ils ne partagent rien.</p></div>
+    <div class="card"><h3>Direction de programme</h3><p style="margin:0;color:var(--txt-teinte)">Elle reçoit la prévision (export PDF) et juge sa fiabilité au fil des livraisons. Elle n'utilise pas l'outil elle-même.</p></div>
+  </div>
+  <p class="muted" style="margin-top:12px">Le programme compte trois équipes ; deux scrum masters utiliseront l'outil, chacun pour son équipe. Chaque prévision porte sur une seule équipe. Sources : README, ébauche HTML, charte OVIA.</p>
+</section>
+
+<section id="okr" aria-labelledby="h-okr">
+  <h2 id="h-okr">Ce que la livraison doit prouver</h2>
+  <p class="intro">Le PO et la direction de programme jugent la livraison. <b>Passable</b> est le minimum pour mettre en service, <b>Bon</b> la cible de cette livraison, <b>Excellent</b> l'horizon visé.</p>
+
+  <p class="obj"><b>Objectif 1 — Des prévisions fiables :</b> les dates annoncées avec l'outil se vérifient dans les faits.</p>
+
+  <div class="card okr">
+    <div class="head"><span class="id">OKR-1</span><span class="name">Calibration du P85</span></div>
+    <p class="q">Part des cibles livrées au plus tard au P85 annoncé. Si l'outil est fiable, environ 85 % des cibles tombent dans leur P85.</p>
+    <div class="bands">
+      <div class="band now"><small>Aujourd'hui</small>Inconnu : l'Excel ne donne pas de probabilité</div>
+      <div class="band p"><small>Passable</small>≥ 75 % sur au moins 10 cibles</div>
+      <div class="band b"><small>Bon</small>80 à 90 % sur au moins 10 cibles</div>
+      <div class="band e"><small>Excellent</small>80 à 90 % sur au moins 30 cibles</div>
+    </div>
+    <div class="how"><span>Mesure : le PO garde l'export JSON au moment de l'annonce ; la direction de programme compare au sprint de livraison réel, à chaque revue trimestrielle.</span><span>Epics : E01, E03, E04</span></div>
+  </div>
+
+  <div class="card okr">
+    <div class="head"><span class="id">OKR-2</span><span class="name">Écart au P50</span></div>
+    <p class="q">Écart médian entre le sprint réel de livraison et le P50 annoncé.</p>
+    <div class="bands">
+      <div class="band now"><small>Aujourd'hui</small>Inconnu</div>
+      <div class="band p"><small>Passable</small>≤ 2 sprints</div>
+      <div class="band b"><small>Bon</small>≤ 1 sprint</div>
+      <div class="band e"><small>Excellent</small>≤ 1 sprint, sans biais (autant d'avance que de retard)</div>
+    </div>
+    <div class="how"><span>Mesure : même relevé que OKR-1.</span><span>Epics : E01, E03, E04</span></div>
+  </div>
+
+  <p class="obj"><b>Objectif 2 — Un outil de simulation qui remplace l'Excel :</b> les arbitrages de date et de périmètre se font avec l'outil.</p>
+
+  <div class="card okr">
+    <div class="head"><span class="id">OKR-3</span><span class="name">Remplacement de l'Excel</span></div>
+    <p class="q">Part des prévisions présentées en revue de programme qui viennent de l'outil, pour chaque équipe qui l'utilise.</p>
+    <div class="bands">
+      <div class="band now"><small>Aujourd'hui</small>0 % (deux fichiers Excel)</div>
+      <div class="band p"><small>Passable</small>50 % pour chaque équipe (Excel encore en parallèle)</div>
+      <div class="band b"><small>Bon</small>100 % pour chaque équipe</div>
+      <div class="band e"><small>Excellent</small>100 % pour chaque équipe, fichiers Excel retirés</div>
+    </div>
+    <div class="how"><span>Mesure : la direction de programme compte les prévisions présentées, équipe par équipe, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage).</span><span>Epics : E01, E05</span></div>
+  </div>
+
+  <div class="card okr">
+    <div class="head"><span class="id">OKR-4</span><span class="name">Arbitrage par simulation</span></div>
+    <p class="q">Part des arbitrages de périmètre où au moins deux cibles ou deux scénarios ont été comparés.</p>
+    <div class="bands">
+      <div class="band now"><small>Aujourd'hui</small>0 % (une seule date, sans scénario)</div>
+      <div class="band p"><small>Passable</small>30 %</div>
+      <div class="band b"><small>Bon</small>60 %</div>
+      <div class="band e"><small>Excellent</small>90 %</div>
+    </div>
+    <div class="how"><span>Mesure : le PO le déclare en revue de programme.</span><span>Epics : E01, E02, E03, E04</span></div>
+  </div>
+
+  <div class="card okr">
+    <div class="head"><span class="id">OKR-5</span><span class="name">Réponse immédiate</span></div>
+    <p class="q">Temps entre un changement de réglage et l'affichage de la prévision (10 000 tirages), sur un poste de travail standard.</p>
+    <div class="bands">
+      <div class="band now"><small>Aujourd'hui</small>~ instantané dans l'ébauche</div>
+      <div class="band p"><small>Passable</small>≤ 2 s</div>
+      <div class="band b"><small>Bon</small>≤ 500 ms</div>
+      <div class="band e"><small>Excellent</small>≤ 200 ms</div>
+    </div>
+    <div class="how"><span>Mesure : test automatisé dans la CI, à chaque livraison.</span><span>Epic : E01</span></div>
+  </div>
+
+  <p class="muted">Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour atteindre plus vite un nombre de cibles qui permet de juger.</p>
+  <div class="counter">
+    <h3>Contre-mesures</h3>
+    <ul class="clean">
+      <li><b>Pessimisme excessif</b>, qui fausse OKR-1 : la part des cibles livrées avant le P50 reste entre 35 % et 65 %. Un P85 trop large tient toujours, mais n'aide personne.</li>
+      <li><b>Usage de façade</b>, qui fausse OKR-3 : la prévision présentée doit inclure le run et le feedback quand l'équipe en a.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="perimetre" aria-labelledby="h-perimetre">
+  <h2 id="h-perimetre">Périmètre</h2>
+  <div class="grid3 scope">
+    <div class="card now"><h3>Dans cette livraison</h3><ul class="clean">
+      <li>Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, MVP ou note), cible, historique de vélocité, échéance.</li>
+      <li>Simulation Monte Carlo et loi de Gauss, côte à côte.</li>
+      <li>Run (début et fin de projet) et US de feedback des sprint reviews, dans Monte Carlo.</li>
+      <li>Évolution de l'équipe (arrivées, départs, goulot, montée en compétence), dans Monte Carlo.</li>
+      <li>Import du backlog par copier-coller Excel, fichier CSV ou export Jira.</li>
+      <li>Affinage en cours de projet : US réalisées, sprints finis, nouvelle prévision comparée à l'initiale.</li>
+      <li>Export du résultat en PDF.</li>
+      <li>Export de toute la prévision en JSON, et réimport pour retrouver toutes les saisies et réglages.</li>
+    </ul></div>
+    <div class="card later"><h3>Plus tard</h3><ul class="clean">
+      <li>Sauvegarde côté serveur et partage par lien : à reconsidérer si l'export JSON ne suffit pas aux scrum masters et PO. C'est ce qui déciderait de PostgreSQL.</li>
+      <li>Réglages avancés du modèle (rampe, accompagnement, réserve, bruit, plafond du run, tailles des US de feedback) : après quelques mois de mesure de la calibration (OKR-1), pour savoir quoi régler.</li>
+    </ul></div>
+    <div class="card never"><h3>Jamais</h3><ul class="clean">
+      <li>Prévision consolidée de plusieurs équipes.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="regles" aria-labelledby="h-regles">
+  <h2 id="h-regles">Règles absolues</h2>
+  <p class="intro">Tenues ou non, sans entre-deux. Chaque epic en hérite.</p>
+
+  <div class="inv-group"><p>Calculs</p><div class="inv">
+    <div class="card" id="INV-1"><span class="id">INV-1</span><h3>Jamais une date sans probabilité</h3><p>L'outil doit afficher chaque nombre de sprints avec sa probabilité (P50, P85 ou chances de tenir l'échéance).</p></div>
+    <div class="card" id="INV-2"><span class="id">INV-2</span><h3>Gauss sans aléas</h3><p>La loi de Gauss ne doit intégrer ni le run, ni le feedback des sprint reviews, ni l'évolution de l'équipe.</p></div>
+    <div class="card" id="INV-3"><span class="id">INV-3</span><h3>10 000 tirages</h3><p>Chaque simulation Monte Carlo doit faire exactement 10 000 tirages.</p></div>
+    <div class="card" id="INV-4"><span class="id">INV-4</span><h3>Paramètres par défaut, écarts visibles</h3><p>Chaque paramètre du modèle doit avoir pour valeur par défaut celle de l'ébauche.</p></div>
+    <div class="card" id="INV-5"><span class="id">INV-5</span><h3>Paramètre modifié signalé</h3><p><span class="kw">SI</span> un utilisateur change un paramètre du modèle, <span class="kw">ALORS</span> l'écran et chaque export doivent signaler ce paramètre avec sa valeur par défaut et sa nouvelle valeur.</p></div>
+  </div></div>
+
+  <div class="inv-group"><p>Confiance de la direction de programme</p><div class="inv">
+    <div class="card" id="INV-6"><span class="id">INV-6</span><h3>Hypothèses jointes</h3><p>Chaque export PDF et JSON doit contenir les hypothèses de la prévision : historique, cible, échéance, run, feedback, équipe, nombre de tirages et date de la prévision.</p></div>
+    <div class="card" id="INV-7"><span class="id">INV-7</span><h3>Prévision rejouable</h3><p><span class="kw">QUAND</span> un utilisateur réimporte un export JSON, l'outil doit redonner les mêmes P50, P85 et probabilités, grâce à la graine aléatoire exportée.</p></div>
+  </div></div>
+
+  <div class="inv-group"><p>Export et réimport</p><div class="inv">
+    <div class="card" id="INV-8"><span class="id">INV-8</span><h3>Aller-retour sans perte</h3><p><span class="kw">QUAND</span> un utilisateur réimporte un export JSON, l'outil doit restituer toutes les saisies et tous les réglages à l'identique.</p></div>
+    <div class="card" id="INV-9"><span class="id">INV-9</span><h3>Format versionné</h3><p><span class="kw">SI</span> un fichier JSON est abîmé ou d'une version que l'outil ne sait pas convertir, <span class="kw">ALORS</span> l'outil doit refuser tout le fichier et expliquer la raison.</p></div>
+    <div class="card" id="INV-10"><span class="id">INV-10</span><h3>Conversion des anciennes versions</h3><p><span class="kw">QUAND</span> un utilisateur importe un JSON d'une version antérieure prise en charge, l'outil doit le convertir au format courant.</p></div>
+  </div></div>
+
+  <div class="inv-group"><p>Données saisies</p><div class="inv">
+    <div class="card" id="INV-11"><span class="id">INV-11</span><h3>Aucune erreur avalée</h3><p><span class="kw">SI</span> une ligne du backlog ou une vélocité est invalide, <span class="kw">ALORS</span> l'outil doit montrer la donnée en cause et la raison, avant tout calcul qui l'ignore.</p></div>
+    <div class="card" id="INV-12"><span class="id">INV-12</span><h3>Rien ne quitte le poste</h3><p>Le système ne doit conserver ni le backlog ni l'historique de vélocité côté serveur.</p></div>
+  </div></div>
+</section>
+
+<section id="vocabulaire" aria-labelledby="h-vocabulaire">
+  <h2 id="h-vocabulaire">Vocabulaire commun et échanges</h2>
+  <p class="intro">Les notions que plusieurs epics manipulent, avec un seul nom chacune.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Notion</th><th>Ce que c'est</th><th>Où elle vit</th></tr></thead>
+    <tbody>
+      <tr><td><b>Prévision</b></td><td>L'ensemble des saisies, des réglages et de la graine aléatoire. On l'exporte et on la réimporte.</td><td>Navigateur, fichier JSON</td></tr>
+      <tr><td><b>US</b></td><td>Titre, points, priorité.</td><td>Prévision</td></tr>
+      <tr><td><b>Technique de priorisation</b></td><td>MoSCoW, MVP ou note de 1 à 100.</td><td>Prévision</td></tr>
+      <tr><td><b>Cible livrée</b></td><td>Les US qu'on veut livrer : par exemple Must + Should, le MVP, ou les notes 1 à 10.</td><td>Prévision</td></tr>
+      <tr><td><b>Historique de vélocité</b></td><td>Points livrés par sprint, au moins trois sprints.</td><td>Prévision</td></tr>
+      <tr><td><b>Échéance</b></td><td>Nombre de sprints disponibles.</td><td>Prévision</td></tr>
+      <tr><td><b>Aléas</b></td><td>Le run (début et fin de projet) et les US de feedback des sprint reviews.</td><td>Prévision</td></tr>
+      <tr><td><b>Composition de l'équipe</b></td><td>Développeurs et testeurs pendant l'historique et à venir, goulot, sprint du changement.</td><td>Prévision</td></tr>
+      <tr><td><b>Paramètres du modèle</b></td><td>Rampe, accompagnement, réserve, bruit, plafond du run, tailles des US de feedback.</td><td>Valeurs par défaut de l'outil</td></tr>
+      <tr><td><b>Résultat</b></td><td>P50, P85, probabilité de tenir l'échéance et distribution, pour Monte Carlo et pour Gauss.</td><td>Calculé, jamais stocké</td></tr>
+      <tr><td><b>Export</b></td><td>Le PDF pour la direction de programme, et le JSON réimportable.</td><td>Poste de l'utilisateur</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="diagram" role="img" aria-label="Échanges : Excel, fichier CSV et export Jira alimentent l'outil en backlog ; l'outil exporte un fichier JSON, réimportable, et un PDF destiné à la direction de programme.">
+    <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" font-family="Aptos, Arial, sans-serif">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#82072A"/></marker></defs>
+      <g font-size="14" font-weight="700" text-anchor="middle">
+        <rect x="20" y="30" width="150" height="48" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="95" y="59" fill="#511227">Excel</text>
+        <rect x="20" y="126" width="150" height="48" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="95" y="155" fill="#511227">Fichier CSV</text>
+        <rect x="20" y="222" width="150" height="48" rx="14" fill="#FBF8F4" stroke="#E2D3BF"/><text x="95" y="251" fill="#511227">Export Jira</text>
+        <rect x="350" y="112" width="200" height="76" rx="14" fill="#511227"/><text x="450" y="146" fill="#FFFFFF">Outil de prévision</text><text x="450" y="168" fill="#E2D3BF" font-size="12" font-weight="400">une équipe à la fois</text>
+        <rect x="690" y="30" width="170" height="48" rx="14" fill="#F8E1E8" stroke="#82072A"/><text x="775" y="59" fill="#82072A">Fichier JSON</text>
+        <rect x="690" y="150" width="170" height="48" rx="14" fill="#F8E1E8" stroke="#82072A"/><text x="775" y="179" fill="#82072A">PDF</text>
+        <rect x="690" y="240" width="170" height="48" rx="14" fill="#FFFFFF" stroke="#C8B39F"/><text x="775" y="269" fill="#511227" font-size="13">Direction de programme</text>
+      </g>
+      <g stroke="#82072A" stroke-width="2" fill="none" marker-end="url(#ar)">
+        <path d="M170 54 C260 54 270 130 348 140"/>
+        <path d="M170 150 L348 150"/>
+        <path d="M170 246 C260 246 270 170 348 160"/>
+        <path d="M550 130 C620 110 630 60 688 56"/>
+        <path d="M688 66 C640 80 610 120 552 140" stroke-dasharray="6 4"/>
+        <path d="M550 165 L688 174"/>
+        <path d="M775 198 L775 238"/>
+      </g>
+      <g font-size="12" fill="#4A3A3F" text-anchor="middle">
+        <text x="240" y="42">copier-coller</text><text x="255" y="142">import</text><text x="240" y="272">import</text>
+        <text x="600" y="62">export</text><text x="640" y="128" text-anchor="start">réimport</text><text x="620" y="160">export</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="tbl" style="margin-top:14px"><table>
+    <thead><tr><th>Système</th><th>Ce qui passe</th><th>Qui le possède</th></tr></thead>
+    <tbody>
+      <tr><td><b>Excel</b></td><td>Le backlog, copié-collé en colonnes.</td><td>Équipe Scrum</td></tr>
+      <tr><td><b>Fichier CSV</b></td><td>Le backlog, importé comme fichier.</td><td>Équipe Scrum</td></tr>
+      <tr><td><b>Export Jira</b></td><td>Le backlog, importé depuis le fichier d'export de Jira.</td><td>Équipe Scrum (Jira)</td></tr>
+      <tr><td><b>Fichier JSON</b></td><td>La prévision complète, au format versionné : c'est le contrat de cette initiative.</td><td>Cette initiative</td></tr>
+      <tr><td><b>PDF</b></td><td>Le résultat et ses hypothèses, pour la direction de programme.</td><td>Cette initiative</td></tr>
+      <tr><td><b>Hébergement</b></td><td>Le site lui-même.</td><td>À trancher par l'architecte</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="parcours" aria-labelledby="h-parcours">
+  <h2 id="h-parcours">Parcours</h2>
+  <p class="intro">Les quatre enchaînements complets, avec l'epic qui porte chaque étape.</p>
+  <div class="jtabs" role="tablist" aria-label="Parcours">
+    <button role="tab" id="t1" aria-controls="j1" aria-selected="true">UJ-1 · Annoncer la date du MVP</button>
+    <button role="tab" id="t2" aria-controls="j2" aria-selected="false">UJ-2 · Arbitrer le périmètre</button>
+    <button role="tab" id="t3" aria-controls="j3" aria-selected="false">UJ-3 · Revue trimestrielle</button>
+    <button role="tab" id="t4" aria-controls="j4" aria-selected="false">UJ-4 · Affiner en cours de projet</button>
+  </div>
+  <div class="card journey" id="j1" role="tabpanel" aria-labelledby="t1">
+    <p class="who">Le PO d'une équipe prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.</p>
+    <ol class="steps">
+      <li><span>Coller le backlog depuis Excel, ou importer un fichier CSV ou un export Jira</span><span class="chips"><a class="chip" href="#E01">E01</a><a class="chip" href="#E06">E06</a></span></li>
+      <li><span>Choisir la technique de priorisation et la cible livrée (le MVP)</span><span class="chips"><a class="chip" href="#E01">E01</a></span></li>
+      <li><span>Saisir l'historique de vélocité et l'échéance</span><span class="chips"><a class="chip" href="#E01">E01</a></span></li>
+      <li><span>Ajouter le run et les US de feedback attendues</span><span class="chips"><a class="chip" href="#E03">E03</a></span></li>
+      <li><span>Indiquer un changement d'équipe s'il y en a un</span><span class="chips"><a class="chip" href="#E04">E04</a></span></li>
+      <li><span>Lire P50, P85 et probabilité, Monte Carlo à côté de Gauss</span><span class="chips"><a class="chip" href="#E01">E01</a><a class="chip" href="#E02">E02</a></span></li>
+      <li><span>Exporter le PDF et le JSON ; envoyer le PDF à la direction de programme</span><span class="chips"><a class="chip" href="#E05">E05</a></span></li>
+    </ol>
+  </div>
+  <div class="card journey" id="j2" role="tabpanel" aria-labelledby="t2" hidden>
+    <p class="who">La direction de programme fixe une échéance. Le PO cherche ce qu'il peut promettre.</p>
+    <ol class="steps">
+      <li><span>Réimporter le JSON de la dernière prévision</span><span class="chips"><a class="chip" href="#E05">E05</a></span></li>
+      <li><span>Fixer l'échéance imposée</span><span class="chips"><a class="chip" href="#E01">E01</a></span></li>
+      <li><span>Comparer la probabilité de plusieurs cibles livrées (Must, Must + Should…)</span><span class="chips"><a class="chip" href="#E01">E01</a></span></li>
+      <li><span>Tester l'effet d'un renfort d'équipe</span><span class="chips"><a class="chip" href="#E04">E04</a></span></li>
+      <li><span>Exporter la variante retenue</span><span class="chips"><a class="chip" href="#E05">E05</a></span></li>
+    </ol>
+  </div>
+  <div class="card journey" id="j3" role="tabpanel" aria-labelledby="t3" hidden>
+    <p class="who">Le PO et la direction de programme reprennent une prévision annoncée trois mois plus tôt.</p>
+    <ol class="steps">
+      <li><span>Réimporter le JSON de l'annonce ; l'outil redonne les mêmes résultats (<a href="#INV-7">INV-7</a>)</span><span class="chips"><a class="chip" href="#E05">E05</a></span></li>
+      <li><span>Comparer le P85 annoncé au sprint de livraison réel, hors de l'outil, pour <a href="#okr">OKR-1</a></span><span class="chips"><span class="chip none">hors outil</span></span></li>
+    </ol>
+  </div>
+  <div class="card journey" id="j4" role="tabpanel" aria-labelledby="t4" hidden>
+    <p class="who">Des sprints sont finis et des US sont réalisées. Le PO vérifie s'il tient toujours le délai annoncé.</p>
+    <ol class="steps">
+      <li><span>Réimporter le JSON de la prévision initiale</span><span class="chips"><a class="chip" href="#E05">E05</a></span></li>
+      <li><span>Marquer les US réalisées et ajouter la vélocité des sprints finis</span><span class="chips"><a class="chip" href="#E07">E07</a></span></li>
+      <li><span>Relancer la prévision sur le reste à faire et la comparer à la prévision initiale</span><span class="chips"><a class="chip" href="#E07">E07</a></span></li>
+    </ol>
+  </div>
+</section>
+
+<section id="epics" aria-labelledby="h-epics">
+  <h2 id="h-epics">Epics et ordre de livraison</h2>
+  <p class="intro">E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. Le PO est le moins sûr de E03 et E04 (OQ-6).</p>
+  <div class="order" aria-label="Ordre de livraison">
+    <a class="first" href="#E01"><span class="n">1er</span><span class="e">E01</span><span class="t">Première prévision</span></a>
+    <a href="#E05"><span class="n">2e</span><span class="e">E05</span><span class="t">Exporter et réimporter</span></a>
+    <a class="doubt" href="#E03"><span class="n">3e</span><span class="e">E03</span><span class="t">Run et sprint reviews</span></a>
+    <a href="#E02"><span class="n">4e</span><span class="e">E02</span><span class="t">Comparaison avec Gauss</span></a>
+    <a class="doubt" href="#E04"><span class="n">5e</span><span class="e">E04</span><span class="t">Évolution de l'équipe</span></a>
+    <a href="#E06"><span class="n">6e</span><span class="e">E06</span><span class="t">Importer CSV et Jira</span></a>
+    <a href="#E07"><span class="n">7e</span><span class="e">E07</span><span class="t">Affiner en cours de projet</span></a>
+  </div>
+  <div class="epics">
+    <article class="card epic" id="E01">
+      <div class="eh"><span class="badge">E01</span><h3>Première prévision</h3></div>
+      <dl>
+        <dt>Capacités</dt><dd>CAP-1, CAP-2</dd>
+        <dt>Livre</dt><dd>Le PO colle son backlog depuis Excel, choisit la technique de priorisation et la cible livrée, saisit vélocité et échéance.</dd>
+        <dt>Vérifiable</dt><dd>Il lit P50, P85, probabilité de tenir l'échéance et l'histogramme Monte Carlo (10 000 tirages).</dd>
+        <dt>OKR</dt><dd>OKR-3, OKR-4, OKR-5</dd>
+        <dt>Dépend de</dt><dd>Aucun epic</dd>
+      </dl>
+      <div class="saved"><b>Noté pour cet epic</b>Les paramètres du modèle prennent les valeurs par défaut de l'ébauche (<a href="#INV-4">INV-4</a>).</div>
+    </article>
+    <article class="card epic" id="E05">
+      <div class="eh"><span class="badge">E05</span><h3>Exporter et réimporter une prévision</h3></div>
+      <dl>
+        <dt>Capacités</dt><dd>CAP-6</dd>
+        <dt>Livre</dt><dd>Export PDF pour la direction de programme ; export JSON versionné avec la graine ; réimport.</dd>
+        <dt>Vérifiable</dt><dd>Un JSON réimporté redonne les mêmes saisies et les mêmes résultats (<a href="#INV-7">INV-7</a>, <a href="#INV-8">INV-8</a>).</dd>
+        <dt>OKR</dt><dd>OKR-1, OKR-3</dd>
+        <dt>Dépend de</dt><dd>E01 ; chaque epic suivant ajoute ses saisies au format JSON.</dd>
+      </dl>
+    </article>
+    <article class="card epic doubt" id="E03">
+      <div class="eh"><span class="badge">E03</span><h3>Run et sprint reviews</h3><span class="warn">à confirmer · OQ-6</span></div>
+      <dl>
+        <dt>Capacités</dt><dd>CAP-2, CAP-4</dd>
+        <dt>Livre</dt><dd>Le run au début et à la fin du projet, et les US de feedback qui entrent dans la cible livrée.</dd>
+        <dt>Vérifiable</dt><dd>Avec du run ou du feedback, Monte Carlo s'écarte de Gauss, et l'écran montre combien de points le feedback ajoute.</dd>
+        <dt>OKR</dt><dd>OKR-1, OKR-2, OKR-4</dd>
+        <dt>Dépend de</dt><dd>E01</dd>
+      </dl>
+      <div class="saved"><b>Noté pour cet epic</b>L'équipe prend souvent une marge de sécurité : le décalage dû au run et au feedback doit se comparer à cette marge (OQ-6).</div>
+    </article>
+    <article class="card epic" id="E02">
+      <div class="eh"><span class="badge">E02</span><h3>Comparaison avec Gauss</h3></div>
+      <dl>
+        <dt>Capacités</dt><dd>CAP-3</dd>
+        <dt>Livre</dt><dd>La courbe et les indicateurs de la loi de Gauss, à côté de Monte Carlo.</dd>
+        <dt>Vérifiable</dt><dd>Sans run, sans feedback et sans changement d'équipe, les deux méthodes donnent des résultats proches.</dd>
+        <dt>OKR</dt><dd>OKR-4</dd>
+        <dt>Dépend de</dt><dd>E01</dd>
+      </dl>
+    </article>
+    <article class="card epic doubt" id="E04">
+      <div class="eh"><span class="badge">E04</span><h3>Évolution de l'équipe</h3><span class="warn">à confirmer · OQ-6</span></div>
+      <dl>
+        <dt>Capacités</dt><dd>CAP-2, CAP-5</dd>
+        <dt>Livre</dt><dd>Arrivées et départs, goulot, sprint du changement, montée en compétence.</dd>
+        <dt>Vérifiable</dt><dd>L'écran montre la capacité sprint par sprint et le P85 avec et sans le changement d'équipe.</dd>
+        <dt>OKR</dt><dd>OKR-1, OKR-2, OKR-4</dd>
+        <dt>Dépend de</dt><dd>E01</dd>
+      </dl>
+    </article>
+    <article class="card epic" id="E06">
+      <div class="eh"><span class="badge">E06</span><h3>Importer le backlog (CSV et export Jira)</h3></div>
+      <dl>
+        <dt>Capacités</dt><dd>CAP-1</dd>
+        <dt>Livre</dt><dd>Import d'un fichier CSV ou d'un export Jira, en plus du copier-coller.</dd>
+        <dt>Vérifiable</dt><dd>Un export Jira de l'équipe donne le même backlog que son copier-coller Excel.</dd>
+        <dt>OKR</dt><dd>OKR-3</dd>
+        <dt>Dépend de</dt><dd>E01</dd>
+      </dl>
+      <div class="saved"><b>Noté pour cet epic</b>La priorité Jira n'est ni MoSCoW ni une note : il faut une correspondance.</div>
+    </article>
+    <article class="card epic" id="E07">
+      <div class="eh"><span class="badge">E07</span><h3>Affiner une prévision en cours de projet</h3></div>
+      <dl>
+        <dt>Capacités</dt><dd>CAP-7</dd>
+        <dt>Livre</dt><dd>À partir d'un JSON réimporté, marquer les US réalisées, ajouter la vélocité des sprints finis, relancer et comparer à la prévision initiale.</dd>
+        <dt>Vérifiable</dt><dd>Le PO voit si le délai annoncé tient toujours, à côté de la prévision initiale.</dd>
+        <dt>OKR</dt><dd>OKR-2, OKR-3</dd>
+        <dt>Dépend de</dt><dd>E05</dd>
+      </dl>
+      <div class="saved"><b>Noté pour cet epic</b>L'historique de vélocité garde tous les sprints, anciens et nouveaux.</div>
+    </article>
+  </div>
+</section>
+
+<section id="capacites" aria-labelledby="h-capacites">
+  <h2 id="h-capacites">Capacités</h2>
+  <p class="intro">Les capacités durables du produit, les epics qui les livrent et les indicateurs qu'elles font bouger.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>ID</th><th>Capacité</th><th>Epics</th><th>OKR</th></tr></thead>
+    <tbody>
+      <tr><td class="id">CAP-1</td><td><b>Backlog et cible livrée</b></td><td>E01, E06</td><td>OKR-3, OKR-4</td></tr>
+      <tr><td class="id">CAP-2</td><td><b>Simulation Monte Carlo</b></td><td>E01, E03, E04</td><td>OKR-1, OKR-2, OKR-5</td></tr>
+      <tr><td class="id">CAP-3</td><td><b>Référence Gauss</b></td><td>E02</td><td>OKR-4</td></tr>
+      <tr><td class="id">CAP-4</td><td><b>Aléas (run et feedback)</b></td><td>E03</td><td>OKR-1, OKR-2, OKR-4</td></tr>
+      <tr><td class="id">CAP-5</td><td><b>Évolution de l'équipe</b></td><td>E04</td><td>OKR-1, OKR-2, OKR-4</td></tr>
+      <tr><td class="id">CAP-6</td><td><b>Export, réimport et traçabilité</b></td><td>E05</td><td>OKR-1, OKR-3</td></tr>
+      <tr><td class="id">CAP-7</td><td><b>Suivi en cours de projet</b></td><td>E07</td><td>OKR-2, OKR-3</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="decisions" aria-labelledby="h-decisions">
+  <h2 id="h-decisions">Décisions reportées et risques</h2>
+  <p class="intro">Ce qui n'est pas décidé ici, et qui le décidera.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>ID</th><th>Décision ou question</th><th>Qui tranche</th><th>Pour quand</th></tr></thead>
+    <tbody>
+      <tr><td class="id">OQ-1</td><td><b>Webservice en V1.</b> Sans sauvegarde côté serveur (<a href="#INV-12">INV-12</a>), le calcul peut tourner dans le navigateur : un webservice Java est-il utile en V1 ? PostgreSQL attend la sauvegarde côté serveur (« plus tard »).</td><td>Winston (architecte)</td><td>Avant E01</td></tr>
+      <tr><td class="id">OQ-2</td><td><b>Hébergement.</b> Où et comment le site est hébergé (Render, comme planning-poker ?).</td><td>Winston (architecte)</td><td>Avant la première mise en service</td></tr>
+      <tr><td class="id">OQ-3</td><td><b>Format JSON.</b> Structure et numéro de version du fichier JSON, et versions antérieures à convertir (<a href="#INV-9">INV-9</a>).</td><td>E05, avec l'architecte</td><td>Avant E05</td></tr>
+      <tr><td class="id">OQ-4</td><td><b>Mise en page du PDF.</b> Ce que le PDF montre, et comment, selon la charte OVIA.</td><td>E05, avec Sally (UX)</td><td>Avant E05</td></tr>
+      <tr><td class="id">OQ-5</td><td><b>Priorité Jira.</b> Correspondance entre la priorité Jira et MoSCoW, MVP ou note.</td><td>E06</td><td>Avant E06</td></tr>
+      <tr><td class="id">OQ-6</td><td><b>Valeur de E03 et E04.</b> Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ?</td><td>Le PO</td><td>Avant E03, puis avant E04</td></tr>
+    </tbody>
+  </table></div>
+  <div class="risks">
+    <div class="card"><h3>Peu de cibles pour juger la calibration</h3><p>Deux équipes au plus utilisent l'outil. Réponse : chaque cible annoncée compte pour une, quelle que soit l'équipe (OKR-1).</p></div>
+    <div class="card"><h3>L'Excel reste en parallèle</h3><p>La prévision présentée peut encore venir de l'Excel. Réponse : OKR-3 le mesure à chaque revue trimestrielle.</p></div>
+    <div class="card"><h3>Prévision non rejouable</h3><p>Si la source aléatoire avec graine donne des résultats différents d'un navigateur à l'autre, <a href="#INV-7">INV-7</a> tombe. Réponse : l'architecte choisit une source aléatoire déterministe (OQ-3).</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">PRD d'initiative « Prévision de livraison » · version finale du 8 décembre 2026 · source : prd-prevision-de-livraison.md, dans le même dossier.</div></footer>
+
+<script>
+(function(){
+  var tabs=[].slice.call(document.querySelectorAll('.jtabs [role=tab]'));
+  function show(t){tabs.forEach(function(b){var on=b===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on;});}
+  tabs.forEach(function(b,i){
+    b.addEventListener('click',function(){show(b)});
+    b.addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){var n=tabs[(i+d+tabs.length)%tabs.length];show(n);n.focus();}});
+  });
+  show(tabs[0]);
+  var links=[].slice.call(document.querySelectorAll('nav.tabs a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var i=secs.indexOf(e.target);links.forEach(function(a,k){a.classList.toggle('on',k===i)});}})},{rootMargin:'-40% 0px -55% 0px'});
+    secs.forEach(function(s){io.observe(s)});
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<section class="card" aria-labelledby="target-title">
+  <h2 id="target-title"><span class="card-number" aria-hidden="true">2</span>Cible livrée</h2>
+  @if (hasStories()) {
+    <label class="visually-hidden" for="target-select">Cible livrée</label>
+    <select id="target-select" (change)="onTargetChange(targetSelect.value)" #targetSelect>
+      @for (option of options(); track option.kind) {
+        <option [value]="option.kind" [selected]="option.kind === target().kind">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+    @if (target().kind === 'notesUpTo') {
+      <div class="note-max-row">
+        <label for="note-max">Les notes de 1 à</label>
+        <input
+          #noteMaxInput
+          id="note-max"
+          type="number"
+          inputmode="numeric"
+          [min]="noteMin"
+          [max]="noteMax"
+          step="1"
+          [value]="target().noteMax"
+          [class.field-invalid]="noteMaxError()"
+          [attr.aria-invalid]="noteMaxError() ? true : null"
+          aria-describedby="note-max-error"
+          (change)="onNoteMaxChange(noteMaxInput.value)"
+        />
+      </div>
+      @if (noteMaxError()) {
+        <p class="field-error" id="note-max-error" role="alert">{{ noteMaxError() }}.</p>
+      }
+    }
+    <div class="target-summary" data-testid="target-summary">
+      <div>
+        <b>{{ summary().points }}</b>
+        <div class="target-summary-detail">{{ summary().detail }}</div>
+      </div>
+      <div class="meter" aria-hidden="true"><i [style.width.%]="summary().share"></i></div>
+    </div>
+  } @else {
+    <select disabled aria-label="Cible livrée">
+      <option>{{ defaultTargetLabel() }}</option>
+    </select>
+    <div class="target-summary">
+      <span class="muted">Aucune US pour l'instant</span>
+    </div>
+  }
+</section>

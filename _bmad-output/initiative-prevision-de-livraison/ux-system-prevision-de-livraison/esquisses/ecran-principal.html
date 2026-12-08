@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévision de livraison — écran principal (esquisse)</title>
+<meta name="claude:search" content="Esquisse cliquable de l'écran principal d'un outil de prévision de livraison agile, en deux colonnes : à gauche le backlog priorisé en tableau éditable (collé depuis Excel), la cible livrée, la vélocité et l'échéance ; à droite P50, P85 et la probabilité de tenir l'échéance, Monte Carlo à côté de la loi de Gauss, un tableau qui compare les cibles et un histogramme. États prévision, premier lancement et erreurs de saisie.">
+<style>
+/* Esquisse de Sally : écran principal, mise en page B (deux colonnes) retenue.
+   Charte OVIA : couleurs, typographie, formes, mouvement. Aucun bleu, aucune police web, aucun appel réseau.
+   Monte Carlo en Point #FF2822, Gauss en Cavalier #82072A. */
+:root{
+  --violine:#511227;--cavalier:#82072A;--point:#FF2822;--sable:#C8B39F;--ble:#E2D3BF;--page:#F7F2EA;--blanc:#FFFFFF;
+  --txt:#000;--txt2:#555;--teinte:#4A3A3F;--discret:#6B5A5F;--sur-cavalier:#F3E9DC;
+  --rose:#F8E1E8;--creme:#FBF8F4;--danger-pale:#FFE9E8;--vert:#2E9E5B;
+  --r:14px;--r-sm:10px;--r-md:12px;
+  --ombre:0 16px 32px rgba(81,18,39,.16);
+  --s:1; /* échelle : 1 au poste, 1.3 au vidéoprojecteur */
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Aptos,"Aptos Display",Arial,Helvetica,sans-serif;background:var(--page);color:var(--txt);font-size:calc(14px*var(--s));line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+/* Barre de l'esquisse (hors maquette) */
+.sk{position:fixed;left:12px;bottom:12px;z-index:30;max-width:min(400px,calc(100vw - 24px));background:rgba(43,43,43,.96);color:#eee;font-size:12px;display:flex;gap:8px 14px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.sk.min>:not(#skt){display:none}
+#skt{background:var(--point)!important;color:#fff!important;font-weight:700}
+.sk b{color:#fff}.sk #skn b{color:#FFB3AF;margin-right:6px}.sk .grp{display:flex;gap:4px;align-items:center}
+.sk button{white-space:nowrap;background:#444;border:0;color:#eee;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
+.sk button.on{background:var(--point);color:#fff}
+/* Bandeau simple */
+header.bd{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--ble)}
+header.bd::after{content:"";display:block;height:3px;background:linear-gradient(90deg,#511227 0%,#82072A 70%,#FF2822 100%)}
+.bd .in{max-width:1440px;margin:0 auto;padding:12px 28px;min-height:68px;display:flex;align-items:center;gap:16px}
+.logo{width:34px;height:34px;flex:none}
+.rub{font-size:calc(11px*var(--s));font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cavalier);display:flex;align-items:center;gap:6px}
+.rub::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--point)}
+h1{margin:0;font-size:calc(22px*var(--s));color:var(--violine);font-weight:700;line-height:1.15}
+.bd .act{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{border-radius:999px;padding:8px 16px;border:1px solid var(--ble);background:var(--blanc);cursor:pointer;font-weight:600;font-size:calc(13px*var(--s));transition:transform .18s ease,box-shadow .18s ease;white-space:nowrap}
+.btn:hover{transform:translateY(-2px)}
+.btn.pri{background:var(--cavalier);color:var(--sur-cavalier);border-color:var(--cavalier)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--cavalier)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:2px solid var(--cavalier);outline-offset:2px}
+.tag{display:inline-block;font-size:calc(11px*var(--s));font-weight:600;border-radius:999px;padding:2px 9px;background:var(--rose);color:var(--cavalier);white-space:nowrap}
+.tag.ok{background:#E6F4EC;color:#1F6E40}
+main{max-width:1440px;margin:0 auto;padding:22px 28px 60px}
+.card{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:18px 20px}
+.card h2{margin:0 0 2px;font-size:calc(16px*var(--s));color:var(--violine)}
+.card .sub{margin:0 0 12px;color:var(--discret);font-size:calc(12px*var(--s))}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--violine);color:#fff;font-size:12px;font-weight:700;margin-right:8px;vertical-align:2px}
+label.l{display:block;font-size:calc(12px*var(--s));font-weight:600;color:var(--teinte);margin:12px 0 5px}
+.seg{display:inline-flex;background:var(--page);border:1px solid var(--ble);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:5px 13px;cursor:pointer;font-size:calc(13px*var(--s));color:var(--teinte)}
+.seg button.on{background:var(--cavalier);color:var(--sur-cavalier);font-weight:600}
+textarea,input[type=text],select{width:100%;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm);padding:8px 10px}
+textarea{font-family:Consolas,"Courier New",monospace;font-size:calc(12.5px*var(--s));height:190px;resize:vertical;line-height:1.5}
+.hint{font-size:calc(12px*var(--s));color:var(--discret);margin:5px 0 0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(90deg,var(--cavalier) var(--pc,20%),var(--ble) var(--pc,20%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:var(--ble)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:999px;background:var(--cavalier)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--blanc);border:3px solid var(--cavalier);box-shadow:0 2px 6px rgba(81,18,39,.3)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blanc);border:3px solid var(--cavalier);box-shadow:0 2px 6px rgba(81,18,39,.3)}
+.dlrow{display:flex;align-items:center;gap:8px}
+.dlrow .st{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--ble);background:var(--blanc);color:var(--cavalier);font-size:18px;font-weight:700;cursor:pointer;line-height:1}
+.dlrow .st:hover{background:var(--rose)}
+.ticks{display:flex;justify-content:space-between;font-size:calc(11px*var(--s));color:var(--discret);margin:0 46px 0 46px}
+.B #res{display:contents}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:7px;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm)}
+.chip{background:var(--blanc);border:1px solid var(--ble);border-radius:999px;padding:2px 9px;font-size:calc(12.5px*var(--s));font-variant-numeric:tabular-nums}
+.chip.bad{border-color:var(--point);background:var(--danger-pale);color:#B0130E;font-weight:600}
+.sum{display:flex;gap:14px;align-items:center;margin-top:10px;padding:10px 12px;background:var(--page);border-radius:var(--r-md)}
+.sum b{font-size:calc(22px*var(--s));color:var(--violine)}
+.meter{flex:1;height:8px;background:var(--ble);border-radius:999px;overflow:hidden}.meter i{display:block;height:100%;background:var(--cavalier)}
+table.us{width:100%;border-collapse:collapse;font-size:calc(12.5px*var(--s))}
+table.us th{text-align:left;color:var(--discret);font-weight:600;font-size:calc(11px*var(--s));text-transform:uppercase;letter-spacing:.06em;padding:4px 6px;border-bottom:1px solid var(--ble)}
+table.us td{padding:4px 6px;border-bottom:1px solid #F0E6D8}
+table.us td.p{text-align:right;font-variant-numeric:tabular-nums}
+table.us tr.in td{font-weight:600}
+table.us tr.out td{color:#8A7A7F}
+.prio{font-size:calc(11px*var(--s));border-radius:999px;padding:1px 8px;background:var(--page);border:1px solid var(--ble)}
+.scroll{max-height:250px;overflow:auto;border:1px solid var(--ble);border-radius:var(--r-sm)}
+details.ext{border:1px dashed var(--sable);border-radius:var(--r-md);padding:8px 12px;margin-top:12px;background:#FDFBF8}
+details.ext summary{cursor:pointer;font-weight:600;color:var(--teinte);font-size:calc(13px*var(--s))}
+details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
+.err{background:var(--danger-pale);border:1px solid #FFC9C6;border-left:4px solid var(--point);border-radius:var(--r-sm);padding:9px 12px;margin-top:10px;font-size:calc(13px*var(--s))}
+.err b{color:#B0130E}.err ul{margin:4px 0 0;padding-left:18px}
+.err code{background:#fff;border-radius:6px;padding:0 5px}
+/* Résultat */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{border:1px solid var(--ble);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden;background:var(--blanc)}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}
+.kpi.mc::before{background:var(--point)}.kpi.ga::before{background:var(--cavalier)}
+.kpi .m{font-size:calc(12px*var(--s));font-weight:700;color:var(--teinte);display:flex;align-items:center;gap:6px}
+.kpi .big{font-size:calc(34px*var(--s));font-weight:700;color:var(--violine);line-height:1.05;margin-top:6px}
+.kpi .big small{font-size:calc(15px*var(--s));font-weight:600;color:var(--teinte)}
+.kpi .l2{color:var(--teinte);margin-top:2px}
+.prob{margin-top:10px;display:flex;align-items:center;gap:10px}
+.prob .pc{font-size:calc(22px*var(--s));font-weight:700}
+.kpi.mc .pc{color:#B0130E}.kpi.ga .pc{color:var(--cavalier)}
+.prob .bar{flex:1;height:8px;border-radius:999px;background:var(--ble);overflow:hidden}.prob .bar i{display:block;height:100%}
+.kpi.mc .bar i{background:var(--point)}.kpi.ga .bar i{background:var(--cavalier)}
+.fig{margin:14px 0 0;display:flex;flex-direction:column}
+.plot{position:relative;height:calc(280px*var(--s))}
+.plot>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.legend{display:flex;gap:16px;font-size:calc(12px*var(--s));color:var(--teinte);margin-top:4px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:10px;border-radius:3px;display:inline-block}
+.hyp{margin-top:12px;font-size:calc(12px*var(--s));color:var(--discret);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{display:grid;place-items:center;text-align:center;padding:40px 20px;color:var(--teinte);border:1px dashed var(--sable);border-radius:var(--r);background:#FDFBF8}
+.empty svg{width:72px;height:72px;margin-bottom:8px;opacity:.9}
+.empty h3{margin:0 0 4px;color:var(--violine);font-size:calc(16px*var(--s))}
+.empty p{margin:0;max-width:420px}
+.blocked{opacity:.35;filter:grayscale(.6);pointer-events:none}
+/* Mises en page */
+.B .two{display:grid;grid-template-columns:minmax(360px,420px) minmax(0,1fr);gap:20px;align-items:start}
+.B .left{display:grid;gap:14px}
+main.B{padding-bottom:22px}
+.B .right{position:sticky;top:var(--top,94px);height:calc(100vh - var(--top,94px) - 22px)}
+.B .right>.card{height:100%;display:flex;flex-direction:column;overflow-y:auto}
+.B .right>.card>*{flex:none}
+.B .right .fig{flex:1 0 auto}
+.B .right .plot{flex:1 0 auto;height:auto;min-height:150px}
+.B .right .kpi{padding:10px 14px}
+.B .right .kpi .big{margin-top:2px}
+.B .right .prob{margin-top:6px}
+.B .right .card .sub{margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.B .two{grid-template-columns:minmax(380px,460px) minmax(0,1fr)}
+/* Tableau éditable du backlog */
+table.ed{width:100%;border-collapse:collapse;font-size:calc(13px*var(--s))}
+table.ed th{position:sticky;top:0;background:var(--blanc);z-index:1;text-align:left;color:var(--discret);font-weight:600;font-size:calc(11px*var(--s));text-transform:uppercase;letter-spacing:.06em;padding:6px 4px;border-bottom:1px solid var(--ble)}
+table.ed td{padding:2px 3px;border-bottom:1px solid #F0E6D8;vertical-align:middle}
+table.ed td.n{color:var(--discret);font-size:calc(11px*var(--s));text-align:right;width:26px;padding-right:6px}
+table.ed tr.in td.n{color:var(--cavalier);font-weight:700;box-shadow:inset 3px 0 0 var(--cavalier)}
+table.ed input,table.ed select{width:100%;border:1px solid transparent;background:transparent;border-radius:8px;padding:5px 6px;font-size:inherit}
+table.ed tr.in input.t{font-weight:600}
+table.ed tr.out input.t{color:#6B5A5F}
+table.ed input:hover,table.ed select:hover{border-color:var(--ble);background:var(--creme)}
+table.ed input:focus,table.ed select:focus{border-color:var(--cavalier);background:var(--blanc);outline:none;box-shadow:0 0 0 4px rgba(255,40,34,.16)}
+table.ed input.p{text-align:right;font-variant-numeric:tabular-nums;width:56px}
+table.ed select{width:86px;cursor:pointer}
+table.ed .bad{border-color:var(--point)!important;background:var(--danger-pale)!important;color:#B0130E;font-weight:700}
+table.ed .del{border:0;background:transparent;color:#8A7A7F;cursor:pointer;width:28px;height:28px;border-radius:50%;font-size:16px;line-height:1}
+table.ed .del:hover{background:var(--rose);color:var(--cavalier)}
+.edwrap{max-height:calc(340px*var(--s));overflow:auto;border:1px solid var(--ble);border-radius:var(--r-sm);margin-top:10px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn.sm{padding:6px 12px;font-size:calc(12.5px*var(--s))}
+.paste{margin-top:10px;padding:12px;border:1px dashed var(--sable);border-radius:var(--r-md);background:#FDFBF8}
+.paste textarea{height:120px}
+/* Comparaison des cibles */
+table.cmp{width:100%;border-collapse:collapse;font-size:calc(13px*var(--s));margin-top:12px}
+table.cmp th{text-align:left;color:var(--discret);font-weight:600;font-size:calc(11px*var(--s));text-transform:uppercase;letter-spacing:.06em;padding:4px 8px;border-bottom:1px solid var(--ble)}
+table.cmp th.r,table.cmp td.r{text-align:right}
+table.cmp td{padding:5px 8px;border-bottom:1px solid #F0E6D8;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.cmp tbody tr{cursor:pointer;transition:background .18s ease}
+table.cmp tbody tr:hover{background:var(--page)}
+table.cmp tbody tr.on{background:var(--rose)}
+table.cmp tbody tr.on td:first-child{font-weight:700;color:var(--violine);box-shadow:inset 4px 0 0 var(--cavalier)}
+table.cmp .mc{color:#B0130E;font-weight:700}table.cmp .ga{color:var(--cavalier);font-weight:700}
+table.cmp .mini{display:inline-block;width:54px;height:6px;border-radius:999px;background:var(--ble);vertical-align:middle;margin-left:6px;overflow:hidden}
+table.cmp .mini i{display:block;height:100%}
+.cmpcap{font-size:calc(12px*var(--s));color:var(--discret);margin:10px 0 0}
+/* Colonne de la prévision : indicateurs et comparaison côte à côte */
+.right .top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:stretch}
+.right .kpis{grid-template-columns:1fr;gap:8px}
+.B .right .kpi{padding:8px 12px 8px 16px}
+.B .right .kpi .big{font-size:calc(28px*var(--s));margin-top:0}
+.B .right .kpi .big small{font-size:calc(13px*var(--s))}
+.B .right .prob{margin-top:2px}.B .right .prob .pc{font-size:calc(18px*var(--s))}
+.kpi .lc{font-size:calc(12px*var(--s))}
+.cmpbox{border:1px solid var(--ble);border-radius:var(--r);padding:8px 10px}
+.cmpt{margin:0 0 2px;font-weight:700;color:var(--violine);font-size:calc(13px*var(--s))}
+table.cmp{margin-top:0}
+table.cmp td{padding:6px 6px}
+.gnote{font-size:calc(11px*var(--s));color:var(--discret)}
+.B .right .fig{margin-top:10px}
+.B .right .hyp{margin-top:6px}
+.hyp .tag{font-size:calc(10.5px*var(--s))}
+table.cmp th{text-transform:none;letter-spacing:0;font-size:calc(12px*var(--s))}
+table.cmp td:first-child{white-space:normal}
+table.cmp .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.kpi .lc{color:var(--teinte);white-space:nowrap}
+.B .right .card>h2{margin-bottom:8px}
+@media (max-height:700px){.B .right .plot{min-height:120px}}
+table.cmp th{white-space:nowrap}
+table.cmp .pts{display:inline;margin-left:6px;white-space:nowrap;font-size:calc(11px*var(--s));color:var(--discret);font-weight:400}
+table.cmp td{padding:4px 6px}
+table.cmp .p85{font-weight:700;color:var(--violine)}
+/* Aide : comment ça marche */
+.hbtn{display:inline-flex;align-items:center;gap:6px}
+.hbtn .q{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--rose);color:var(--cavalier);font-weight:700;font-size:12px}
+.help{position:fixed;inset:0;z-index:40;background:rgba(61,12,30,.35);display:grid;place-items:start center;padding:84px 16px 16px;overflow:auto}
+.help[hidden]{display:none}
+.hbox{position:relative;width:min(900px,100%);background:var(--blanc);border-radius:18px;box-shadow:0 24px 48px rgba(81,18,39,.28);padding:22px 24px 18px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.hx{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:transparent;font-size:22px;color:var(--teinte);cursor:pointer}
+.hx:hover{background:var(--rose)}
+.hbox h2{margin:0 0 2px;color:var(--violine);font-size:20px}
+.hbox .lead{margin:0 0 14px;color:var(--teinte)}
+.hcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hcol{border:1px solid var(--ble);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden}
+.hcol::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}
+.hcol.mc::before{background:var(--point)}.hcol.ga::before{background:var(--cavalier)}
+.hcol h3{margin:0;font-size:16px;color:var(--violine);display:flex;align-items:center;gap:8px}
+.hcol .tl{margin:2px 0 8px;color:var(--discret);font-size:12.5px}
+.hcol ol{margin:8px 0 0;padding-left:20px;color:var(--teinte)}
+.hcol li{margin:3px 0}
+.hcol .plus{margin:8px 0 0;font-size:12.5px;padding:6px 10px;border-radius:10px}
+.hcol.mc .plus{background:#FFF0EF;color:#8A1210}.hcol.ga .plus{background:var(--page);color:var(--teinte)}
+.ill{background:var(--page);border-radius:12px;padding:8px 10px;height:132px;display:flex;flex-direction:column;justify-content:center}
+.fut{display:flex;align-items:center;gap:3px;margin:3px 0;font-size:11px;font-variant-numeric:tabular-nums}
+.fut .lb{width:54px;color:var(--discret)}
+.fut .sp{height:20px;display:grid;place-items:center;border-radius:5px;background:#FFD2CF;color:#8A1210;font-weight:600}
+.fut .end{margin-left:6px;font-weight:700;color:var(--violine);white-space:nowrap}
+.ill svg{width:100%;height:100%;display:block}
+.hread{margin-top:14px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline;padding:12px 14px;border-radius:var(--r);background:var(--page);font-size:13px}
+.hread b{color:var(--violine)}
+.hwhy{margin:10px 0 0;font-size:13px;color:var(--teinte)}
+.fut .row2{flex:1;min-width:0}
+.fut .bars{display:flex;gap:2px}
+.fut .sp{min-width:0;overflow:hidden}
+.fut .end{width:62px;text-align:right}
+.fut .cap{color:var(--discret);font-size:11px}
+@media (max-height:760px){.help{padding-top:12px}.hbox{padding:16px 20px 14px}.hbox .lead{margin-bottom:10px}.hcol ol{margin-top:6px}}
+
+footer.skf{padding:2px 4px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--discret)}
+footer.skf button{border:1px dashed var(--sable);background:transparent;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--teinte);cursor:pointer}
+footer.skf button.on{border-style:solid;border-color:var(--cavalier);color:var(--cavalier);font-weight:600}
+input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
+</head>
+<body>
+
+
+<header class="bd"><div class="in">
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 20)"><g fill="#511227"><path d="M0-19 4-4 0 0-4-4Z"/><path d="M0 19 4 4 0 0-4 4Z"/><path d="M-19 0-4-4 0 0-4 4Z"/><path d="M19 0 4-4 0 0 4 4Z"/></g><g fill="#C8B39F" transform="rotate(45)"><path d="M0-12 2.5-3 0 0-2.5-3Z"/><path d="M0 12 2.5 3 0 0-2.5 3Z"/><path d="M-12 0-3-2.5 0 0-3 2.5Z"/><path d="M12 0 3-2.5 0 0 3 2.5Z"/></g><circle r="3.6" fill="#FF2822"/></g></svg>
+  <div><div class="rub">Pilotage agile</div><h1>Prévision de livraison</h1></div>
+  <div class="act">
+    <span class="tag ok" title="Paramètres du modèle">Paramètres par défaut</span>
+    <button class="btn ghost hbtn" id="hbtn" aria-haspopup="dialog"><span class="q">?</span>Comment ça marche ?</button><button class="btn ghost">Nouvelle prévision</button>
+    <button class="btn">Importer un JSON</button>
+    <button class="btn pri">Exporter</button>
+  </div>
+</div></header>
+
+<main id="app" class="B"></main>
+<div class="help" id="help" hidden><div class="hbox" role="dialog" aria-modal="true" aria-labelledby="hT"><button class="hx" id="hx" aria-label="Fermer">×</button><div id="hbody"></div></div></div>
+<footer class="skf" aria-label="Commandes de l'esquisse"><span>Esquisse · voir l'écran dans l'état :</span> <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></footer>
+<script>
+{
+/* Données d'exemple de l'ébauche */
+const BASE=[['Connexion SSO',8,'M',1,5],['Calcul P50 / P85',13,'M',1,2],['Saisie de la vélocité',5,'M',1,3],['Tableau de bord équipe',13,'M',1,8],['Connecteur Jira',21,'M',1,10],['Import CSV des tickets',8,'M',1,12],['Gestion des droits',13,'M',1,15],['Historique des prévisions',13,'S',1,18],['Comparaison de scénarios',13,'S',0,22],['Export PDF du rapport',8,'S',0,25],['Filtre par épopée',5,'S',0,30],['Notifications Teams',8,'S',0,40],['Statistiques avancées',13,'C',0,55],['Traduction anglaise',8,'C',0,60],['Mode sombre',3,'C',0,70],['Thèmes de couleur',5,'C',0,85],['Archivage automatique',5,'W',0,90],['Application mobile',21,'W',0,95]];
+const HIST=[28,35,22,31,40,26,33,12,30,29];
+const MO={M:'Must',S:'Should',C:'Could',W:"Won't"};
+/* Trois techniques de priorisation : la priorité de chaque US est rangée par technique */
+const TECH={moscow:{k:'m',name:'MoSCoW',fmt:'M, S, C ou W',def:'MS'},mvp:{k:'v',name:'MVP',fmt:'MVP ou Hors MVP',def:'MVP'},note:{k:'n',name:'Note 1 à 100',fmt:'une note de 1 à 100',def:'N10'}};
+const MV={oui:'MVP',non:'Hors MVP'};
+function targets(){
+  if(S.tech==='moscow')return [['M','Les Must','Must',u=>u.m==='M'],['MS','Must + Should','Must + Should',u=>'MS'.includes(u.m)],['MSC','Must + Should + Could','Must + Should + Could',u=>'MSC'.includes(u.m)],['ALL',"Tout le backlog, Won't compris",'Tout le backlog',()=>true]];
+  if(S.tech==='mvp')return [['MVP','Le MVP','Le MVP',u=>u.v==='oui'],['ALL','Tout le backlog','Tout le backlog',()=>true]];
+  const ns=[...new Set([10,25,50,S.noteN])].filter(n=>n<100).sort((a,b)=>a-b);
+  return ns.map(n=>['N'+n,`Les notes 1 à ${n}`,`Notes 1 à ${n}`.replace('Notes ',''),u=>+u.n<=n]).concat([['ALL','Tout le backlog','Tout le backlog',()=>true]]);
+}
+const tgOf=code=>targets().find(t=>t[0]===code)||targets()[0];
+const S={s:'ok',tech:'moscow',tg:'MS',noteN:10,dl:5,paste:false,bk:[],hist:[]};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fr=x=>String(x).replace('.',',');
+
+function load(state){
+  S.s=state;S.paste=false;
+  if(state==='vide'){S.bk=[];S.hist=[];return}
+  S.bk=BASE.map(b=>({t:b[0],p:String(b[1]),m:b[2],v:b[3]?'oui':'non',n:String(b[4])}));
+  S.hist=HIST.map(String);
+  if(state==='erreur'){S.bk[4].p='2l';S.bk[9].m='X';S.bk[9].v='peut-être';S.bk[9].n='150';S.hist[7]='12,5,'}
+}
+
+/* Validation : une ligne invalide est montrée, jamais avalée */
+const blank=u=>!u.t.trim()&&!String(u.p).trim();
+function check(u){
+  if(blank(u))return null;
+  const e=[];const n=Number(String(u.p).replace(',','.'));
+  if(!u.t.trim())e.push(['t','le titre est vide']);
+  if(!String(u.p).trim())e.push(['p','les points sont vides']);
+  else if(!Number.isFinite(n)||n<=0)e.push(['p',`« ${u.p} » n'est pas un nombre de points`]);
+  const v=u[TECH[S.tech].k];
+  if(S.tech==='moscow'&&!MO[v])e.push(['pr',`« ${v} » n'est pas une priorité MoSCoW (M, S, C ou W)`]);
+  if(S.tech==='mvp'&&!MV[v])e.push(['pr',`« ${v} » n'est ni MVP ni Hors MVP`]);
+  if(S.tech==='note'&&!(/^\d+$/.test(v)&&+v>=1&&+v<=100))e.push(['pr',`« ${v} » n'est pas une note de 1 à 100`]);
+  return e;
+}
+const pts=u=>Number(String(u.p).replace(',','.'));
+const validUs=()=>S.bk.filter(u=>{const e=check(u);return e&&!e.length});
+const badUs=()=>S.bk.map((u,i)=>[i,check(u)]).filter(x=>x[1]&&x[1].length);
+const goodHist=()=>S.hist.map(Number).filter((v,i)=>/^\d+([.,]\d+)?$/.test(S.hist[i])&&v>=0);
+const badHist=()=>S.hist.map((v,i)=>[i,v]).filter(x=>!/^\d+([.,]\d+)?$/.test(x[1]));
+const tgPts=code=>validUs().filter(tgOf(code)[3]).reduce((a,u)=>a+pts(u),0);
+const tgCount=code=>validUs().filter(tgOf(code)[3]).length;
+
+/* Calcul d'esquisse : tirage avec graine (jamais Math.random), 10 000 tirages */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
+const Phi=z=>.5*(1+erf(z/Math.SQRT2));
+const cache=new Map();
+function sim(tp){
+  const h=goodHist(),key=tp+'|'+h.join(',');if(cache.has(key))return cache.get(key);
+  const N=10000,cnt={},rnd=mulberry(20261208);
+  for(let i=0;i<N;i++){let s=0,k=0;while(s<tp&&k<200){s+=h[Math.floor(rnd()*h.length)];k++}cnt[k]=(cnt[k]||0)+1}
+  const mean=h.reduce((a,b)=>a+b,0)/h.length,sd=Math.sqrt(h.reduce((a,b)=>a+(b-mean)**2,0)/(h.length-1));
+  const mcCum=n=>{let c=0;for(const k in cnt)if(+k<=n)c+=cnt[k];return c/N};
+  const gCum=n=>n<=0?0:Phi((n*mean-tp)/(sd*Math.sqrt(n)));
+  const pct=(f,p)=>{for(let n=1;n<200;n++)if(f(n)>=p)return n};
+  const r={tp,mean,sd,mcP:k=>(cnt[k]||0)/N,mcCum,gCum,mP50:pct(mcCum,.5),mP85:pct(mcCum,.85),gP50:pct(gCum,.5),gP85:pct(gCum,.85)};
+  cache.set(key,r);return r;
+}
+const ready=()=>validUs().length>0&&goodHist().length>=3&&tgPts(S.tg)>0;
+const pc=(f)=>Math.round(f(S.dl)*100);
+
+/* ---------- Colonne de gauche ---------- */
+function backlogCard(){
+  const tech=`<label class="l" style="margin-top:0">Technique de priorisation</label>
+  <div class="seg" role="group" aria-label="Technique de priorisation">${Object.keys(TECH).map(k=>`<button data-tech="${k}" class="${S.tech===k?'on':''}" aria-pressed="${S.tech===k}">${TECH[k].name}</button>`).join('')}</div>`;
+  const pasteBox=(first)=>`<div class="paste"><label class="l" for="pz" style="margin-top:0">${first?'Collez votre backlog depuis Excel':'Coller des lignes depuis Excel'}</label>
+    <textarea id="pz" spellcheck="false" placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."></textarea>
+    <p class="hint">Une US par ligne : titre, points, priorité (${TECH[S.tech].fmt}). Colonnes d'Excel ou séparateur « ; ».</p>
+    <div class="tools">${first?`<button class="btn sm pri" data-act="paste-replace">Créer le tableau</button><button class="btn sm" data-act="example">Charger l'exemple</button>`:`<button class="btn sm pri" data-act="paste-add">Ajouter à la fin</button><button class="btn sm" data-act="paste-replace">Remplacer le backlog</button><button class="btn sm ghost" data-act="paste-close">Annuler</button>`}</div></div>`;
+  if(!S.bk.length)return card(1,'Backlog','',tech+pasteBox(true)+ext('Importer un fichier CSV ou un export Jira','Emplacement réservé (epic E06).'));
+  const inT=tgOf(S.tg)[3],K=TECH[S.tech].k;
+  const rows=S.bk.map((u,i)=>{const e=check(u)||[],bad=k=>e.some(x=>x[0]===k)?' bad':'',ok=!e.length&&!blank(u),inn=ok&&inT(u);
+    const val=u[K],L=S.tech==='moscow'?MO:MV;
+    const prCell=S.tech==='note'?`<input class="p${bad('pr')}" id="r${i}" data-i="${i}" data-k="${K}" value="${esc(val)}" inputmode="numeric" aria-label="Note de l'US ${i+1}">`
+      :`<select class="${bad('pr').trim()}" id="r${i}" data-i="${i}" data-k="${K}" aria-label="Priorité de l'US ${i+1}">${Object.keys(L).map(k=>`<option value="${k}"${val===k?' selected':''}>${L[k]}</option>`).join('')+(L[val]?'':`<option value="${esc(val)}" selected>${esc(val)} ?</option>`)}</select>`;
+    return `<tr class="${inn?'in':'out'}"><td class="n">${i+1}</td>
+      <td><input class="t${bad('t')}" id="t${i}" data-i="${i}" data-k="t" value="${esc(u.t)}" aria-label="Titre de l'US ${i+1}"></td>
+      <td><input class="p${bad('p')}" id="p${i}" data-i="${i}" data-k="p" value="${esc(u.p)}" inputmode="decimal" aria-label="Points de l'US ${i+1}"></td>
+      <td>${prCell}</td>
+      <td><button class="del" data-del="${i}" aria-label="Supprimer l'US ${i+1}" title="Supprimer">×</button></td></tr>`}).join('');
+  const bads=badUs();
+  const err=bads.length?`<div class="err" role="alert"><b>${bads.length} US ignorée${bads.length>1?'s':''} tant qu'elle${bads.length>1?'s ne sont':' n\'est'} pas corrigée${bads.length>1?'s':''}</b><ul>${bads.map(([i,e])=>`<li>US ${i+1} : ${e.map(x=>esc(x[1])).join(' ; ')}.</li>`).join('')}</ul></div>`:'';
+  return card(1,'Backlog',`${validUs().length} US · ${validUs().reduce((a,u)=>a+pts(u),0)} points · en gras, les US de la cible livrée`,
+    tech+`<div class="edwrap"><table class="ed"><thead><tr><th></th><th>US</th><th style="text-align:right">Points</th><th${S.tech==='note'?' style="text-align:right"':''}>${S.tech==='note'?'Note':S.tech==='mvp'?'MVP':'Priorité'}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${err}
+    <div class="tools"><button class="btn sm" data-act="add">+ Ajouter une US</button><button class="btn sm" data-act="paste-open">Coller depuis Excel</button></div>
+    ${S.paste?pasteBox(false):''}`+ext('Importer un fichier CSV ou un export Jira','Emplacement réservé (epic E06).'));
+}
+function targetCard(){
+  if(!validUs().length)return card(2,'Cible livrée','',`<select disabled aria-label="Cible livrée"><option>Les Must</option></select><div class="sum"><span style="color:var(--discret)">Aucune US pour l'instant</span></div>`);
+  const all=validUs().reduce((a,u)=>a+pts(u),0),tp=tgPts(S.tg);
+  const sel=S.tech==='note'?`<div class="row" style="align-items:center;gap:10px;justify-content:flex-start"><label for="nn" style="white-space:nowrap">Les notes de 1 à</label><input type="text" id="nn" value="${S.noteN}" inputmode="numeric" style="width:80px;text-align:right" aria-label="Note maximale de la cible"><span style="color:var(--discret);white-space:nowrap">· ${tgPts(S.tg)} points</span></div>`
+    :`<select id="tg" aria-label="Cible livrée">${targets().map(t=>`<option value="${t[0]}"${t[0]===S.tg?' selected':''}>${t[1]} · ${tgPts(t[0])} points</option>`).join('')}</select>`;
+  return card(2,'Cible livrée','',`${sel}
+  <div class="sum"><div><b>${tp} points</b><div style="color:var(--discret);font-size:12px">${tgCount(S.tg)} US sur ${validUs().length} · ${Math.round(tp/all*100)} % du backlog</div></div><div class="meter"><i style="width:${tp/all*100}%"></i></div></div>`);
+}
+function velocityCard(){
+  const g=goodHist(),r=g.length>=2?sim(1):null;
+  const bh=badHist();
+  return card(3,'Vélocité et échéance','',`<label class="l" style="margin-top:0">Historique de vélocité <span style="font-weight:400;color:var(--discret)">· points livrés par sprint, du plus ancien au plus récent</span></label>
+  <input type="text" id="hi" class="${bh.length?'bad':''}" value="${esc(S.hist.join(' ; '))}" placeholder="28 ; 35 ; 22 ; 31 (au moins trois sprints)" inputmode="decimal" aria-describedby="hih">
+  <div id="hih">${bh.length?`<div class="err" role="alert"><b>Sprint ${bh[0][0]+1} ignoré</b> : « ${esc(bh[0][1])} » n'est pas un nombre.</div>`:`<p class="hint">${g.length<3?'Au moins trois sprints.':`${g.length} sprints · moyenne ${fr(r.mean.toFixed(1))} points · écart-type ${fr(r.sd.toFixed(1))}`}</p>`}</div>
+  <div class="row"><label class="l" for="dl">Échéance</label><b id="dlv">${S.dl} sprints</b></div>
+  <div class="dlrow"><button class="st" data-dd="-1" aria-label="Un sprint de moins">−</button><input id="dl" type="range" min="2" max="20" step="1" value="${S.dl}" aria-valuetext="${S.dl} sprints" style="--pc:${(S.dl-2)/18*100}%"><button class="st" data-dd="1" aria-label="Un sprint de plus">+</button></div>
+  <div class="ticks"><span>2</span><span>5</span><span>10</span><span>15</span><span>20</span></div>`
+  +ext('Run et US de feedback · Monte Carlo seulement','Run au départ et en fin de projet, US de feedback par sprint review. Emplacement réservé (epic E03).')
+  +ext("Composition de l'équipe · Monte Carlo seulement",'Développeurs et testeurs, goulot, sprint du changement. Emplacement réservé (epic E04).'));
+}
+const ext=(t,p)=>`<details class="ext"><summary>${t}</summary><p>${p}</p></details>`;
+
+/* ---------- Colonne de droite ---------- */
+function kpis(r){
+  const k=(cls,name,p50,p85,f,extra)=>`<div class="kpi ${cls}"><div class="m"><i class="sw" style="background:${cls==='mc'?'#FF2822':'#82072A'}"></i>${name}${extra?`<span style="font-weight:400;color:var(--discret)">${extra}</span>`:''}</div>
+   <div class="big">${p85} <small>sprints au P85 · P50 : ${p50}</small></div>
+   <div class="prob"><span class="pc">${pc(f)} %</span><span class="lc">en ${S.dl} sprints</span><div class="bar"><i style="width:${pc(f)}%"></i></div></div></div>`;
+  return `<div class="kpis">${k('mc','Monte Carlo',r.mP50,r.mP85,r.mcCum)}${k('ga','Loi de Gauss',r.gP50,r.gP85,r.gCum,'')}</div>`;
+}
+function compare(){
+  const rows=targets().filter(t=>tgPts(t[0])>0).map(t=>{const r=sim(tgPts(t[0])),m=pc(r.mcCum),g=pc(r.gCum);
+    return `<tr class="${t[0]===S.tg?'on':''}" data-tg="${t[0]}" tabindex="0" aria-selected="${t[0]===S.tg}"><td>${t[2]}<span class="pts">${tgPts(t[0])} pts</span></td><td class="r p85">${r.mP85}</td><td class="r mc">${m} %</td><td class="r ga">${g} %</td></tr>`}).join('');
+  return `<div class="cmpbox"><p class="cmpt" title="Chances de livrer chaque cible dans l'échéance. Cliquez une ligne pour l'afficher.">Chances de tenir ${S.dl} sprints, par cible</p><table class="cmp"><thead><tr><th>${S.tech==='note'?'Notes':'Cible'}</th><th class="r" title="Nombre de sprints pour livrer la cible avec 85 % de chances (Monte Carlo)">P85 MC</th><th class="r"><i class="dot" style="background:#FF2822"></i>MC</th><th class="r"><i class="dot" style="background:#82072A"></i>Gauss</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+let R=null,ks=[];
+function chart(r){
+  const alt=`Probabilité de livrer la cible en N sprints. Monte Carlo : P50 ${r.mP50} sprints, P85 ${r.mP85} sprints, ${pc(r.mcCum)} % de chances en ${S.dl} sprints. Gauss : P50 ${r.gP50}, P85 ${r.gP85}, ${pc(r.gCum)} %.`;
+  return `<figure class="fig"><div class="plot" role="img" aria-label="${alt}"></div><div class="legend"><span><i class="sw" style="background:#FF2822"></i>Monte Carlo (10 000 tirages) : part des tirages finis en N sprints</span><span><i class="sw" style="background:none;border-top:2.5px dashed #82072A;height:0;border-radius:0"></i>Loi de Gauss</span></div></figure>`;
+}
+function drawPlot(el){
+  const r=R;if(!r)return;
+  const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const fz=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'))||1;
+  const lo=Math.max(1,Math.min(r.mP50,r.gP50)-3),hi=Math.max(S.dl+1,r.mP85+3,r.gP85+3);ks=[];for(let k=lo;k<=hi;k++)ks.push(k);
+  const L=44,B=34,T=16,Rr=12,iw=W-L-Rr,ih=H-T-B,bw=iw/ks.length;
+  const gp=k=>r.gCum(k)-r.gCum(k-1);
+  const mx=Math.max(...ks.map(k=>Math.max(r.mcP(k),gp(k))))*1.15||1;
+  const y=v=>T+ih-v/mx*ih,step=mx>.5?.2:mx>.25?.1:.05;
+  let g='';
+  for(let v=0;v<=mx+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#EFE5D6"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="${11*fz}" fill="#6B5A5F">${Math.round(v*100)} %</text>`;
+  const every=bw<22?2:1;
+  ks.forEach((k,i)=>{const v=r.mcP(k),x=L+i*bw+bw*.18,w=bw*.64;
+    g+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${T+ih-y(v)}" rx="${Math.min(5,w/3)}" fill="#FF2822" opacity="${k<=S.dl?1:.45}"/>`;
+    if(i%every===0)g+=`<text x="${L+i*bw+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="${12*fz}" fill="#4A3A3F">${k}</text>`});
+  g+=`<polyline points="${ks.map((k,i)=>`${L+i*bw+bw/2},${y(gp(k))}`).join(' ')}" fill="none" stroke="#82072A" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  ks.forEach((k,i)=>g+=`<circle cx="${L+i*bw+bw/2}" cy="${y(gp(k))}" r="3.5" fill="#82072A"/>`);
+  const xd=L+(ks.indexOf(S.dl)+1)*bw,lbl=`Échéance : ${S.dl} sprints`,left=xd>W*.5;
+  g+=`<line x1="${xd}" x2="${xd}" y1="${T-4}" y2="${T+ih}" stroke="#511227" stroke-width="1.5"/><text x="${left?xd-6:xd+6}" y="${T+8}" text-anchor="${left?'end':'start'}" font-size="${12*fz}" font-weight="700" fill="#511227">${lbl}</text>`;
+  g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle" font-size="${12*fz}" fill="#6B5A5F">Nombre de sprints pour livrer la cible</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+}
+function result(){
+  if(!ready()){R=null;return `<div class="empty"><div><svg viewBox="0 0 72 72" aria-hidden="true"><rect x="8" y="40" width="9" height="22" rx="3" fill="#E2D3BF"/><rect x="21" y="26" width="9" height="36" rx="3" fill="#C8B39F"/><rect x="34" y="14" width="9" height="48" rx="3" fill="#FF2822"/><rect x="47" y="30" width="9" height="32" rx="3" fill="#C8B39F"/><circle cx="62" cy="12" r="5" fill="#FF2822"/></svg>
+  <h3>La prévision apparaîtra ici</h3><p>${!validUs().length?'Collez votre backlog depuis Excel':'Choisissez une cible qui contient des US'}${goodHist().length<3?' et saisissez au moins trois sprints de vélocité':''}. Le calcul se fait sur votre poste ; rien n'est envoyé.</p>
+  <p style="margin-top:12px"><button class="btn" data-act="example">Charger l'exemple</button> <button class="btn">Importer un JSON</button></p></div></div>`}
+  R=sim(tgPts(S.tg));
+  const nb=badUs().length,nh=badHist().length;
+  const banner=nb||nh?`<div class="err" style="margin:0 0 12px"><b>Prévision calculée sans ${[nb?`${nb} US`:'',nh?`${nh} sprint`:''].filter(Boolean).join(' et ')}</b> : corrigez les cases en rouge pour les inclure.</div>`:'';
+  const t=tgOf(S.tg)[1];
+  return `${banner}<div class="top2">${kpis(R)}${compare()}</div>${chart(R)}
+  <div class="hyp"><span class="tag">${t} · ${R.tp} points</span><span class="tag">${goodHist().length} sprints d'historique</span><span class="tag">Échéance ${S.dl} sprints</span><span class="tag">Graine 20261208</span><span class="tag ok">Paramètres par défaut</span><span class="gnote">Gauss : sans run, feedback ni équipe</span></div>`;
+}
+const card=(n,t,sub,body)=>`<section class="card"><h2>${n?`<span class="num">${n}</span>`:''}${t}</h2>${sub?`<p class="sub">${sub}</p>`:''}${body}</section>`;
+
+/* ---------- Rendu ---------- */
+const ro=new ResizeObserver(es=>es.forEach(e=>drawPlot(e.target)));
+function setTop(){const hd=document.querySelector('header.bd');document.documentElement.style.setProperty('--top',Math.round(hd.offsetHeight+22)+'px')}
+addEventListener('resize',setTop);
+function renderRight(){const res=document.getElementById('res');res.innerHTML=result();bindRight();res.querySelectorAll('.plot').forEach(el=>{drawPlot(el);ro.observe(el)})}
+function renderLeft(){
+  const a=document.activeElement,fid=a&&a.id,sel=a&&a.selectionStart,wrap=document.querySelector('.edwrap'),sc=wrap?wrap.scrollTop:0;
+  document.getElementById('left').innerHTML=backlogCard()+targetCard()+velocityCard();bindLeft();
+  const w2=document.querySelector('.edwrap');if(w2)w2.scrollTop=sc;
+  if(fid){const e=document.getElementById(fid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(_){}}}
+}
+const FOOT=document.querySelector('footer.skf');
+function render(){setTop();
+  document.getElementById('app').innerHTML=`<div class="two"><div class="left"><div id="left" style="display:grid;gap:14px"></div><div id="skslot"></div></div><div class="right">${card('','La prévision','','<div id="res"></div>')}</div></div>`;
+  document.getElementById('skslot').appendChild(FOOT);
+  renderLeft();renderRight();
+}
+function setDl(v){
+  S.dl=Math.min(20,Math.max(2,v));
+  const dl=document.getElementById('dl');if(dl){if(+dl.value!==S.dl)dl.value=S.dl;dl.setAttribute('aria-valuetext',S.dl+' sprints');dl.style.setProperty('--pc',(S.dl-2)/18*100+'%')}
+  const v2=document.getElementById('dlv');if(v2)v2.textContent=S.dl+' sprints';
+  renderRight();
+}
+function parse(txt){return txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const c=l.includes('\t')?l.split('\t'):l.split(';');const raw=(c[2]||'').trim(),u={t:(c[0]||'').trim(),p:(c[1]||'').trim(),m:'',v:'',n:''};
+  if(S.tech==='moscow')u.m=raw.toUpperCase().charAt(0);else if(S.tech==='mvp')u.v=/^(oui|mvp|x|1)$/i.test(raw)?'oui':/^(non|hors mvp|0|)$/i.test(raw)?'non':raw;else u.n=raw;return u}).filter(u=>!/^titre$/i.test(u.t))}
+function bindLeft(){
+  const L=document.getElementById('left');
+  L.querySelectorAll('table.ed [data-k]').forEach(e=>e.onchange=()=>{S.bk[+e.dataset.i][e.dataset.k]=e.value;setTimeout(()=>{renderLeft();renderRight()},0)});
+  L.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.bk.splice(+b.dataset.del,1);renderLeft();renderRight()});
+  L.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+  const hi=L.querySelector('#hi');if(hi)hi.onchange=()=>{S.hist=hi.value.split(/\s*[;\s]\s*/).filter(Boolean);setTimeout(()=>{renderLeft();renderRight()},0)};
+  L.querySelectorAll('[data-tech]').forEach(b=>b.onclick=()=>{S.tech=b.dataset.tech;S.tg=TECH[S.tech].def;if(S.tech==='note')S.noteN=10;renderLeft();renderRight()});
+  const nn=L.querySelector('#nn');if(nn)nn.onchange=()=>{const v=Math.round(+nn.value);if(v>=1&&v<=100){S.noteN=v;S.tg=v>=100?'ALL':'N'+v}setTimeout(()=>{renderLeft();renderRight()},0)};
+  const tg=L.querySelector('#tg');if(tg)tg.onchange=()=>{S.tg=tg.value;renderLeft();renderRight()};
+  const dl=L.querySelector('#dl');if(dl)dl.oninput=e=>setDl(+e.target.value);
+  L.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>setDl(S.dl+ +b.dataset.dd));
+}
+function bindRight(){
+  const res=document.getElementById('res');
+  res.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+  res.querySelectorAll('tr[data-tg]').forEach(r=>{const go=()=>{S.tg=r.dataset.tg;if(S.tg[0]==='N')S.noteN=+S.tg.slice(1);renderLeft();renderRight()};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+function act(a){
+  const pz=document.getElementById('pz');
+  if(a==='example'){load('ok');document.querySelectorAll('footer.skf [data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s==='ok'))}
+  else if(a==='add'){S.bk.push({t:'',p:'',m:'M',v:'non',n:'50'});renderLeft();const w=document.querySelector('.edwrap');w.scrollTop=w.scrollHeight;document.getElementById('t'+(S.bk.length-1)).focus();return}
+  else if(a==='paste-open')S.paste=true;
+  else if(a==='paste-close')S.paste=false;
+  else if(a==='paste-add'&&pz){S.bk=S.bk.concat(parse(pz.value));S.paste=false}
+  else if(a==='paste-replace'&&pz){const n=parse(pz.value);if(!n.length){pz.focus();return}S.bk=n;S.paste=false}
+  renderLeft();renderRight();
+}
+document.querySelectorAll('footer.skf button[data-s]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('footer.skf button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.s);render();scrollTo(0,0)});
+
+/* ---------- Aide : Monte Carlo et loi de Gauss, en clair ---------- */
+function helpHtml(){
+  const g=goodHist(),ok=g.length>=3&&validUs().length;
+  const h=ok?g:HIST,tp=ok&&tgPts(S.tg)>0?tgPts(S.tg):128,r=sim0(h,tp);
+  const rnd=mulberry(7),futs=[];
+  for(let f=0;f<3;f++){const v=[];let s=0;while(s<tp&&v.length<12){const x=h[Math.floor(rnd()*h.length)];v.push(x);s+=x}futs.push(v)}
+  const mx=Math.max(...futs.map(v=>v.length));
+  const tot=v=>v.reduce((a,b)=>a+b,0),mt=Math.max(...futs.map(tot));
+  const fut=futs.map((v,i)=>`<div class="fut"><span class="lb">Futur ${i+1}</span><span class="row2"><span class="bars" style="width:${tot(v)/mt*100}%">${v.map(x=>`<span class="sp" style="flex:${x} 0 0">${fmt(x)}</span>`).join('')}</span></span><span class="end">${v.length} sprints</span></div>`).join('')
+   +`<div class="fut"><span class="lb"></span><span class="row2 cap">Chaque case : un sprint tiré au hasard dans l'historique.</span><span class="end"></span></div>`;
+  // courbe en cloche des points livrés en N sprints (N = échéance)
+  const N=S.dl,mu=N*r.mean,sg=r.sd*Math.sqrt(N),W=360,H=112,x0=mu-3.2*sg,x1=mu+3.2*sg,X=v=>(v-x0)/(x1-x0)*W,Y=v=>H-18-v*(H-30);
+  const pdf=v=>Math.exp(-((v-mu)**2)/(2*sg*sg));
+  let path='',area='';for(let i=0;i<=80;i++){const v=x0+(x1-x0)*i/80;path+=(i?'L':'M')+X(v).toFixed(1)+','+Y(pdf(v)).toFixed(1)}
+  const tx=Math.min(Math.max(tp,x0),x1);
+  for(let i=0;i<=60;i++){const v=tx+(x1-tx)*i/60;area+=(i?'L':'M')+X(v).toFixed(1)+','+Y(pdf(v)).toFixed(1)}
+  area+=`L${X(x1).toFixed(1)},${Y(0)}L${X(tx).toFixed(1)},${Y(0)}Z`;
+  const gp=Math.round(r.gCum(N)*100),mp=Math.round(r.mcCum(N)*100);
+  const bell=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe en cloche des points livrés en ${N} sprints ; la part à droite de la cible vaut ${gp} %.">
+   <path d="${area}" fill="#82072A" opacity=".22"/><path d="${path}" fill="none" stroke="#82072A" stroke-width="2.5"/>
+   <line x1="${X(tx)}" x2="${X(tx)}" y1="10" y2="${Y(0)}" stroke="#511227" stroke-width="1.5"/>
+   <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#C8B39F"/>
+   <text x="${X(tx)+5}" y="22" font-size="11" font-weight="700" fill="#511227" stroke="#F7F2EA" stroke-width="4" paint-order="stroke">Cible : ${tp} points</text>
+   <text x="${X(mu)}" y="${H-3}" font-size="11" fill="#6B5A5F" text-anchor="middle">moyenne × ${N} = ${Math.round(mu)} points</text>
+   <text x="${Math.min(W-4,X(tx)+(W-X(tx))/2)}" y="${Y(0)-8}" font-size="12" font-weight="700" fill="#82072A" text-anchor="middle" stroke="#F7F2EA" stroke-width="4" paint-order="stroke">${gp} %</text></svg>`;
+  return `<h2 id="hT">Deux façons de prévoir</h2>
+  <p class="lead">Les deux méthodes partent de la même chose : les points que votre équipe a livrés à chaque sprint passé${ok?` (${h.length} sprints, ${fmt(+r.mean.toFixed(1))} points en moyenne)`:''}.</p>
+  <div class="hcols">
+   <section class="hcol mc"><h3><i class="sw" style="background:#FF2822"></i>Monte Carlo</h3><p class="tl">On joue l'avenir 10 000 fois.</p>
+    <div class="ill" aria-hidden="true">${fut}</div>
+    <ol><li>Pour chaque sprint à venir, l'outil tire au hasard une vélocité passée de l'équipe.</li>
+    <li>Il les additionne jusqu'à livrer la cible (${tp} points) : c'est un futur possible.</li>
+    <li>Il recommence 10 000 fois et compte : <b>${mp} %</b> des futurs livrent en ${N} sprints.</li></ol>
+    <p class="plus">Chaque futur peut aussi subir le run, recevoir des US de feedback ou changer d'équipe.</p></section>
+   <section class="hcol ga"><h3><i class="sw" style="background:#82072A"></i>Loi de Gauss</h3><p class="tl">On résume l'historique en deux chiffres.</p>
+    <div class="ill">${bell}</div>
+    <ol><li>L'outil calcule la moyenne (${fmt(+r.mean.toFixed(1))} points) et l'écart-type (${fmt(+r.sd.toFixed(1))}) des sprints passés.</li>
+    <li>Une formule en déduit la courbe en cloche des points livrés en ${N} sprints.</li>
+    <li>La part de la courbe au-delà de la cible donne la probabilité : <b>${gp} %</b>.</li></ol>
+    <p class="plus">Rapide et classique, mais elle ne voit ni le run, ni le feedback, ni les changements d'équipe.</p></section>
+  </div>
+  <div class="hread"><b>P50</b><span>Une chance sur deux de livrer à ce sprint ou avant.</span><b>P85</b><span>85 chances sur 100 : le sprint qu'on peut annoncer avec confiance.</span></div>
+  <p class="hwhy">Si les deux méthodes donnent presque la même chose, l'historique suffit. Si elles s'écartent, c'est que le run, le feedback ou l'équipe pèsent : Monte Carlo en tient compte, Gauss non.</p>`;
+}
+const fmt=x=>String(x).replace('.',',');
+function sim0(h,tp){const keep=S.hist;S.hist=h.map(String);const r=sim(tp);S.hist=keep;return r}
+let lastFocus=null;
+function openHelp(){lastFocus=document.activeElement;document.getElementById('hbody').innerHTML=helpHtml();const d=document.getElementById('help');d.hidden=false;document.getElementById('hx').focus()}
+function closeHelp(){document.getElementById('help').hidden=true;if(lastFocus)lastFocus.focus()}
+document.getElementById('hbtn').onclick=openHelp;
+document.getElementById('hx').onclick=closeHelp;
+document.getElementById('help').onclick=e=>{if(e.target.id==='help')closeHelp()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('help').hidden)closeHelp()});
+load('ok');render();setTimeout(setTop,50);
+}
+
+</script>
+</body>
+</html>

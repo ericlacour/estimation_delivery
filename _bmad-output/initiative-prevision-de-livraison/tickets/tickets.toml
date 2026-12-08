@@ -1,0 +1,64 @@
+# Epics de l'initiative, dans l'ordre de livraison de l'Epic map du PRD.
+# Les id reprennent le numéro de l'epic (E01 → 1).
+
+[[epic]]
+id = 1
+slug = "epic-premiere-prevision"
+title = "Première prévision"
+description = "Le PO colle son backlog, choisit la technique et la cible, saisit vélocité et échéance, et lit P50, P85, probabilité et histogramme Monte Carlo."
+covers = ["E01", "CAP-1", "CAP-2"]
+okrs = ["OKR-3", "OKR-4", "OKR-5"]
+
+[[epic]]
+id = 5
+slug = "epic-export-reimport"
+title = "Exporter et réimporter une prévision"
+description = "Le PO exporte un PDF pour la direction de programme et un JSON versionné avec la graine, qui redonne à l'import les mêmes saisies et résultats."
+covers = ["E05", "CAP-6"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ epic = 1, needs = "le format Prévision v1 et le service forecast" }]
+
+[[epic]]
+id = 3
+slug = "epic-run-et-sprint-reviews"
+title = "Run et sprint reviews"
+description = "Monte Carlo intègre le run en début et fin de projet et les US de feedback, et l'écran montre combien de points le feedback ajoute."
+covers = ["E03", "CAP-2", "CAP-4"]
+okrs = ["OKR-1", "OKR-2", "OKR-4"]
+after = [{ epic = 1, needs = "le moteur Monte Carlo et le générateur avec graine" }]
+
+[[epic]]
+id = 2
+slug = "epic-comparaison-gauss"
+title = "Comparaison avec Gauss"
+description = "La courbe et les indicateurs de la loi de Gauss s'affichent à côté de Monte Carlo, sans run, feedback ni équipe."
+covers = ["E02", "CAP-3"]
+okrs = ["OKR-4"]
+after = [{ epic = 1, needs = "le moteur pur et les composants de prévision" }]
+
+[[epic]]
+id = 4
+slug = "epic-evolution-equipe"
+title = "Évolution de l'équipe"
+description = "Le PO indique arrivées, départs, goulot et sprint du changement, et voit la capacité sprint par sprint et le P85 avec et sans ce changement."
+covers = ["E04", "CAP-2", "CAP-5"]
+okrs = ["OKR-1", "OKR-2", "OKR-4"]
+after = [{ epic = 1, needs = "le moteur Monte Carlo et les paramètres du modèle" }]
+
+[[epic]]
+id = 6
+slug = "epic-import-backlog"
+title = "Importer le backlog (CSV et export Jira)"
+description = "Un fichier CSV ou un export Jira donne le même backlog que le copier-coller Excel, avec les mêmes erreurs par ligne."
+covers = ["E06", "CAP-1"]
+okrs = ["OKR-3"]
+after = [{ epic = 1, needs = "le validateur commun du backlog" }]
+
+[[epic]]
+id = 7
+slug = "epic-affiner-en-cours-de-projet"
+title = "Affiner une prévision en cours de projet"
+description = "À partir d'un JSON réimporté, le PO marque les US réalisées, ajoute les sprints finis et compare la nouvelle prévision à l'initiale."
+covers = ["E07", "CAP-7"]
+okrs = ["OKR-2", "OKR-3"]
+after = [{ epic = 5, needs = "le réimport JSON" }]

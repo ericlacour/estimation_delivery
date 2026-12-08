@@ -1,0 +1,64 @@
+<section class="card forecast-card" aria-labelledby="forecast-title">
+  <h2 id="forecast-title">La prévision</h2>
+  @if (result(); as r) {
+    @if (ignoredText()) {
+      <div class="alert partial-banner" role="status" data-testid="partial-banner">
+        <b>{{ ignoredText() }}</b> : corrigez les cases en rouge pour les inclure.
+      </div>
+    }
+    @if (monteCarlo(); as mc) {
+      <div class="indicators">
+        <div class="method-card method-monte-carlo" data-testid="monte-carlo">
+          <p class="method-name">
+            <i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo
+            <span class="method-detail">{{ trialCount }} tirages</span>
+          </p>
+          <p class="key-figure">
+            <span data-testid="p85">{{ mc.p85 }}</span>&ngsp;
+            <small
+              >{{ mc.p85Unit }} au P85 · P50 : <span data-testid="p50">{{ mc.p50 }}</span></small
+            >
+          </p>
+          <div class="chances">
+            <span class="chances-value" data-testid="chances">{{ mc.chances }}</span>
+            <span class="chances-label">de chances en {{ mc.deadline }}</span>
+            <div class="bar" aria-hidden="true">
+              <i [style.width.%]="mc.chancesWidth"></i>
+            </div>
+          </div>
+          @if (mc.capped) {
+            <p class="capped-note">{{ mc.capped }}</p>
+          }
+        </div>
+        <!-- Emplacement de la loi de Gauss (E02), laissé vide. -->
+        <div class="method-card method-slot" aria-hidden="true"></div>
+      </div>
+      <figure class="chart-figure">
+        <app-histogram-chart [result]="r" />
+        <figcaption class="legend">
+          <span
+            ><i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo : part des
+            {{ trialCount }} tirages finis en N sprints</span
+          >
+          <span
+            ><i class="swatch swatch-deadline" aria-hidden="true"></i>Échéance ; au-delà, barres
+            estompées</span
+          >
+        </figcaption>
+      </figure>
+    }
+  } @else {
+    <div class="empty-state" data-testid="empty-state">
+      <svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+        <rect x="8" y="40" width="9" height="22" rx="3" fill="#E2D3BF" />
+        <rect x="21" y="26" width="9" height="36" rx="3" fill="#C8B39F" />
+        <rect x="34" y="14" width="9" height="48" rx="3" fill="#FF2822" />
+        <rect x="47" y="30" width="9" height="32" rx="3" fill="#C8B39F" />
+        <circle cx="62" cy="12" r="5" fill="#FF2822" />
+      </svg>
+      <h3>La prévision apparaîtra ici</h3>
+      <p>{{ missingText() }}</p>
+      <p>Le calcul se fait sur votre poste ; rien n'est envoyé.</p>
+    </div>
+  }
+</section>

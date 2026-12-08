@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévision de livraison — trois mises en page (esquisse)</title>
+<meta name="claude:search" content="Esquisse cliquable de l'outil de prévision de livraison agile : trois mises en page comparées (une page, deux colonnes, assistant en étapes) pour saisir un backlog priorisé et une vélocité, puis lire P50, P85 et la probabilité de tenir l'échéance, Monte Carlo à côté de la loi de Gauss. On bascule entre les états prévision, premier lancement et erreurs de saisie, au poste ou au vidéoprojecteur.">
+<style>
+/* Esquisse de travail de Sally : trois mises en page à comparer.
+   Charte OVIA : couleurs, typographie, formes, mouvement. Aucun bleu, aucune police web, aucun appel réseau.
+   Monte Carlo en Point #FF2822, Gauss en Cavalier #82072A. */
+:root{
+  --violine:#511227;--cavalier:#82072A;--point:#FF2822;--sable:#C8B39F;--ble:#E2D3BF;--page:#F7F2EA;--blanc:#FFFFFF;
+  --txt:#000;--txt2:#555;--teinte:#4A3A3F;--discret:#6B5A5F;--sur-cavalier:#F3E9DC;
+  --rose:#F8E1E8;--creme:#FBF8F4;--danger-pale:#FFE9E8;--vert:#2E9E5B;
+  --r:14px;--r-sm:10px;--r-md:12px;
+  --ombre:0 16px 32px rgba(81,18,39,.16);
+  --s:1; /* échelle : 1 au poste, 1.3 au vidéoprojecteur */
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Aptos,"Aptos Display",Arial,Helvetica,sans-serif;background:var(--page);color:var(--txt);font-size:calc(14px*var(--s));line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+/* Barre de l'esquisse (hors maquette) */
+.sk{position:fixed;left:12px;bottom:12px;z-index:30;max-width:min(400px,calc(100vw - 24px));background:rgba(43,43,43,.96);color:#eee;font-size:12px;display:flex;gap:8px 14px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.sk.min>:not(#skt){display:none}
+#skt{background:var(--point)!important;color:#fff!important;font-weight:700}
+.sk b{color:#fff}.sk #skn b{color:#FFB3AF;margin-right:6px}.sk .grp{display:flex;gap:4px;align-items:center}
+.sk button{white-space:nowrap;background:#444;border:0;color:#eee;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
+.sk button.on{background:var(--point);color:#fff}
+/* Bandeau simple */
+header.bd{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--ble)}
+header.bd::after{content:"";display:block;height:3px;background:linear-gradient(90deg,#511227 0%,#82072A 70%,#FF2822 100%)}
+.bd .in{max-width:1440px;margin:0 auto;padding:12px 28px;min-height:68px;display:flex;align-items:center;gap:16px}
+.logo{width:34px;height:34px;flex:none}
+.rub{font-size:calc(11px*var(--s));font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cavalier);display:flex;align-items:center;gap:6px}
+.rub::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--point)}
+h1{margin:0;font-size:calc(22px*var(--s));color:var(--violine);font-weight:700;line-height:1.15}
+.bd .act{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{border-radius:999px;padding:8px 16px;border:1px solid var(--ble);background:var(--blanc);cursor:pointer;font-weight:600;font-size:calc(13px*var(--s));transition:transform .18s ease,box-shadow .18s ease;white-space:nowrap}
+.btn:hover{transform:translateY(-2px)}
+.btn.pri{background:var(--cavalier);color:var(--sur-cavalier);border-color:var(--cavalier)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--cavalier)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:2px solid var(--cavalier);outline-offset:2px}
+.tag{display:inline-block;font-size:calc(11px*var(--s));font-weight:600;border-radius:999px;padding:2px 9px;background:var(--rose);color:var(--cavalier);white-space:nowrap}
+.tag.ok{background:#E6F4EC;color:#1F6E40}
+main{max-width:1440px;margin:0 auto;padding:22px 28px 60px}
+.card{background:var(--blanc);border:1px solid var(--ble);border-radius:var(--r);padding:18px 20px}
+.card h2{margin:0 0 2px;font-size:calc(16px*var(--s));color:var(--violine)}
+.card .sub{margin:0 0 12px;color:var(--discret);font-size:calc(12px*var(--s))}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--violine);color:#fff;font-size:12px;font-weight:700;margin-right:8px;vertical-align:2px}
+label.l{display:block;font-size:calc(12px*var(--s));font-weight:600;color:var(--teinte);margin:12px 0 5px}
+.seg{display:inline-flex;background:var(--page);border:1px solid var(--ble);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:5px 13px;cursor:pointer;font-size:calc(13px*var(--s));color:var(--teinte)}
+.seg button.on{background:var(--cavalier);color:var(--sur-cavalier);font-weight:600}
+textarea,input[type=text],select{width:100%;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm);padding:8px 10px}
+textarea{font-family:Consolas,"Courier New",monospace;font-size:calc(12.5px*var(--s));height:190px;resize:vertical;line-height:1.5}
+.hint{font-size:calc(12px*var(--s));color:var(--discret);margin:5px 0 0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(90deg,var(--cavalier) var(--pc,20%),var(--ble) var(--pc,20%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:var(--ble)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:999px;background:var(--cavalier)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--blanc);border:3px solid var(--cavalier);box-shadow:0 2px 6px rgba(81,18,39,.3)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blanc);border:3px solid var(--cavalier);box-shadow:0 2px 6px rgba(81,18,39,.3)}
+.dlrow{display:flex;align-items:center;gap:8px}
+.dlrow .st{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--ble);background:var(--blanc);color:var(--cavalier);font-size:18px;font-weight:700;cursor:pointer;line-height:1}
+.dlrow .st:hover{background:var(--rose)}
+.ticks{display:flex;justify-content:space-between;font-size:calc(11px*var(--s));color:var(--discret);margin:0 46px 0 46px}
+.B #res{display:contents}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:7px;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm)}
+.chip{background:var(--blanc);border:1px solid var(--ble);border-radius:999px;padding:2px 9px;font-size:calc(12.5px*var(--s));font-variant-numeric:tabular-nums}
+.chip.bad{border-color:var(--point);background:var(--danger-pale);color:#B0130E;font-weight:600}
+.sum{display:flex;gap:14px;align-items:center;margin-top:10px;padding:10px 12px;background:var(--page);border-radius:var(--r-md)}
+.sum b{font-size:calc(22px*var(--s));color:var(--violine)}
+.meter{flex:1;height:8px;background:var(--ble);border-radius:999px;overflow:hidden}.meter i{display:block;height:100%;background:var(--cavalier)}
+table.us{width:100%;border-collapse:collapse;font-size:calc(12.5px*var(--s))}
+table.us th{text-align:left;color:var(--discret);font-weight:600;font-size:calc(11px*var(--s));text-transform:uppercase;letter-spacing:.06em;padding:4px 6px;border-bottom:1px solid var(--ble)}
+table.us td{padding:4px 6px;border-bottom:1px solid #F0E6D8}
+table.us td.p{text-align:right;font-variant-numeric:tabular-nums}
+table.us tr.in td{font-weight:600}
+table.us tr.out td{color:#8A7A7F}
+.prio{font-size:calc(11px*var(--s));border-radius:999px;padding:1px 8px;background:var(--page);border:1px solid var(--ble)}
+.scroll{max-height:250px;overflow:auto;border:1px solid var(--ble);border-radius:var(--r-sm)}
+details.ext{border:1px dashed var(--sable);border-radius:var(--r-md);padding:8px 12px;margin-top:12px;background:#FDFBF8}
+details.ext summary{cursor:pointer;font-weight:600;color:var(--teinte);font-size:calc(13px*var(--s))}
+details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
+.err{background:var(--danger-pale);border:1px solid #FFC9C6;border-left:4px solid var(--point);border-radius:var(--r-sm);padding:9px 12px;margin-top:10px;font-size:calc(13px*var(--s))}
+.err b{color:#B0130E}.err ul{margin:4px 0 0;padding-left:18px}
+.err code{background:#fff;border-radius:6px;padding:0 5px}
+/* Résultat */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{border:1px solid var(--ble);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden;background:var(--blanc)}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}
+.kpi.mc::before{background:var(--point)}.kpi.ga::before{background:var(--cavalier)}
+.kpi .m{font-size:calc(12px*var(--s));font-weight:700;color:var(--teinte);display:flex;align-items:center;gap:6px}
+.kpi .big{font-size:calc(34px*var(--s));font-weight:700;color:var(--violine);line-height:1.05;margin-top:6px}
+.kpi .big small{font-size:calc(15px*var(--s));font-weight:600;color:var(--teinte)}
+.kpi .l2{color:var(--teinte);margin-top:2px}
+.prob{margin-top:10px;display:flex;align-items:center;gap:10px}
+.prob .pc{font-size:calc(22px*var(--s));font-weight:700}
+.kpi.mc .pc{color:#D81A14}.kpi.ga .pc{color:var(--cavalier)}
+.prob .bar{flex:1;height:8px;border-radius:999px;background:var(--ble);overflow:hidden}.prob .bar i{display:block;height:100%}
+.kpi.mc .bar i{background:var(--point)}.kpi.ga .bar i{background:var(--cavalier)}
+.fig{margin:14px 0 0;display:flex;flex-direction:column}
+.plot{position:relative;height:calc(280px*var(--s))}
+.plot>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.legend{display:flex;gap:16px;font-size:calc(12px*var(--s));color:var(--teinte);margin-top:4px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:10px;border-radius:3px;display:inline-block}
+.hyp{margin-top:12px;font-size:calc(12px*var(--s));color:var(--discret);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{display:grid;place-items:center;text-align:center;padding:40px 20px;color:var(--teinte);border:1px dashed var(--sable);border-radius:var(--r);background:#FDFBF8}
+.empty svg{width:72px;height:72px;margin-bottom:8px;opacity:.9}
+.empty h3{margin:0 0 4px;color:var(--violine);font-size:calc(16px*var(--s))}
+.empty p{margin:0;max-width:420px}
+.blocked{opacity:.35;filter:grayscale(.6);pointer-events:none}
+/* Mises en page */
+.A .stack{display:grid;gap:16px}
+.A .bk{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.A .ctl{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.A .res{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+.A .res .kpis{grid-template-columns:1fr}
+.B .two{display:grid;grid-template-columns:minmax(360px,420px) minmax(0,1fr);gap:20px;align-items:start}
+.B .left{display:grid;gap:14px}
+main.B{padding-bottom:22px}
+.B .right{position:sticky;top:var(--top,94px);height:calc(100vh - var(--top,94px) - 22px)}
+.B .right>.card{height:100%;display:flex;flex-direction:column;overflow-y:auto}
+.B .right>.card>*{flex:none}
+.B .right .fig{flex:1 0 auto}
+.B .right .plot{flex:1 0 auto;height:auto;min-height:150px}
+.B .right .kpi{padding:10px 14px}
+.B .right .kpi .big{margin-top:2px}
+.B .right .prob{margin-top:6px}
+.B .right .card .sub{margin-bottom:10px}
+.C .steps{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.C .step{display:flex;align-items:center;gap:8px;border:1px solid var(--ble);background:var(--blanc);border-radius:999px;padding:7px 14px 7px 8px;cursor:pointer;font-weight:600;color:var(--teinte)}
+.C .step .num{margin:0;background:var(--ble);color:var(--violine)}
+.C .step.on{background:var(--violine);color:#fff;border-color:var(--violine)}
+.C .step.on .num{background:var(--point);color:#fff}
+.C .step.done .num{background:var(--cavalier);color:#fff}
+.C .stepbody{max-width:980px}
+.C .nav{display:flex;justify-content:space-between;margin-top:14px}
+.C .recap{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.note{font-size:12px;color:var(--discret);margin:0 0 14px;display:flex;gap:8px;align-items:center}
+.note b{color:var(--violine)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="sk min" role="toolbar" aria-label="Commandes de l'esquisse">
+  <button id="skt" aria-expanded="false" title="Replier ou déplier les commandes">Esquisse ▸</button>
+  <div class="grp">Mise en page : <button data-l="A">A</button><button data-l="B" class="on">B</button><button data-l="C">C</button></div>
+  <div class="grp">État : <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></div>
+  <div class="grp" id="skn" style="display:none"></div>
+  <div class="grp">Affichage : <button data-p="0" class="on">Poste</button><button data-p="1">Vidéoprojecteur</button></div>
+</div>
+
+<header class="bd"><div class="in">
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 20)"><g fill="#511227"><path d="M0-19 4-4 0 0-4-4Z"/><path d="M0 19 4 4 0 0-4 4Z"/><path d="M-19 0-4-4 0 0-4 4Z"/><path d="M19 0 4-4 0 0 4 4Z"/></g><g fill="#C8B39F" transform="rotate(45)"><path d="M0-12 2.5-3 0 0-2.5-3Z"/><path d="M0 12 2.5 3 0 0-2.5 3Z"/><path d="M-12 0-3-2.5 0 0-3 2.5Z"/><path d="M12 0 3-2.5 0 0 3 2.5Z"/></g><circle r="3.6" fill="#FF2822"/></g></svg>
+  <div><div class="rub">Pilotage agile</div><h1>Prévision de livraison</h1></div>
+  <div class="act">
+    <span class="tag ok" title="Paramètres du modèle">Paramètres par défaut</span>
+    <button class="btn ghost">Nouvelle prévision</button>
+    <button class="btn">Importer un JSON</button>
+    <button class="btn pri">Exporter</button>
+  </div>
+</div></header>
+
+<main id="app"></main>
+
+<script>
+(function(){
+/* Données d'exemple de l'ébauche */
+const BASE=[['Connexion SSO',8,'M'],['Calcul P50 / P85',13,'M'],['Saisie de la vélocité',5,'M'],['Tableau de bord équipe',13,'M'],['Connecteur Jira',21,'M'],['Import CSV des tickets',8,'M'],['Gestion des droits',13,'M'],['Historique des prévisions',13,'S'],['Comparaison de scénarios',13,'S'],['Export PDF du rapport',8,'S'],['Filtre par épopée',5,'S'],['Notifications Teams',8,'S'],['Statistiques avancées',13,'C'],['Traduction anglaise',8,'C'],['Mode sombre',3,'C'],['Thèmes de couleur',5,'C'],['Archivage automatique',5,'W'],['Application mobile',21,'W']];
+const HIST=[28,35,22,31,40,26,33,12,30,29];
+const MO={M:'Must',S:'Should',C:'Could',W:"Won't"};
+const S={l:'B',s:'ok',step:4,dl:5};
+const fr=x=>String(x).replace('.',',');
+const tgt=BASE.filter(b=>b[2]==='M'||b[2]==='S');
+const TP=tgt.reduce((a,b)=>a+b[1],0), ALLP=BASE.reduce((a,b)=>a+b[1],0);
+
+/* Calcul d'esquisse : tirage avec graine (jamais Math.random) */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd=mulberry(20261208),N=10000,cnt={};
+for(let i=0;i<N;i++){let s=0,k=0;while(s<TP){s+=HIST[Math.floor(rnd()*HIST.length)];k++}cnt[k]=(cnt[k]||0)+1}
+const mean=HIST.reduce((a,b)=>a+b)/HIST.length,sd=Math.sqrt(HIST.reduce((a,b)=>a+(b-mean)**2,0)/(HIST.length-1));
+function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
+const Phi=z=>.5*(1+erf(z/Math.SQRT2));
+const gCum=n=>n<=0?0:Phi((n*mean-TP)/(sd*Math.sqrt(n)));
+const ks=[];function setKs(){ks.length=0;for(let k=2;k<=Math.max(9,S.dl+1);k++)ks.push(k)}setKs();
+const mcP=k=>(cnt[k]||0)/N, mcCum=n=>{let c=0;for(const k in cnt)if(+k<=n)c+=cnt[k];return c/N};
+const pct=(f,p)=>{for(let n=1;n<40;n++)if(f(n)>=p)return n};
+const R={mP50:pct(mcCum,.5),mP85:pct(mcCum,.85),gP50:pct(gCum,.5),gP85:pct(gCum,.85)};
+const prob=(f)=>Math.round(f(S.dl)*100);
+
+function chart(){return `<figure class="fig"><div class="plot" role="img" aria-label="${altText()}"></div><div class="legend"><span><i class="sw" style="background:#FF2822"></i>Monte Carlo (10 000 tirages) : part des tirages finis en N sprints</span><span><i class="sw" style="background:none;border-top:2.5px dashed #82072A;height:0;border-radius:0"></i>Loi de Gauss</span></div></figure>`}
+const altText=()=>`Probabilité de livrer la cible en N sprints. Monte Carlo : P50 ${R.mP50} sprints, P85 ${R.mP85} sprints, ${prob(mcCum)} % de chances en ${S.dl} sprints. Gauss : P50 ${R.gP50}, P85 ${R.gP85}, ${prob(gCum)} %.`;
+function drawPlot(el){
+  const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const fz=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--s"))||1;const L=44,B=34,T=14,Rr=12,iw=W-L-Rr,ih=H-T-B,n=ks.length,bw=iw/n;
+  const mx=Math.max(...ks.map(k=>Math.max(mcP(k),gCum(k)-gCum(k-1))))*1.15;
+  const y=v=>T+ih-v/mx*ih;
+  let g='';
+  for(let v=0;v<=mx;v+=.1){g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#EFE5D6"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="${11*fz}" fill="#6B5A5F">${Math.round(v*100)} %</text>`}
+  ks.forEach((k,i)=>{const v=mcP(k),x=L+i*bw+bw*.18,w=bw*.64;
+    g+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${T+ih-y(v)}" rx="5" fill="#FF2822" opacity="${k<=S.dl?1:.45}"/>`;
+    g+=`<text x="${L+i*bw+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="${12*fz}" fill="#4A3A3F">${k}</text>`});
+  const pts=ks.map((k,i)=>`${L+i*bw+bw/2},${y(gCum(k)-gCum(k-1))}`).join(' ');
+  g+=`<polyline points="${pts}" fill="none" stroke="#82072A" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  ks.forEach((k,i)=>g+=`<circle cx="${L+i*bw+bw/2}" cy="${y(gCum(k)-gCum(k-1))}" r="3.5" fill="#82072A"/>`);
+  const xd=L+(ks.indexOf(S.dl)+1)*bw;
+  g+=`<line x1="${xd}" x2="${xd}" y1="${T}" y2="${T+ih}" stroke="#511227" stroke-width="1.5"/><text x="${xd-6}" y="${T+12}" text-anchor="end" font-size="${12*fz}" font-weight="700" fill="#511227">Échéance : ${S.dl} sprints</text>`;
+  g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle" font-size="${12*fz}" fill="#6B5A5F">Nombre de sprints pour livrer la cible</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+}
+
+function kpis(){
+  const k=(cls,name,p50,p85,f,extra)=>`<div class="kpi ${cls}"><div class="m"><i class="sw" style="background:${cls==='mc'?'#FF2822':'#82072A'}"></i>${name}${extra?`<span style="font-weight:400;color:var(--discret)">${extra}</span>`:''}</div>
+   <div class="big">${p85} <small>sprints au P85 · P50 : ${p50} sprints</small></div>
+   <div class="prob"><span class="pc">${prob(f)} %</span><div class="bar"><i style="width:${prob(f)}%"></i></div></div>
+   <div class="l2" style="font-size:.9em">de chances de livrer en ${S.dl} sprints</div></div>`;
+  return `<div class="kpis">${k('mc','Monte Carlo',R.mP50,R.mP85,mcCum)}${k('ga','Loi de Gauss',R.gP50,R.gP85,gCum,' · sans run, feedback ni équipe')}</div>`;
+}
+
+const errs=S=>S.s==='erreur';
+function backlogInput(){
+  const lines=BASE.map((b,i)=>i===4&&errs(S)?'Connecteur Jira ; 2l ; M':i===9&&errs(S)?'Export PDF du rapport ; 8 ; X':`${b[0]} ; ${b[1]} ; ${b[2]}`).join('\n');
+  return `<div class="row"><label class="l" style="margin-top:0">Technique de priorisation</label></div>
+  <div class="seg" role="group" aria-label="Technique de priorisation"><button class="on">MoSCoW</button><button>MVP</button><button>Note 1 à 100</button></div>
+  <label class="l" for="bl">US du backlog <span style="font-weight:400;color:var(--discret)">· une par ligne : titre ; points ; priorité, ou colonnes collées depuis Excel</span></label>
+  <textarea id="bl" spellcheck="false" placeholder="Collez ici les colonnes copiées depuis Excel (titre, points, priorité)">${S.s==='vide'?'':lines}</textarea>
+  ${errs(S)?`<div class="err" role="alert"><b>2 lignes ignorées tant qu'elles ne sont pas corrigées</b><ul><li>Ligne 5 : <code>2l</code> n'est pas un nombre de points.</li><li>Ligne 10 : <code>X</code> n'est pas une priorité MoSCoW (M, S, C ou W).</li></ul></div>`:''}
+  <details class="ext"><summary>Importer un fichier CSV ou un export Jira</summary><p>Emplacement réservé (epic E06).</p></details>`;
+}
+function target(){
+  if(S.s==='vide')return `<label class="l" style="margin-top:0">Cible livrée</label><select disabled><option>Les Must</option></select><div class="sum"><span style="color:var(--discret)">Aucune US pour l'instant</span></div>`;
+  const rows=BASE.map((b,i)=>{const bad=errs(S)&&(i===4||i===9);const inn=!bad&&(b[2]==='M'||b[2]==='S');
+    return `<tr class="${inn?'in':'out'}"><td>${i+1}</td><td>${b[0]}${bad?' <span class="tag" style="background:#FFE9E8;color:#B0130E">à corriger</span>':''}</td><td class="p">${bad&&i===4?'?':b[1]}</td><td><span class="prio">${bad&&i===9?'?':MO[b[2]]}</span></td></tr>`}).join('');
+  const tp=errs(S)?TP-8:TP, nus=errs(S)?tgt.length-1:tgt.length;
+  return `<label class="l" style="margin-top:0" for="tg">Cible livrée</label>
+  <select id="tg"><option>Les Must</option><option selected>Must + Should</option><option>Must + Should + Could</option><option>Tout le backlog, Won't compris</option></select>
+  <div class="sum"><div><b>${tp} points</b><div style="color:var(--discret);font-size:12px">${nus} US sur ${BASE.length} · ${Math.round(tp/ALLP*100)} % du backlog</div></div><div class="meter"><i style="width:${tp/ALLP*100}%"></i></div></div>
+  <div class="scroll" style="margin-top:10px"><table class="us"><thead><tr><th>#</th><th>US</th><th style="text-align:right">Points</th><th>Priorité</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="hint">En gras, les US de la cible livrée.</p>`;
+}
+function velocity(){
+  const h=S.s==='vide'?'':HIST.map((v,i)=>`<span class="chip${errs(S)&&i===7?' bad':''}">${errs(S)&&i===7?'12,5,':v}</span>`).join('');
+  return `<label class="l" style="margin-top:0" for="hi">Historique de vélocité <span style="font-weight:400;color:var(--discret)">· points livrés par sprint, du plus ancien au plus récent</span></label>
+  <div class="chips" id="hi">${h||'<span style="color:var(--discret)">28, 35, 22… (au moins trois sprints)</span>'}</div>
+  ${errs(S)?`<div class="err" role="alert"><b>Sprint 8 ignoré</b> : <code>12,5,</code> n'est pas un nombre.</div>`:`<p class="hint">${S.s==='vide'?'Au moins trois sprints.':`${HIST.length} sprints · moyenne ${fr(mean.toFixed(1))} points · écart-type ${fr(sd.toFixed(1))}`}</p>`}
+  <div class="row"><label class="l" for="dl">Échéance</label><b id="dlv">${S.dl} sprints</b></div>
+  <div class="dlrow"><button class="st" data-dd="-1" aria-label="Un sprint de moins">−</button><input id="dl" type="range" min="2" max="20" step="1" value="${S.dl}" aria-valuetext="${S.dl} sprints" style="--pc:${(S.dl-2)/18*100}%"><button class="st" data-dd="1" aria-label="Un sprint de plus">+</button></div>
+  <div class="ticks"><span>2</span><span>5</span><span>10</span><span>15</span><span>20</span></div>`;
+}
+function extras(){
+  return `<details class="ext"><summary>Run et US de feedback · Monte Carlo seulement</summary><p>Run au départ et en fin de projet, US de feedback par sprint review. Emplacement réservé (epic E03).</p></details>
+  <details class="ext"><summary>Composition de l'équipe · Monte Carlo seulement</summary><p>Développeurs et testeurs, goulot, sprint du changement. Emplacement réservé (epic E04).</p></details>`;
+}
+function result(compact){
+  if(S.s==='vide')return `<div class="empty"><div><svg viewBox="0 0 72 72" aria-hidden="true"><rect x="8" y="40" width="9" height="22" rx="3" fill="#E2D3BF"/><rect x="21" y="26" width="9" height="36" rx="3" fill="#C8B39F"/><rect x="34" y="14" width="9" height="48" rx="3" fill="#FF2822"/><rect x="47" y="30" width="9" height="32" rx="3" fill="#C8B39F"/><circle cx="62" cy="12" r="5" fill="#FF2822"/></svg>
+  <h3>La prévision apparaîtra ici</h3><p>Collez votre backlog et saisissez au moins trois sprints de vélocité. Le calcul se fait sur votre poste ; rien n'est envoyé.</p>
+  <p style="margin-top:12px"><button class="btn">Charger l'exemple</button> <button class="btn">Importer un JSON</button></p></div></div>`;
+  const banner=errs(S)?`<div class="err" style="margin:0 0 12px"><b>Prévision calculée sans 2 US et 1 sprint</b> : corrigez les lignes signalées pour les inclure.</div>`:'';
+  return `${banner}${kpis()}${chart()}
+  <div class="hyp"><span class="tag">Must + Should · ${errs(S)?TP-8:TP} points</span><span class="tag">${errs(S)?9:10} sprints d'historique</span><span class="tag">Échéance ${S.dl} sprints</span><span class="tag">Graine 20261208</span><span class="tag ok">Paramètres par défaut</span></div>`;
+}
+const card=(n,t,sub,body,extra='')=>`<section class="card" ${extra}><h2>${n?`<span class="num">${n}</span>`:''}${t}</h2>${sub?`<p class="sub">${sub}</p>`:''}${body}</section>`;
+
+function resA(){return `<div>${S.s==='vide'?'':kpis()}</div><div>${S.s==='vide'?result():result().replace(kpis(),'')}</div>`}
+function A(){
+  return `<p class="note"><b>A · Une page</b> Lecture de haut en bas, comme l'ébauche : on saisit, on descend, on lit. Le résultat sort de l'écran quand on règle le backlog.</p>
+  <div class="stack">
+  ${card(1,'Le backlog priorisé','Collez votre backlog, puis choisissez ce que vous voulez livrer.',`<div class="bk"><div>${backlogInput()}</div><div>${target()}</div></div>`)}
+  ${card(2,'Vélocité et échéance','',`<div class="ctl"><div>${velocity()}</div><div>${extras()}</div></div>`)}
+  ${card(3,'La prévision','Monte Carlo à côté de la loi de Gauss.',`<div class="res" id="res">${resA()}</div>`)}
+  </div>`;
+}
+function B(){
+  return `<p class="note"><b>B · Deux colonnes</b> Les saisies à gauche, la prévision toujours visible à droite : chaque réglage met le résultat à jour sous les yeux.</p>
+  <div class="two"><div class="left">
+  ${card(1,'Backlog','',backlogInput())}
+  ${card(2,'Cible livrée','',target())}
+  ${card(3,'Vélocité et échéance','',velocity()+extras())}
+  </div><div class="right">${card('','La prévision','Monte Carlo à côté de la loi de Gauss · mise à jour à chaque réglage.',`<div id="res">${result()}</div>`)}</div></div>`;
+}
+function C(){
+  const st=['Backlog','Cible livrée','Vélocité et échéance','Prévision'];
+  const bar=`<div class="steps" role="tablist">${st.map((t,i)=>`<button class="step ${S.step===i+1?'on':S.step>i+1?'done':''}" data-step="${i+1}" role="tab" aria-selected="${S.step===i+1}"><span class="num">${i+1}</span>${t}</button>`).join('')}</div>`;
+  let body;
+  if(S.step===1)body=card('','Collez votre backlog','',backlogInput());
+  else if(S.step===2)body=card('','Choisissez ce que vous voulez livrer','',target());
+  else if(S.step===3)body=card('','Vélocité et échéance','',velocity()+extras());
+  else body=`<div class="recap"><span class="tag">Backlog : ${BASE.length} US</span><span class="tag">Cible : Must + Should</span><span class="tag">Vélocité : ${HIST.length} sprints</span><span class="tag">Échéance : ${S.dl} sprints</span></div>`+card('','La prévision','Monte Carlo à côté de la loi de Gauss.',result());
+  const nav=`<div class="nav"><button class="btn" data-go="${Math.max(1,S.step-1)}" ${S.step===1?'disabled style="visibility:hidden"':''}>Étape précédente</button>${S.step<4?`<button class="btn pri" data-go="${S.step+1}">Étape suivante</button>`:'<button class="btn pri" data-go="1">Tester une variante</button>'}</div>`;
+  return `<p class="note"><b>C · Étapes</b> Un assistant en quatre étapes : guide la première prévision, mais chaque variante oblige à revenir en arrière.</p>${bar}<div class="stepbody">${body}${nav}</div>`;
+}
+const ro=new ResizeObserver(es=>es.forEach(e=>drawPlot(e.target)));
+function setTop(){const hd=document.querySelector('header.bd');document.documentElement.style.setProperty('--top',Math.round(hd.offsetHeight+22)+'px')}
+addEventListener('resize',setTop);
+function setDl(v){
+  S.dl=Math.min(20,Math.max(2,v));setKs();
+  const dl=document.getElementById('dl');if(dl){if(+dl.value!==S.dl)dl.value=S.dl;dl.setAttribute('aria-valuetext',S.dl+' sprints');dl.style.setProperty('--pc',(S.dl-2)/18*100+'%')}
+  const v2=document.getElementById('dlv');if(v2)v2.textContent=S.dl+' sprints';
+  const res=document.getElementById('res');
+  if(res){res.innerHTML=S.l==='A'?resA():result();res.querySelectorAll('.plot').forEach(el=>{drawPlot(el);ro.observe(el)})}
+}
+function render(){setTop();
+  const app=document.getElementById('app');app.className=S.l;
+  app.innerHTML=S.l==='A'?A():S.l==='B'?B():C();
+  app.querySelectorAll('[data-step],[data-go]').forEach(b=>b.onclick=()=>{S.step=+(b.dataset.step||b.dataset.go);render()});
+  const nt=app.querySelector('.note');document.getElementById('skn').innerHTML=nt?nt.innerHTML:'';if(nt)nt.remove();setTop();
+  app.querySelectorAll('.plot').forEach(el=>{drawPlot(el);ro.observe(el)});
+  const dl=app.querySelector('#dl');if(dl)dl.oninput=e=>setDl(+e.target.value);
+  app.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>setDl(S.dl+ +b.dataset.dd));
+}
+document.getElementById('skt').onclick=e=>{e.stopPropagation();const sk=document.querySelector('.sk');sk.classList.toggle('min');e.target.setAttribute('aria-expanded',!sk.classList.contains('min'));e.target.textContent=sk.classList.contains('min')?'Esquisse ▸':'Esquisse ▾'};
+document.querySelectorAll('.sk button[data-l],.sk button[data-s],.sk button[data-p]').forEach(b=>b.onclick=()=>{
+  const g=b.parentElement;g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  if(b.dataset.l)S.l=b.dataset.l; if(b.dataset.s)S.s=b.dataset.s;
+  if(b.dataset.p)document.documentElement.style.setProperty('--s',b.dataset.p==='1'?'1.3':'1');
+  render()});
+render();
+setTimeout(setTop,50);
+})();
+</script>
+</body>
+</html>

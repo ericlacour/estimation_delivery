@@ -1,0 +1,46 @@
+{
+  "name": "prevision-de-livraison",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "preview": "ng build && node scripts/preview.mjs",
+    "serve:dist": "node scripts/preview.mjs",
+    "test": "ng test --watch=false",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "e2e": "playwright test"
+  },
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "chart.js": "^4.6.3",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "~1.65.2",
+    "@types/node": "^24.19.4",
+    "ajv": "^8.20.0",
+    "angular-eslint": "^22.8.0",
+    "eslint": "^10.16.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": "^22.22.3 || >=24.15.0"
+  }
+}

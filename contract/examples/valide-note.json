@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "seed": 1,
+  "technique": "note",
+  "userStories": [
+    { "title": "Connexion SSO", "points": "8", "priority": "5" },
+    { "title": "Application mobile", "points": "21", "priority": "95" }
+  ],
+  "target": { "kind": "notesUpTo", "noteMax": 10 },
+  "velocityHistory": "20 25 18",
+  "deadline": 20
+}
