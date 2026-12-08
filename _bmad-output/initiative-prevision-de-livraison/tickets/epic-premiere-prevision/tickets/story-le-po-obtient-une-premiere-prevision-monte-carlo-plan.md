@@ -120,6 +120,20 @@ Dépôt vierge de code : tout est créé. Ne pas toucher `_bmad/`, `_bmad-output
 
 ## Review Triage Log
 
+Passe 1 (lentille quick) : high 0 · medium 4 · low 3 · false 2 · maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---|---|---|---|
+| 1 | Tirages arrêtés au plafond affichés « 200 sprints » au P50/P85, texte de remplacement et infobulle | medium | patch | `monte-carlo.ts` range le tirage plafonné dans `counts[200]` ; l'écran l'annonce comme une livraison (INV-1). Afficher « plus de 200 sprints ». |
+| 2 | `formatPercent` arrondit 0,996 à « 100 % » et 0,004 à « 0 % » | medium | patch | Certitude fausse : Must 81 points en 5 sprints affiche 100 % alors que la plus petite vélocité (12) ne livre que 60 points. Borner à « > 99 % » / « < 1 % ». |
+| 3 | `onPaste` insère le collage au curseur : deux backlogs fusionnent | medium | patch | `area.value.slice(0,start) + pasted + …` ; contredit « Le collage remplace le backlog » et la Design Note. |
+| 4 | Écouteur `securitypolicyviolation` posé après `goto`, filtre console trop large | medium | patch | Les violations au démarrage échappent au test de REQ-30 / INV-12. `addInitScript` et filtre limité à connect-src. |
+| 5 | Erreur de N conservée après un changement de technique | low | patch | `noteMaxError` n'est remis à zéro que dans `onTargetChange` ; correction directe. |
+| 6 | Liste désactivée toujours « Les Must » | low | patch | Branche `@else` de `target-card.html` en dur ; afficher la cible par défaut de la technique. |
+| 7 | Textes recopiant `NOTE_MIN`, `NOTE_MAX`, `MIN_VELOCITY_SPRINTS` | low | patch | `labels.ts`, placeholder de `velocity-card.html` ; AD-6. |
+| 8 | Colonne de priorité absente lue « Hors MVP » sans message ; cases en trop jetées | low | rejeté | E01-REQ-11 lit explicitement « vide » comme Hors MVP ; signaler le nombre de cases demanderait une structure nouvelle pour un cas rare. |
+| 9 | Moteur nourri de nombres et non d'une Prévision (AD-4) | false | rejeté | Le tableau des modules de l'architecture interdit à `engine` toute dépendance, `model` compris : il ne peut pas recevoir le type `Forecast`. Le service ne fait que choisir la cible et mettre en forme. |
+
 ## Design Notes
 
 - **Prévision v1 garde les saisies brutes** pour ne rien corriger en silence (INV-11) et relire les priorités au changement de technique :
