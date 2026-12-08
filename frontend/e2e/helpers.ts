@@ -40,9 +40,16 @@ export async function pasteBacklog(page: Page, text: string, selectAll = true): 
       }
       const data = new DataTransfer();
       data.setData('text/plain', value);
-      area.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-      );
+      // Firefox ignore `clipboardData` dans un événement synthétique : il lit les champs
+      // `dataType` et `data` de son ClipboardEventInit. Chromium lit `clipboardData`.
+      const init = {
+        clipboardData: data,
+        dataType: 'text/plain',
+        data: value,
+        bubbles: true,
+        cancelable: true,
+      } as ClipboardEventInit;
+      area.dispatchEvent(new ClipboardEvent('paste', init));
     },
     [text, selectAll] as [string, boolean],
   );
