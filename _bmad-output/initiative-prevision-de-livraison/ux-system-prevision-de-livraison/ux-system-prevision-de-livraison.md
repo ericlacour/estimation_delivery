@@ -18,7 +18,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 <!-- open -->
 
 - **Sources** : [PRD](../prd-prevision-de-livraison/prd-prevision-de-livraison.md), [épine d'architecture](../arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md), [ébauche](../../../docs/ebauche/prevision-de-livraison.html) (règles et contenu des écrans), [charte OVIA](../../../docs/charte-graphique-ovia.md) (couleurs, typographie, formes, mouvement).
-- **Format** : poste de travail (à partir de 1280 px), et lisible au vidéoprojecteur en revue de programme. Ni tablette ni mobile.
+- **Format** : poste de travail (à partir de 1280 px), et lisible au vidéoprojecteur en revue de programme. Ni tablette ni mobile. Pas de mode d'affichage dédié au vidéoprojecteur : l'écran affiché en 1920 × 1080 suffit (décision de l'utilisateur).
 - **Système** : hérité de la charte OVIA ; ce document ne crée pas de nouvelle marque.
 - **Habillage** : bandeau simple, sans le menu latéral du portail OVIA.
 - **Accessibilité** : lisibilité de base (contrastes vérifiés, clavier, texte de remplacement des graphiques), sans norme formelle.

@@ -191,14 +191,13 @@ table.cmp .pts{display:inline;margin-left:6px;white-space:nowrap;font-size:calc(
 table.cmp td{padding:4px 6px}
 table.cmp .p85{font-weight:700;color:var(--violine)}
 
+footer.skf{padding:2px 4px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--discret)}
+footer.skf button{border:1px dashed var(--sable);background:transparent;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--teinte);cursor:pointer}
+footer.skf button.on{border-style:solid;border-color:var(--cavalier);color:var(--cavalier);font-weight:600}
 input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
 </head>
 <body>
-<div class="sk min" role="toolbar" aria-label="Commandes de l'esquisse">
-  <button id="skt" aria-expanded="false" title="Replier ou déplier les commandes">Esquisse ▸</button>
-  <div class="grp">État : <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></div>
-  <div class="grp">Affichage : <button data-p="0" class="on">Poste</button><button data-p="1">Vidéoprojecteur</button></div>
-</div>
+
 
 <header class="bd"><div class="in">
   <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 20)"><g fill="#511227"><path d="M0-19 4-4 0 0-4-4Z"/><path d="M0 19 4 4 0 0-4 4Z"/><path d="M-19 0-4-4 0 0-4 4Z"/><path d="M19 0 4-4 0 0 4 4Z"/></g><g fill="#C8B39F" transform="rotate(45)"><path d="M0-12 2.5-3 0 0-2.5-3Z"/><path d="M0 12 2.5 3 0 0-2.5 3Z"/><path d="M-12 0-3-2.5 0 0-3 2.5Z"/><path d="M12 0 3-2.5 0 0 3 2.5Z"/></g><circle r="3.6" fill="#FF2822"/></g></svg>
@@ -212,6 +211,7 @@ input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
 </div></header>
 
 <main id="app" class="B"></main>
+<footer class="skf" aria-label="Commandes de l'esquisse"><span>Esquisse · voir l'écran dans l'état :</span> <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></footer>
 <script>
 {
 /* Données d'exemple de l'ébauche */
@@ -392,8 +392,10 @@ function renderLeft(){
   const w2=document.querySelector('.edwrap');if(w2)w2.scrollTop=sc;
   if(fid){const e=document.getElementById(fid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(_){}}}
 }
+const FOOT=document.querySelector('footer.skf');
 function render(){setTop();
-  document.getElementById('app').innerHTML=`<div class="two"><div class="left" id="left"></div><div class="right">${card('','La prévision','','<div id="res"></div>')}</div></div>`;
+  document.getElementById('app').innerHTML=`<div class="two"><div class="left"><div id="left" style="display:grid;gap:14px"></div><div id="skslot"></div></div><div class="right">${card('','La prévision','','<div id="res"></div>')}</div></div>`;
+  document.getElementById('skslot').appendChild(FOOT);
   renderLeft();renderRight();
 }
 function setDl(v){
@@ -423,7 +425,7 @@ function bindRight(){
 }
 function act(a){
   const pz=document.getElementById('pz');
-  if(a==='example'){load('ok');document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s==='ok'))}
+  if(a==='example'){load('ok');document.querySelectorAll('footer.skf [data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s==='ok'))}
   else if(a==='add'){S.bk.push({t:'',p:'',m:'M',v:'non',n:'50'});renderLeft();const w=document.querySelector('.edwrap');w.scrollTop=w.scrollHeight;document.getElementById('t'+(S.bk.length-1)).focus();return}
   else if(a==='paste-open')S.paste=true;
   else if(a==='paste-close')S.paste=false;
@@ -431,12 +433,8 @@ function act(a){
   else if(a==='paste-replace'&&pz){const n=parse(pz.value);if(!n.length){pz.focus();return}S.bk=n;S.paste=false}
   renderLeft();renderRight();
 }
-document.getElementById('skt').onclick=e=>{const sk=document.querySelector('.sk');sk.classList.toggle('min');e.target.setAttribute('aria-expanded',!sk.classList.contains('min'));e.target.textContent=sk.classList.contains('min')?'Esquisse ▸':'Esquisse ▾'};
-document.querySelectorAll('.sk button[data-s],.sk button[data-p]').forEach(b=>b.onclick=()=>{
-  b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  if(b.dataset.s)load(b.dataset.s);
-  if(b.dataset.p)document.documentElement.style.setProperty('--s',b.dataset.p==='1'?'1.3':'1');
-  render()});
+document.querySelectorAll('footer.skf button[data-s]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('footer.skf button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.s);render();scrollTo(0,0)});
 load('ok');render();setTimeout(setTop,50);
 }
 
