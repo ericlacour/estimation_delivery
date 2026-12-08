@@ -82,7 +82,8 @@ Règles tenues ou non, héritées par tous les epics.
 - **INV-5 — Hypothèses jointes :** Chaque export PDF et JSON doit contenir les hypothèses de la prévision : historique, cible, échéance, run, feedback, équipe, nombre de tirages et date de la prévision.
 - **INV-6 — Prévision rejouable :** WHEN un utilisateur réimporte un export JSON, l'outil doit redonner les mêmes P50, P85 et probabilités, grâce à la graine aléatoire exportée.
 - **INV-7 — Aller-retour sans perte :** WHEN un utilisateur réimporte un export JSON, l'outil doit restituer toutes les saisies et tous les réglages à l'identique.
-- **INV-8 — Format versionné :** IF un fichier JSON est abîmé ou d'une version non prise en charge, THEN l'outil doit refuser tout le fichier et expliquer la raison.
+- **INV-8 — Format versionné :** IF un fichier JSON est abîmé ou d'une version que l'outil ne sait pas convertir, THEN l'outil doit refuser tout le fichier et expliquer la raison.
+- **INV-8b — Conversion des anciennes versions :** WHEN un utilisateur importe un JSON d'une version antérieure prise en charge, l'outil doit le convertir au format courant.
 - **INV-9 — Aucune erreur avalée :** IF une ligne du backlog ou une vélocité est invalide, THEN l'outil doit montrer la donnée en cause et la raison, avant tout calcul qui l'ignore.
 - **INV-10 — Rien ne quitte le poste :** Le système ne doit conserver ni le backlog ni l'historique de vélocité côté serveur.
 
