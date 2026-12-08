@@ -22,12 +22,14 @@ html,body{margin:0}
 body{font-family:Aptos,"Aptos Display",Arial,Helvetica,sans-serif;background:var(--page);color:var(--txt);font-size:calc(14px*var(--s));line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
 /* Barre de l'esquisse (hors maquette) */
-.sk{position:sticky;top:0;z-index:20;background:#2b2b2b;color:#eee;font-size:12px;display:flex;gap:18px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+.sk{position:fixed;left:12px;bottom:12px;z-index:30;max-width:min(400px,calc(100vw - 24px));background:rgba(43,43,43,.96);color:#eee;font-size:12px;display:flex;gap:8px 14px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.sk.min>:not(#skt){display:none}
+#skt{background:var(--point)!important;color:#fff!important;font-weight:700}
 .sk b{color:#fff}.sk #skn b{color:#FFB3AF;margin-right:6px}.sk .grp{display:flex;gap:4px;align-items:center}
-.sk button{background:#444;border:0;color:#eee;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
+.sk button{white-space:nowrap;background:#444;border:0;color:#eee;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
 .sk button.on{background:var(--point);color:#fff}
 /* Bandeau simple */
-header.bd{position:sticky;top:36px;z-index:10;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--ble)}
+header.bd{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--ble)}
 header.bd::after{content:"";display:block;height:3px;background:linear-gradient(90deg,#511227 0%,#82072A 70%,#FF2822 100%)}
 .bd .in{max-width:1440px;margin:0 auto;padding:12px 28px;min-height:68px;display:flex;align-items:center;gap:16px}
 .logo{width:34px;height:34px;flex:none}
@@ -110,10 +112,12 @@ details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
 .A .res .kpis{grid-template-columns:1fr}
 .B .two{display:grid;grid-template-columns:minmax(360px,420px) minmax(0,1fr);gap:20px;align-items:start}
 .B .left{display:grid;gap:14px}
-.B .right{position:sticky;top:var(--top,120px);height:calc(100vh - var(--top,120px) - 16px);min-height:420px}
-.B .right>.card{height:100%;display:flex;flex-direction:column;overflow:hidden}
-.B .right .fig{flex:1;min-height:0}
-.B .right .plot{flex:1;height:auto;min-height:150px}
+main.B{padding-bottom:22px}
+.B .right{position:sticky;top:var(--top,94px);height:calc(100vh - var(--top,94px) - 22px)}
+.B .right>.card{height:100%;display:flex;flex-direction:column;overflow-y:auto}
+.B .right>.card>*{flex:none}
+.B .right .fig{flex:1 0 auto}
+.B .right .plot{flex:1 0 auto;height:auto;min-height:150px}
 .B .right .kpi{padding:10px 14px}
 .B .right .kpi .big{margin-top:2px}
 .B .right .prob{margin-top:6px}
@@ -134,10 +138,10 @@ details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
 </head>
 <body>
 <div class="sk" role="toolbar" aria-label="Commandes de l'esquisse">
-  <b>Esquisse</b>
-  <div class="grp">Mise en page : <button data-l="A" class="on">A · Une page</button><button data-l="B">B · Deux colonnes</button><button data-l="C">C · Étapes</button></div>
+  <button id="skt" aria-expanded="true" title="Replier ou déplier les commandes">Esquisse ▾</button>
+  <div class="grp">Mise en page : <button data-l="A">A</button><button data-l="B" class="on">B</button><button data-l="C">C</button></div>
   <div class="grp">État : <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></div>
-  <div class="grp" id="skn" style="flex-basis:100%;order:10;color:#ccc"></div>
+  <div class="grp" id="skn" style="display:none"></div>
   <div class="grp">Affichage : <button data-p="0" class="on">Poste</button><button data-p="1">Vidéoprojecteur</button></div>
 </div>
 
@@ -160,7 +164,7 @@ details.ext p{margin:6px 0 0;color:var(--discret);font-size:calc(12px*var(--s))}
 const BASE=[['Connexion SSO',8,'M'],['Calcul P50 / P85',13,'M'],['Saisie de la vélocité',5,'M'],['Tableau de bord équipe',13,'M'],['Connecteur Jira',21,'M'],['Import CSV des tickets',8,'M'],['Gestion des droits',13,'M'],['Historique des prévisions',13,'S'],['Comparaison de scénarios',13,'S'],['Export PDF du rapport',8,'S'],['Filtre par épopée',5,'S'],['Notifications Teams',8,'S'],['Statistiques avancées',13,'C'],['Traduction anglaise',8,'C'],['Mode sombre',3,'C'],['Thèmes de couleur',5,'C'],['Archivage automatique',5,'W'],['Application mobile',21,'W']];
 const HIST=[28,35,22,31,40,26,33,12,30,29];
 const MO={M:'Must',S:'Should',C:'Could',W:"Won't"};
-const S={l:'A',s:'ok',step:4,dl:5};
+const S={l:'B',s:'ok',step:4,dl:5};
 const fr=x=>String(x).replace('.',',');
 const tgt=BASE.filter(b=>b[2]==='M'||b[2]==='S');
 const TP=tgt.reduce((a,b)=>a+b[1],0), ALLP=BASE.reduce((a,b)=>a+b[1],0);
@@ -173,7 +177,7 @@ const mean=HIST.reduce((a,b)=>a+b)/HIST.length,sd=Math.sqrt(HIST.reduce((a,b)=>a
 function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
 const Phi=z=>.5*(1+erf(z/Math.SQRT2));
 const gCum=n=>n<=0?0:Phi((n*mean-TP)/(sd*Math.sqrt(n)));
-const ks=[];for(let k=2;k<=9;k++)ks.push(k);
+const ks=[];function setKs(){ks.length=0;for(let k=2;k<=Math.max(9,S.dl+1);k++)ks.push(k)}setKs();
 const mcP=k=>(cnt[k]||0)/N, mcCum=n=>{let c=0;for(const k in cnt)if(+k<=n)c+=cnt[k];return c/N};
 const pct=(f,p)=>{for(let n=1;n<40;n++)if(f(n)>=p)return n};
 const R={mP50:pct(mcCum,.5),mP85:pct(mcCum,.85),gP50:pct(gCum,.5),gP85:pct(gCum,.85)};
@@ -200,8 +204,8 @@ function drawPlot(el){
 }
 
 function kpis(){
-  const k=(cls,name,p50,p85,f,extra)=>`<div class="kpi ${cls}"><div class="m"><i class="sw" style="background:${cls==='mc'?'#FF2822':'#82072A'}"></i>${name}</div>
-   <div class="big">${p85} <small>sprints au P85</small></div><div class="l2">P50 : <b>${p50} sprints</b>${extra||''}</div>
+  const k=(cls,name,p50,p85,f,extra)=>`<div class="kpi ${cls}"><div class="m"><i class="sw" style="background:${cls==='mc'?'#FF2822':'#82072A'}"></i>${name}${extra?`<span style="font-weight:400;color:var(--discret)">${extra}</span>`:''}</div>
+   <div class="big">${p85} <small>sprints au P85 · P50 : ${p50} sprints</small></div>
    <div class="prob"><span class="pc">${prob(f)} %</span><div class="bar"><i style="width:${prob(f)}%"></i></div></div>
    <div class="l2" style="font-size:.9em">de chances de livrer en ${S.dl} sprints</div></div>`;
   return `<div class="kpis">${k('mc','Monte Carlo',R.mP50,R.mP85,mcCum)}${k('ga','Loi de Gauss',R.gP50,R.gP85,gCum,' · sans run, feedback ni équipe')}</div>`;
@@ -234,7 +238,7 @@ function velocity(){
   <div class="chips" id="hi">${h||'<span style="color:var(--discret)">28, 35, 22… (au moins trois sprints)</span>'}</div>
   ${errs(S)?`<div class="err" role="alert"><b>Sprint 8 ignoré</b> : <code>12,5,</code> n'est pas un nombre.</div>`:`<p class="hint">${S.s==='vide'?'Au moins trois sprints.':`${HIST.length} sprints · moyenne ${fr(mean.toFixed(1))} points · écart-type ${fr(sd.toFixed(1))}`}</p>`}
   <div class="row"><label class="l" for="dl">Échéance</label><b>${S.dl} sprints</b></div>
-  <input id="dl" type="range" min="1" max="30" value="${S.dl}" aria-valuetext="${S.dl} sprints">`;
+  <input id="dl" type="range" min="2" max="15" value="${S.dl}" aria-valuetext="${S.dl} sprints">`;
 }
 function extras(){
   return `<details class="ext"><summary>Run et US de feedback · Monte Carlo seulement</summary><p>Run au départ et en fin de projet, US de feedback par sprint review. Emplacement réservé (epic E03).</p></details>
@@ -278,7 +282,7 @@ function C(){
   return `<p class="note"><b>C · Étapes</b> Un assistant en quatre étapes : guide la première prévision, mais chaque variante oblige à revenir en arrière.</p>${bar}<div class="stepbody">${body}${nav}</div>`;
 }
 const ro=new ResizeObserver(es=>es.forEach(e=>drawPlot(e.target)));
-function setTop(){const sk=document.querySelector('.sk').offsetHeight,hd=document.querySelector('header.bd');hd.style.top=sk+'px';document.documentElement.style.setProperty('--top',Math.round(sk+hd.offsetHeight+22)+'px')}
+function setTop(){const hd=document.querySelector('header.bd');document.documentElement.style.setProperty('--top',Math.round(hd.offsetHeight+22)+'px')}
 addEventListener('resize',setTop);
 function render(){setTop();
   const app=document.getElementById('app');app.className=S.l;
@@ -286,9 +290,10 @@ function render(){setTop();
   app.querySelectorAll('[data-step],[data-go]').forEach(b=>b.onclick=()=>{S.step=+(b.dataset.step||b.dataset.go);render()});
   const nt=app.querySelector('.note');document.getElementById('skn').innerHTML=nt?nt.innerHTML:'';if(nt)nt.remove();setTop();
   app.querySelectorAll('.plot').forEach(el=>{drawPlot(el);ro.observe(el)});
-  const dl=app.querySelector('#dl');if(dl)dl.oninput=e=>{S.dl=+e.target.value;if(S.dl<2)S.dl=2;if(S.dl>9)S.dl=9;render();document.getElementById('dl').focus()};
+  const dl=app.querySelector('#dl');if(dl)dl.oninput=e=>{S.dl=+e.target.value;if(S.dl<2)S.dl=2;if(S.dl>15)S.dl=15;setKs();render();document.getElementById('dl').focus()};
 }
-document.querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{
+document.getElementById('skt').onclick=e=>{e.stopPropagation();const sk=document.querySelector('.sk');sk.classList.toggle('min');e.target.setAttribute('aria-expanded',!sk.classList.contains('min'));e.target.textContent=sk.classList.contains('min')?'Esquisse ▸':'Esquisse ▾'};
+document.querySelectorAll('.sk button[data-l],.sk button[data-s],.sk button[data-p]').forEach(b=>b.onclick=()=>{
   const g=b.parentElement;g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   if(b.dataset.l)S.l=b.dataset.l; if(b.dataset.s)S.s=b.dataset.s;
   if(b.dataset.p)document.documentElement.style.setProperty('--s',b.dataset.p==='1'?'1.3':'1');
