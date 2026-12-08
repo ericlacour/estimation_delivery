@@ -190,6 +190,42 @@ table.cmp th{white-space:nowrap}
 table.cmp .pts{display:inline;margin-left:6px;white-space:nowrap;font-size:calc(11px*var(--s));color:var(--discret);font-weight:400}
 table.cmp td{padding:4px 6px}
 table.cmp .p85{font-weight:700;color:var(--violine)}
+/* Aide : comment ça marche */
+.hbtn{display:inline-flex;align-items:center;gap:6px}
+.hbtn .q{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--rose);color:var(--cavalier);font-weight:700;font-size:12px}
+.help{position:fixed;inset:0;z-index:40;background:rgba(61,12,30,.35);display:grid;place-items:start center;padding:84px 16px 16px;overflow:auto}
+.help[hidden]{display:none}
+.hbox{position:relative;width:min(900px,100%);background:var(--blanc);border-radius:18px;box-shadow:0 24px 48px rgba(81,18,39,.28);padding:22px 24px 18px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.hx{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:transparent;font-size:22px;color:var(--teinte);cursor:pointer}
+.hx:hover{background:var(--rose)}
+.hbox h2{margin:0 0 2px;color:var(--violine);font-size:20px}
+.hbox .lead{margin:0 0 14px;color:var(--teinte)}
+.hcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hcol{border:1px solid var(--ble);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden}
+.hcol::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}
+.hcol.mc::before{background:var(--point)}.hcol.ga::before{background:var(--cavalier)}
+.hcol h3{margin:0;font-size:16px;color:var(--violine);display:flex;align-items:center;gap:8px}
+.hcol .tl{margin:2px 0 8px;color:var(--discret);font-size:12.5px}
+.hcol ol{margin:8px 0 0;padding-left:20px;color:var(--teinte)}
+.hcol li{margin:3px 0}
+.hcol .plus{margin:8px 0 0;font-size:12.5px;padding:6px 10px;border-radius:10px}
+.hcol.mc .plus{background:#FFF0EF;color:#8A1210}.hcol.ga .plus{background:var(--page);color:var(--teinte)}
+.ill{background:var(--page);border-radius:12px;padding:8px 10px;height:132px;display:flex;flex-direction:column;justify-content:center}
+.fut{display:flex;align-items:center;gap:3px;margin:3px 0;font-size:11px;font-variant-numeric:tabular-nums}
+.fut .lb{width:54px;color:var(--discret)}
+.fut .sp{height:20px;display:grid;place-items:center;border-radius:5px;background:#FFD2CF;color:#8A1210;font-weight:600}
+.fut .end{margin-left:6px;font-weight:700;color:var(--violine);white-space:nowrap}
+.ill svg{width:100%;height:100%;display:block}
+.hread{margin-top:14px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline;padding:12px 14px;border-radius:var(--r);background:var(--page);font-size:13px}
+.hread b{color:var(--violine)}
+.hwhy{margin:10px 0 0;font-size:13px;color:var(--teinte)}
+.fut .row2{flex:1;min-width:0}
+.fut .bars{display:flex;gap:2px}
+.fut .sp{min-width:0;overflow:hidden}
+.fut .end{width:62px;text-align:right}
+.fut .cap{color:var(--discret);font-size:11px}
+@media (max-height:760px){.help{padding-top:12px}.hbox{padding:16px 20px 14px}.hbox .lead{margin-bottom:10px}.hcol ol{margin-top:6px}}
 
 footer.skf{padding:2px 4px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--discret)}
 footer.skf button{border:1px dashed var(--sable);background:transparent;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--teinte);cursor:pointer}
@@ -204,13 +240,14 @@ input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
   <div><div class="rub">Pilotage agile</div><h1>Prévision de livraison</h1></div>
   <div class="act">
     <span class="tag ok" title="Paramètres du modèle">Paramètres par défaut</span>
-    <button class="btn ghost">Nouvelle prévision</button>
+    <button class="btn ghost hbtn" id="hbtn" aria-haspopup="dialog"><span class="q">?</span>Comment ça marche ?</button><button class="btn ghost">Nouvelle prévision</button>
     <button class="btn">Importer un JSON</button>
     <button class="btn pri">Exporter</button>
   </div>
 </div></header>
 
 <main id="app" class="B"></main>
+<div class="help" id="help" hidden><div class="hbox" role="dialog" aria-modal="true" aria-labelledby="hT"><button class="hx" id="hx" aria-label="Fermer">×</button><div id="hbody"></div></div></div>
 <footer class="skf" aria-label="Commandes de l'esquisse"><span>Esquisse · voir l'écran dans l'état :</span> <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></footer>
 <script>
 {
@@ -435,6 +472,60 @@ function act(a){
 }
 document.querySelectorAll('footer.skf button[data-s]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('footer.skf button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.s);render();scrollTo(0,0)});
+
+/* ---------- Aide : Monte Carlo et loi de Gauss, en clair ---------- */
+function helpHtml(){
+  const g=goodHist(),ok=g.length>=3&&validUs().length;
+  const h=ok?g:HIST,tp=ok&&tgPts(S.tg)>0?tgPts(S.tg):128,r=sim0(h,tp);
+  const rnd=mulberry(7),futs=[];
+  for(let f=0;f<3;f++){const v=[];let s=0;while(s<tp&&v.length<12){const x=h[Math.floor(rnd()*h.length)];v.push(x);s+=x}futs.push(v)}
+  const mx=Math.max(...futs.map(v=>v.length));
+  const tot=v=>v.reduce((a,b)=>a+b,0),mt=Math.max(...futs.map(tot));
+  const fut=futs.map((v,i)=>`<div class="fut"><span class="lb">Futur ${i+1}</span><span class="row2"><span class="bars" style="width:${tot(v)/mt*100}%">${v.map(x=>`<span class="sp" style="flex:${x} 0 0">${fmt(x)}</span>`).join('')}</span></span><span class="end">${v.length} sprints</span></div>`).join('')
+   +`<div class="fut"><span class="lb"></span><span class="row2 cap">Chaque case : un sprint tiré au hasard dans l'historique.</span><span class="end"></span></div>`;
+  // courbe en cloche des points livrés en N sprints (N = échéance)
+  const N=S.dl,mu=N*r.mean,sg=r.sd*Math.sqrt(N),W=360,H=112,x0=mu-3.2*sg,x1=mu+3.2*sg,X=v=>(v-x0)/(x1-x0)*W,Y=v=>H-18-v*(H-30);
+  const pdf=v=>Math.exp(-((v-mu)**2)/(2*sg*sg));
+  let path='',area='';for(let i=0;i<=80;i++){const v=x0+(x1-x0)*i/80;path+=(i?'L':'M')+X(v).toFixed(1)+','+Y(pdf(v)).toFixed(1)}
+  const tx=Math.min(Math.max(tp,x0),x1);
+  for(let i=0;i<=60;i++){const v=tx+(x1-tx)*i/60;area+=(i?'L':'M')+X(v).toFixed(1)+','+Y(pdf(v)).toFixed(1)}
+  area+=`L${X(x1).toFixed(1)},${Y(0)}L${X(tx).toFixed(1)},${Y(0)}Z`;
+  const gp=Math.round(r.gCum(N)*100),mp=Math.round(r.mcCum(N)*100);
+  const bell=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe en cloche des points livrés en ${N} sprints ; la part à droite de la cible vaut ${gp} %.">
+   <path d="${area}" fill="#82072A" opacity=".22"/><path d="${path}" fill="none" stroke="#82072A" stroke-width="2.5"/>
+   <line x1="${X(tx)}" x2="${X(tx)}" y1="10" y2="${Y(0)}" stroke="#511227" stroke-width="1.5"/>
+   <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#C8B39F"/>
+   <text x="${X(tx)+5}" y="22" font-size="11" font-weight="700" fill="#511227" stroke="#F7F2EA" stroke-width="4" paint-order="stroke">Cible : ${tp} points</text>
+   <text x="${X(mu)}" y="${H-3}" font-size="11" fill="#6B5A5F" text-anchor="middle">moyenne × ${N} = ${Math.round(mu)} points</text>
+   <text x="${Math.min(W-4,X(tx)+(W-X(tx))/2)}" y="${Y(0)-8}" font-size="12" font-weight="700" fill="#82072A" text-anchor="middle" stroke="#F7F2EA" stroke-width="4" paint-order="stroke">${gp} %</text></svg>`;
+  return `<h2 id="hT">Deux façons de prévoir</h2>
+  <p class="lead">Les deux méthodes partent de la même chose : les points que votre équipe a livrés à chaque sprint passé${ok?` (${h.length} sprints, ${fmt(+r.mean.toFixed(1))} points en moyenne)`:''}.</p>
+  <div class="hcols">
+   <section class="hcol mc"><h3><i class="sw" style="background:#FF2822"></i>Monte Carlo</h3><p class="tl">On joue l'avenir 10 000 fois.</p>
+    <div class="ill" aria-hidden="true">${fut}</div>
+    <ol><li>Pour chaque sprint à venir, l'outil tire au hasard une vélocité passée de l'équipe.</li>
+    <li>Il les additionne jusqu'à livrer la cible (${tp} points) : c'est un futur possible.</li>
+    <li>Il recommence 10 000 fois et compte : <b>${mp} %</b> des futurs livrent en ${N} sprints.</li></ol>
+    <p class="plus">Chaque futur peut aussi subir le run, recevoir des US de feedback ou changer d'équipe.</p></section>
+   <section class="hcol ga"><h3><i class="sw" style="background:#82072A"></i>Loi de Gauss</h3><p class="tl">On résume l'historique en deux chiffres.</p>
+    <div class="ill">${bell}</div>
+    <ol><li>L'outil calcule la moyenne (${fmt(+r.mean.toFixed(1))} points) et l'écart-type (${fmt(+r.sd.toFixed(1))}) des sprints passés.</li>
+    <li>Une formule en déduit la courbe en cloche des points livrés en ${N} sprints.</li>
+    <li>La part de la courbe au-delà de la cible donne la probabilité : <b>${gp} %</b>.</li></ol>
+    <p class="plus">Rapide et classique, mais elle ne voit ni le run, ni le feedback, ni les changements d'équipe.</p></section>
+  </div>
+  <div class="hread"><b>P50</b><span>Une chance sur deux de livrer à ce sprint ou avant.</span><b>P85</b><span>85 chances sur 100 : le sprint qu'on peut annoncer avec confiance.</span></div>
+  <p class="hwhy">Si les deux méthodes donnent presque la même chose, l'historique suffit. Si elles s'écartent, c'est que le run, le feedback ou l'équipe pèsent : Monte Carlo en tient compte, Gauss non.</p>`;
+}
+const fmt=x=>String(x).replace('.',',');
+function sim0(h,tp){const keep=S.hist;S.hist=h.map(String);const r=sim(tp);S.hist=keep;return r}
+let lastFocus=null;
+function openHelp(){lastFocus=document.activeElement;document.getElementById('hbody').innerHTML=helpHtml();const d=document.getElementById('help');d.hidden=false;document.getElementById('hx').focus()}
+function closeHelp(){document.getElementById('help').hidden=true;if(lastFocus)lastFocus.focus()}
+document.getElementById('hbtn').onclick=openHelp;
+document.getElementById('hx').onclick=closeHelp;
+document.getElementById('help').onclick=e=>{if(e.target.id==='help')closeHelp()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('help').hidden)closeHelp()});
 load('ok');render();setTimeout(setTop,50);
 }
 

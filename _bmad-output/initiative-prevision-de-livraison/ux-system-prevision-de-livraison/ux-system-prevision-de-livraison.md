@@ -42,6 +42,11 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
   - MoSCoW : Must, Should, Could, Won't. Cibles : Les Must, Must + Should, Must + Should + Could, tout le backlog.
   - MVP : MVP ou Hors MVP. Cibles : le MVP, tout le backlog.
   - Note de 1 à 100 : cible « les notes de 1 à N », N réglable. La comparaison propose 10, 25, 50, la valeur N choisie et tout le backlog.
+- **Aide « Comment ça marche ? »** : un bouton du bandeau ouvre une fenêtre qui explique les deux méthodes côte à côte, avec les chiffres de la prévision en cours.
+  - Monte Carlo : trois futurs tirés au hasard dans l'historique, puis le compte sur 10 000 futurs.
+  - Gauss : moyenne, écart-type et courbe en cloche des points livrés à l'échéance.
+  - En bas : le sens de P50 et P85, et pourquoi les deux méthodes peuvent s'écarter.
+  - La fenêtre se ferme par ×, par Échap ou par un clic à côté ; le focus revient au bouton.
 
 ## Interaction and accessibility
 <!-- open -->
