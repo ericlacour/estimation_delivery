@@ -35,6 +35,8 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 ## Component and state patterns
 <!-- open -->
 
+- **Curseur d'échéance** : de 2 à 20 sprints, avec des boutons − et + et les flèches du clavier. Pendant qu'on le fait glisser, seule la prévision se met à jour ; la colonne des saisies n'est pas redessinée, pour que le glissement reste fluide. Le graphique s'élargit jusqu'à l'échéance choisie.
+
 ## Interaction and accessibility
 <!-- open -->
 

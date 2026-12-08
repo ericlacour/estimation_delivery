@@ -56,7 +56,17 @@ label.l{display:block;font-size:calc(12px*var(--s));font-weight:600;color:var(--
 textarea,input[type=text],select{width:100%;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm);padding:8px 10px}
 textarea{font-family:Consolas,"Courier New",monospace;font-size:calc(12.5px*var(--s));height:190px;resize:vertical;line-height:1.5}
 .hint{font-size:calc(12px*var(--s));color:var(--discret);margin:5px 0 0}
-input[type=range]{width:100%;accent-color:var(--cavalier)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(90deg,var(--cavalier) var(--pc,20%),var(--ble) var(--pc,20%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:var(--ble)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:999px;background:var(--cavalier)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--blanc);border:3px solid var(--cavalier);box-shadow:0 2px 6px rgba(81,18,39,.3)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blanc);border:3px solid var(--cavalier);box-shadow:0 2px 6px rgba(81,18,39,.3)}
+.dlrow{display:flex;align-items:center;gap:8px}
+.dlrow .st{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--ble);background:var(--blanc);color:var(--cavalier);font-size:18px;font-weight:700;cursor:pointer;line-height:1}
+.dlrow .st:hover{background:var(--rose)}
+.ticks{display:flex;justify-content:space-between;font-size:calc(11px*var(--s));color:var(--discret);margin:0 46px 0 46px}
+.B #res{display:contents}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;padding:7px;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm)}
 .chip{background:var(--blanc);border:1px solid var(--ble);border-radius:999px;padding:2px 9px;font-size:calc(12.5px*var(--s));font-variant-numeric:tabular-nums}
@@ -137,8 +147,8 @@ main.B{padding-bottom:22px}
 </style>
 </head>
 <body>
-<div class="sk" role="toolbar" aria-label="Commandes de l'esquisse">
-  <button id="skt" aria-expanded="true" title="Replier ou déplier les commandes">Esquisse ▾</button>
+<div class="sk min" role="toolbar" aria-label="Commandes de l'esquisse">
+  <button id="skt" aria-expanded="false" title="Replier ou déplier les commandes">Esquisse ▸</button>
   <div class="grp">Mise en page : <button data-l="A">A</button><button data-l="B" class="on">B</button><button data-l="C">C</button></div>
   <div class="grp">État : <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></div>
   <div class="grp" id="skn" style="display:none"></div>
@@ -237,8 +247,9 @@ function velocity(){
   return `<label class="l" style="margin-top:0" for="hi">Historique de vélocité <span style="font-weight:400;color:var(--discret)">· points livrés par sprint, du plus ancien au plus récent</span></label>
   <div class="chips" id="hi">${h||'<span style="color:var(--discret)">28, 35, 22… (au moins trois sprints)</span>'}</div>
   ${errs(S)?`<div class="err" role="alert"><b>Sprint 8 ignoré</b> : <code>12,5,</code> n'est pas un nombre.</div>`:`<p class="hint">${S.s==='vide'?'Au moins trois sprints.':`${HIST.length} sprints · moyenne ${fr(mean.toFixed(1))} points · écart-type ${fr(sd.toFixed(1))}`}</p>`}
-  <div class="row"><label class="l" for="dl">Échéance</label><b>${S.dl} sprints</b></div>
-  <input id="dl" type="range" min="2" max="15" value="${S.dl}" aria-valuetext="${S.dl} sprints">`;
+  <div class="row"><label class="l" for="dl">Échéance</label><b id="dlv">${S.dl} sprints</b></div>
+  <div class="dlrow"><button class="st" data-dd="-1" aria-label="Un sprint de moins">−</button><input id="dl" type="range" min="2" max="20" step="1" value="${S.dl}" aria-valuetext="${S.dl} sprints" style="--pc:${(S.dl-2)/18*100}%"><button class="st" data-dd="1" aria-label="Un sprint de plus">+</button></div>
+  <div class="ticks"><span>2</span><span>5</span><span>10</span><span>15</span><span>20</span></div>`;
 }
 function extras(){
   return `<details class="ext"><summary>Run et US de feedback · Monte Carlo seulement</summary><p>Run au départ et en fin de projet, US de feedback par sprint review. Emplacement réservé (epic E03).</p></details>
@@ -254,12 +265,13 @@ function result(compact){
 }
 const card=(n,t,sub,body,extra='')=>`<section class="card" ${extra}><h2>${n?`<span class="num">${n}</span>`:''}${t}</h2>${sub?`<p class="sub">${sub}</p>`:''}${body}</section>`;
 
+function resA(){return `<div>${S.s==='vide'?'':kpis()}</div><div>${S.s==='vide'?result():result().replace(kpis(),'')}</div>`}
 function A(){
   return `<p class="note"><b>A · Une page</b> Lecture de haut en bas, comme l'ébauche : on saisit, on descend, on lit. Le résultat sort de l'écran quand on règle le backlog.</p>
   <div class="stack">
   ${card(1,'Le backlog priorisé','Collez votre backlog, puis choisissez ce que vous voulez livrer.',`<div class="bk"><div>${backlogInput()}</div><div>${target()}</div></div>`)}
   ${card(2,'Vélocité et échéance','',`<div class="ctl"><div>${velocity()}</div><div>${extras()}</div></div>`)}
-  ${card(3,'La prévision','Monte Carlo à côté de la loi de Gauss.',`<div class="res"><div>${S.s==='vide'?'':kpis()}</div><div>${S.s==='vide'?result():result().replace(kpis(),'')}</div></div>`)}
+  ${card(3,'La prévision','Monte Carlo à côté de la loi de Gauss.',`<div class="res" id="res">${resA()}</div>`)}
   </div>`;
 }
 function B(){
@@ -268,7 +280,7 @@ function B(){
   ${card(1,'Backlog','',backlogInput())}
   ${card(2,'Cible livrée','',target())}
   ${card(3,'Vélocité et échéance','',velocity()+extras())}
-  </div><div class="right">${card('','La prévision','Monte Carlo à côté de la loi de Gauss · mise à jour à chaque réglage.',result())}</div></div>`;
+  </div><div class="right">${card('','La prévision','Monte Carlo à côté de la loi de Gauss · mise à jour à chaque réglage.',`<div id="res">${result()}</div>`)}</div></div>`;
 }
 function C(){
   const st=['Backlog','Cible livrée','Vélocité et échéance','Prévision'];
@@ -284,13 +296,21 @@ function C(){
 const ro=new ResizeObserver(es=>es.forEach(e=>drawPlot(e.target)));
 function setTop(){const hd=document.querySelector('header.bd');document.documentElement.style.setProperty('--top',Math.round(hd.offsetHeight+22)+'px')}
 addEventListener('resize',setTop);
+function setDl(v){
+  S.dl=Math.min(20,Math.max(2,v));setKs();
+  const dl=document.getElementById('dl');if(dl){if(+dl.value!==S.dl)dl.value=S.dl;dl.setAttribute('aria-valuetext',S.dl+' sprints');dl.style.setProperty('--pc',(S.dl-2)/18*100+'%')}
+  const v2=document.getElementById('dlv');if(v2)v2.textContent=S.dl+' sprints';
+  const res=document.getElementById('res');
+  if(res){res.innerHTML=S.l==='A'?resA():result();res.querySelectorAll('.plot').forEach(el=>{drawPlot(el);ro.observe(el)})}
+}
 function render(){setTop();
   const app=document.getElementById('app');app.className=S.l;
   app.innerHTML=S.l==='A'?A():S.l==='B'?B():C();
   app.querySelectorAll('[data-step],[data-go]').forEach(b=>b.onclick=()=>{S.step=+(b.dataset.step||b.dataset.go);render()});
   const nt=app.querySelector('.note');document.getElementById('skn').innerHTML=nt?nt.innerHTML:'';if(nt)nt.remove();setTop();
   app.querySelectorAll('.plot').forEach(el=>{drawPlot(el);ro.observe(el)});
-  const dl=app.querySelector('#dl');if(dl)dl.oninput=e=>{S.dl=+e.target.value;if(S.dl<2)S.dl=2;if(S.dl>15)S.dl=15;setKs();render();document.getElementById('dl').focus()};
+  const dl=app.querySelector('#dl');if(dl)dl.oninput=e=>setDl(+e.target.value);
+  app.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>setDl(S.dl+ +b.dataset.dd));
 }
 document.getElementById('skt').onclick=e=>{e.stopPropagation();const sk=document.querySelector('.sk');sk.classList.toggle('min');e.target.setAttribute('aria-expanded',!sk.classList.contains('min'));e.target.textContent=sk.classList.contains('min')?'Esquisse ▸':'Esquisse ▾'};
 document.querySelectorAll('.sk button[data-l],.sk button[data-s],.sk button[data-p]').forEach(b=>b.onclick=()=>{
