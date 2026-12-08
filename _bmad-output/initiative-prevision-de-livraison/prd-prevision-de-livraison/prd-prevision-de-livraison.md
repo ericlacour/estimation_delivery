@@ -33,6 +33,20 @@ Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, age
 ## Scope and non-goals
 <!-- open -->
 
+**Dans cette livraison**
+- Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, MVP ou note), cible, historique de vélocité, échéance.
+- Simulation Monte Carlo et loi de Gauss, côte à côte.
+- Run (début et fin de projet) et US de feedback des sprint reviews, dans Monte Carlo.
+- Évolution de l'équipe (arrivées, départs, goulot, montée en compétence), dans Monte Carlo.
+- Export du résultat en PDF.
+- Export de toute la prévision en JSON, et réimport de ce JSON pour retrouver toutes les saisies et réglages.
+
+**Plus tard**
+- Sauvegarde côté serveur et partage par lien. [ASSUMPTION: arrive si l'export JSON ne suffit pas aux scrum masters et PO ; c'est ce qui déciderait de PostgreSQL.]
+
+**Jamais** [ASSUMPTION: à confirmer]
+- Prévision consolidée de plusieurs équipes.
+
 ## Invariants
 <!-- open -->
 
