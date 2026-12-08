@@ -41,7 +41,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 ## Artifacts and handoffs
 <!-- open -->
 
-- `.working/mises-en-page.html` : trois mises en page comparées (une page, deux colonnes, étapes), avec les états prévision, premier lancement et erreurs de saisie, au poste et au vidéoprojecteur.
+- [esquisses/mises-en-page.html](esquisses/mises-en-page.html) : trois mises en page comparées (une page, deux colonnes, étapes), avec les états prévision, premier lancement et erreurs de saisie, au poste et au vidéoprojecteur.
 
 ## Open questions
 <!-- open -->
