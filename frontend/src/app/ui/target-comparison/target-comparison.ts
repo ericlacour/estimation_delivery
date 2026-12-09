@@ -8,7 +8,9 @@ import { targetLabel } from '../labels';
 interface ComparisonRow {
   readonly key: string;
   readonly target: DeliveryTarget;
-  readonly label: string;
+  /** Début du libellé, masqué à l'écran quand la comparaison est étroite (« Les notes de »). */
+  readonly labelPrefix: string;
+  readonly labelCore: string;
   readonly points: string;
   readonly active: boolean;
   /** P85 et chances, ou `null` pour une cible sans US. */
@@ -41,7 +43,7 @@ export class TargetComparison {
       return {
         key: `${row.target.kind}-${row.target.noteMax ?? ''}`,
         target: row.target,
-        label: targetLabel(row.target),
+        ...splitLabel(targetLabel(row.target)),
         points: formatPoints(row.points),
         active: row.active,
         p85: mc === null ? null : formatSprintNumber(mc.p85, mc.cappedTrials),
@@ -63,4 +65,17 @@ export class TargetComparison {
       this.choose(target);
     }
   }
+}
+
+const NOTE_PREFIX = 'Les notes de ';
+
+/**
+ * Sépare « Les notes de » du reste du libellé : la colonne s'intitule déjà « Notes », et le
+ * préfixe masqué à l'écran garde la ligne sur une seule ligne quand la colonne est étroite. Il
+ * reste lu par les lecteurs d'écran.
+ */
+function splitLabel(label: string): { labelPrefix: string; labelCore: string } {
+  return label.startsWith(NOTE_PREFIX)
+    ? { labelPrefix: NOTE_PREFIX, labelCore: label.slice(NOTE_PREFIX.length) }
+    : { labelPrefix: '', labelCore: label };
 }
