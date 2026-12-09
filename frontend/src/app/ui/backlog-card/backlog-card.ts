@@ -4,6 +4,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -75,6 +76,17 @@ export class BacklogCard {
   protected readonly pasteText = signal('');
   /** Nombre d'US du texte à coller, ligne d'en-tête ignorée : à zéro, rien à ajouter ni remplacer. */
   protected readonly pasteCount = computed(() => pasteToRawUserStories(this.pasteText()).length);
+
+  constructor() {
+    // Backlog redevenu vide (« Effacer », dernière US supprimée) : la zone « Coller depuis
+    // Excel » n'a plus lieu d'être et ne doit pas revenir avec un ancien texte.
+    effect(() => {
+      if (!this.hasRows()) {
+        this.pasteOpen.set(false);
+        this.pasteText.set('');
+      }
+    });
+  }
 
   protected readonly rows = computed<BacklogRow[]>(() => {
     const technique = this.technique();
@@ -150,8 +162,9 @@ export class BacklogCard {
       return;
     }
     event.preventDefault();
-    // Le texte reste visible si le collage ne donne aucune US.
-    this.firstPasteText.set(pasted);
+    // Le texte reste visible si le collage ne donne aucune US ; sinon la zone disparaît et se
+    // vide, pour ne pas revenir avec l'ancien backlog après « Effacer ».
+    this.firstPasteText.set(pasteToRawUserStories(pasted).length > 0 ? '' : pasted);
     this.service.replaceBacklogFromPaste(pasted);
     this.focusAfterRender('#us-title-1');
   }

@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
-import { DeliveryTarget, MAX_SPRINTS } from '../../model';
+import { DeliveryTarget, formatSprintNumber } from '../../model';
 import { formatPercent, formatPoints, formatSprints } from '../format';
 import { targetLabel } from '../labels';
 
@@ -36,14 +36,13 @@ export class TargetComparison {
   protected readonly rows = computed<ComparisonRow[]>(() =>
     (this.service.comparison() ?? []).map((row) => {
       const mc = row.monteCarlo;
-      const beyondCap = mc !== null && mc.cappedTrials > 0 && mc.p85 >= MAX_SPRINTS;
       return {
         key: `${row.target.kind}-${row.target.noteMax ?? ''}`,
         target: row.target,
         label: targetLabel(row.target),
         points: formatPoints(row.points),
         active: row.active,
-        p85: mc === null ? null : beyondCap ? `plus de ${MAX_SPRINTS}` : String(mc.p85),
+        p85: mc === null ? null : formatSprintNumber(mc.p85, mc.cappedTrials),
         chances: mc === null ? null : formatPercent(mc.chancesWithinDeadline),
         chancesWidth: mc === null ? 0 : mc.chancesWithinDeadline * 100,
       };

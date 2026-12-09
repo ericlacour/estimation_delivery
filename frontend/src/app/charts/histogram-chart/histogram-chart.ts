@@ -19,7 +19,7 @@ import {
   Plugin,
   Tooltip,
 } from 'chart.js';
-import { ForecastResult, MAX_SPRINTS } from '../../model';
+import { ForecastResult, formatPercent, formatSprintCount, formatSprints } from '../../model';
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
@@ -40,8 +40,8 @@ interface ChartData {
   readonly colors: string[];
   readonly deadlineIndex: number;
   readonly deadline: number;
-  /** Des tirages ont été arrêtés au plafond sans livrer la cible. */
-  readonly capped: boolean;
+  /** Nombre de tirages arrêtés au plafond sans livrer la cible. */
+  readonly cappedTrials: number;
 }
 
 /**
@@ -61,10 +61,9 @@ export class HistogramChart {
   /** Texte de remplacement chiffré du graphique. */
   protected readonly altText = computed(() => {
     const { monteCarlo, deadline } = this.result();
-    const capped = monteCarlo.cappedTrials > 0;
     return (
-      `P50 : ${sprints(monteCarlo.p50, capped)}, P85 : ${sprints(monteCarlo.p85, capped)}, ` +
-      `${percentText(monteCarlo.chancesWithinDeadline)} de chances en ${sprints(deadline)}`
+      `P50 : ${formatSprintCount(monteCarlo.p50, monteCarlo.cappedTrials)}, P85 : ${formatSprintCount(monteCarlo.p85, monteCarlo.cappedTrials)}, ` +
+      `${formatPercent(monteCarlo.chancesWithinDeadline)} de chances en ${formatSprints(deadline)}`
     );
   });
 
@@ -118,9 +117,9 @@ export class HistogramChart {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              title: (items) => sprints(Number(items[0].label), this.data().capped),
+              title: (items) => formatSprintCount(Number(items[0].label), this.data().cappedTrials),
               label: (item) =>
-                `${String(item.parsed.y).replace('.', ',')}\u00a0% des tirages finissent en ${sprints(Number(item.label), this.data().capped)}`,
+                `${String(item.parsed.y).replace('.', ',')}\u00a0% des tirages finissent en ${formatSprintCount(Number(item.label), this.data().cappedTrials)}`,
             },
           },
         },
@@ -168,7 +167,7 @@ function deadlinePlugin(initial: ChartData): Plugin<'bar'> {
       const center = x.getPixelForValue(data.deadlineIndex);
       const band = data.labels.length > 1 ? x.getPixelForValue(1) - x.getPixelForValue(0) : 0;
       const lineX = center + band / 2;
-      const label = `Échéance : ${sprints(data.deadline)}`;
+      const label = `Échéance : ${formatSprints(data.deadline)}`;
       const onLeft = lineX > area.left + area.width / 2;
       const ctx = chart.ctx;
       ctx.save();
@@ -214,25 +213,6 @@ function toChartData(result: ForecastResult): ChartData {
     colors,
     deadlineIndex: deadline - low,
     deadline,
-    capped: result.monteCarlo.cappedTrials > 0,
+    cappedTrials: result.monteCarlo.cappedTrials,
   };
-}
-
-/** « 6 sprints » ; au plafond, avec des tirages arrêtés, « plus de 200 sprints ». */
-function sprints(count: number, capped = false): string {
-  if (capped && count >= MAX_SPRINTS) {
-    return `plus de ${MAX_SPRINTS} sprints`;
-  }
-  return `${count} ${count >= 2 ? 'sprints' : 'sprint'}`;
-}
-
-/** Même règle que l'écran : « > 99 % » et « < 1 % » pour les parts presque certaines ou nulles. */
-function percentText(share: number): string {
-  if (share > 0.99 && share < 1) {
-    return '>\u00a099\u00a0%';
-  }
-  if (share > 0 && share < 0.01) {
-    return '<\u00a01\u00a0%';
-  }
-  return `${Math.round(share * 100)}\u00a0%`;
 }

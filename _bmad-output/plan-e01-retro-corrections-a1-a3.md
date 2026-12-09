@@ -3,14 +3,14 @@ title: 'Corrections de la rétrospective E01 : premier lancement propre, confirm
 type: bugfix
 ticket: ''
 created: '2026-12-09'
-status: draft
-baseline_revision: ''
+status: built
+baseline_revision: 'bba9c02dd7d95c3db3669bd31f82068151ec318e'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md
@@ -73,13 +73,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/display-format.ts` -- y déplacer `formatNumber`, `pluralize`, `formatSprints`, `formatPercent` ; ajouter `isBeyondCap(sprints, cappedTrials)`, `formatSprintCount(sprints, cappedTrials)` (« plus de 200 sprints ») et `formatSprintNumber(sprints, cappedTrials)` (« plus de 200 ») ; l'exporter dans `model/index.ts` ; spec à côté -- une seule écriture des règles (G2).
-- [ ] `frontend/src/app/ui/format.ts` -- réexporter les quatre fonctions déplacées -- aucun autre import à changer.
-- [ ] `ui/forecast-panel`, `ui/target-comparison`, `ui/help-dialog`, `charts/histogram-chart` -- remplacer les règles locales par celles de `model` ; l'aide met P50 et P85 en forme avec `formatSprintCount` -- R3.
-- [ ] `frontend/src/app/ui/backlog-card/backlog-card.ts` -- vider `firstPasteText` quand un premier collage donne des US ; fermer et vider la zone « Coller depuis Excel » quand le backlog redevient vide (`effect`) -- R1.
-- [ ] `frontend/src/app/forecast/forecast.service.ts` -- dans l'échec de `writeDraft`, tenter `removeItem` et dire « au rechargement, vous ne retrouverez pas la prévision en cours » -- R12.
-- [ ] `frontend/src/app/ui/app-header/app-header.html` -- retirer la phrase d'export -- R2.
-- [ ] Tests : `e2e/brouillon.spec.ts` (Effacer après un collage, confirmation, rechargement aux frontières), `e2e/edition.spec.ts` (dernière US), `e2e/aide.spec.ts` (P50/P85 au plafond), `forecast.service.spec.ts` (futurs de l'aide qui suivent la cible ; échec d'écriture) -- R19.
+- [x] `frontend/src/app/model/display-format.ts` -- y déplacer `formatNumber`, `pluralize`, `formatSprints`, `formatPercent` ; ajouter `isBeyondCap(sprints, cappedTrials)`, `formatSprintCount(sprints, cappedTrials)` (« plus de 200 sprints ») et `formatSprintNumber(sprints, cappedTrials)` (« plus de 200 ») ; l'exporter dans `model/index.ts` ; spec à côté -- une seule écriture des règles (G2).
+- [x] `frontend/src/app/ui/format.ts` -- réexporter les quatre fonctions déplacées -- aucun autre import à changer.
+- [x] `ui/forecast-panel`, `ui/target-comparison`, `ui/help-dialog`, `charts/histogram-chart` -- remplacer les règles locales par celles de `model` ; l'aide met P50 et P85 en forme avec `formatSprintCount` -- R3.
+- [x] `frontend/src/app/ui/backlog-card/backlog-card.ts` -- vider `firstPasteText` quand un premier collage donne des US ; fermer et vider la zone « Coller depuis Excel » quand le backlog redevient vide (`effect`) -- R1.
+- [x] `frontend/src/app/forecast/forecast.service.ts` -- dans l'échec de `writeDraft`, tenter `removeItem` et dire « au rechargement, vous ne retrouverez pas la prévision en cours » -- R12.
+- [x] `frontend/src/app/ui/app-header/app-header.html` -- retirer la phrase d'export -- R2.
+- [x] Tests : `e2e/brouillon.spec.ts` (Effacer après un collage, confirmation, rechargement aux frontières), `e2e/edition.spec.ts` (dernière US), `e2e/aide.spec.ts` (P50/P85 au plafond), `forecast.service.spec.ts` (futurs de l'aide qui suivent la cible ; échec d'écriture) -- R19.
 
 **Acceptance Criteria:**
 - WHEN the PO opens the help with a target beyond 200 sprints, the system shall show « plus de 200 sprints » for P50 and P85 (INV-1).
@@ -87,9 +87,31 @@ context:
 
 ## Implementation Notes
 
+- Implémenté directement dans la session de planification (contexte déjà chargé), comme les stories 1.2 et 1.3.
+- `model/display-format.ts` reprend `formatNumber`, `formatPercent`, `pluralize`, `formatSprints` et ajoute `isBeyondCap`, `formatSprintCount`, `formatSprintNumber` ; `ui/format.ts` les réexporte. L'histogramme passe `cappedTrials` (nombre) au lieu d'un booléen.
+- Seul usage restant de `MAX_SPRINTS` dans `ui` : le texte « n'ont pas livré la cible en 200 sprints » du panneau, qui n'est pas une comparaison d'affichage.
+- Fin d'un futur de l'aide : `formatSprintCount(longueur, futur inachevé ? 1 : 0)` ; un futur inachevé compte toujours 200 sprints.
+- `effect` dans `BacklogCard` : backlog vide → zone « Coller depuis Excel » fermée et vidée. `onFirstPaste` vide la zone dès que le collage donne une US.
+- Tests ajoutés : `display-format.spec.ts` ; service (ancien brouillon retiré à l'échec d'écriture, futurs de l'aide qui suivent la cible) ; e2e « Effacer » après un collage, rechargements aux frontières (« 8? », « Z ? », N = 37), dernière US, collage sans US, aide au plafond. Le test de rechargement a besoin de US Must valides pour que la comparaison s'affiche.
+- Vérification : lint, format, 122 tests Vitest, build, 45 parcours Playwright sous Chromium.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (lentille quick) : high 0 · medium 0 · low 5 · false 1 · maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---|---|---|---|
+| 1 | Le rôle d'affichage de `model` n'est pas noté dans le tableau des modules de l'architecture | low | defer | Vrai : la ligne `model` du spine ne cite pas l'affichage. L'action A4 de la rétrospective réécrit déjà ce tableau ; noté dans `deferred-work.md`. |
+| 2 | Axe de l'histogramme : barre « 200 » au plafond et barre vide « 201 » | low | defer | Antérieur à ce changement (`toChartData`, `high = last + 1`) ; l'infobulle et le texte de remplacement disent déjà « plus de 200 sprints ». Noté dans `deferred-work.md`. |
+| 3 | Le test « Coller depuis Excel » vérifie la fermeture, pas le vide | false | rejeté | Sans l'`effect`, `pasteOpen` resterait vrai et la zone reviendrait avec le nouveau backlog : `#backlog-paste-more` compterait 1, le test échouerait. Il vérifie donc la correction. |
+| 4 | P85 de l'aide au plafond vérifié seulement en creux | low | patch | `aide.spec.ts` compte deux phrases « Ici : plus de 200 sprints. ». |
+| 5 | Commentaire de `cappedTrials` resté au booléen | low | patch | Commentaire corrigé dans `histogram-chart.ts`. |
+| 6 | Espace insécable brute dans `display-format.ts` | low | patch | Remplacée par `'\u00a0'`. |
+| 7 | `ui/format.ts` importe et réexporte `pluralize` séparément | low | rejeté | Cosmétique : l'import sert à `formatPoints`, la réexportation aux autres écrans. |
+
+Après correctifs : lint, format, 122 tests Vitest, build et 45 parcours Playwright (Chromium) au vert.
 
 ## Design Notes
 

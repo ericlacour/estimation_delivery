@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   DEFAULT_NOTE_MAX,
   DEFAULT_SEED,
+  ILLUSTRATIVE_FUTURES,
   TRIAL_COUNT,
   createEmptyForecast,
   parseForecast,
@@ -129,6 +130,18 @@ describe('ForecastService', () => {
       service.setDeadline(6);
       TestBed.tick();
       expect(service.draftSaveError()).toBeNull();
+    });
+
+    it('retire l’ancien brouillon quand le nouveau ne peut pas être écrit (E01-REQ-25)', () => {
+      service.loadExample();
+      TestBed.tick();
+      expect(storage.getItem(DRAFT_KEY)).not.toBeNull();
+      storage.failOnWrite = true;
+      service.setDeadline(7);
+      TestBed.tick();
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      expect(service.draftSaveError()).toContain('vous ne retrouverez pas la prévision en cours');
+      expect(reload().forecast()).toEqual(createEmptyForecast());
     });
 
     it('charge l’exemple : Must + Should, échéance 5, P50 5, P85 6, 83 % (E01-REQ-27)', () => {
@@ -395,6 +408,31 @@ describe('ForecastService', () => {
         expect(rows.every((row) => row.monteCarlo !== null)).toBe(true);
       }
       expect(Math.min(...durations)).toBeLessThanOrEqual(500);
+    });
+  });
+
+  describe('futurs de l’aide', () => {
+    /** Chaque futur atteint les points de la cible, et pas avant son dernier sprint. */
+    function expectFuturesReach(targetPoints: number): void {
+      const futures = service.illustrativeFutures();
+      expect(futures).not.toBeNull();
+      expect(futures!.length).toBe(ILLUSTRATIVE_FUTURES);
+      for (const future of futures!) {
+        const total = future.reduce((sum, v) => sum + v, 0);
+        expect(total).toBeGreaterThanOrEqual(targetPoints);
+        expect(total - future[future.length - 1]).toBeLessThan(targetPoints);
+      }
+    }
+
+    it('suivent la cible affichée, y compris choisie dans la comparaison (E01-REQ-28)', () => {
+      service.loadExample();
+      expect(service.result()!.targetPoints).toBe(128);
+      expectFuturesReach(128);
+      service.setTarget({ kind: 'all' });
+      expect(service.result()!.targetPoints).toBe(183);
+      expectFuturesReach(183);
+      service.setTarget({ kind: 'must' });
+      expectFuturesReach(81);
     });
   });
 });

@@ -456,8 +456,14 @@ export class ForecastService {
       }
       this.draftSaveError.set(null);
     } catch {
+      // Un ancien brouillon ne doit pas revenir au rechargement à la place de la prévision en cours.
+      try {
+        this.storage?.removeItem(DRAFT_KEY);
+      } catch {
+        // Stockage inaccessible : rien de plus à faire, le message ci-dessous reste vrai.
+      }
       this.draftSaveError.set(
-        "Le brouillon n'a pas pu être enregistré dans ce navigateur : la prévision sera perdue au rechargement.",
+        "Le brouillon n'a pas pu être enregistré dans ce navigateur : au rechargement, vous ne retrouverez pas la prévision en cours.",
       );
     }
   }

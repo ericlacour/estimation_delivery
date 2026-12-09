@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { backlogRows, textOf } from './helpers';
+import {
+  EXAMPLE_HISTORY,
+  backlogRows,
+  comparisonRows,
+  pasteBacklog,
+  textOf,
+  typeHistory,
+} from './helpers';
 
 const DRAFT_KEY = 'prevision-de-livraison.brouillon';
 
@@ -128,9 +135,9 @@ test('E01-REQ-26 : « Nouvelle prévision », « Annuler » puis « Effacer »',
 
   await newButton.click();
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(
-    'Effacer la prévision en cours ? Exportez-la en JSON si vous voulez la garder.',
-  );
+  await expect(dialog).toContainText('Effacer la prévision en cours ?');
+  // L'export arrive avec E05 : la confirmation n'y renvoie pas.
+  await expect(dialog).not.toContainText('Export');
   await dialog.getByRole('button', { name: 'Annuler' }).click();
   await expect(dialog).toBeHidden();
   await expect(newButton).toBeFocused();
@@ -149,4 +156,67 @@ test('E01-REQ-26 : « Nouvelle prévision », « Annuler » puis « Effacer »',
   expect(await page.evaluate((key) => localStorage.getItem(key), DRAFT_KEY)).toBeNull();
   await page.reload();
   await expect(page.locator('#backlog-paste')).toBeVisible();
+});
+
+/** Efface la prévision en cours par « Nouvelle prévision » puis « Effacer ». */
+async function erase(page: import('@playwright/test').Page): Promise<void> {
+  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
+  await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
+  await expect(page.locator('#backlog-paste')).toBeVisible();
+}
+
+test('E01-REQ-26 : après « Effacer », les zones de collage sont vides', async ({ page }) => {
+  await pasteBacklog(page, 'Titre;Points;Priorité\nLogin;3;M\nExport;5;S');
+  await expect(backlogRows(page)).toHaveCount(2);
+  await page.locator('#paste-open').click();
+  await page.locator('#backlog-paste-more').fill('Archive;2;M');
+
+  await erase(page);
+  await expect(page.locator('#backlog-paste')).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Créer le tableau' })).toBeDisabled();
+
+  await page.locator('#backlog-paste').fill('Mobile;13;W');
+  await page.getByRole('button', { name: 'Créer le tableau' }).click();
+  await expect(backlogRows(page)).toHaveCount(1);
+  await expect(page.locator('#backlog-paste-more')).toHaveCount(0);
+  await expect(page.locator('#paste-open')).toBeVisible();
+});
+
+test('E01-REQ-25 : le rechargement restitue cases rouges, priorité inconnue et comparaison', async ({
+  page,
+}) => {
+  await pasteBacklog(
+    page,
+    'Titre;Points;Priorité\nLogin;8?;M\nExport;5;Z\nRapport;13;S\nConnexion;8;M\nCalcul;13;M',
+  );
+  await typeHistory(page, EXAMPLE_HISTORY);
+  const comparison = async () =>
+    (await comparisonRows(page).allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
+  await expect(comparisonRows(page)).toHaveCount(4);
+  const before = await comparison();
+
+  await page.reload();
+  await expect(page.locator('#us-points-1')).toHaveValue('8?');
+  await expect(page.locator('#us-points-1')).toHaveClass(/cell-invalid/);
+  await expect(page.locator('#us-priority-2 option:checked')).toHaveText('Z ?');
+  await expect(page.locator('#us-priority-2')).toHaveClass(/cell-invalid/);
+  await expect(comparisonRows(page)).toHaveCount(4);
+  expect(await comparison()).toEqual(before);
+});
+
+test('E01-REQ-25 : le rechargement restitue la technique Note et un N personnalisé', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
+  await typeHistory(page, '10;10;10');
+  await page.getByRole('button', { name: /^Note/ }).click();
+  await page.locator('#note-max').fill('37');
+  await page.locator('#note-max').press('Tab');
+  await expect(comparisonRows(page)).toHaveCount(5);
+
+  await page.reload();
+  await expect(page.locator('#note-max')).toHaveValue('37');
+  await expect(comparisonRows(page)).toHaveCount(5);
+  await expect(comparisonRows(page).nth(3)).toHaveAttribute('aria-current', 'true');
+  await expect(comparisonRows(page).nth(3).locator('th')).toContainText('Les notes de 1 à 37');
 });
