@@ -1509,7 +1509,7 @@ app-histogram-chart {
   }
 
   .forecast-card {
-    padding: 12px 16px;
+    padding: 10px 16px;
   }
 
   .forecast-card > h2 {
@@ -1537,11 +1537,11 @@ app-histogram-chart {
   }
 
   .chart-figure {
-    margin-top: 8px;
+    margin-top: 6px;
   }
 
   .hypotheses {
-    margin-top: 6px;
+    margin-top: 4px;
   }
 }
 

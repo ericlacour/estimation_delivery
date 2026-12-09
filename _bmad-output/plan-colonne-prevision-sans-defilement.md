@@ -50,3 +50,4 @@ Relecture quick : 4 low corrigés, 1 low rejeté.
 - low, patch — test sans la technique MVP alors que l'approche dit « quelle que soit la technique » : scénario MVP ajouté (7 tailles).
 - low, patch — deux blocs `@media (max-height: 700px)` : la hauteur minimale de 120 px du graphique rejoint le bloc de fin de feuille.
 - low, rejeté — règles de masquage du préfixe recopiées de `.visually-hidden` : une requête de conteneur ne peut pas appliquer une classe ; les factoriser demanderait plus qu'une simple correction, pour un risque de dérive faible.
+- 2026-12-09 — CI de la PR 14 : sous Firefox, 1 px de débordement en 1160 × 630 avec l'exemple MoSCoW (la marge n'était que de 2 px sous Chromium). Sous 700 px de haut, marges resserrées : carte 10 px en haut et en bas, graphique 6 px, hypothèses 4 px. Pire cas sous Chromium : graphique à 128 px, soit 8 px de marge.
