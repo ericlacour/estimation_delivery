@@ -1,0 +1,43 @@
+# Mises à jour des dépendances, sur le modèle de planning-poker : un passage par mois, des PR groupées
+# pour limiter le bruit, et un délai de 7 jours avant de proposer une version tout juste publiée.
+# Les correctifs de sécurité (Dependabot security updates, activés dans les réglages du dépôt)
+# ne suivent ni ce calendrier ni ce délai : ils arrivent dès qu'une faille est connue.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # Angular impose une plage de versions TypeScript et angular-eslint suit ses versions majeures :
+      # on les fait évoluer ensemble.
+      angular:
+        patterns: ["@angular/*", "angular-eslint", "typescript"]
+      frontend-mineures:
+        update-types: [minor, patch]
+    ignore:
+      # Garder TypeScript en 6.0 (AGENTS.md) : @angular/build n'accepte qu'une version mineure de TypeScript.
+      # TypeScript change avec Angular lors d'un `ng update`, pas tout seul.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Les types de Node suivent la version de Node utilisée (24 LTS, comme setup-node dans ci.yml) :
+      # changer de version majeure est une décision, pas une mise à jour.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
