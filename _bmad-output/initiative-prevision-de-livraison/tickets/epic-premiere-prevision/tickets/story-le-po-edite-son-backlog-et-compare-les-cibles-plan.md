@@ -3,7 +3,7 @@ title: 'Le PO édite son backlog et compare les cibles'
 type: feature
 ticket: '2'
 created: '2026-12-09'
-status: built
+status: done
 baseline_revision: 'c1663e1731a9b8d83c79f384c08d9ef735d6d62e'
 route: full
 route_source: auto
