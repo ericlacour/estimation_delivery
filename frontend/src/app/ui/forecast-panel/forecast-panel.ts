@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
 import { ForecastService } from '../../forecast/forecast.service';
-import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
+import { MAX_SPRINTS, TRIAL_COUNT, formatSprintCount, formatSprintNumber } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import { formatInteger, formatPercent, formatPoints, formatSprints, pluralize } from '../format';
@@ -66,11 +66,9 @@ export class ForecastPanel {
       return null;
     }
     const mc = result.monteCarlo;
-    // Un percentile au plafond, avec des tirages arrêtés, veut dire « plus de 200 sprints ».
-    const beyondCap = (sprints: number) => mc.cappedTrials > 0 && sprints >= MAX_SPRINTS;
     return {
-      p85: beyondCap(mc.p85) ? `plus de ${MAX_SPRINTS}` : String(mc.p85),
-      p50: beyondCap(mc.p50) ? `plus de ${MAX_SPRINTS} sprints` : formatSprints(mc.p50),
+      p85: formatSprintNumber(mc.p85, mc.cappedTrials),
+      p50: formatSprintCount(mc.p50, mc.cappedTrials),
       p85Unit: mc.p85 >= 2 ? 'sprints' : 'sprint',
       chances: formatPercent(mc.chancesWithinDeadline),
       chancesWidth: mc.chancesWithinDeadline * 100,

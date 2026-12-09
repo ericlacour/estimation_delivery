@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
-import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
+import { TRIAL_COUNT, formatSprintCount } from '../../model';
 import { formatInteger, formatNumber, formatPercent, formatPoints, formatSprints } from '../format';
 import { missingInputsText } from '../labels';
 
@@ -49,18 +49,15 @@ export class HelpDialog {
       hidden: Math.max(0, sprints.length - SHOWN_SPRINTS),
       width: (totals[index] / longest) * 100,
       // Un futur arrêté au plafond n'a pas livré la cible.
-      end:
-        totals[index] < result.targetPoints
-          ? `plus de ${formatSprints(MAX_SPRINTS)}`
-          : formatSprints(sprints.length),
+      end: formatSprintCount(sprints.length, totals[index] < result.targetPoints ? 1 : 0),
     }));
     return {
       history: `${formatSprints(stats.count)}, ${formatPoints(stats.mean)} en moyenne`,
       target: formatPoints(result.targetPoints),
       chances: formatPercent(result.monteCarlo.chancesWithinDeadline),
       deadline: formatSprints(result.deadline),
-      p50: formatSprints(result.monteCarlo.p50),
-      p85: formatSprints(result.monteCarlo.p85),
+      p50: formatSprintCount(result.monteCarlo.p50, result.monteCarlo.cappedTrials),
+      p85: formatSprintCount(result.monteCarlo.p85, result.monteCarlo.cappedTrials),
       futures: rows,
     };
   });

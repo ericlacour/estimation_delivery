@@ -72,4 +72,9 @@ test('E01-REQ-28 : un futur arrêté au plafond est dit « plus de 200 sprints �
     'plus de 200 sprints',
     'plus de 200 sprints',
   ]);
+  // P50 et P85 au plafond ne sont pas une livraison (INV-1).
+  const text = await textOf(page.getByTestId('help-dialog'));
+  // P50 et P85 : deux phrases « Ici : … ».
+  expect(text.match(/Ici : plus de 200 sprints\./g)).toHaveLength(2);
+  expect(text).not.toMatch(/(?<!plus de )200 sprints/);
 });

@@ -115,6 +115,8 @@ test('E01-REQ-07 : supprimer la dernière US ramène la zone du premier collage'
   await page.getByRole('button', { name: "Supprimer l'US 1", exact: true }).click();
   await expect(page.locator('#backlog-paste')).toBeVisible();
   await expect(page.locator('#backlog-paste')).toBeFocused();
+  // La zone revient vide : l'ancien collage n'y est plus.
+  await expect(page.locator('#backlog-paste')).toHaveValue('');
   await expect(page.getByTestId('empty-state')).toContainText('Collez votre backlog');
 });
 
@@ -177,4 +179,11 @@ test('E01-REQ-05 : priorité modifiée dans la liste ; priorité inconnue gardé
   await priority.selectOption('M');
   await expect(priority).not.toHaveClass(/cell-invalid/);
   await expect.poll(() => summary(page)).toContain('8 points');
+});
+
+test('INV-11 : un premier collage sans US reste visible dans la zone', async ({ page }) => {
+  await pasteBacklog(page, 'Titre;Points;Priorité');
+  await expect(backlogRows(page)).toHaveCount(0);
+  await expect(page.locator('#backlog-paste')).toHaveValue('Titre;Points;Priorité');
+  await expect(page.getByRole('button', { name: 'Créer le tableau' })).toBeDisabled();
 });
