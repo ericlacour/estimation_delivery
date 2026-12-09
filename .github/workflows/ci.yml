@@ -47,8 +47,9 @@ jobs:
       - name: Build de production
         run: npm run build
 
+      # Essais bornés et relancés proprement : voir le script.
       - name: Navigateurs Playwright
-        run: npx playwright install --with-deps chromium firefox
+        run: scripts/install-browsers.sh
 
       - name: Parcours Playwright (Chromium et Firefox)
         run: npx playwright test
