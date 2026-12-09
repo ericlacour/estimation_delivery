@@ -133,7 +133,8 @@ Toutes les actions sont **proposées** : aucune n'est appliquée par la rétrosp
 - A6 est vérifiée : à la fusion de cette PR, qui modifie `frontend/`, Render a redéployé le site de lui-même (constaté par l'utilisateur).
 - A4 est faite : le tableau des modules de l'[architecture](../../arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md) (version 1.1.0) autorise `forecast` → `backlog-import` et note le rôle d'affichage de `model` ; `frontend/eslint.config.js` fait contrôler tout le tableau par une table unique.
 - A5 est faite : E01-REQ-31 est réécrite dans le [fichier de l'epic](epic-premiere-prevision.md), avec une ligne `Decision:` datée.
-- A7 reste à faire, ainsi que le report sur l'axe de l'histogramme au plafond (`_bmad-output/deferred-work.md`).
+- A7 est faite en partie : `.dockerignore` n'exclut plus que les `*.png` de la racine, et Render, nginx et `npm run preview` envoient `frame-ancestors 'none'` et `X-Frame-Options: DENY` (test e2e dans `reseau.spec.ts`). La construction de l'image OpenShift en CI est reportée par l'utilisateur jusqu'à ce que le passage à OpenShift soit planifié ; d'ici là, un `docker build` manuel suffit.
+- Reste en report : l'axe de l'histogramme au plafond (`_bmad-output/deferred-work.md`).
 
 ### Reportés, avec l'epic qui les reprend
 

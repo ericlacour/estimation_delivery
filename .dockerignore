@@ -3,7 +3,8 @@
 _bmad
 _bmad-output
 docs
-*.png
+# Captures d'écran à la racine seulement : une image de frontend/public doit rester dans l'image.
+/*.png
 frontend/node_modules
 frontend/dist
 frontend/.angular

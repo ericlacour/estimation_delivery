@@ -80,3 +80,25 @@ test('E01-REQ-30 : aucune police ni feuille de style externe', async ({ page }) 
   const inlineStyles = await page.evaluate(() => document.querySelectorAll('style').length);
   expect(inlineStyles).toBe(0);
 });
+
+test('INV-12 : aucun autre site ne peut afficher l’outil dans un cadre', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const response = await request.get('/');
+  expect(response.headers()['content-security-policy']).toBe("frame-ancestors 'none'");
+  expect(response.headers()['x-frame-options']).toBe('DENY');
+
+  // Une page d'une autre origine qui tente d'afficher l'outil dans un cadre n'y parvient pas.
+  await page.setContent(`<iframe id="piege" src="${baseURL}/"></iframe>`);
+  await page.waitForTimeout(1000);
+  const frame = page.frames().find((f) => f.url().startsWith(baseURL!));
+  const loaded = frame
+    ? await frame
+        .locator('app-root')
+        .count()
+        .catch(() => 0)
+    : 0;
+  expect(loaded).toBe(0);
+});

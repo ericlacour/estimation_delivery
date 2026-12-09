@@ -22,6 +22,7 @@ services:
         source: /*
         destination: /index.html
     # La CSP est dans index.html (AD-7), identique partout ; ces en-têtes s'y ajoutent.
+    # « frame-ancestors » doit venir d'un en-tête : un navigateur l'ignore dans une balise meta.
     headers:
       - path: /*
         name: X-Content-Type-Options
@@ -29,3 +30,9 @@ services:
       - path: /*
         name: Referrer-Policy
         value: no-referrer
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'none'
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
