@@ -3,7 +3,7 @@ title: "Le PO compare les cibles avec Gauss et comprend l'écart"
 type: feature
 ticket: '2'
 created: '2026-12-09'
-status: built
+status: done
 baseline_revision: '7e8cde9eb839315ef7e1f53e329a2ae73d6e3b0c'
 route: full
 route_source: auto

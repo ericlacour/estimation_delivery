@@ -10,6 +10,7 @@ companions: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision
 after: [epic-premiere-prevision]
 refined: true
 risk: medium
+status: done
 ---
 
 # Comparaison avec Gauss
@@ -110,4 +111,5 @@ Reprise de la rétrospective E01 (action D3)
 - Decision: 2026-12-09 — exigences écrites en français (« doit », QUAND, SI … ALORS), comme E01 et selon AGENTS.md.
 - Decision: 2026-12-09 — OKR-5 ajouté : Gauss ajoute un calcul à chaque réglage, le test de performance doit l'inclure.
 - Assumption: la recherche du P50 et du P85 Gauss s'arrête à 200 sprints, comme Monte Carlo, pour que l'écran affiche partout la même règle « plus de 200 sprints » (l'ébauche cherchait jusqu'à 500).
-- Assumption: l'approximation de erf appelle `Math.exp`. Les résultats affichés (sprints entiers, pourcentages arrondis) restent les mêmes d'un navigateur à l'autre ; la règle sans `Math.exp` ne vise que la loi de Poisson (AD-1).
+- Decision: 2026-12-09 — l'approximation de erf n'appelle pas `Math.exp` : la règle de lint du moteur l'interdit, et `engine/gauss.ts` calcule l'exponentielle par une série. Les coefficients de l'ébauche sont gardés, les valeurs sont identiques à 1e-9 près. Remplace l'hypothèse écrite au découpage.
+- Decision: 2026-12-09 — epic clos à la demande du PO, sans rétrospective. Les deux stories sont terminées (commits 7e8cde9 et 4cddea7), et E02-REQ-01 à 22 sont couvertes. Done when vérifiés : P85 Gauss à ±2 sprints du P85 Monte Carlo (test du service), écart-type n − 1, test de performance sous 500 ms avec Gauss et comparaison, aide avec les chiffres de la prévision en cours. Réserve : l'affichage sur le site Render n'est vérifié qu'en local (Playwright), car la branche `claude/funny-dijkstra-un3jri` n'est pas encore fusionnée sur `main`.

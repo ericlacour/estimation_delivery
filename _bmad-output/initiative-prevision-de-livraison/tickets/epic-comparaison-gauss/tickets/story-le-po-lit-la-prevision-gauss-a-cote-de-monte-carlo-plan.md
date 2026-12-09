@@ -3,7 +3,7 @@ title: 'Le PO lit la prévision Gauss à côté de Monte Carlo'
 type: feature
 ticket: '1'
 created: '2026-12-09'
-status: built
+status: done
 baseline_revision: '80de39bb137d435f7c54afac956b3dfd02ab2982'
 route: full
 route_source: auto
