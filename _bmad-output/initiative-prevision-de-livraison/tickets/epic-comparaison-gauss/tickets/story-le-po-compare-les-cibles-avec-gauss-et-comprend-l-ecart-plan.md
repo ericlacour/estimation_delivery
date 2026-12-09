@@ -40,6 +40,7 @@ context:
 - Les textes de l'aide lisent leurs chiffres dans le Résultat ; aucune valeur recopiée (AD-6).
 - L'aide tient entière à partir de 1280 × 900 (test e2e existant).
 - Comparaison MoSCoW et MVP inchangée, hormis la colonne Gauss.
+- Décision du PO (2026-12-09) : le N saisi et le dernier N sont gardés en mémoire seulement, dans le service. Après un rechargement, l'outil repart de la cible enregistrée (N retrouvé si elle est « 1 à N », sinon 10). Le format Prévision ne change pas.
 
 **Never:**
 - Encadré « Et si l'équipe change ? » (E04).
@@ -63,12 +64,6 @@ context:
 
 </frozen-after-approval>
 
-## Open Questions
-
-1. **Le N saisi doit-il survivre à un rechargement de la page ?** E02-REQ-20 et 21 demandent de garder la ligne du N saisi et de reprendre le dernier N. Le format Prévision ne garde que la cible affichée.
-   - **(a) En mémoire seulement :** le service se souvient du N tant que la page reste ouverte ; après un rechargement, il repart de la cible enregistrée (N retrouvé si la cible était « 1 à N », sinon 10). Aucun changement de format.
-   - **(b) Dans le format Prévision :** un champ de plus, donc `schemaVersion` 2, sa conversion depuis la v1 et la mise à jour du validateur et du schéma JSON (AD-5). Plus de travail, et cela empiète sur E05 (format et réimport).
-
 ## Code Map
 
 - `frontend/src/app/model/targets.ts` -- `comparisonTargetsFor(technique, current)` : ajoute le N courant après 10, 25, 50 sans tri (R13). Lui passer aussi le N saisi à garder ; trier par N.
@@ -85,7 +80,7 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/forecast/forecast.service.ts` -- `TargetComparisonRow.gauss: { chancesWithinDeadline } | null` par `computeGauss` ; mémoire du N saisi et du dernier N (selon la réponse 1) ; `setTarget` Note reprend le dernier N.
+- [ ] `frontend/src/app/forecast/forecast.service.ts` -- `TargetComparisonRow.gauss: { chancesWithinDeadline } | null` par `computeGauss` ; mémoire du N saisi et du dernier N, en mémoire seulement (signaux du service, hors Prévision) ; `setTarget` Note reprend le dernier N.
 - [ ] `frontend/src/app/model/targets.ts` -- `comparisonTargetsFor` garde le N saisi et trie les lignes Note par N croissant.
 - [ ] `frontend/src/app/ui/target-comparison/target-comparison.{ts,html}` + `styles.css` -- colonne « Gauss » (pastille et chiffre Cavalier) après « Chances » Monte Carlo ; « — » sans US.
 - [ ] `frontend/src/app/ui/target-card/target-card.ts` -- remettre la valeur du champ N à la cible quand la cible change.
