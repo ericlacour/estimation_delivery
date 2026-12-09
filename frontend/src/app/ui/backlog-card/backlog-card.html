@@ -18,41 +18,42 @@
     }
   </div>
 
-  <div class="paste-zone">
-    <label class="field-label field-label-first" for="backlog-paste"
-      >Collez votre backlog depuis Excel</label
-    >
-    <textarea
-      #pasteArea
-      id="backlog-paste"
-      spellcheck="false"
-      aria-describedby="backlog-paste-hint"
-      placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."
-      (paste)="onPaste($event)"
-      (change)="onChange(pasteArea.value)"
-    ></textarea>
-    <p class="hint" id="backlog-paste-hint">
-      Une US par ligne : titre, points, priorité ({{ priorityFormat() }}). Colonnes d'Excel ou
-      séparateur « ; ». Le collage remplace le backlog.
-    </p>
-  </div>
-
-  @if (rows().length > 0) {
+  @if (!hasRows()) {
+    <div class="paste-zone">
+      <label class="field-label field-label-first" for="backlog-paste"
+        >Collez votre backlog depuis Excel</label
+      >
+      <textarea
+        #firstPasteArea
+        id="backlog-paste"
+        spellcheck="false"
+        aria-describedby="backlog-paste-hint"
+        placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."
+        (paste)="onFirstPaste($event)"
+        (change)="onFirstPasteChange(firstPasteArea.value)"
+      ></textarea>
+      <p class="hint" id="backlog-paste-hint">
+        Une US par ligne : titre, points, priorité ({{ priorityFormat() }}). Colonnes d'Excel ou
+        séparateur « ; ».
+      </p>
+    </div>
+  } @else {
     <div class="backlog-table-wrap">
-      <table class="backlog-table">
+      <table class="backlog-table backlog-table-editable">
         <caption class="visually-hidden">
-          US du backlog, dans l'ordre du collage ; en gras, les US de la cible livrée
+          US du backlog, modifiables sur place ; en gras, les US de la cible livrée
         </caption>
         <thead>
           <tr>
             <th scope="col"><span class="visually-hidden">Numéro</span></th>
             <th scope="col">US</th>
             <th scope="col" class="numeric">Points</th>
-            <th scope="col">{{ priorityHeader() }}</th>
+            <th scope="col" [class.numeric]="technique() === 'note'">{{ priorityHeader() }}</th>
+            <th scope="col"><span class="visually-hidden">Supprimer</span></th>
           </tr>
         </thead>
         <tbody>
-          @for (row of rows(); track row.number) {
+          @for (row of rows(); track $index; let i = $index) {
             <tr
               [class.in-target]="row.inTarget"
               [class.out-of-target]="!row.inTarget"
@@ -60,12 +61,79 @@
               [attr.data-us]="row.number"
             >
               <th scope="row" class="row-number">US {{ row.number }}</th>
-              <td [class.cell-invalid]="row.invalidFields.has('title')">{{ row.title }}</td>
-              <td class="numeric" [class.cell-invalid]="row.invalidFields.has('points')">
-                {{ row.points }}
+              <td>
+                <input
+                  #titleInput
+                  type="text"
+                  class="cell-input cell-title"
+                  [id]="'us-title-' + row.number"
+                  [value]="row.title"
+                  [class.cell-invalid]="row.invalidFields.has('title')"
+                  [attr.aria-invalid]="row.invalidFields.has('title') ? true : null"
+                  [attr.aria-label]="'Titre de l\'US ' + row.number"
+                  (change)="onCellChange(i, 'title', titleInput.value)"
+                />
               </td>
-              <td [class.cell-invalid]="row.invalidFields.has('priority')">
-                <span class="priority-pill">{{ row.priority }}</span>
+              <td class="numeric">
+                <input
+                  #pointsInput
+                  type="text"
+                  inputmode="decimal"
+                  class="cell-input cell-points"
+                  [id]="'us-points-' + row.number"
+                  [value]="row.points"
+                  [class.cell-invalid]="row.invalidFields.has('points')"
+                  [attr.aria-invalid]="row.invalidFields.has('points') ? true : null"
+                  [attr.aria-label]="'Points de l\'US ' + row.number"
+                  (change)="onCellChange(i, 'points', pointsInput.value)"
+                />
+              </td>
+              <td [class.numeric]="technique() === 'note'">
+                @if (technique() === 'note') {
+                  <input
+                    #noteInput
+                    type="text"
+                    inputmode="numeric"
+                    class="cell-input cell-points"
+                    [id]="'us-priority-' + row.number"
+                    [value]="row.priority"
+                    [class.cell-invalid]="row.invalidFields.has('priority')"
+                    [attr.aria-invalid]="row.invalidFields.has('priority') ? true : null"
+                    [attr.aria-label]="'Note de l\'US ' + row.number"
+                    (change)="onCellChange(i, 'priority', noteInput.value)"
+                  />
+                } @else {
+                  <select
+                    #prioritySelect
+                    class="cell-input cell-priority"
+                    [id]="'us-priority-' + row.number"
+                    [class.cell-invalid]="row.invalidFields.has('priority')"
+                    [attr.aria-invalid]="row.invalidFields.has('priority') ? true : null"
+                    [attr.aria-label]="'Priorité de l\'US ' + row.number"
+                    (change)="onCellChange(i, 'priority', prioritySelect.value)"
+                  >
+                    @for (choice of row.priorityChoices; track choice.value) {
+                      <option
+                        [value]="choice.value"
+                        [selected]="choice.value === row.priorityChoice"
+                      >
+                        {{ choice.label }}
+                      </option>
+                    }
+                  </select>
+                }
+              </td>
+              <td class="row-actions">
+                <button
+                  type="button"
+                  class="delete-button"
+                  [id]="'us-delete-' + row.number"
+                  title="Supprimer"
+                  [attr.aria-label]="'Supprimer l\'US ' + row.number"
+                  (click)="removeUserStory(i)"
+                >
+                  ×
+                </button>
               </td>
             </tr>
           }
@@ -83,5 +151,71 @@
         }
       </ul>
     </div>
+  }
+
+  @if (hasRows()) {
+    <div class="tools">
+      <button type="button" class="button button-small" (click)="addUserStory()">
+        + Ajouter une US
+      </button>
+      @if (!pasteOpen()) {
+        <button type="button" id="paste-open" class="button button-small" (click)="openPaste()">
+          Coller depuis Excel
+        </button>
+      }
+    </div>
+
+    @if (pasteOpen()) {
+      <div class="paste-zone" id="paste-more-zone">
+        <label class="field-label field-label-first" for="backlog-paste-more"
+          >Coller des lignes depuis Excel</label
+        >
+        <textarea
+          #morePasteArea
+          id="backlog-paste-more"
+          spellcheck="false"
+          aria-describedby="backlog-paste-more-hint"
+          placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."
+          [value]="pasteText()"
+          (input)="pasteText.set(morePasteArea.value)"
+          (keydown.escape)="closePaste()"
+        ></textarea>
+        <p class="hint" id="backlog-paste-more-hint">
+          Une US par ligne : titre, points, priorité ({{ priorityFormat() }}). Colonnes d'Excel ou
+          séparateur « ; ».
+        </p>
+        @if (pasteText().trim() !== '' && pasteCount() === 0) {
+          <p class="field-error">Aucune US à coller : la ligne d'en-tête seule est ignorée.</p>
+        }
+        <div class="tools">
+          <button
+            type="button"
+            class="button button-small button-primary"
+            [disabled]="pasteCount() === 0"
+            (keydown.escape)="closePaste()"
+            (click)="appendPaste()"
+          >
+            Ajouter à la fin
+          </button>
+          <button
+            type="button"
+            class="button button-small"
+            [disabled]="pasteCount() === 0"
+            (keydown.escape)="closePaste()"
+            (click)="replacePaste()"
+          >
+            Remplacer le backlog
+          </button>
+          <button
+            type="button"
+            class="button button-small button-ghost"
+            (click)="closePaste()"
+            (keydown.escape)="closePaste()"
+          >
+            Annuler
+          </button>
+        </div>
+      </div>
+    }
   }
 </section>

@@ -25,3 +25,6 @@ export const MIN_VELOCITY_SPRINTS = 3;
 export const NOTE_MIN = 1;
 export const NOTE_MAX = 100;
 export const DEFAULT_NOTE_MAX = 10;
+
+/** Valeurs de N toujours comparées pour la technique Note (« les notes de 1 à N »). */
+export const COMPARISON_NOTE_MAXES: readonly number[] = [10, 25, 50];

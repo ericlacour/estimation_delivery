@@ -828,3 +828,270 @@ app-histogram-chart {
     animation: none !important;
   }
 }
+
+/* ---------- Boutons d'outils ---------- */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.button {
+  border: 1px solid var(--ble);
+  border-radius: var(--rounded-full);
+  background: var(--blanc);
+  color: var(--cavalier);
+  font-weight: 600;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.button-small {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--rose);
+}
+
+.button-primary {
+  background: var(--cavalier);
+  border-color: var(--cavalier);
+  color: var(--texte-sur-cavalier);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--violine);
+}
+
+.button-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--texte-teinte);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  color: var(--texte-estompe);
+  background: var(--creme);
+  border-color: var(--ble);
+}
+
+/* ---------- Tableau éditable du backlog ---------- */
+.backlog-table-editable td {
+  padding: 2px 3px;
+}
+
+.backlog-table-editable .cell-input {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  padding: 5px 6px;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.backlog-table-editable .cell-input:hover {
+  border-color: var(--ble);
+  background: var(--creme);
+}
+
+.backlog-table-editable .cell-input:focus-visible,
+.backlog-table-editable .cell-input:focus {
+  outline: none;
+  border-color: var(--cavalier);
+  background: var(--blanc);
+  box-shadow: var(--focus-halo);
+}
+
+.backlog-table-editable .cell-points {
+  width: 60px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.backlog-table-editable .cell-priority {
+  width: 96px;
+}
+
+.backlog-table-editable .cell-input.cell-invalid,
+.backlog-table-editable tr.invalid td .cell-input.cell-invalid {
+  border-color: var(--point);
+  background: var(--danger-pale);
+  color: var(--erreur-texte);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.backlog-table-editable tr.out-of-target .cell-input {
+  color: var(--texte-discret);
+}
+
+.backlog-table-editable .row-actions {
+  width: 34px;
+  text-align: center;
+}
+
+.delete-button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texte-estompe);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  background: var(--rose);
+  color: var(--cavalier);
+}
+
+/* ---------- Indicateurs et comparaison des cibles ---------- */
+.forecast-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.forecast-top .indicators {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.comparison {
+  border: 1px solid var(--ble);
+  border-radius: var(--rounded-lg);
+  padding: 8px 10px;
+  background: var(--blanc);
+}
+
+.comparison-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--violine);
+}
+
+.comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.comparison-table th[scope='col'] {
+  text-align: left;
+  color: var(--texte-discret);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--ble);
+  white-space: nowrap;
+}
+
+.comparison-table th[scope='row'] {
+  text-align: left;
+  font-weight: 400;
+}
+
+.comparison-table td,
+.comparison-table th[scope='row'] {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--separateur);
+  font-variant-numeric: tabular-nums;
+}
+
+.comparison-table .numeric,
+.comparison-table th.numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.comparison-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.comparison-table tbody tr:hover {
+  background: var(--page);
+}
+
+.comparison-table tbody tr.active {
+  background: var(--rose);
+}
+
+.comparison-table tbody tr.active th[scope='row'] {
+  font-weight: 700;
+  color: var(--violine);
+  box-shadow: inset 4px 0 0 var(--cavalier);
+}
+
+.comparison-points {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--texte-discret);
+  white-space: nowrap;
+}
+
+.comparison-p85 {
+  font-weight: 700;
+  color: var(--violine);
+}
+
+.comparison-chances {
+  font-weight: 700;
+  color: var(--erreur-texte);
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+
+.dot-monte-carlo {
+  background: var(--point);
+}
+
+.mini-bar {
+  display: inline-block;
+  width: 48px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: var(--rounded-full);
+  background: var(--ble);
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+.mini-bar i {
+  display: block;
+  height: 100%;
+  background: var(--point);
+}
+
+@media (max-width: 1100px) {
+  .forecast-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Une case en rouge garde un focus visible. */
+.backlog-table-editable .cell-input.cell-invalid:focus,
+.backlog-table-editable tr.invalid td .cell-input.cell-invalid:focus {
+  outline: 2px solid var(--cavalier);
+  outline-offset: 1px;
+  box-shadow: var(--focus-halo);
+}
