@@ -82,7 +82,7 @@ Prévision Monte Carlo
 
 Mise en service
 - **E01-REQ-30 — Aucun appel réseau :** Le site doit refuser toute requête hors de ses propres fichiers statiques, par sa politique de sécurité du contenu.
-- **E01-REQ-31 (OKR-3) — Site en ligne :** QUAND une pull request fusionne sur `main`, Render doit publier le site construit par la CI.
+- **E01-REQ-31 (OKR-3) — Site en ligne :** QUAND une pull request qui modifie `frontend/` fusionne sur `main` et que la CI de `main` passe, Render doit construire et publier le site décrit par `deploy/render.yaml`.
 
 ## Story Coverage Matrix
 
@@ -127,4 +127,5 @@ Mise en service
 - Decision: 2026-12-08 — pas de maquette propre à l'epic : le système UX a été fait pour découper E01 ; son esquisse de l'écran principal sert de référence.
 - Decision: 2026-12-08 — exigences écrites en français (« doit », QUAND, SI … ALORS), comme le PRD et selon AGENTS.md ; le contrôle automatique, qui attend « shall », est seulement indicatif.
 - Decision: 2026-12-08 — découpe en trois stories dans un seul couloir de code (S1, puis S2, puis S3) : elles touchent toutes `forecast` et `ui`.
+- Decision: 2026-12-09 — E01-REQ-31 réécrite selon le livré (action A5 de la [rétrospective](epic-premiere-prevision-retrospective.md)) : Render construit le site lui-même, après le passage de la CI de `main`, et seulement quand la fusion modifie `frontend/`. Vérifié par la PR 11 (redéployée seule) et la PR 9 (hors `frontend/`, non redéployée). La story 1.3, terminée, n'est pas modifiée.
 - Parked: OKR-1 et OKR-2 — mesurables seulement avec l'export JSON ; propriétaire epic-export-reimport (E05).

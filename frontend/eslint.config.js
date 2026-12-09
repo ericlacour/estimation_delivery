@@ -17,6 +17,49 @@ const chartJsImports = {
   message: 'Seuls les composants de src/app/charts importent Chart.js (AD-3).',
 };
 
+/**
+ * Tableau des modules de l'architecture (« Peut dépendre de ») : chaque dossier de `src/app`
+ * n'importe que les modules listés. Le moteur a sa propre règle, plus stricte, plus bas.
+ */
+const MODULE_DEPENDENCIES = {
+  engine: [],
+  model: [],
+  'backlog-import': ['model'],
+  forecast: ['engine', 'model', 'backlog-import'],
+  charts: ['model'],
+  export: ['model'],
+  ui: ['model', 'backlog-import', 'forecast', 'charts', 'export'],
+};
+
+/** Imports relatifs interdits à `module` : tout module absent de sa colonne « Peut dépendre de ». */
+function moduleBoundaryPatterns(module) {
+  const allowed = MODULE_DEPENDENCIES[module];
+  return Object.keys(MODULE_DEPENDENCIES)
+    .filter((other) => other !== module && !allowed.includes(other))
+    .map((other) => ({
+      group: ['../', '../../', '../../../'].flatMap((up) => [`${up}${other}`, `${up}${other}/**`]),
+      message: `Le module ${module} ne dépend pas de ${other} (tableau des modules de l’architecture).`,
+    }));
+}
+
+/** Une règle d'imports par dossier de module ; Chart.js reste réservé à `charts` (AD-3). */
+const moduleBoundaries = Object.keys(MODULE_DEPENDENCIES)
+  .filter((module) => module !== 'engine')
+  .map((module) => ({
+    files: [`src/app/${module}/**/*.ts`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...(module === 'charts' ? [] : [chartJsImports]),
+            ...moduleBoundaryPatterns(module),
+          ],
+        },
+      ],
+    },
+  }));
+
 module.exports = defineConfig([
   {
     ignores: ['dist/', '.angular/', 'node_modules/', 'playwright-report/', 'test-results/'],
@@ -60,10 +103,7 @@ module.exports = defineConfig([
       ],
     },
   },
-  {
-    files: ['src/app/charts/**/*.ts'],
-    rules: { 'no-restricted-imports': 'off' },
-  },
+  ...moduleBoundaries,
   {
     // Moteur pur (AD-4) : ni Angular, ni DOM, ni Chart.js, ni autre module ; jamais Math.exp (AD-1).
     files: ['src/app/engine/**/*.ts'],

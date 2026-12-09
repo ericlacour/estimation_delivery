@@ -64,6 +64,9 @@ const server = createServer(async (request, response) => {
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
       'Content-Length': info.size,
       'X-Content-Type-Options': 'nosniff',
+      // Comme Render et nginx : aucun site ne peut afficher l'outil dans un cadre.
+      'Content-Security-Policy': "frame-ancestors 'none'",
+      'X-Frame-Options': 'DENY',
       'Cache-Control': file.endsWith('index.html') ? 'no-cache' : 'public, max-age=31536000',
     });
     if (request.method === 'HEAD') {

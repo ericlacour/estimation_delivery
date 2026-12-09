@@ -2,11 +2,11 @@
 title: "Architecture — Prévision de livraison"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.0.0
+version: 1.1.0
 status: final
 created: "2026-12-08"
-updated: "2026-12-08"
-sources: [../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../AGENTS.md, ../../../docs/ebauche/prevision-de-livraison.html, ../../../docs/charte-graphique-ovia.md, "ericlacour/planning-poker (ARCHITECTURE-SPINE.md, lecture seule)"]
+updated: "2026-12-09"
+sources: [../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../contract/adr-saisies-brutes-dans-la-prevision.md, ../tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md, ../../../AGENTS.md, ../../../docs/ebauche/prevision-de-livraison.html, ../../../docs/charte-graphique-ovia.md, "ericlacour/planning-poker (ARCHITECTURE-SPINE.md, lecture seule)"]
 ---
 
 # Architecture — Prévision de livraison
@@ -55,9 +55,9 @@ Application monopage Angular, sans serveur applicatif en V1. Le cœur est un **m
 | Module | Rôle | Peut dépendre de |
 |---|---|---|
 | `engine` | Simulation Monte Carlo, loi de Gauss, modèle d'équipe, générateur avec graine | rien |
-| `model` | Types de la Prévision, valeurs par défaut, format JSON et conversions de versions | rien |
+| `model` | Types de la Prévision, valeurs par défaut, format JSON et conversions de versions ; règles d'affichage partagées par `ui` et `charts` (nombres, pourcentages, plafond de sprints) | rien |
 | `backlog-import` | Copier-coller, CSV, export Jira → backlog et erreurs par ligne | `model` |
-| `forecast` | Service d'état unique : Prévision en cours, brouillon local, appel du moteur | `engine`, `model` |
+| `forecast` | Service d'état unique : Prévision en cours, brouillon local, validation des saisies brutes, appel du moteur | `engine`, `model`, `backlog-import` |
 | `charts` | Composants de graphique, seuls à utiliser Chart.js | `model` |
 | `export` | PDF et JSON, réimport | `model` |
 | `ui` | Écrans et composants Angular | tous sauf `engine` directement |
@@ -70,11 +70,16 @@ flowchart TD
   UI --> EX[export]
   FC --> EN[engine]
   FC --> MO[model]
+  FC --> BI
   BI --> MO
   CH --> MO
   EX --> MO
   EN -.port de calcul.-> SRV[webservice futur]
 ```
+
+**Contrôle du tableau** : le lint refuse tout import contraire à la colonne « Peut dépendre de ». Une seule table de `frontend/eslint.config.js` décrit ces dépendances, et une règle `no-restricted-imports` en est déduite pour le dossier de chaque module.
+
+**Pourquoi `forecast` lit `backlog-import`** : la Prévision v1 garde les saisies telles que le PO les a tapées ([décision](../../../contract/adr-saisies-brutes-dans-la-prevision.md)) ; le service les valide à chaque calcul par le validateur commun (AD-9). **Pourquoi l'affichage est dans `model`** : `charts` ne peut lire que `model`, et ses textes (« plus de 200 sprints », « > 99 % ») doivent être ceux de l'écran (INV-1).
 
 **Propriété des données** : la Prévision appartient au service `forecast` ; personne d'autre ne la modifie. Le Résultat est recalculé, jamais stocké.
 
