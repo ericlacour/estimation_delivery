@@ -1,0 +1,85 @@
+<dialog
+  #dialog
+  tabindex="-1"
+  class="modal help-dialog"
+  aria-labelledby="help-title"
+  data-testid="help-dialog"
+  (click)="onDialogClick($event)"
+  (keydown.escape)="close()"
+  (close)="onClosed()"
+>
+  <div class="modal-box">
+    <button type="button" class="modal-close" aria-label="Fermer" (click)="close()">×</button>
+    <h2 id="help-title">Comment ça marche ?</h2>
+    <p class="help-lead">{{ lead() }}</p>
+
+    <section class="help-method">
+      <h3><i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo</h3>
+      <p class="help-tagline">On joue l'avenir {{ trialCount }} fois.</p>
+      @if (figures(); as f) {
+        <div class="futures" aria-hidden="true">
+          @for (future of f.futures; track future.label) {
+            <div class="future">
+              <span class="future-label">{{ future.label }}</span>
+              <span class="future-track">
+                <span class="future-bars" [style.width.%]="future.width">
+                  @for (sprint of future.sprints; track $index) {
+                    <span class="future-sprint" [style.flex-grow]="sprint.velocity">{{
+                      sprint.text
+                    }}</span>
+                  }
+                  @if (future.hidden > 0) {
+                    <span class="future-more">+{{ future.hidden }}</span>
+                  }
+                </span>
+              </span>
+              <span class="future-end">{{ future.end }}</span>
+            </div>
+          }
+          <p class="future-caption">Chaque case : un sprint tiré au hasard dans l'historique.</p>
+        </div>
+        <ol data-testid="help-steps">
+          <li>
+            Pour chaque sprint à venir, l'outil tire au hasard une vélocité passée de l'équipe.
+          </li>
+          <li>
+            Il les additionne jusqu'à livrer la cible ({{ f.target }}) : c'est un futur possible.
+          </li>
+          <li>
+            Il recommence {{ trialCount }} fois et compte : <b>{{ f.chances }}</b> des futurs
+            livrent en {{ f.deadline }}.
+          </li>
+        </ol>
+      } @else {
+        <ol data-testid="help-steps">
+          <li>
+            Pour chaque sprint à venir, l'outil tire au hasard une vélocité passée de l'équipe.
+          </li>
+          <li>Il les additionne jusqu'à livrer la cible : c'est un futur possible.</li>
+          <li>
+            Il recommence {{ trialCount }} fois et compte la part des futurs qui livrent dans
+            l'échéance.
+          </li>
+        </ol>
+        <p class="help-missing">Pour voir ces étapes avec vos chiffres : {{ missingText() }}</p>
+      }
+    </section>
+
+    <dl class="help-reading">
+      <dt>P50</dt>
+      <dd>
+        Une chance sur deux de livrer à ce sprint ou avant.
+        @if (figures(); as f) {
+          Ici : {{ f.p50 }}.
+        }
+      </dd>
+      <dt>P85</dt>
+      <dd>
+        85 chances sur 100 : le sprint qu'on peut annoncer avec confiance.
+        @if (figures(); as f) {
+          Ici : {{ f.p85 }}.
+        }
+      </dd>
+    </dl>
+  </div>
+</dialog>

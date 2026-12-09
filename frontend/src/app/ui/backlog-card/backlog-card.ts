@@ -59,6 +59,15 @@ export class BacklogCard {
   protected readonly priorityHeader = computed(() => PRIORITY_HEADERS[this.technique()]);
   protected readonly hasRows = computed(() => this.service.forecast().userStories.length > 0);
 
+  /** Message sur un brouillon écarté au démarrage (E01-REQ-25). */
+  protected readonly draftNotice = this.service.draftNotice;
+
+  /** Texte de la zone du premier collage, et son nombre d'US. */
+  protected readonly firstPasteText = signal('');
+  protected readonly firstPasteCount = computed(
+    () => pasteToRawUserStories(this.firstPasteText()).length,
+  );
+
   /** Zone « Coller depuis Excel » ouverte, et son texte. */
   protected readonly pasteOpen = signal(false);
   protected readonly pasteText = signal('');
@@ -137,13 +146,24 @@ export class BacklogCard {
     }
     event.preventDefault();
     // Le texte reste visible si le collage ne donne aucune US.
-    (event.target as HTMLTextAreaElement).value = pasted;
+    this.firstPasteText.set(pasted);
     this.service.replaceBacklogFromPaste(pasted);
   }
 
   /** Premier collage saisi au clavier : pris en compte quand on quitte la zone. */
   protected onFirstPasteChange(text: string): void {
     this.service.replaceBacklogFromPaste(text);
+  }
+
+  /** « Créer le tableau » : le texte de la zone devient le backlog. */
+  protected createTable(): void {
+    this.service.replaceBacklogFromPaste(this.firstPasteText());
+    this.firstPasteText.set('');
+  }
+
+  protected loadExample(): void {
+    this.firstPasteText.set('');
+    this.service.loadExample();
   }
 
   /** Case quittée après modification (Tab, Entrée, clic ailleurs) : la prévision suit. */

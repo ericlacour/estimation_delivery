@@ -26,10 +26,35 @@ Depuis le dossier `frontend/` :
 
 Pour Playwright, installez d'abord les navigateurs : `npx playwright install chromium firefox`. Localement, seul Chromium est lancé ; `PW_FIREFOX=1` ajoute Firefox, comme en CI. Si le Chromium de Playwright ne peut pas être installé, `PW_CHROMIUM_EXECUTABLE` donne le chemin d'un autre Chromium.
 
+Le navigateur garde la prévision en cours dans son stockage local : elle revient après un rechargement. « Nouvelle prévision » l'efface.
+
+## Mise en ligne
+
+**Render (V1).** Le site statique est décrit par `deploy/render.yaml`. À faire une fois, par une personne qui a un compte Render :
+
+1. Dans le tableau de bord Render : *New* > *Blueprint*, choisir le dépôt GitHub `estimation_delivery`.
+2. Indiquer le chemin du blueprint : `deploy/render.yaml`, puis valider la création du site `prevision-de-livraison`.
+3. Vérifier sur le site publié : « Charger l'exemple », recharger la page (la prévision revient), ouvrir « Comment ça marche ? », puis « Nouvelle prévision » ramène au premier lancement.
+
+Ensuite, chaque fusion sur `main` publie le site, une fois la CI au vert (`autoDeployTrigger: checksPass`). Render construit le site avec Node.js 24 : `npm ci && npm run build` dans `frontend/`.
+
+**OpenShift (plus tard).** `deploy/Dockerfile` construit le même site, puis le sert par `nginx-unprivileged` sur le port 8080, sous un UID arbitraire. Pour l'essayer, depuis la racine du dépôt :
+
+```bash
+docker build -f deploy/Dockerfile -t prevision-de-livraison .
+```
+
+```bash
+docker run --rm --user 12345 -p 8080:8080 prevision-de-livraison
+```
+
+Le site est alors sur http://localhost:8080/.
+
 ## Organisation du dépôt
 
 - `contract/` : format Prévision (schéma JSON versionné) et exemples valides et invalides.
 - `frontend/` : application Angular. Le moteur de calcul pur est dans `src/app/engine/`, les paramètres et valeurs par défaut dans `src/app/model/`.
+- `deploy/` : blueprint Render (`render.yaml`), image OpenShift (`Dockerfile`, `nginx.conf`).
 - `.github/workflows/ci.yml` : intégration continue à chaque pull request.
 - `_bmad-output/initiative-prevision-de-livraison/` : PRD, architecture, système UX et tickets.
 

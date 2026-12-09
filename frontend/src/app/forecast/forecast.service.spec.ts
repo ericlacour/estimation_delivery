@@ -1,6 +1,34 @@
 import { TestBed } from '@angular/core/testing';
-import { DEFAULT_NOTE_MAX, DEFAULT_SEED, TRIAL_COUNT } from '../model';
+import { DEFAULT_NOTE_MAX, DEFAULT_SEED, TRIAL_COUNT, createEmptyForecast } from '../model';
+import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 import { ForecastService } from './forecast.service';
+
+/** Stockage en mémoire, à la place du stockage local du navigateur. */
+class MemoryStorage implements Storage {
+  private readonly items = new Map<string, string>();
+  failOnWrite = false;
+  get length(): number {
+    return this.items.size;
+  }
+  clear(): void {
+    this.items.clear();
+  }
+  getItem(key: string): string | null {
+    return this.items.get(key) ?? null;
+  }
+  key(index: number): string | null {
+    return [...this.items.keys()][index] ?? null;
+  }
+  removeItem(key: string): void {
+    this.items.delete(key);
+  }
+  setItem(key: string, value: string): void {
+    if (this.failOnWrite) {
+      throw new Error('QuotaExceededError');
+    }
+    this.items.set(key, value);
+  }
+}
 
 const EXAMPLE_MOSCOW = [
   'Titre;Points;Priorité',
@@ -27,9 +55,87 @@ const EXAMPLE_HISTORY = '28; 35; 22; 31; 40; 26; 33; 12; 30; 29';
 
 describe('ForecastService', () => {
   let service: ForecastService;
+  let storage: MemoryStorage;
 
   beforeEach(() => {
+    storage = new MemoryStorage();
+    TestBed.configureTestingModule({ providers: [{ provide: DRAFT_STORAGE, useValue: storage }] });
     service = TestBed.inject(ForecastService);
+  });
+
+  /** Nouveau service sur le même stockage, comme après un rechargement de la page. */
+  function reload(): ForecastService {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: DRAFT_STORAGE, useValue: storage }] });
+    return TestBed.inject(ForecastService);
+  }
+
+  describe('brouillon local', () => {
+    it('enregistre la Prévision et la restitue au rechargement (E01-REQ-25)', () => {
+      service.loadExample();
+      service.updateUserStory(0, 'points', '13');
+      TestBed.tick();
+      const saved = JSON.parse(storage.getItem(DRAFT_KEY)!);
+      expect(saved.schemaVersion).toBe(1);
+      expect(saved.userStories[0].points).toBe('13');
+      const result = service.result();
+      const reloaded = reload();
+      expect(reloaded.forecast()).toEqual(service.forecast());
+      expect(reloaded.result()).toEqual(result);
+      expect(reloaded.draftNotice()).toBeNull();
+    });
+
+    it('écarte un brouillon hors schéma, avec sa raison', () => {
+      storage.setItem(DRAFT_KEY, JSON.stringify({ schemaVersion: 9 }));
+      const reloaded = reload();
+      expect(reloaded.forecast()).toEqual(createEmptyForecast());
+      expect(reloaded.draftNotice()).toContain('illisible');
+      expect(reloaded.draftNotice()).toContain('champ « seed » manquant');
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      reloaded.addUserStory();
+      expect(reloaded.draftNotice()).toBeNull();
+    });
+
+    it('écarte un brouillon qui n’est pas du JSON', () => {
+      storage.setItem(DRAFT_KEY, '{abc');
+      expect(reload().draftNotice()).toContain("ce n'est pas du JSON");
+    });
+
+    it('n’a pas de brouillon tant que la Prévision est vide, ni après « Effacer » (E01-REQ-26)', () => {
+      TestBed.tick();
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      service.loadExample();
+      TestBed.tick();
+      expect(storage.getItem(DRAFT_KEY)).not.toBeNull();
+      service.reset();
+      TestBed.tick();
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      expect(service.forecast()).toEqual(createEmptyForecast());
+    });
+
+    it('signale un enregistrement impossible sans bloquer le calcul', () => {
+      storage.failOnWrite = true;
+      service.loadExample();
+      TestBed.tick();
+      expect(service.draftSaveError()).toContain("n'a pas pu être enregistré");
+      expect(service.result()).not.toBeNull();
+      storage.failOnWrite = false;
+      service.setDeadline(6);
+      TestBed.tick();
+      expect(service.draftSaveError()).toBeNull();
+    });
+
+    it('charge l’exemple : Must + Should, échéance 5, P50 5, P85 6, 83 % (E01-REQ-27)', () => {
+      service.loadExample();
+      const result = service.result()!;
+      expect(service.forecast().technique).toBe('moscow');
+      expect(service.forecast().userStories).toHaveLength(18);
+      expect(result.targetPoints).toBe(128);
+      expect(result.deadline).toBe(5);
+      expect(result.monteCarlo.p50).toBe(5);
+      expect(result.monteCarlo.p85).toBe(6);
+      expect(result.monteCarlo.chancesWithinDeadline).toBe(0.8317);
+    });
   });
 
   it('commence vide, avec la graine par défaut, sans résultat', () => {
@@ -255,6 +361,7 @@ describe('ForecastService', () => {
       service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
       const first = service.comparison();
       const other = TestBed.runInInjectionContext(() => new ForecastService());
+      other.reset();
       other.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
       other.setVelocityHistory(EXAMPLE_HISTORY);
       expect(other.comparison()).toEqual(first);

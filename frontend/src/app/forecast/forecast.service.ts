@@ -1,4 +1,4 @@
-import { Injectable, Signal, computed, signal } from '@angular/core';
+import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import {
   ParsedVelocityHistory,
   ValidatedBacklog,
@@ -10,12 +10,14 @@ import {
   MonteCarloOutput,
   VelocityStats,
   computeVelocityStats,
+  sampleFutures,
   simulateMonteCarlo,
 } from '../engine';
 import {
   DEADLINE_MAX,
   DEADLINE_MIN,
   DeliveryTarget,
+  ILLUSTRATIVE_FUTURES,
   Forecast,
   ForecastResult,
   MAX_SPRINTS,
@@ -29,11 +31,15 @@ import {
   TRIAL_COUNT,
   comparisonTargetsFor,
   createEmptyForecast,
+  createExampleForecast,
   defaultTargetFor,
   isInTarget,
   isSameTarget,
+  isSameForecast,
   isTargetOf,
+  parseForecast,
 } from '../model';
+import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 
 /** Une cible proposée, avec ses points. */
 export interface TargetOption {
@@ -91,7 +97,15 @@ export interface IgnoredInputs {
  */
 @Injectable({ providedIn: 'root' })
 export class ForecastService {
-  private readonly state = signal<Forecast>(createEmptyForecast());
+  private readonly storage = inject(DRAFT_STORAGE);
+
+  /** Message sur un brouillon écarté au démarrage ; effacé à la première saisie. */
+  readonly draftNotice = signal<string | null>(null);
+
+  /** Message quand le brouillon ne peut pas être enregistré (INV-11 : rien n'est avalé). */
+  readonly draftSaveError = signal<string | null>(null);
+
+  private readonly state = signal<Forecast>(this.readDraft());
 
   /** Prévision en cours, en lecture seule. */
   readonly forecast: Signal<Forecast> = this.state.asReadonly();
@@ -214,6 +228,21 @@ export class ForecastService {
     return outputs;
   });
 
+  /** Trois futurs tirés avec la graine de la Prévision, pour l'aide ; `null` sans prévision. */
+  readonly illustrativeFutures: Signal<readonly (readonly number[])[] | null> = computed(() => {
+    const result = this.result();
+    if (!result) {
+      return null;
+    }
+    return sampleFutures({
+      velocities: this.velocity().velocities,
+      targetPoints: result.targetPoints,
+      count: ILLUSTRATIVE_FUTURES,
+      maxSprints: MAX_SPRINTS,
+      seed: result.seed,
+    });
+  });
+
   /** Comparaison des cibles de la technique, ou `null` tant qu'une saisie manque. */
   readonly comparison: Signal<readonly TargetComparisonRow[] | null> = computed(() => {
     if (this.result() === null) {
@@ -269,6 +298,23 @@ export class ForecastService {
       },
     };
   });
+
+  constructor() {
+    // Chaque changement de la Prévision est enregistré dans le brouillon local (AD-2).
+    effect(() => this.writeDraft(this.state()));
+  }
+
+  /** Efface la prévision en cours et le brouillon : retour au premier lancement. */
+  reset(): void {
+    this.draftNotice.set(null);
+    this.state.set(createEmptyForecast());
+  }
+
+  /** Remplace la prévision en cours par l'exemple intégré au build. */
+  loadExample(): void {
+    this.draftNotice.set(null);
+    this.state.set(createExampleForecast());
+  }
 
   /** Remplace le backlog par le collage, dans l'ordre du collage. */
   replaceBacklogFromPaste(text: string): void {
@@ -361,7 +407,61 @@ export class ForecastService {
   }
 
   private update(changes: Partial<Forecast>): void {
+    this.draftNotice.set(null);
     this.state.update((forecast) => ({ ...forecast, ...changes }));
+  }
+
+  /** Lit le brouillon ; un brouillon hors schéma est écarté, avec un message (E01-REQ-25). */
+  private readDraft(): Forecast {
+    let text: string | null;
+    try {
+      text = this.storage?.getItem(DRAFT_KEY) ?? null;
+    } catch {
+      text = null;
+    }
+    if (text === null) {
+      return createEmptyForecast();
+    }
+    let reason: string;
+    try {
+      const parsed = parseForecast(JSON.parse(text));
+      if (parsed.ok) {
+        return parsed.forecast;
+      }
+      reason = parsed.reason;
+    } catch {
+      reason = "ce n'est pas du JSON";
+    }
+    this.removeDraft();
+    this.draftNotice.set(`Le brouillon enregistré était illisible et a été écarté : ${reason}.`);
+    return createEmptyForecast();
+  }
+
+  /** Enregistre la Prévision ; une Prévision vide n'est pas un brouillon : la clé est retirée. */
+  private writeDraft(forecast: Forecast): void {
+    try {
+      if (!this.storage) {
+        throw new Error('stockage local inaccessible');
+      }
+      if (isSameForecast(forecast, createEmptyForecast())) {
+        this.storage.removeItem(DRAFT_KEY);
+      } else {
+        this.storage.setItem(DRAFT_KEY, JSON.stringify(forecast));
+      }
+      this.draftSaveError.set(null);
+    } catch {
+      this.draftSaveError.set(
+        "Le brouillon n'a pas pu être enregistré dans ce navigateur : la prévision sera perdue au rechargement.",
+      );
+    }
+  }
+
+  private removeDraft(): void {
+    try {
+      this.storage?.removeItem(DRAFT_KEY);
+    } catch {
+      // Le brouillon illisible reste : il sera de nouveau écarté au prochain démarrage.
+    }
   }
 }
 

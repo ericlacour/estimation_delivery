@@ -3,14 +3,14 @@ title: "Le PO retrouve sa prévision et l'utilise en ligne"
 type: feature
 ticket: '3'
 created: '2026-12-09'
-status: draft
-baseline_revision: ''
+status: in-review
+baseline_revision: '58a44644aaec5705a402a4d52e834233d94ad9e4'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md
@@ -76,17 +76,17 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/forecast-format.ts` (+ spec) -- `parseForecast` rend la Prévision ou la raison du refus ; `EXAMPLE_FORECAST` -- REQ-25, 27.
-- [ ] `frontend/src/app/engine/sample-futures.ts` (+ spec) -- futurs tirés avec le générateur à graine, bornés au plafond -- REQ-28.
-- [ ] `frontend/src/app/forecast/forecast.service.ts`, `draft-storage.ts` (+ spec) -- jeton `DRAFT_STORAGE` (défaut `localStorage`, remplaçable en test) ; clé `prevision-de-livraison.brouillon` ; lecture au démarrage, `draftNotice` (brouillon écarté, enregistrement impossible) ; `effect` qui écrit, ou supprime la clé si la Prévision est vide ; `reset()`, `loadExample()` -- REQ-25..27.
-- [ ] `frontend/src/app/ui/app-header/` -- pastille « Paramètres par défaut », « Comment ça marche ? », « Nouvelle prévision » et la confirmation -- REQ-26, 29.
-- [ ] `frontend/src/app/ui/help-dialog/` -- `<dialog>` modal : trois futurs, compte sur 10 000, P50 / P85 ; fermeture Échap, ×, clic sur le fond ; focus rendu -- REQ-28.
-- [ ] `frontend/src/app/ui/backlog-card/`, `forecast-panel/` -- « Créer le tableau », « Charger l'exemple » (aussi dans l'encart vide), message de brouillon ; pastilles d'hypothèses sous le graphique -- REQ-25, 27, 29.
-- [ ] `frontend/src/styles.css` -- fenêtres, pastilles, boutons du bandeau, illustration des futurs.
-- [ ] `frontend/e2e/brouillon.spec.ts`, `aide.spec.ts`, specs existantes -- parcours de la matrice ; plus aucun `page.reload()` pour repartir de zéro.
-- [ ] `deploy/render.yaml` -- site statique : `rootDir: frontend`, `npm ci && npm run build`, publication de `dist/prevision-de-livraison/browser`, réécriture `/*` → `/index.html`, branche `main`, déploiement après la CI au vert, `NODE_VERSION` 24 -- REQ-31.
-- [ ] `deploy/Dockerfile`, `deploy/nginx.conf`, `.dockerignore` -- build Node 24 puis `nginxinc/nginx-unprivileged`, port 8080, repli sur `index.html`, fichiers en lecture seule, compatible UID arbitraire -- REQ-31.
-- [ ] `README.md` -- section Mise en ligne (Render, image OpenShift : `docker build -f deploy/Dockerfile .`, `docker run --user 12345 -p 8080:8080`) -- REQ-31.
+- [x] `frontend/src/app/model/forecast-format.ts` (+ spec) -- `parseForecast` rend la Prévision ou la raison du refus ; `EXAMPLE_FORECAST` -- REQ-25, 27.
+- [x] `frontend/src/app/engine/sample-futures.ts` (+ spec) -- futurs tirés avec le générateur à graine, bornés au plafond -- REQ-28.
+- [x] `frontend/src/app/forecast/forecast.service.ts`, `draft-storage.ts` (+ spec) -- jeton `DRAFT_STORAGE` (défaut `localStorage`, remplaçable en test) ; clé `prevision-de-livraison.brouillon` ; lecture au démarrage, `draftNotice` (brouillon écarté, enregistrement impossible) ; `effect` qui écrit, ou supprime la clé si la Prévision est vide ; `reset()`, `loadExample()` -- REQ-25..27.
+- [x] `frontend/src/app/ui/app-header/` -- pastille « Paramètres par défaut », « Comment ça marche ? », « Nouvelle prévision » et la confirmation -- REQ-26, 29.
+- [x] `frontend/src/app/ui/help-dialog/` -- `<dialog>` modal : trois futurs, compte sur 10 000, P50 / P85 ; fermeture Échap, ×, clic sur le fond ; focus rendu -- REQ-28.
+- [x] `frontend/src/app/ui/backlog-card/`, `forecast-panel/` -- « Créer le tableau », « Charger l'exemple » (aussi dans l'encart vide), message de brouillon ; pastilles d'hypothèses sous le graphique -- REQ-25, 27, 29.
+- [x] `frontend/src/styles.css` -- fenêtres, pastilles, boutons du bandeau, illustration des futurs.
+- [x] `frontend/e2e/brouillon.spec.ts`, `aide.spec.ts`, specs existantes -- parcours de la matrice ; plus aucun `page.reload()` pour repartir de zéro.
+- [x] `deploy/render.yaml` -- site statique : `rootDir: frontend`, `npm ci && npm run build`, publication de `dist/prevision-de-livraison/browser`, réécriture `/*` → `/index.html`, branche `main`, déploiement après la CI au vert, `NODE_VERSION` 24 -- REQ-31.
+- [x] `deploy/Dockerfile`, `deploy/nginx.conf`, `.dockerignore` -- build Node 24 puis `nginxinc/nginx-unprivileged`, port 8080, repli sur `index.html`, fichiers en lecture seule, compatible UID arbitraire -- REQ-31.
+- [x] `README.md` -- section Mise en ligne (Render, image OpenShift : `docker build -f deploy/Dockerfile .`, `docker run --user 12345 -p 8080:8080`) -- REQ-31.
 
 **Acceptance Criteria:**
 - E01-REQ-25 : QUAND une saisie change, le stockage local doit contenir une Prévision valide contre `contract/forecast.schema.json`.
@@ -95,6 +95,15 @@ context:
 - E01-REQ-31 : Une personne doit pouvoir créer le site Render depuis `deploy/render.yaml` avec les seules étapes du README.
 
 ## Implementation Notes
+
+- Implémenté directement dans la session de planification (contexte déjà chargé).
+- `parseForecast` comparé à ajv sur les 9 exemples du contrat et 16 variantes (champ en trop, graine décimale, note 0 / 100…) : même verdict partout.
+- Fenêtres en `<dialog>` natif (`showModal`) : Échap, fond inerte et une seule fenêtre à la fois viennent du navigateur ; le clic à côté se lit sur la cible `dialog`, le focus est rendu à l'ouvreur sur l'événement `close`. `tabindex="-1"` sur `dialog` pour la règle `interactive-supports-focus`.
+- Les trois futurs de l'aide viennent du service (`illustrativeFutures`, `sampleFutures` du moteur, graine de la Prévision) : l'interface n'importe pas le moteur. Au plus 12 cases par futur, puis « +k ».
+- `missingInputsText` déplacé dans `labels.ts`, partagé par l'encart et l'aide.
+- Spec du service : stockage en mémoire par `DRAFT_STORAGE`, rechargement simulé par un nouvel injecteur.
+- `prevision.spec.ts` : le rechargement qui remettait à zéro vide d'abord le stockage local.
+- Docker : Docker Hub limite ce bac à sable (429) et le proxy bloque `npm ci` dans un conteneur. L'étage de service a été vérifié avec le site construit en local et les mêmes images (via `mirror.gcr.io`) : sous `--user 12345`, 200 sur `/` et sur une adresse inconnue (repli), CSP présente, `nosniff` et `no-referrer`, aucune erreur nginx. L'étage de build (`npm ci && npm run build`, Node 24) est celui de la CI ; `docker build` complet reste un contrôle manuel.
 
 ## Plan Change Log
 

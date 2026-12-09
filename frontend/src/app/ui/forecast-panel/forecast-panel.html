@@ -1,5 +1,8 @@
 <section class="card forecast-card" aria-labelledby="forecast-title">
   <h2 id="forecast-title">La prévision</h2>
+  @if (draftSaveError(); as error) {
+    <div class="alert partial-banner" role="alert" data-testid="draft-save-error">{{ error }}</div>
+  }
   @if (result(); as r) {
     @if (ignoredText()) {
       <div class="alert partial-banner" role="status" data-testid="partial-banner">
@@ -49,6 +52,12 @@
           >
         </figcaption>
       </figure>
+      <ul class="hypotheses" aria-label="Hypothèses de la prévision" data-testid="hypotheses">
+        @for (hypothesis of hypotheses(); track hypothesis) {
+          <li class="tag">{{ hypothesis }}</li>
+        }
+        <li class="tag tag-ok">{{ parametersLabel }}</li>
+      </ul>
     }
   } @else {
     <div class="empty-state" data-testid="empty-state">
@@ -62,6 +71,9 @@
       <h3>La prévision apparaîtra ici</h3>
       <p>{{ missingText() }}</p>
       <p>Le calcul se fait sur votre poste ; rien n'est envoyé.</p>
+      <p class="empty-state-actions">
+        <button type="button" class="button" (click)="loadExample()">Charger l'exemple</button>
+      </p>
     </div>
   }
 </section>

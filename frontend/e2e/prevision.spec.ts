@@ -28,6 +28,8 @@ test('E01-REQ-01, 02 : collage avec en-tête, tabulations ou « ; »', async ({ 
   await expect(page.locator('#us-title-1')).toHaveValue('Login');
   await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
 
+  // Repartir d'un poste sans brouillon.
+  await page.evaluate(() => localStorage.clear());
   await page.reload();
   await pasteBacklog(page, 'Titre\tPoints\tPriorité\nLogin\t3\tM\nExport\t5\tS\nThèmes\t8\tC');
   await expect(backlogRows(page)).toHaveCount(3);

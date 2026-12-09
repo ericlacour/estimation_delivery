@@ -20,4 +20,46 @@
     <p class="rubric">Pilotage agile</p>
     <h1>Prévision de livraison</h1>
   </div>
+  <div class="header-actions">
+    <span class="tag tag-ok" data-testid="parameters-state">{{ parametersLabel }}</span>
+    <button
+      #helpButton
+      type="button"
+      class="button button-ghost help-button"
+      aria-haspopup="dialog"
+      (click)="help.open(helpButton)"
+    >
+      <span class="help-mark" aria-hidden="true">?</span>Comment ça marche ?
+    </button>
+    <button
+      #newButton
+      type="button"
+      class="button button-ghost"
+      aria-haspopup="dialog"
+      (click)="askNewForecast()"
+    >
+      Nouvelle prévision
+    </button>
+  </div>
 </div>
+<app-help-dialog #help />
+<dialog
+  #confirmDialog
+  tabindex="-1"
+  class="modal confirm-dialog"
+  aria-labelledby="confirm-text"
+  data-testid="confirm-dialog"
+  (click)="onConfirmClick($event)"
+  (keydown.escape)="cancel()"
+  (close)="onConfirmClosed()"
+>
+  <div class="modal-box">
+    <p id="confirm-text">
+      Effacer la prévision en cours ? Exportez-la en JSON si vous voulez la garder.
+    </p>
+    <div class="tools">
+      <button type="button" class="button button-primary" (click)="erase()">Effacer</button>
+      <button type="button" class="button" (click)="cancel()">Annuler</button>
+    </div>
+  </div>
+</dialog>
