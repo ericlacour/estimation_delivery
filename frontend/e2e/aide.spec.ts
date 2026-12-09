@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { backlogRows, textOf } from './helpers';
+import { backlogRows, pasteBacklog, textOf, typeHistory } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -58,4 +58,18 @@ test('E01-REQ-28 : l’aide tient dans une fenêtre de 1280 × 900', async ({ pa
   await expect(box).toBeVisible();
   const fits = await box.evaluate((el) => el.scrollHeight <= el.clientHeight);
   expect(fits).toBe(true);
+});
+
+test('E01-REQ-28 : un futur arrêté au plafond est dit « plus de 200 sprints »', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'Énorme;100000;M');
+  await typeHistory(page, '1;1;1');
+  await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  const ends = await page.getByTestId('help-dialog').locator('.future-end').allInnerTexts();
+  expect(ends.map((t) => t.replace(/\s+/g, ' '))).toEqual([
+    'plus de 200 sprints',
+    'plus de 200 sprints',
+    'plus de 200 sprints',
+  ]);
 });

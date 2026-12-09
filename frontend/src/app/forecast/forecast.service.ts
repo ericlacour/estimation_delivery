@@ -115,6 +115,12 @@ export class ForecastService {
     return validateBacklog(userStories, technique);
   });
 
+  /** Rien à perdre : aucune US ni historique saisis. « Charger l'exemple » n'est proposé qu'alors. */
+  readonly isBlank: Signal<boolean> = computed(() => {
+    const { userStories, velocityHistory } = this.state();
+    return userStories.length === 0 && velocityHistory.trim() === '';
+  });
+
   readonly velocity: Signal<ParsedVelocityHistory> = computed(() =>
     parseVelocityHistory(this.state().velocityHistory),
   );

@@ -28,9 +28,9 @@ test('E01-REQ-01, 02 : collage avec en-tête, tabulations ou « ; »', async ({ 
   await expect(page.locator('#us-title-1')).toHaveValue('Login');
   await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
 
-  // Repartir d'un poste sans brouillon.
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
+  // Repartir de zéro par « Nouvelle prévision ».
+  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
+  await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await pasteBacklog(page, 'Titre\tPoints\tPriorité\nLogin\t3\tM\nExport\t5\tS\nThèmes\t8\tC');
   await expect(backlogRows(page)).toHaveCount(3);
   await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
@@ -43,12 +43,15 @@ test('E01-REQ-01 : virgule décimale', async ({ page }) => {
   await expect.poll(() => textOf(page.getByTestId('target-summary'))).toContain('2,5 points');
 });
 
-test('E01-REQ-01 : saisie au clavier prise en compte en quittant la zone', async ({ page }) => {
+test('E01-REQ-01 : saisie au clavier, puis « Créer le tableau »', async ({ page }) => {
   const area = page.locator('#backlog-paste');
   await area.fill('Login;3;M\nExport;5;S');
-  await expect(backlogRows(page)).toHaveCount(0);
   await area.press('Tab');
+  await expect(backlogRows(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Créer le tableau' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(backlogRows(page)).toHaveCount(2);
+  await expect(page.locator('#us-title-1')).toBeFocused();
 });
 
 test('E01-REQ-03, 04 : US et sprint invalides en rouge, calcul partiel annoncé', async ({

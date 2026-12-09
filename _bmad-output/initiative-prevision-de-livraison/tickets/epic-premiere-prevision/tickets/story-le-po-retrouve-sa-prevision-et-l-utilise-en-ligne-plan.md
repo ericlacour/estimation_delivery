@@ -3,7 +3,7 @@ title: "Le PO retrouve sa prévision et l'utilise en ligne"
 type: feature
 ticket: '3'
 created: '2026-12-09'
-status: in-review
+status: built
 baseline_revision: '58a44644aaec5705a402a4d52e834233d94ad9e4'
 route: full
 route_source: auto
@@ -108,6 +108,17 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (lentille quick) : high 0 · medium 2 · low 4 · false 0 · maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---|---|---|---|
+| 1 | « Charger l'exemple » de l'encart écrase un backlog saisi sans confirmation | medium | patch | L'encart s'affiche dès qu'une saisie manque ; `loadExample` remplace la Prévision et le brouillon. Bouton proposé seulement quand il n'y a rien à perdre (`isBlank` : aucune US, historique vide), dans l'encart et la carte 1 ; parcours ajouté. |
+| 2 | « Créer le tableau » jamais cliqué : l'événement `change` crée le tableau et le focus se perd | medium | patch | Le `change` de `#backlog-paste` retiré : un texte saisi attend « Créer le tableau » ; le collage reste immédiat ; focus sur le titre de l'US 1. Test 1.1 « en quittant la zone » remplacé par le parcours au clavier. |
+| 3 | Couleurs des pastilles inversées par rapport à DESIGN.md | low | patch | `pastille` rose / Cavalier, `pastille-defaut` `succes-pale` / `succes` ; jetons `--succes` ajoutés. |
+| 4 | Le test du brouillon ne valide pas le JSON enregistré contre le schéma | low | patch | Spec : `parseForecast(saved)` (accord avec ajv testé ailleurs) rend la Prévision en cours. |
+| 5 | `prevision.spec.ts` repart de zéro par un rechargement | low | patch | Passe par « Nouvelle prévision » puis « Effacer ». |
+| 6 | Futur arrêté au plafond affiché « N sprints » dans l'aide | low | patch | « plus de 200 sprints » quand le total n'atteint pas la cible ; parcours ajouté. |
 
 ## Design Notes
 

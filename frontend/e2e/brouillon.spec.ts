@@ -31,6 +31,25 @@ test('E01-REQ-27 : premier lancement, « Créer le tableau » et encart de ce qu
   await expect(create).toBeEnabled();
   await create.click();
   await expect(backlogRows(page)).toHaveCount(2);
+  await expect(page.locator('#us-title-1')).toBeFocused();
+});
+
+test('E01-REQ-27 : « Charger l’exemple » n’est proposé que s’il n’y a rien à perdre', async ({
+  page,
+}) => {
+  await page.locator('#velocity-history').fill('20;22;24');
+  await page.locator('#velocity-history').press('Tab');
+  await expect(page.getByRole('button', { name: "Charger l'exemple" })).toHaveCount(0);
+  await page.locator('#velocity-history').fill('');
+  await page.locator('#velocity-history').press('Tab');
+  await expect(page.getByRole('button', { name: "Charger l'exemple" })).toHaveCount(2);
+  await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+  await expect(page.getByTestId('p85')).toHaveText('6');
+  await page.locator('#velocity-history').fill('');
+  await page.locator('#velocity-history').press('Tab');
+  // Le backlog est saisi : l'encart ne propose plus l'exemple, qui l'écraserait.
+  await expect(page.getByTestId('empty-state')).toBeVisible();
+  await expect(page.getByRole('button', { name: "Charger l'exemple" })).toHaveCount(0);
 });
 
 test('E01-REQ-27, 29 : l’exemple donne une prévision complète et ses hypothèses', async ({

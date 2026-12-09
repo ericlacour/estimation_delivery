@@ -62,6 +62,8 @@ export class BacklogCard {
   /** Message sur un brouillon écarté au démarrage (E01-REQ-25). */
   protected readonly draftNotice = this.service.draftNotice;
 
+  protected readonly isBlank = this.service.isBlank;
+
   /** Texte de la zone du premier collage, et son nombre d'US. */
   protected readonly firstPasteText = signal('');
   protected readonly firstPasteCount = computed(
@@ -138,7 +140,10 @@ export class BacklogCard {
     this.service.setTechnique(technique);
   }
 
-  /** Premier collage : le backlog est créé tout de suite par le texte collé. */
+  /**
+   * Premier collage : le backlog est créé tout de suite par le texte collé. Un texte saisi au
+   * clavier attend « Créer le tableau ».
+   */
   protected onFirstPaste(event: ClipboardEvent): void {
     const pasted = event.clipboardData?.getData('text/plain');
     if (pasted === undefined) {
@@ -148,17 +153,14 @@ export class BacklogCard {
     // Le texte reste visible si le collage ne donne aucune US.
     this.firstPasteText.set(pasted);
     this.service.replaceBacklogFromPaste(pasted);
-  }
-
-  /** Premier collage saisi au clavier : pris en compte quand on quitte la zone. */
-  protected onFirstPasteChange(text: string): void {
-    this.service.replaceBacklogFromPaste(text);
+    this.focusAfterRender('#us-title-1');
   }
 
   /** « Créer le tableau » : le texte de la zone devient le backlog. */
   protected createTable(): void {
     this.service.replaceBacklogFromPaste(this.firstPasteText());
     this.firstPasteText.set('');
+    this.focusAfterRender('#us-title-1');
   }
 
   protected loadExample(): void {

@@ -1,5 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { DEFAULT_NOTE_MAX, DEFAULT_SEED, TRIAL_COUNT, createEmptyForecast } from '../model';
+import {
+  DEFAULT_NOTE_MAX,
+  DEFAULT_SEED,
+  TRIAL_COUNT,
+  createEmptyForecast,
+  parseForecast,
+} from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 import { ForecastService } from './forecast.service';
 
@@ -76,7 +82,7 @@ describe('ForecastService', () => {
       service.updateUserStory(0, 'points', '13');
       TestBed.tick();
       const saved = JSON.parse(storage.getItem(DRAFT_KEY)!);
-      expect(saved.schemaVersion).toBe(1);
+      expect(parseForecast(saved)).toEqual({ ok: true, forecast: service.forecast() });
       expect(saved.userStories[0].points).toBe('13');
       const result = service.result();
       const reloaded = reload();

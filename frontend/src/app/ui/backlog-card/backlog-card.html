@@ -35,7 +35,6 @@
         [value]="firstPasteText()"
         (input)="firstPasteText.set(firstPasteArea.value)"
         (paste)="onFirstPaste($event)"
-        (change)="onFirstPasteChange(firstPasteArea.value)"
       ></textarea>
       <p class="hint" id="backlog-paste-hint">
         Une US par ligne : titre, points, priorité ({{ priorityFormat() }}). Colonnes d'Excel ou
@@ -50,9 +49,11 @@
         >
           Créer le tableau
         </button>
-        <button type="button" class="button button-small" (click)="loadExample()">
-          Charger l'exemple
-        </button>
+        @if (isBlank()) {
+          <button type="button" class="button button-small" (click)="loadExample()">
+            Charger l'exemple
+          </button>
+        }
       </div>
     </div>
   } @else {

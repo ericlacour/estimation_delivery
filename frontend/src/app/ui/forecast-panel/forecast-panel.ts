@@ -41,6 +41,7 @@ export class ForecastPanel {
   });
 
   protected readonly parametersLabel = PARAMETERS_LABEL;
+  protected readonly isBlank = this.service.isBlank;
 
   protected loadExample(): void {
     this.service.loadExample();

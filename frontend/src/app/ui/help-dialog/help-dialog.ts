@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
-import { TRIAL_COUNT } from '../../model';
+import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
 import { formatInteger, formatNumber, formatPercent, formatPoints, formatSprints } from '../format';
 import { missingInputsText } from '../labels';
 
@@ -48,7 +48,11 @@ export class HelpDialog {
         .map((velocity) => ({ velocity, text: formatNumber(velocity) })),
       hidden: Math.max(0, sprints.length - SHOWN_SPRINTS),
       width: (totals[index] / longest) * 100,
-      end: formatSprints(sprints.length),
+      // Un futur arrêté au plafond n'a pas livré la cible.
+      end:
+        totals[index] < result.targetPoints
+          ? `plus de ${formatSprints(MAX_SPRINTS)}`
+          : formatSprints(sprints.length),
     }));
     return {
       history: `${formatSprints(stats.count)}, ${formatPoints(stats.mean)} en moyenne`,

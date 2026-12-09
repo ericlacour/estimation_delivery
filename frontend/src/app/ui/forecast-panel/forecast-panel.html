@@ -71,9 +71,11 @@
       <h3>La prévision apparaîtra ici</h3>
       <p>{{ missingText() }}</p>
       <p>Le calcul se fait sur votre poste ; rien n'est envoyé.</p>
-      <p class="empty-state-actions">
-        <button type="button" class="button" (click)="loadExample()">Charger l'exemple</button>
-      </p>
+      @if (isBlank()) {
+        <p class="empty-state-actions">
+          <button type="button" class="button" (click)="loadExample()">Charger l'exemple</button>
+        </p>
+      }
     </div>
   }
 </section>
