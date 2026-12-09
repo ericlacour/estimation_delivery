@@ -131,7 +131,9 @@ Toutes les actions sont **proposées** : aucune n'est appliquée par la rétrosp
 **Suivi (2026-12-09) :**
 - A1, A2 et A3 sont faites, par la [PR 11](https://github.com/ericlacour/estimation_delivery/pull/11) (plan `_bmad-output/plan-e01-retro-corrections-a1-a3.md`).
 - A6 est vérifiée : à la fusion de cette PR, qui modifie `frontend/`, Render a redéployé le site de lui-même (constaté par l'utilisateur).
-- A4, A5 et A7 restent à faire. Deux reports de la correction s'ajoutent dans `_bmad-output/deferred-work.md` : le rôle d'affichage de `model` à noter dans l'architecture (avec A4), et l'axe de l'histogramme au plafond.
+- A4 est faite : le tableau des modules de l'[architecture](../../arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md) (version 1.1.0) autorise `forecast` → `backlog-import` et note le rôle d'affichage de `model` ; `frontend/eslint.config.js` fait contrôler tout le tableau par une table unique.
+- A5 est faite : E01-REQ-31 est réécrite dans le [fichier de l'epic](epic-premiere-prevision.md), avec une ligne `Decision:` datée.
+- A7 reste à faire, ainsi que le report sur l'axe de l'histogramme au plafond (`_bmad-output/deferred-work.md`).
 
 ### Reportés, avec l'epic qui les reprend
 
