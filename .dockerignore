@@ -1,0 +1,11 @@
+# Contexte de l'image OpenShift (deploy/Dockerfile) : seuls frontend/ et deploy/ servent.
+.git
+_bmad
+_bmad-output
+docs
+*.png
+frontend/node_modules
+frontend/dist
+frontend/.angular
+frontend/test-results
+frontend/playwright-report

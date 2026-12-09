@@ -59,6 +59,17 @@ export class BacklogCard {
   protected readonly priorityHeader = computed(() => PRIORITY_HEADERS[this.technique()]);
   protected readonly hasRows = computed(() => this.service.forecast().userStories.length > 0);
 
+  /** Message sur un brouillon écarté au démarrage (E01-REQ-25). */
+  protected readonly draftNotice = this.service.draftNotice;
+
+  protected readonly isBlank = this.service.isBlank;
+
+  /** Texte de la zone du premier collage, et son nombre d'US. */
+  protected readonly firstPasteText = signal('');
+  protected readonly firstPasteCount = computed(
+    () => pasteToRawUserStories(this.firstPasteText()).length,
+  );
+
   /** Zone « Coller depuis Excel » ouverte, et son texte. */
   protected readonly pasteOpen = signal(false);
   protected readonly pasteText = signal('');
@@ -129,7 +140,10 @@ export class BacklogCard {
     this.service.setTechnique(technique);
   }
 
-  /** Premier collage : le backlog est créé tout de suite par le texte collé. */
+  /**
+   * Premier collage : le backlog est créé tout de suite par le texte collé. Un texte saisi au
+   * clavier attend « Créer le tableau ».
+   */
   protected onFirstPaste(event: ClipboardEvent): void {
     const pasted = event.clipboardData?.getData('text/plain');
     if (pasted === undefined) {
@@ -137,13 +151,21 @@ export class BacklogCard {
     }
     event.preventDefault();
     // Le texte reste visible si le collage ne donne aucune US.
-    (event.target as HTMLTextAreaElement).value = pasted;
+    this.firstPasteText.set(pasted);
     this.service.replaceBacklogFromPaste(pasted);
+    this.focusAfterRender('#us-title-1');
   }
 
-  /** Premier collage saisi au clavier : pris en compte quand on quitte la zone. */
-  protected onFirstPasteChange(text: string): void {
-    this.service.replaceBacklogFromPaste(text);
+  /** « Créer le tableau » : le texte de la zone devient le backlog. */
+  protected createTable(): void {
+    this.service.replaceBacklogFromPaste(this.firstPasteText());
+    this.firstPasteText.set('');
+    this.focusAfterRender('#us-title-1');
+  }
+
+  protected loadExample(): void {
+    this.firstPasteText.set('');
+    this.service.loadExample();
   }
 
   /** Case quittée après modification (Tab, Entrée, clic ailleurs) : la prévision suit. */

@@ -1,4 +1,35 @@
-import { DeliveryTarget, NOTE_MAX, NOTE_MIN, PrioritizationTechnique, Priority } from '../model';
+import {
+  DeliveryTarget,
+  MIN_VELOCITY_SPRINTS,
+  NOTE_MAX,
+  NOTE_MIN,
+  PrioritizationTechnique,
+  Priority,
+} from '../model';
+import { spellOut } from './format';
+
+/** État des paramètres du modèle : aucun n'est modifiable en E01 (INV-4). */
+export const PARAMETERS_LABEL = 'Paramètres par défaut';
+
+/** Ce qui manque pour calculer, en une phrase. */
+export function missingInputsText(
+  missing: { readonly backlog: boolean; readonly target: boolean; readonly velocity: boolean },
+  hasRawStories: boolean,
+): string {
+  const parts: string[] = [];
+  if (missing.backlog && hasRawStories) {
+    parts.push('corrigez les US en rouge pour les inclure');
+  } else if (missing.backlog) {
+    parts.push('collez votre backlog depuis Excel');
+  } else if (missing.target) {
+    parts.push('choisissez une cible qui contient des US');
+  }
+  if (missing.velocity) {
+    parts.push(`saisissez au moins ${spellOut(MIN_VELOCITY_SPRINTS)} sprints de vélocité`);
+  }
+  const sentence = parts.join(' et ');
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1) + '.';
+}
 
 /** Textes d'interface liés aux techniques et aux cibles. */
 export const TECHNIQUE_LABELS: Readonly<Record<PrioritizationTechnique, string>> = {

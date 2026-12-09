@@ -1,9 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
 import { ForecastService } from '../../forecast/forecast.service';
-import { MAX_SPRINTS, MIN_VELOCITY_SPRINTS, TRIAL_COUNT } from '../../model';
+import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
+import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
-import { formatInteger, formatPercent, formatSprints, spellOut } from '../format';
+import { formatInteger, formatPercent, formatPoints, formatSprints, pluralize } from '../format';
 
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
 @Component({
@@ -18,22 +19,33 @@ export class ForecastPanel {
   protected readonly result = this.service.result;
 
   /** Ce qui manque, en une phrase. */
-  protected readonly missingText = computed(() => {
-    const missing = this.service.missingInputs();
-    const parts: string[] = [];
-    if (missing.backlog && this.service.forecast().userStories.length > 0) {
-      parts.push('corrigez les US en rouge pour les inclure');
-    } else if (missing.backlog) {
-      parts.push('collez votre backlog depuis Excel');
-    } else if (missing.target) {
-      parts.push('choisissez une cible qui contient des US');
+  protected readonly missingText = computed(() =>
+    missingInputsText(this.service.missingInputs(), this.service.forecast().userStories.length > 0),
+  );
+
+  protected readonly draftSaveError = this.service.draftSaveError;
+
+  /** Pastilles d'hypothèses sous le graphique (E01-REQ-29). */
+  protected readonly hypotheses = computed(() => {
+    const result = this.result();
+    if (!result) {
+      return [];
     }
-    if (missing.velocity) {
-      parts.push(`saisissez au moins ${spellOut(MIN_VELOCITY_SPRINTS)} sprints de vélocité`);
-    }
-    const sentence = parts.join(' et ');
-    return sentence.charAt(0).toUpperCase() + sentence.slice(1) + '.';
+    const sprints = this.service.velocity().velocities.length;
+    return [
+      `${targetLabel(this.service.forecast().target)} · ${formatPoints(result.targetPoints)}`,
+      `${pluralize(sprints, 'sprint')} d'historique`,
+      `Échéance ${formatSprints(result.deadline)}`,
+      `Graine ${result.seed}`,
+    ];
   });
+
+  protected readonly parametersLabel = PARAMETERS_LABEL;
+  protected readonly isBlank = this.service.isBlank;
+
+  protected loadExample(): void {
+    this.service.loadExample();
+  }
 
   /** « Prévision calculée sans 1 US et 2 sprints », ou rien. */
   protected readonly ignoredText = computed(() => {

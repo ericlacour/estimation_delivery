@@ -1,0 +1,31 @@
+# Blueprint Render (AD-8) : le site statique construit depuis `frontend/`, publié à chaque
+# fusion sur `main` une fois la CI au vert. À relier une fois depuis le tableau de bord Render
+# (New > Blueprint, chemin du blueprint : deploy/render.yaml).
+services:
+  - type: web
+    runtime: static
+    name: prevision-de-livraison
+    branch: main
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    # Chemin relatif à rootDir : la sortie de `ng build`.
+    staticPublishPath: dist/prevision-de-livraison/browser
+    # Pas de publication si la CI GitHub Actions échoue.
+    autoDeployTrigger: checksPass
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+    # Une seule page : toute adresse inconnue sert index.html.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    # La CSP est dans index.html (AD-7), identique partout ; ces en-têtes s'y ajoutent.
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer

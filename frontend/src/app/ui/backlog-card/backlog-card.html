@@ -19,6 +19,9 @@
   </div>
 
   @if (!hasRows()) {
+    @if (draftNotice(); as notice) {
+      <div class="alert" role="alert" data-testid="draft-notice">{{ notice }}</div>
+    }
     <div class="paste-zone">
       <label class="field-label field-label-first" for="backlog-paste"
         >Collez votre backlog depuis Excel</label
@@ -29,13 +32,29 @@
         spellcheck="false"
         aria-describedby="backlog-paste-hint"
         placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."
+        [value]="firstPasteText()"
+        (input)="firstPasteText.set(firstPasteArea.value)"
         (paste)="onFirstPaste($event)"
-        (change)="onFirstPasteChange(firstPasteArea.value)"
       ></textarea>
       <p class="hint" id="backlog-paste-hint">
         Une US par ligne : titre, points, priorité ({{ priorityFormat() }}). Colonnes d'Excel ou
         séparateur « ; ».
       </p>
+      <div class="tools">
+        <button
+          type="button"
+          class="button button-small button-primary"
+          [disabled]="firstPasteCount() === 0"
+          (click)="createTable()"
+        >
+          Créer le tableau
+        </button>
+        @if (isBlank()) {
+          <button type="button" class="button button-small" (click)="loadExample()">
+            Charger l'exemple
+          </button>
+        }
+      </div>
     </div>
   } @else {
     <div class="backlog-table-wrap">
