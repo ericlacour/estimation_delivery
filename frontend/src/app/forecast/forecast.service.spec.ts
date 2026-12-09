@@ -343,8 +343,33 @@ describe('ForecastService', () => {
       service.comparison();
       // Même objet : aucune simulation refaite.
       expect(service['simulations']()).toBe(before);
-      service.setDeadline(5);
+      service.setVelocityHistory(`${EXAMPLE_HISTORY} ; 31`);
       expect(service['simulations']()).not.toBe(before);
+    });
+
+    it('ne relance aucun tirage quand seule l’échéance change (E02-REQ-18)', () => {
+      service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      service.setTarget({ kind: 'mustShould' });
+      service.setDeadline(5);
+      const before = service['simulations']();
+      const result5 = service.result()!;
+      const row5 = service.comparison()!.find((row) => row.active)!;
+      service.setDeadline(6);
+      expect(service['simulations']()).toBe(before);
+      const result6 = service.result()!;
+      const row6 = service.comparison()!.find((row) => row.active)!;
+      expect(result5.monteCarlo.chancesWithinDeadline).toBe(0.8317);
+      expect(result6.monteCarlo.chancesWithinDeadline).toBe(0.9895);
+      expect(row6.monteCarlo!.chancesWithinDeadline).toBe(0.9895);
+      expect(row5.monteCarlo!.chancesWithinDeadline).toBe(0.8317);
+      expect(result6.gauss.chancesWithinDeadline).toBe(result6.gauss.cumulative[6]);
+      expect(result6.gauss.chancesWithinDeadline).toBeGreaterThan(
+        result5.gauss.chancesWithinDeadline,
+      );
+      // P50, P85 et distribution ne dépendent pas de l'échéance.
+      expect(result6.monteCarlo.p50).toBe(result5.monteCarlo.p50);
+      expect(result6.monteCarlo.p85).toBe(result5.monteCarlo.p85);
+      expect(result6.monteCarlo.distribution).toEqual(result5.monteCarlo.distribution);
     });
 
     it('propose le MVP et tout le backlog en MVP', () => {
@@ -392,22 +417,65 @@ describe('ForecastService', () => {
       expect(service.comparison()).toBeNull();
     });
 
-    it('calcule en moins de 500 ms le meilleur de cinq calculs, cinq cibles comprises (E01-REQ-24)', () => {
+    it('calcule en moins de 500 ms le meilleur de cinq calculs, Gauss et cinq cibles compris (E01-REQ-24, E02-REQ-17)', () => {
       const notes = Array.from({ length: 40 }, (_, i) => `US ${i + 1};${(i % 8) + 1};${i * 2 + 1}`);
       service.replaceBacklogFromPaste(notes.join('\n'));
       service.setTechnique('note');
       service.setNoteMax(70);
       const durations: number[] = [];
       for (let run = 0; run < 5; run++) {
-        service.setDeadline(run % 2 === 0 ? 6 : 7);
+        // Un historique différent à chaque calcul : l'échéance seule ne relance plus les tirages.
+        service.setVelocityHistory(`${EXAMPLE_HISTORY} ; ${20 + run}`);
         const start = performance.now();
         const rows = service.comparison()!;
-        service.result();
+        const result = service.result()!;
         durations.push(performance.now() - start);
         expect(rows).toHaveLength(5);
         expect(rows.every((row) => row.monteCarlo !== null)).toBe(true);
+        expect(result.gauss.cumulative).toHaveLength(201);
       }
       expect(Math.min(...durations)).toBeLessThanOrEqual(500);
+    });
+  });
+
+  describe('loi de Gauss', () => {
+    it('donne P50 5, P85 6 et 81 % en 5 sprints sur l’exemple (E02-REQ-03, 04, 09)', () => {
+      service.loadExample();
+      const gauss = service.result()!.gauss;
+      expect(gauss.mean).toBeCloseTo(28.6, 12);
+      expect(gauss.standardDeviation).toBeCloseTo(7.6333, 4);
+      expect(gauss.p50).toBe(5);
+      expect(gauss.p85).toBe(6);
+      expect(gauss.chancesWithinDeadline).toBeCloseTo(0.8102, 4);
+    });
+
+    it('reste à 2 sprints au plus du P85 Monte Carlo pour chaque cible MoSCoW (E02-REQ-16)', () => {
+      service.loadExample();
+      for (const kind of ['must', 'mustShould', 'mustShouldCould', 'all'] as const) {
+        service.setTarget({ kind });
+        const { monteCarlo, gauss } = service.result()!;
+        expect(Math.abs(gauss.p85 - monteCarlo.p85)).toBeLessThanOrEqual(2);
+      }
+    });
+
+    it('ne dépend pas de la graine (E02-REQ-08, INV-2)', () => {
+      service.loadExample();
+      service['update']({ seed: 1 });
+      const first = service.result()!;
+      service['update']({ seed: 2 });
+      const second = service.result()!;
+      expect(second.monteCarlo.distribution).not.toEqual(first.monteCarlo.distribution);
+      expect(second.gauss).toEqual(first.gauss);
+    });
+
+    it('dit le plafond sans exception (E02-REQ-06)', () => {
+      service.replaceBacklogFromPaste('Énorme;1000;M');
+      service.setVelocityHistory('1 ; 1 ; 2');
+      const gauss = service.result()!.gauss;
+      expect(gauss.p50).toBe(200);
+      expect(gauss.p85).toBe(200);
+      expect(gauss.chancesWithinDeadline).toBe(0);
+      expect(gauss.beyondCap).toBeGreaterThan(0);
     });
   });
 

@@ -1,7 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
 import { ForecastService } from '../../forecast/forecast.service';
-import { MAX_SPRINTS, TRIAL_COUNT, formatSprintCount, formatSprintNumber } from '../../model';
+import {
+  MAX_SPRINTS,
+  TRIAL_COUNT,
+  formatSprintCount,
+  formatSprintNumber,
+  gaussCapFlag,
+} from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import { formatInteger, formatPercent, formatPoints, formatSprints, pluralize } from '../format';
@@ -40,6 +46,9 @@ export class ForecastPanel {
     ];
   });
 
+  /** Rappel de INV-2, sous le graphique. */
+  protected readonly gaussNote = 'Gauss : sans run, feedback ni équipe';
+
   protected readonly parametersLabel = PARAMETERS_LABEL;
   protected readonly isBlank = this.service.isBlank;
 
@@ -77,6 +86,23 @@ export class ForecastPanel {
         mc.cappedTrials > 0
           ? `${formatPercent(mc.cappedTrials / result.trials)} des tirages n'ont pas livré la cible en ${MAX_SPRINTS} sprints.`
           : '',
+    };
+  });
+
+  /** Carte de la loi de Gauss : « plus de 200 » seulement pour un percentile jamais atteint. */
+  protected readonly gauss = computed(() => {
+    const result = this.result();
+    if (!result) {
+      return null;
+    }
+    const gauss = result.gauss;
+    return {
+      p85: formatSprintNumber(gauss.p85, gaussCapFlag(gauss.cumulative, 0.85)),
+      p50: formatSprintCount(gauss.p50, gaussCapFlag(gauss.cumulative, 0.5)),
+      p85Unit: gauss.p85 >= 2 ? 'sprints' : 'sprint',
+      chances: formatPercent(gauss.chancesWithinDeadline),
+      chancesWidth: gauss.chancesWithinDeadline * 100,
+      deadline: formatSprints(result.deadline),
     };
   });
 }

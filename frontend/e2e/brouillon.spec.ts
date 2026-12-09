@@ -77,6 +77,7 @@ test('E01-REQ-27, 29 : l’exemple donne une prévision complète et ses hypoth�
     'Échéance 5 sprints',
     'Graine 20261208',
     'Paramètres par défaut',
+    'Gauss : sans run, feedback ni équipe',
   ]);
   await expect(page.getByTestId('parameters-state')).toHaveText('Paramètres par défaut');
 });

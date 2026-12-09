@@ -9,6 +9,8 @@ import {
 import {
   MonteCarloOutput,
   VelocityStats,
+  chancesWithin,
+  computeGauss,
   computeVelocityStats,
   sampleFutures,
   simulateMonteCarlo,
@@ -182,11 +184,12 @@ export class ForecastService {
 
   /**
    * Entrées des simulations. Égales d'un changement à l'autre (titre modifié, autre ligne
-   * choisie dans la comparaison…), elles ne relancent aucun tirage.
+   * choisie dans la comparaison, échéance…), elles ne relancent aucun tirage : l'échéance ne
+   * change que les chances, lues sur les décomptes déjà tirés (R15).
    */
   private readonly simulationInputs = computed(
     () => {
-      const { seed, deadline } = this.state();
+      const { seed } = this.state();
       const totals = new Set(
         [...this.comparisonTargets().map((row) => row.points), this.targetSummary().points].filter(
           (points) => points > 0,
@@ -195,14 +198,12 @@ export class ForecastService {
       return {
         velocities: this.velocity().velocities,
         seed,
-        deadline,
         totals: [...totals].sort((a, b) => a - b),
       };
     },
     {
       equal: (a, b) =>
         a.seed === b.seed &&
-        a.deadline === b.deadline &&
         sameNumbers(a.velocities, b.velocities) &&
         sameNumbers(a.totals, b.totals),
     },
@@ -213,7 +214,7 @@ export class ForecastService {
    * Prévision : la cible affichée et sa ligne de la comparaison partagent la même.
    */
   private readonly simulations: Signal<ReadonlyMap<number, MonteCarloOutput>> = computed(() => {
-    const { velocities, seed, deadline, totals } = this.simulationInputs();
+    const { velocities, seed, totals } = this.simulationInputs();
     const outputs = new Map<number, MonteCarloOutput>();
     if (velocities.length < MIN_VELOCITY_SPRINTS) {
       return outputs;
@@ -224,7 +225,6 @@ export class ForecastService {
         simulateMonteCarlo({
           velocities,
           targetPoints,
-          deadline,
           trials: TRIAL_COUNT,
           maxSprints: MAX_SPRINTS,
           seed,
@@ -254,7 +254,7 @@ export class ForecastService {
     if (this.result() === null) {
       return null;
     }
-    const current = this.state().target;
+    const { target: current, deadline } = this.state();
     const outputs = this.simulations();
     return this.comparisonTargets().map((row) => {
       const output = outputs.get(row.points);
@@ -264,7 +264,7 @@ export class ForecastService {
         monteCarlo: output
           ? {
               p85: output.p85,
-              chancesWithinDeadline: output.chancesWithinDeadline,
+              chancesWithinDeadline: chancesWithin(output, deadline),
               cappedTrials: output.cappedTrials,
             }
           : null,
@@ -298,10 +298,16 @@ export class ForecastService {
       monteCarlo: {
         p50: output.p50,
         p85: output.p85,
-        chancesWithinDeadline: output.chancesWithinDeadline,
+        chancesWithinDeadline: chancesWithin(output, deadline),
         distribution,
         cappedTrials: output.cappedTrials,
       },
+      gauss: computeGauss({
+        velocities: this.velocity().velocities,
+        targetPoints,
+        deadline,
+        maxSprints: MAX_SPRINTS,
+      }),
     };
   });
 

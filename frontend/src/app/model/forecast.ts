@@ -86,4 +86,19 @@ export interface ForecastResult {
     /** Tirages arrêtés au plafond sans avoir livré la cible. */
     readonly cappedTrials: number;
   };
+  /** Loi de Gauss de l'ébauche, sans run, feedback ni équipe (INV-2). */
+  readonly gauss: {
+    readonly p50: number;
+    readonly p85: number;
+    /** Probabilité F(échéance) d'avoir livré la cible dans l'échéance. */
+    readonly chancesWithinDeadline: number;
+    /** Moyenne μ de l'historique. */
+    readonly mean: number;
+    /** Écart-type d'échantillon σ (n − 1) de l'historique. */
+    readonly standardDeviation: number;
+    /** `cumulative[n]` : probabilité F(n) d'avoir livré la cible en `n` sprints (0 au plafond). */
+    readonly cumulative: readonly number[];
+    /** Probabilité de ne pas avoir livré au plafond ; > 0 rend « plus de 200 sprints » au plafond. */
+    readonly beyondCap: number;
+  };
 }

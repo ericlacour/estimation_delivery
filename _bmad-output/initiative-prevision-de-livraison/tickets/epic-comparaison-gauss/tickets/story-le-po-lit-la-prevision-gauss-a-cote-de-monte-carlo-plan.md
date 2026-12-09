@@ -3,14 +3,14 @@ title: 'Le PO lit la prévision Gauss à côté de Monte Carlo'
 type: feature
 ticket: '1'
 created: '2026-12-09'
-status: draft
+status: built
 baseline_revision: '80de39bb137d435f7c54afac956b3dfd02ab2982'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
@@ -81,13 +81,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/engine/gauss.ts` -- créer `computeGauss({ velocities, targetPoints, deadline, maxSprints })` → `{ mean, standardDeviation, cumulative (0..maxSprints), p50, p85, chancesWithinDeadline, beyondCap }` ; `beyondCap` = 1 − F(maxSprints). Exporter depuis `index.ts`.
-- [ ] `frontend/src/app/engine/monte-carlo.ts` -- retirer `deadline` de l'entrée et `chancesWithinDeadline` de la sortie ; exporter `chancesWithin(output, deadline)`. Adapter `monte-carlo.spec.ts`.
-- [ ] `frontend/src/app/model/forecast.ts` -- `ForecastResult.gauss` : `p50`, `p85`, `chancesWithinDeadline`, `mean`, `standardDeviation`, `cumulative`, `beyondCap`.
-- [ ] `frontend/src/app/forecast/forecast.service.ts` -- retirer `deadline` de `simulationInputs` ; chances MC par `chancesWithin` dans `result` et `comparison` ; calculer `gauss` dans `result`.
-- [ ] `frontend/src/app/ui/forecast-panel/forecast-panel.{ts,html}` + `src/styles.css` -- carte `method-gauss` (« Loi de Gauss », P85, P50, chances, barre) à la place de `.method-slot` ; filet, chiffre et barre Cavalier ; légende Gauss en tiret Cavalier ; note Gauss dans la liste d'hypothèses. Retirer `.method-slot`.
-- [ ] `frontend/src/app/charts/histogram-chart/histogram-chart.ts` -- jeu de données `line` (Cavalier, pointillé `[6, 4]`, points `rectRot`, au-dessus des barres) avec F(n) − F(n − 1) en % ; axe étendu à P50/P85 Gauss ; texte de remplacement « Monte Carlo : … Loi de Gauss : P50 …, P85 …, … de chances » ; infobulle par méthode.
-- [ ] Tests -- `engine/gauss.spec.ts` (lignes de la matrice, référence ébauche recopiée dans le test) ; `forecast.service.spec.ts` (Gauss de l'exemple, REQ-16, REQ-18 par identité de `service['simulations']()`, perf renommée REQ-17) ; `e2e/prevision.spec.ts` (carte, note, texte de remplacement, plafond).
+- [x] `frontend/src/app/engine/gauss.ts` -- créer `computeGauss({ velocities, targetPoints, deadline, maxSprints })` → `{ mean, standardDeviation, cumulative (0..maxSprints), p50, p85, chancesWithinDeadline, beyondCap }` ; `beyondCap` = 1 − F(maxSprints). Exporter depuis `index.ts`.
+- [x] `frontend/src/app/engine/monte-carlo.ts` -- retirer `deadline` de l'entrée et `chancesWithinDeadline` de la sortie ; exporter `chancesWithin(output, deadline)`. Adapter `monte-carlo.spec.ts`.
+- [x] `frontend/src/app/model/forecast.ts` -- `ForecastResult.gauss` : `p50`, `p85`, `chancesWithinDeadline`, `mean`, `standardDeviation`, `cumulative`, `beyondCap`.
+- [x] `frontend/src/app/forecast/forecast.service.ts` -- retirer `deadline` de `simulationInputs` ; chances MC par `chancesWithin` dans `result` et `comparison` ; calculer `gauss` dans `result`.
+- [x] `frontend/src/app/ui/forecast-panel/forecast-panel.{ts,html}` + `src/styles.css` -- carte `method-gauss` (« Loi de Gauss », P85, P50, chances, barre) à la place de `.method-slot` ; filet, chiffre et barre Cavalier ; légende Gauss en tiret Cavalier ; note Gauss dans la liste d'hypothèses. Retirer `.method-slot`.
+- [x] `frontend/src/app/charts/histogram-chart/histogram-chart.ts` -- jeu de données `line` (Cavalier, pointillé `[6, 4]`, points `rectRot`, au-dessus des barres) avec F(n) − F(n − 1) en % ; axe étendu à P50/P85 Gauss ; texte de remplacement « Monte Carlo : … Loi de Gauss : P50 …, P85 …, … de chances » ; infobulle par méthode.
+- [x] Tests -- `engine/gauss.spec.ts` (lignes de la matrice, référence ébauche recopiée dans le test) ; `forecast.service.spec.ts` (Gauss de l'exemple, REQ-16, REQ-18 par identité de `service['simulations']()`, perf renommée REQ-17) ; `e2e/prevision.spec.ts` (carte, note, texte de remplacement, plafond).
 
 **Acceptance Criteria:**
 - E02-REQ-09: QUAND l'exemple est chargé, la carte Gauss doit afficher « 6 » sprints au P85, « 5 sprints » au P50 et « 81 % » de chances en 5 sprints.
@@ -98,9 +98,27 @@ context:
 
 ## Implementation Notes
 
+- **erf sans `Math.exp` :** la règle de lint du moteur interdit `Math.exp` (AD-1). `engine/gauss.ts` calcule e^−x² par additions et multiplications (e^−y = (e^−1)^k · e^−f, série de Taylor de 25 termes) ; au-delà de |x| = 6, erf vaut ±1, le terme correctif étant sous la précision d'un double. L'écart à la formule de l'ébauche (`Math.exp` compris, recopiée dans `gauss.spec.ts`) reste sous 1e-9 sur quatre jeux de données.
+- **R15 :** `chancesWithin(output, deadline)` lit les chances sur `sprintCounts` ; `simulationInputs` ne contient plus l'échéance. L'ancien test « setDeadline relance les tirages » vérifie désormais qu'un historique modifié les relance ; le test de perf (E02-REQ-17) change l'historique à chaque calcul pour mesurer de vrais tirages.
+- **Écran :** la carte Gauss reprend la structure de la carte Monte Carlo (identifiants de test `gauss`, `gauss-p85`, `gauss-p50`, `gauss-chances`) ; la note INV-2 est un `li.gauss-note` de la liste d'hypothèses ; légende « Loi de Gauss » en tiret Cavalier, comme l'esquisse. L'interligne de la légende passe à 2 px, la légende tenant sur deux lignes sous 1280 px de large.
+- **Graphique :** l'infobulle dit « Monte Carlo : … des tirages finissent en … » ou « Loi de Gauss : … de chances de finir en … » ; le plafond de la courbe suit `beyondCap > 0`.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (lentille quick) — high 0, medium 2, low 3, false 1, maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---------|---------|-------|-----------------|
+| 1 | Infobulle Gauss au plafond : le point 200 vaut F(200) − F(199) mais s'étiquette « plus de 200 sprints » | low | patch | `toChartData` borne `cumulative` au dernier indice ; la queue 1 − F(200) n'est jamais tracée. Correctif : au dernier sprint, tracer 1 − F(199), comme la barre Monte Carlo qui inclut les tirages au plafond. |
+| 2 | « plus de 200 » affiché alors que F atteint 0,85 exactement au sprint 200 | medium | patch | Le drapeau `beyondCap > 0` ne dit pas si le niveau est atteint ; `firstReaching` rend 200 dans les deux cas. Contraire à E02-REQ-06. Correctif : drapeau par niveau, `cumulative[200] < 0,5` ou `< 0,85`, dans la carte et le texte de remplacement. |
+| 3 | E01-REQ-24 n'est plus cité par aucun test | low | patch | Le test de perf renommé ne cite que E02-REQ-17 ; il vérifie les deux. Citer les deux. |
+| 4 | Aucun test ne vérifie la courbe Gauss (E02-REQ-10, axe commun) | medium | patch | Aucun test ne lit le jeu de données `line` ni l'axe. Correctif : tester `toChartData` (valeurs F(n) − F(n − 1), axe couvrant P85 Gauss). |
+| 5 | Barre Cavalier de la carte Gauss non vérifiée | low | patch | Le test e2e ne lit que du texte. Ajouter la largeur et la couleur de `.bar i`. |
+| 6 | E02-REQ-18 vérifié par identité de la carte des simulations, pas par un espion | false | — | Un `computed` qui ne se réévalue pas rend le même objet : l'identité prouve qu'aucune simulation n'est relancée. Les chances Gauss par cible relèvent de la colonne de comparaison, story 2.2. |
+
+Patchs de la passe 1 appliqués (constats 1 à 5) ; vérification complète relancée : lint, format, 141 tests Vitest, build, 47 tests Playwright (Chromium), tous verts.
 
 ## Design Notes
 

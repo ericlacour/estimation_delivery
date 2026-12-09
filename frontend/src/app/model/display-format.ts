@@ -46,6 +46,14 @@ export function isBeyondCap(sprints: number, cappedTrials: number): boolean {
   return cappedTrials > 0 && sprints >= MAX_SPRINTS;
 }
 
+/**
+ * Indicateur de plafond d'un percentile Gauss, à passer à `formatSprintCount` : 1 si F au plafond
+ * reste sous `level` (0,5 pour le P50, 0,85 pour le P85), donc si ce percentile n'est pas atteint.
+ */
+export function gaussCapFlag(cumulative: readonly number[], level: number): number {
+  return cumulative[cumulative.length - 1] < level ? 1 : 0;
+}
+
 /** « 6 sprints », ou « plus de 200 sprints » au plafond. */
 export function formatSprintCount(sprints: number, cappedTrials: number): string {
   return isBeyondCap(sprints, cappedTrials)

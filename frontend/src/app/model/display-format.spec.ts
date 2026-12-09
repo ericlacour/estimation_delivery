@@ -3,6 +3,7 @@ import {
   formatSprintCount,
   formatSprintNumber,
   formatSprints,
+  gaussCapFlag,
   isBeyondCap,
 } from './display-format';
 import { MAX_SPRINTS } from './model-parameters';
@@ -29,5 +30,16 @@ describe('règles d’affichage', () => {
     expect(formatSprintCount(6, 5)).toBe('6 sprints');
     expect(formatSprintNumber(MAX_SPRINTS, 5)).toBe('plus de 200');
     expect(formatSprintNumber(6, 0)).toBe('6');
+  });
+
+  it('ne dit « plus de 200 » pour un percentile Gauss que s’il n’est pas atteint au plafond (E02-REQ-06)', () => {
+    // F atteint 0,85 juste au plafond sans valoir 1 : P85 = 200 sprints, pas « plus de 200 ».
+    const reached = [0, ...new Array<number>(MAX_SPRINTS - 1).fill(0.2), 0.86];
+    expect(formatSprintCount(MAX_SPRINTS, gaussCapFlag(reached, 0.85))).toBe('200 sprints');
+    const notReached = [0, ...new Array<number>(MAX_SPRINTS - 1).fill(0.2), 0.6];
+    expect(formatSprintCount(MAX_SPRINTS, gaussCapFlag(notReached, 0.5))).toBe('200 sprints');
+    expect(formatSprintCount(MAX_SPRINTS, gaussCapFlag(notReached, 0.85))).toBe(
+      'plus de 200 sprints',
+    );
   });
 });
