@@ -6,8 +6,6 @@ export interface MonteCarloInput {
   readonly velocities: readonly number[];
   /** Points de la cible à livrer. */
   readonly targetPoints: number;
-  /** Échéance, en sprints. */
-  readonly deadline: number;
   /** Nombre de tirages. */
   readonly trials: number;
   /** Plafond d'un tirage, en sprints. */
@@ -23,8 +21,6 @@ export interface MonteCarloOutput {
   readonly p50: number;
   /** Valeur de rang ⌊0,85 × N⌋ des tirages triés. */
   readonly p85: number;
-  /** Part des tirages finis en un nombre de sprints inférieur ou égal à l'échéance. */
-  readonly chancesWithinDeadline: number;
   /** Tirages arrêtés au plafond sans avoir atteint les points de la cible. */
   readonly cappedTrials: number;
 }
@@ -32,10 +28,11 @@ export interface MonteCarloOutput {
 /**
  * Simulation Monte Carlo sans run, feedback ni effet d'équipe : chaque tirage ajoute des
  * vélocités tirées au hasard dans l'historique jusqu'à atteindre les points de la cible,
- * ou jusqu'au plafond de sprints.
+ * ou jusqu'au plafond de sprints. L'échéance n'y entre pas : ses chances se lisent ensuite sur
+ * les décomptes par `chancesWithin`, sans refaire les tirages (R15).
  */
 export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
-  const { velocities, targetPoints, deadline, trials, maxSprints, seed } = input;
+  const { velocities, targetPoints, trials, maxSprints, seed } = input;
   if (velocities.length === 0) {
     throw new Error('simulateMonteCarlo : historique de vélocité vide');
   }
@@ -65,7 +62,6 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
     sprintCounts: counts,
     p50: percentileFromCounts(counts, trials, 0.5),
     p85: percentileFromCounts(counts, trials, 0.85),
-    chancesWithinDeadline: cumulativeCount(counts, deadline) / trials,
     cappedTrials,
   };
 }
@@ -81,6 +77,11 @@ export function percentileFromCounts(counts: readonly number[], trials: number, 
     }
   }
   return counts.length - 1;
+}
+
+/** Part des tirages finis en un nombre de sprints inférieur ou égal à l'échéance. */
+export function chancesWithin(output: MonteCarloOutput, deadline: number): number {
+  return cumulativeCount(output.sprintCounts, deadline) / output.trials;
 }
 
 function cumulativeCount(counts: readonly number[], upTo: number): number {

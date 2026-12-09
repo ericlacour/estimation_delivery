@@ -9,13 +9,17 @@ import {
 import {
   MonteCarloOutput,
   VelocityStats,
+  chancesWithin,
+  computeGauss,
   computeVelocityStats,
   sampleFutures,
   simulateMonteCarlo,
 } from '../engine';
 import {
+  COMPARISON_NOTE_MAXES,
   DEADLINE_MAX,
   DEADLINE_MIN,
+  DEFAULT_NOTE_MAX,
   DeliveryTarget,
   ILLUSTRATIVE_FUTURES,
   Forecast,
@@ -73,6 +77,13 @@ export interface TargetComparisonRow {
     readonly chancesWithinDeadline: number;
     readonly cappedTrials: number;
   } | null;
+  /**
+   * Loi de Gauss de la cible (historique, points de la ligne, échéance ; ni run, ni feedback, ni
+   * équipe : INV-2), ou `null` si elle ne contient aucun point.
+   */
+  readonly gauss: {
+    readonly chancesWithinDeadline: number;
+  } | null;
 }
 
 /** Case modifiable d'une US. */
@@ -110,6 +121,15 @@ export class ForecastService {
   /** Prévision en cours, en lecture seule. */
   readonly forecast: Signal<Forecast> = this.state.asReadonly();
 
+  /**
+   * N saisi dans le champ et absent de 10, 25, 50 : sa ligne reste dans la comparaison quand on
+   * choisit une autre cible. En mémoire seulement, hors Prévision (décision du PO du 2026-12-09).
+   */
+  private readonly typedNoteMax = signal<number | null>(rememberedNoteMax(this.state(), true));
+
+  /** Dernier N d'une cible Note, saisi ou choisi, repris au retour sur les notes. En mémoire seulement. */
+  private readonly lastNoteMax = signal<number | null>(rememberedNoteMax(this.state(), false));
+
   readonly backlog: Signal<ValidatedBacklog> = computed(() => {
     const { userStories, technique } = this.state();
     return validateBacklog(userStories, technique);
@@ -133,7 +153,11 @@ export class ForecastService {
     const { technique, target } = this.state();
     return TARGET_KINDS[technique].map((kind) => {
       const option: DeliveryTarget =
-        kind === target.kind ? target : kind === 'notesUpTo' ? defaultTargetFor('note') : { kind };
+        kind === target.kind
+          ? target
+          : kind === 'notesUpTo'
+            ? { kind, noteMax: this.currentNoteMax() }
+            : { kind };
       const stories = this.backlog().userStories.filter((story) => isInTarget(story, option));
       return {
         target: option,
@@ -174,7 +198,7 @@ export class ForecastService {
   private readonly comparisonTargets = computed(() => {
     const { technique, target } = this.state();
     const stories = this.backlog().userStories;
-    return comparisonTargetsFor(technique, target).map((option) => {
+    return comparisonTargetsFor(technique, target, this.typedNoteMax()).map((option) => {
       const inTarget = stories.filter((story) => isInTarget(story, option));
       return { target: option, points: sumPoints(inTarget), storyCount: inTarget.length };
     });
@@ -182,11 +206,12 @@ export class ForecastService {
 
   /**
    * Entrées des simulations. Égales d'un changement à l'autre (titre modifié, autre ligne
-   * choisie dans la comparaison…), elles ne relancent aucun tirage.
+   * choisie dans la comparaison, échéance…), elles ne relancent aucun tirage : l'échéance ne
+   * change que les chances, lues sur les décomptes déjà tirés (R15).
    */
   private readonly simulationInputs = computed(
     () => {
-      const { seed, deadline } = this.state();
+      const { seed } = this.state();
       const totals = new Set(
         [...this.comparisonTargets().map((row) => row.points), this.targetSummary().points].filter(
           (points) => points > 0,
@@ -195,14 +220,12 @@ export class ForecastService {
       return {
         velocities: this.velocity().velocities,
         seed,
-        deadline,
         totals: [...totals].sort((a, b) => a - b),
       };
     },
     {
       equal: (a, b) =>
         a.seed === b.seed &&
-        a.deadline === b.deadline &&
         sameNumbers(a.velocities, b.velocities) &&
         sameNumbers(a.totals, b.totals),
     },
@@ -213,7 +236,7 @@ export class ForecastService {
    * Prévision : la cible affichée et sa ligne de la comparaison partagent la même.
    */
   private readonly simulations: Signal<ReadonlyMap<number, MonteCarloOutput>> = computed(() => {
-    const { velocities, seed, deadline, totals } = this.simulationInputs();
+    const { velocities, seed, totals } = this.simulationInputs();
     const outputs = new Map<number, MonteCarloOutput>();
     if (velocities.length < MIN_VELOCITY_SPRINTS) {
       return outputs;
@@ -224,7 +247,6 @@ export class ForecastService {
         simulateMonteCarlo({
           velocities,
           targetPoints,
-          deadline,
           trials: TRIAL_COUNT,
           maxSprints: MAX_SPRINTS,
           seed,
@@ -254,20 +276,26 @@ export class ForecastService {
     if (this.result() === null) {
       return null;
     }
-    const current = this.state().target;
+    const { target: current, deadline } = this.state();
     const outputs = this.simulations();
+    const velocities = this.velocity().velocities;
     return this.comparisonTargets().map((row) => {
       const output = outputs.get(row.points);
+      // Mêmes entrées que la carte Gauss : la ligne affichée a les mêmes chances qu'elle.
+      const gauss = output
+        ? computeGauss({ velocities, targetPoints: row.points, deadline, maxSprints: MAX_SPRINTS })
+        : null;
       return {
         ...row,
         active: isSameTarget(row.target, current),
         monteCarlo: output
           ? {
               p85: output.p85,
-              chancesWithinDeadline: output.chancesWithinDeadline,
+              chancesWithinDeadline: chancesWithin(output, deadline),
               cappedTrials: output.cappedTrials,
             }
           : null,
+        gauss: gauss ? { chancesWithinDeadline: gauss.chancesWithinDeadline } : null,
       };
     });
   });
@@ -298,10 +326,16 @@ export class ForecastService {
       monteCarlo: {
         p50: output.p50,
         p85: output.p85,
-        chancesWithinDeadline: output.chancesWithinDeadline,
+        chancesWithinDeadline: chancesWithin(output, deadline),
         distribution,
         cappedTrials: output.cappedTrials,
       },
+      gauss: computeGauss({
+        velocities: this.velocity().velocities,
+        targetPoints,
+        deadline,
+        maxSprints: MAX_SPRINTS,
+      }),
     };
   });
 
@@ -313,13 +347,13 @@ export class ForecastService {
   /** Efface la prévision en cours et le brouillon : retour au premier lancement. */
   reset(): void {
     this.draftNotice.set(null);
-    this.state.set(createEmptyForecast());
+    this.replaceForecast(createEmptyForecast());
   }
 
   /** Remplace la prévision en cours par l'exemple intégré au build. */
   loadExample(): void {
     this.draftNotice.set(null);
-    this.state.set(createExampleForecast());
+    this.replaceForecast(createExampleForecast());
   }
 
   /** Remplace le backlog par le collage, dans l'ordre du collage. */
@@ -390,6 +424,9 @@ export class ForecastService {
     if (this.state().technique !== 'note' || !isValidNoteMax(noteMax)) {
       return false;
     }
+    if (!COMPARISON_NOTE_MAXES.includes(noteMax)) {
+      this.typedNoteMax.set(noteMax);
+    }
     this.update({ target: { kind: 'notesUpTo', noteMax } });
     return true;
   }
@@ -407,14 +444,25 @@ export class ForecastService {
     this.update({ deadline: clamped });
   }
 
+  /** N de la cible Note : le dernier N connu, sinon 10. */
   private currentNoteMax(): number {
-    const options = this.targetOptions().find((option) => option.target.kind === 'notesUpTo');
-    return options?.target.noteMax ?? defaultTargetFor('note').noteMax!;
+    return this.lastNoteMax() ?? DEFAULT_NOTE_MAX;
   }
 
   private update(changes: Partial<Forecast>): void {
     this.draftNotice.set(null);
     this.state.update((forecast) => ({ ...forecast, ...changes }));
+    const { target } = this.state();
+    if (target.kind === 'notesUpTo' && target.noteMax !== undefined) {
+      this.lastNoteMax.set(target.noteMax);
+    }
+  }
+
+  /** Remplace toute la Prévision : la mémoire des N repart de sa cible. */
+  private replaceForecast(forecast: Forecast): void {
+    this.state.set(forecast);
+    this.typedNoteMax.set(rememberedNoteMax(forecast, true));
+    this.lastNoteMax.set(rememberedNoteMax(forecast, false));
   }
 
   /** Lit le brouillon ; un brouillon hors schéma est écarté, avec un message (E01-REQ-25). */
@@ -483,6 +531,18 @@ function sumPoints(stories: readonly { points: number }[]): number {
 
 function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((value, i) => value === b[i]);
+}
+
+/**
+ * N à garder en mémoire pour une Prévision chargée (brouillon, exemple) : celui de sa cible « 1 à
+ * N » ; pour le N saisi, seulement s'il est absent de 10, 25, 50.
+ */
+function rememberedNoteMax(forecast: Forecast, typedOnly: boolean): number | null {
+  const { target } = forecast;
+  if (target.kind !== 'notesUpTo' || target.noteMax === undefined) {
+    return null;
+  }
+  return typedOnly && COMPARISON_NOTE_MAXES.includes(target.noteMax) ? null : target.noteMax;
 }
 
 function isValidNoteMax(noteMax: number): boolean {

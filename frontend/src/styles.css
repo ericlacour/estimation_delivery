@@ -650,13 +650,8 @@ input[type='range']::-moz-range-thumb {
   background: var(--point);
 }
 
-.method-slot {
-  border: 1px dashed var(--sable);
-  background: var(--creme-reserve);
-}
-
-.method-slot::before {
-  display: none;
+.method-gauss::before {
+  background: var(--cavalier);
 }
 
 .method-name {
@@ -682,6 +677,17 @@ input[type='range']::-moz-range-thumb {
 
 .swatch-monte-carlo {
   background: var(--point);
+}
+
+.swatch-gauss {
+  background: var(--cavalier);
+}
+
+/* Légende de la courbe Gauss : tiret Cavalier, comme son tracé pointillé. */
+.swatch-gauss-line {
+  height: 0;
+  border-radius: 0;
+  border-top: 2.5px dashed var(--cavalier);
 }
 
 .swatch-deadline {
@@ -740,6 +746,14 @@ input[type='range']::-moz-range-thumb {
   background: var(--point);
 }
 
+.method-gauss .chances-value {
+  color: var(--cavalier);
+}
+
+.method-gauss .bar i {
+  background: var(--cavalier);
+}
+
 .capped-note {
   margin-top: 6px;
   font-size: 12px;
@@ -773,7 +787,7 @@ app-histogram-chart {
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 2px 16px;
   margin-top: 6px;
   font-size: 12px;
   color: var(--texte-teinte);
@@ -1054,6 +1068,15 @@ app-histogram-chart {
   color: var(--erreur-texte);
 }
 
+.comparison-gauss {
+  font-weight: 700;
+  color: var(--cavalier);
+}
+
+.comparison-table abbr {
+  text-decoration: none;
+}
+
 .dot {
   display: inline-block;
   width: 8px;
@@ -1065,6 +1088,10 @@ app-histogram-chart {
 
 .dot-monte-carlo {
   background: var(--point);
+}
+
+.dot-gauss {
+  background: var(--cavalier);
 }
 
 .mini-bar {
@@ -1151,6 +1178,12 @@ app-histogram-chart {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.gauss-note {
+  align-self: center;
+  font-size: 11px;
+  color: var(--texte-discret);
 }
 
 .empty-state-actions {
@@ -1241,6 +1274,12 @@ app-histogram-chart {
   border-radius: var(--rounded-lg);
 }
 
+.help-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
 .help-method::before {
   content: '';
   position: absolute;
@@ -1249,6 +1288,79 @@ app-histogram-chart {
   bottom: 0;
   width: 5px;
   background: var(--point);
+}
+
+.help-method-gauss::before {
+  background: var(--cavalier);
+}
+
+/* Courbe en cloche de la loi de Gauss, à la hauteur des futurs de Monte Carlo. */
+.bell {
+  height: 112px;
+  padding: 4px 8px;
+  border-radius: var(--rounded-md);
+  background: var(--page);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bell svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bell text {
+  font-family: var(--font);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--page);
+  stroke-width: 4px;
+}
+
+.bell .bell-target {
+  font-weight: 700;
+  fill: var(--violine);
+}
+
+.bell .bell-mean {
+  fill: var(--texte-discret);
+  stroke: none;
+}
+
+.bell .bell-chances {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--cavalier);
+}
+
+.bell-flat {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--texte-discret);
+}
+
+.help-gauss-figures {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cavalier);
+}
+
+.help-plus {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--rounded-sm);
+  background: var(--page);
+  font-size: 12.5px;
+  color: var(--texte-teinte);
+}
+
+.help-why {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--texte-teinte);
 }
 
 .help-method h3 {

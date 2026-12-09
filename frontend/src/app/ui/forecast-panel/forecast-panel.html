@@ -34,8 +34,27 @@
               <p class="capped-note">{{ mc.capped }}</p>
             }
           </div>
-          <!-- Emplacement de la loi de Gauss (E02), laissé vide. -->
-          <div class="method-card method-slot" aria-hidden="true"></div>
+          @if (gauss(); as ga) {
+            <div class="method-card method-gauss" data-testid="gauss">
+              <p class="method-name">
+                <i class="swatch swatch-gauss" aria-hidden="true"></i>Loi de Gauss
+              </p>
+              <p class="key-figure">
+                <span data-testid="gauss-p85">{{ ga.p85 }}</span>&ngsp;
+                <small
+                  >{{ ga.p85Unit }} au P85 · P50 :
+                  <span data-testid="gauss-p50">{{ ga.p50 }}</span></small
+                >
+              </p>
+              <div class="chances">
+                <span class="chances-value" data-testid="gauss-chances">{{ ga.chances }}</span>
+                <span class="chances-label">de chances en {{ ga.deadline }}</span>
+                <div class="bar" aria-hidden="true">
+                  <i [style.width.%]="ga.chancesWidth"></i>
+                </div>
+              </div>
+            </div>
+          }
         </div>
         <app-target-comparison />
       </div>
@@ -46,6 +65,7 @@
             ><i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo : part des
             {{ trialCount }} tirages finis en N sprints</span
           >
+          <span><i class="swatch swatch-gauss-line" aria-hidden="true"></i>Loi de Gauss</span>
           <span
             ><i class="swatch swatch-deadline" aria-hidden="true"></i>Échéance ; au-delà, barres
             estompées</span
@@ -57,6 +77,7 @@
           <li class="tag">{{ hypothesis }}</li>
         }
         <li class="tag tag-ok">{{ parametersLabel }}</li>
+        <li class="gauss-note" data-testid="gauss-note">{{ gaussNote }}</li>
       </ul>
     }
   } @else {

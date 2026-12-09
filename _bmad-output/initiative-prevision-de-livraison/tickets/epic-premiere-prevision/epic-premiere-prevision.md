@@ -9,6 +9,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 companions: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html]
 after: []
 refined: true
+status: done
 risk: high
 ---
 
@@ -129,3 +130,4 @@ Mise en service
 - Decision: 2026-12-08 — découpe en trois stories dans un seul couloir de code (S1, puis S2, puis S3) : elles touchent toutes `forecast` et `ui`.
 - Decision: 2026-12-09 — E01-REQ-31 réécrite selon le livré (action A5 de la [rétrospective](epic-premiere-prevision-retrospective.md)) : Render construit le site lui-même, après le passage de la CI de `main`, et seulement quand la fusion modifie `frontend/`. Vérifié par la PR 11 (redéployée seule) et la PR 9 (hors `frontend/`, non redéployée). La story 1.3, terminée, n'est pas modifiée.
 - Parked: OKR-1 et OKR-2 — mesurables seulement avec l'export JSON ; propriétaire epic-export-reimport (E05).
+- Decision: 2026-12-09 — epic clos à la demande du PO. Contrôle de clôture : les trois stories sont terminées, `trace` est propre (32 exigences couvertes), et les six critères « Done when » sont tenus d'après le verdict « accepté avec réserves » de la [rétrospective](epic-premiere-prevision-retrospective.md). Les actions A1 à A6 sont faites. Restent hors de cet epic : la construction de l'image OpenShift en CI (reste de A7) et l'étiquette « plus de 200 » de l'histogramme, toutes deux dans `_bmad-output/deferred-work.md` ; D1 (E06), D2 (E05), D3 (repris par E02-REQ-18 à 22) et D4 (découpage du service `forecast`, encore à décider).

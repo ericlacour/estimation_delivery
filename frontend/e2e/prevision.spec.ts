@@ -192,7 +192,8 @@ test('E01-REQ-18, 19, 22 : prévision de l’exemple, chiffres connus', async ({
   await expect.poll(() => textOf(card)).toContain('de chances en 6 sprints');
   const label = await page.getByTestId('histogram').getAttribute('aria-label');
   expect(label?.replace(/\s+/g, ' ')).toBe(
-    'P50 : 5 sprints, P85 : 6 sprints, 99 % de chances en 6 sprints',
+    'Monte Carlo : P50 5 sprints, P85 6 sprints, 99 % de chances en 6 sprints. ' +
+      'Loi de Gauss : P50 5 sprints, P85 6 sprints, > 99 % de chances.',
   );
   await expect(page.locator('.partial-banner')).toHaveCount(0);
 });
@@ -249,6 +250,41 @@ test('E01-REQ-17 : au plafond, la prévision dit « plus de 200 sprints »', asy
   await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('0 %');
   const label = await page.getByTestId('histogram').getAttribute('aria-label');
   expect(label?.replace(/\s+/g, ' ')).toBe(
-    'P50 : plus de 200 sprints, P85 : plus de 200 sprints, 0 % de chances en 6 sprints',
+    'Monte Carlo : P50 plus de 200 sprints, P85 plus de 200 sprints, 0 % de chances en 6 sprints. ' +
+      'Loi de Gauss : P50 plus de 200 sprints, P85 plus de 200 sprints, 0 % de chances.',
   );
+  await expect(page.getByTestId('gauss-p85')).toHaveText('plus de 200');
+  await expect(page.getByTestId('gauss-p50')).toHaveText('plus de 200 sprints');
+  await expect.poll(() => textOf(page.getByTestId('gauss-chances'))).toBe('0 %');
+});
+
+test('E02-REQ-09, 11, 12, INV-1 : la loi de Gauss à côté de Monte Carlo', async ({ page }) => {
+  await pasteBacklog(page, EXAMPLE_MOSCOW);
+  await page.locator('#target-select').selectOption('mustShould');
+  await typeHistory(page, EXAMPLE_HISTORY);
+  await setDeadline(page, 5);
+
+  const card = page.getByTestId('gauss');
+  await expect(card).toContainText('Loi de Gauss');
+  await expect(page.getByTestId('gauss-p85')).toHaveText('6');
+  await expect(page.getByTestId('gauss-p50')).toHaveText('5 sprints');
+  await expect.poll(() => textOf(page.getByTestId('gauss-chances'))).toBe('81 %');
+  await expect.poll(() => textOf(card)).toContain('de chances en 5 sprints');
+  const bar = card.locator('.bar i');
+  expect(await bar.evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(0);
+  await expect(bar).toHaveCSS('background-color', 'rgb(130, 7, 42)');
+  // Monte Carlo reste inchangé à côté.
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('83 %');
+
+  const label = await page.getByTestId('histogram').getAttribute('aria-label');
+  expect(label?.replace(/\s+/g, ' ')).toContain(
+    'Loi de Gauss : P50 5 sprints, P85 6 sprints, 81 % de chances.',
+  );
+  await expect(page.getByTestId('gauss-note')).toHaveText('Gauss : sans run, feedback ni équipe');
+  await expect(page.locator('.legend')).toContainText('Loi de Gauss');
+
+  // L'échéance ne change que les chances.
+  await setDeadline(page, 6);
+  await expect.poll(() => textOf(page.getByTestId('gauss-chances'))).toBe('> 99 %');
+  await expect(page.getByTestId('gauss-p85')).toHaveText('6');
 });

@@ -1,0 +1,33 @@
+# Stories de E02, dans l'ordre de construction. Un seul couloir de code : engine, forecast, charts et ui.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Le PO lit la prévision Gauss à côté de Monte Carlo"
+description = "Le PO lit le P85, le P50 et les chances Gauss dans leur carte, voit la courbe pointillée sur l'histogramme et la note qui rappelle que Gauss ignore les aléas. Le calcul vit dans le moteur pur."
+verify = "Avec `npm run preview`, charger l'exemple : la carte Gauss donne P85 6 sprints, à 2 sprints au plus de Monte Carlo, et la courbe pointillée Cavalier suit l'histogramme."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-04", "E02-REQ-05", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-09", "E02-REQ-10", "E02-REQ-11", "E02-REQ-12", "E02-REQ-16", "E02-REQ-17", "E02-REQ-18"]
+okrs = ["OKR-4", "OKR-5"]
+invariants = ["INV-1", "INV-2"]
+context = ["_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "docs/ebauche/prevision-de-livraison.html"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-3, AD-4)"]
+after = ["epic-premiere-prevision"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Le PO compare les cibles avec Gauss et comprend l'écart"
+description = "Le PO lit les chances Gauss de chaque cible dans la comparaison, calculées par le moteur de la story 1, et l'aide lui explique Gauss avec ses chiffres et pourquoi les deux méthodes s'écartent. Corrige au passage la comparaison en Note (rétrospective E01, D3)."
+verify = "Sur l'exemple, la comparaison montre une colonne Gauss pour les quatre cibles MoSCoW ; l'aide donne μ, σ et la courbe en cloche ; en Note, N = 30 reste dans la comparaison, entre 25 et 50."
+covers = ["E02-REQ-13", "E02-REQ-14", "E02-REQ-15", "E02-REQ-19", "E02-REQ-20", "E02-REQ-21", "E02-REQ-22"]
+okrs = ["OKR-4"]
+invariants = ["INV-1", "INV-2"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "retrospective — _bmad-output/initiative-prevision-de-livraison/tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md (R13, R14, D3)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

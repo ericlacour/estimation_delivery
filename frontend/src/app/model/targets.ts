@@ -55,22 +55,28 @@ export function isInTarget(story: UserStory, target: DeliveryTarget): boolean {
 
 /**
  * Cibles de la comparaison, dans l'ordre d'affichage. Pour la technique Note : les notes de 1 à
- * 10, 25 et 50, puis le N de la cible affichée s'il diffère, puis tout le backlog.
+ * 10, 25 et 50, le N de la cible affichée et le N saisi à garder (`keptNoteMax`) s'ils en
+ * diffèrent, triés par N croissant, puis tout le backlog.
  */
 export function comparisonTargetsFor(
   technique: PrioritizationTechnique,
   current: DeliveryTarget,
+  keptNoteMax: number | null = null,
 ): DeliveryTarget[] {
   if (technique !== 'note') {
     return TARGET_KINDS[technique].map((kind) => ({ kind }));
   }
-  const noteMaxes = [...COMPARISON_NOTE_MAXES];
-  const currentMax = current.kind === 'notesUpTo' ? current.noteMax : undefined;
-  if (currentMax !== undefined && !noteMaxes.includes(currentMax)) {
-    noteMaxes.push(currentMax);
+  const noteMaxes = new Set(COMPARISON_NOTE_MAXES);
+  if (current.kind === 'notesUpTo' && current.noteMax !== undefined) {
+    noteMaxes.add(current.noteMax);
+  }
+  if (keptNoteMax !== null) {
+    noteMaxes.add(keptNoteMax);
   }
   return [
-    ...noteMaxes.map((noteMax): DeliveryTarget => ({ kind: 'notesUpTo', noteMax })),
+    ...[...noteMaxes]
+      .sort((a, b) => a - b)
+      .map((noteMax): DeliveryTarget => ({ kind: 'notesUpTo', noteMax })),
     { kind: 'all' },
   ];
 }

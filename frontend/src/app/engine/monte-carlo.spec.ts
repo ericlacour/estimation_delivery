@@ -1,4 +1,9 @@
-import { MonteCarloInput, percentileFromCounts, simulateMonteCarlo } from './monte-carlo';
+import {
+  MonteCarloInput,
+  chancesWithin,
+  percentileFromCounts,
+  simulateMonteCarlo,
+} from './monte-carlo';
 
 const EXAMPLE_HISTORY = [28, 35, 22, 31, 40, 26, 33, 12, 30, 29];
 const SEED = 20261208;
@@ -7,7 +12,6 @@ function input(overrides: Partial<MonteCarloInput>): MonteCarloInput {
   return {
     velocities: EXAMPLE_HISTORY,
     targetPoints: 128,
-    deadline: 6,
     trials: 10_000,
     maxSprints: 200,
     seed: SEED,
@@ -48,24 +52,20 @@ describe('simulateMonteCarlo', () => {
   });
 
   it('rend P50 = P85 = 3 et 100 % de chances pour un historique constant', () => {
-    const output = simulateMonteCarlo(
-      input({ velocities: [10, 10, 10], targetPoints: 30, deadline: 3 }),
-    );
+    const output = simulateMonteCarlo(input({ velocities: [10, 10, 10], targetPoints: 30 }));
     expect(output.p50).toBe(3);
     expect(output.p85).toBe(3);
-    expect(output.chancesWithinDeadline).toBe(1);
+    expect(chancesWithin(output, 3)).toBe(1);
     expect(output.cappedTrials).toBe(0);
   });
 
   it('arrête un tirage au plafond de 200 sprints', () => {
-    const output = simulateMonteCarlo(
-      input({ velocities: [1, 2, 3], targetPoints: 1_000_000, deadline: 20 }),
-    );
+    const output = simulateMonteCarlo(input({ velocities: [1, 2, 3], targetPoints: 1_000_000 }));
     expect(output.sprintCounts[200]).toBe(10_000);
     expect(output.cappedTrials).toBe(10_000);
     expect(output.p50).toBe(200);
     expect(output.p85).toBe(200);
-    expect(output.chancesWithinDeadline).toBe(0);
+    expect(chancesWithin(output, 20)).toBe(0);
   });
 
   it('rend le même résultat pour la même graine (rejouabilité)', () => {
@@ -76,7 +76,8 @@ describe('simulateMonteCarlo', () => {
     const output = simulateMonteCarlo(input({}));
     expect(output.p50).toBe(EXPECTED_EXAMPLE.p50);
     expect(output.p85).toBe(EXPECTED_EXAMPLE.p85);
-    expect(output.chancesWithinDeadline).toBe(EXPECTED_EXAMPLE.chances);
+    expect(chancesWithin(output, 6)).toBe(EXPECTED_EXAMPLE.chances);
+    expect(chancesWithin(output, 5)).toBe(0.8317);
   });
 
   it('change de tirages avec une autre graine', () => {
@@ -86,11 +87,15 @@ describe('simulateMonteCarlo', () => {
   });
 
   it('compte les chances jusqu’à l’échéance comprise', () => {
-    const output = simulateMonteCarlo(input({ velocities: [10], targetPoints: 25, deadline: 3 }));
+    const output = simulateMonteCarlo(input({ velocities: [10], targetPoints: 25 }));
     expect(output.p50).toBe(3);
-    expect(output.chancesWithinDeadline).toBe(1);
-    const tooShort = simulateMonteCarlo(input({ velocities: [10], targetPoints: 25, deadline: 2 }));
-    expect(tooShort.chancesWithinDeadline).toBe(0);
+    expect(chancesWithin(output, 3)).toBe(1);
+    expect(chancesWithin(output, 2)).toBe(0);
+  });
+
+  it('lit les chances au-delà du plafond sans erreur', () => {
+    const output = simulateMonteCarlo(input({ velocities: [10], targetPoints: 25, maxSprints: 5 }));
+    expect(chancesWithin(output, 20)).toBe(1);
   });
 
   it('refuse un historique vide', () => {
@@ -106,9 +111,7 @@ describe('simulateMonteCarlo', () => {
     for (const { name, history, points } of datasets) {
       it(name, () => {
         const reference = sketchReference(history, points, 12345);
-        const output = simulateMonteCarlo(
-          input({ velocities: history, targetPoints: points, deadline: 6 }),
-        );
+        const output = simulateMonteCarlo(input({ velocities: history, targetPoints: points }));
         expect(Math.abs(output.p50 - reference.p50)).toBeLessThanOrEqual(1);
         expect(Math.abs(output.p85 - reference.p85)).toBeLessThanOrEqual(1);
       });
