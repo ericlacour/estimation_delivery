@@ -98,7 +98,87 @@ test('E01-REQ-20 : cibles MVP et Note', async ({ page }) => {
 
   await comparisonRows(page).nth(1).click();
   await expect(page.locator('#note-max')).toHaveValue('25');
-  await expect(comparisonRows(page)).toHaveCount(4);
+  // La ligne du N saisi reste (E02-REQ-20).
+  await expect(comparisonRows(page)).toHaveCount(5);
+});
+
+test('E02-REQ-13 : colonne Gauss à côté des chances Monte Carlo', async ({ page }) => {
+  await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+  const rows = comparisonRows(page);
+  await expect(rows).toHaveCount(4);
+  await expect(page.locator('.comparison-table thead')).toContainText('Gauss');
+  const mustShould = rows.nth(1);
+  await expect(mustShould).toHaveAttribute('aria-current', 'true');
+  await expect.poll(() => textOf(mustShould.getByTestId('comparison-chances'))).toBe('83 %');
+  await expect.poll(() => textOf(mustShould.getByTestId('comparison-gauss'))).toBe('81 %');
+  // La ligne affichée a les chances de la carte Gauss, quelle que soit la ligne.
+  for (const i of [0, 1, 2, 3]) {
+    await rows.nth(i).click();
+    await expect(rows.nth(i)).toHaveAttribute('aria-current', 'true');
+    await expect
+      .poll(() => textOf(rows.nth(i).getByTestId('comparison-gauss')))
+      .toBe(await textOf(page.getByTestId('gauss-chances')));
+  }
+  // Gauss en Cavalier, Monte Carlo en rouge foncé : aucun bleu.
+  const colors = await mustShould.evaluate((row) => ({
+    mc: getComputedStyle(row.querySelector('.comparison-chances')!).color,
+    gauss: getComputedStyle(row.querySelector('.comparison-gauss')!).color,
+  }));
+  expect(colors).toEqual({ mc: 'rgb(176, 19, 14)', gauss: 'rgb(130, 7, 42)' });
+});
+
+test('E02-REQ-19 à 22 : N saisi trié et gardé, dernier N repris, champ N resynchronisé', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
+  await typeHistory(page, '10;10;10');
+  await page.getByRole('button', { name: /^Note/ }).click();
+  const noteMax = page.locator('#note-max');
+  await noteMax.fill('30');
+  await noteMax.press('Tab');
+  const labels = async () =>
+    (await comparisonRows(page).locator('th').allInnerTexts()).map((t) =>
+      t.replace(/\s+/g, ' ').replace(/ \d+ points?$/, ''),
+    );
+  await expect
+    .poll(labels)
+    .toEqual([
+      'Les notes de 1 à 10',
+      'Les notes de 1 à 25',
+      'Les notes de 1 à 30',
+      'Les notes de 1 à 50',
+      'Tout le backlog',
+    ]);
+  await expect(comparisonRows(page).nth(2)).toHaveAttribute('aria-current', 'true');
+
+  // E02-REQ-20 : clic sur « 1 à 10 », la ligne 30 reste.
+  await comparisonRows(page).nth(0).click();
+  await expect(noteMax).toHaveValue('10');
+  await expect(comparisonRows(page)).toHaveCount(5);
+  await expect(comparisonRows(page).nth(2)).toContainText('Les notes de 1 à 30');
+
+  // E02-REQ-21 : « Tout le backlog » puis retour aux notes : N = 30.
+  await comparisonRows(page).nth(2).click();
+  await page.locator('#target-select').selectOption('all');
+  await expect(noteMax).toHaveCount(0);
+  await page.locator('#target-select').selectOption('notesUpTo');
+  await expect(page.locator('#note-max')).toHaveValue('30');
+
+  // E02-REQ-22 : N refusé, puis clic sur « 1 à 25 » : le champ affiche 25, sans message.
+  await noteMax.fill('0');
+  await noteMax.press('Tab');
+  await expect(page.locator('#note-max-error')).toBeVisible();
+  await comparisonRows(page).nth(1).click();
+  await expect(noteMax).toHaveValue('25');
+  await expect(page.locator('#note-max-error')).toHaveCount(0);
+
+  // Même N que la cible affichée : le champ reprend aussi la valeur de la cible.
+  await noteMax.fill('0');
+  await noteMax.press('Tab');
+  await expect(page.locator('#note-max-error')).toBeVisible();
+  await comparisonRows(page).nth(1).click();
+  await expect(noteMax).toHaveValue('25');
+  await expect(page.locator('#note-max-error')).toHaveCount(0);
 });
 
 test('INV-1 : une cible sans US n’affiche aucun nombre de sprints', async ({ page }) => {
@@ -114,4 +194,5 @@ test('INV-1 : une cible sans US n’affiche aucun nombre de sprints', async ({ p
   await expect(must.locator('th')).toContainText('Les Must 0 point');
   await expect(must.getByTestId('comparison-p85')).toContainText('—');
   await expect(must.getByTestId('comparison-chances')).toContainText('—');
+  await expect(must.getByTestId('comparison-gauss')).toContainText('—');
 });

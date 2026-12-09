@@ -15,11 +15,13 @@ interface ComparisonRow {
   readonly p85: string | null;
   readonly chances: string | null;
   readonly chancesWidth: number;
+  /** Chances Gauss, ou `null` pour une cible sans US. */
+  readonly gaussChances: string | null;
 }
 
 /**
- * Comparaison des cibles de la technique : points, P85 et chances Monte Carlo de tenir
- * l'échéance. Une ligne choisie (clic, Entrée, Espace) devient la cible affichée.
+ * Comparaison des cibles de la technique : points, P85 Monte Carlo, puis chances Monte Carlo et
+ * Gauss de tenir l'échéance. Une ligne choisie (clic, Entrée, Espace) devient la cible affichée.
  */
 @Component({
   selector: 'app-target-comparison',
@@ -45,6 +47,7 @@ export class TargetComparison {
         p85: mc === null ? null : formatSprintNumber(mc.p85, mc.cappedTrials),
         chances: mc === null ? null : formatPercent(mc.chancesWithinDeadline),
         chancesWidth: mc === null ? 0 : mc.chancesWithinDeadline * 100,
+        gaussChances: row.gauss === null ? null : formatPercent(row.gauss.chancesWithinDeadline),
       };
     }),
   );

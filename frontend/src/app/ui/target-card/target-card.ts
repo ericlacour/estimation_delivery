@@ -1,4 +1,12 @@
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DeliveryTargetKind, NOTE_MAX, NOTE_MIN, defaultTargetFor } from '../../model';
 import { formatPercent, formatPoints } from '../format';
@@ -11,6 +19,7 @@ import { targetLabel } from '../labels';
 })
 export class TargetCard {
   private readonly service = inject(ForecastService);
+  private readonly noteMaxInput = viewChild<ElementRef<HTMLInputElement>>('noteMaxInput');
 
   protected readonly noteMin = NOTE_MIN;
   protected readonly noteMax = NOTE_MAX;
@@ -40,6 +49,18 @@ export class TargetCard {
     source: () => this.service.forecast().target,
     computation: () => null,
   });
+
+  constructor() {
+    // Le champ N reprend le N de la cible à chaque changement de cible, même quand N ne change
+    // pas : `[value]` ne réécrit pas un texte refusé resté dans le champ (R14).
+    effect(() => {
+      const target = this.target();
+      const input = this.noteMaxInput()?.nativeElement;
+      if (input && target.kind === 'notesUpTo' && target.noteMax !== undefined) {
+        input.value = String(target.noteMax);
+      }
+    });
+  }
 
   protected onTargetChange(kind: string): void {
     this.noteMaxError.set(null);

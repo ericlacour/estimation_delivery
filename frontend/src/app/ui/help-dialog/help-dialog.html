@@ -13,73 +13,167 @@
     <h2 id="help-title">Comment ça marche ?</h2>
     <p class="help-lead">{{ lead() }}</p>
 
-    <section class="help-method">
-      <h3><i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo</h3>
-      <p class="help-tagline">On joue l'avenir {{ trialCount }} fois.</p>
-      @if (figures(); as f) {
-        <div class="futures" aria-hidden="true">
-          @for (future of f.futures; track future.label) {
-            <div class="future">
-              <span class="future-label">{{ future.label }}</span>
-              <span class="future-track">
-                <span class="future-bars" [style.width.%]="future.width">
-                  @for (sprint of future.sprints; track $index) {
-                    <span class="future-sprint" [style.flex-grow]="sprint.velocity">{{
-                      sprint.text
-                    }}</span>
-                  }
-                  @if (future.hidden > 0) {
-                    <span class="future-more">+{{ future.hidden }}</span>
-                  }
+    <div class="help-columns">
+      <section class="help-method help-method-monte-carlo" data-testid="help-monte-carlo">
+        <h3><i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo</h3>
+        <p class="help-tagline">On joue l'avenir {{ trialCount }} fois.</p>
+        @if (figures(); as f) {
+          <div class="futures" aria-hidden="true">
+            @for (future of f.futures; track future.label) {
+              <div class="future">
+                <span class="future-label">{{ future.label }}</span>
+                <span class="future-track">
+                  <span class="future-bars" [style.width.%]="future.width">
+                    @for (sprint of future.sprints; track $index) {
+                      <span class="future-sprint" [style.flex-grow]="sprint.velocity">{{
+                        sprint.text
+                      }}</span>
+                    }
+                    @if (future.hidden > 0) {
+                      <span class="future-more">+{{ future.hidden }}</span>
+                    }
+                  </span>
                 </span>
-              </span>
-              <span class="future-end">{{ future.end }}</span>
-            </div>
-          }
-          <p class="future-caption">Chaque case : un sprint tiré au hasard dans l'historique.</p>
-        </div>
-        <ol data-testid="help-steps">
-          <li>
-            Pour chaque sprint à venir, l'outil tire au hasard une vélocité passée de l'équipe.
-          </li>
-          <li>
-            Il les additionne jusqu'à livrer la cible ({{ f.target }}) : c'est un futur possible.
-          </li>
-          <li>
-            Il recommence {{ trialCount }} fois et compte : <b>{{ f.chances }}</b> des futurs
-            livrent en {{ f.deadline }}.
-          </li>
-        </ol>
-      } @else {
-        <ol data-testid="help-steps">
-          <li>
-            Pour chaque sprint à venir, l'outil tire au hasard une vélocité passée de l'équipe.
-          </li>
-          <li>Il les additionne jusqu'à livrer la cible : c'est un futur possible.</li>
-          <li>
-            Il recommence {{ trialCount }} fois et compte la part des futurs qui livrent dans
-            l'échéance.
-          </li>
-        </ol>
-        <p class="help-missing">Pour voir ces étapes avec vos chiffres : {{ missingText() }}</p>
-      }
-    </section>
+                <span class="future-end">{{ future.end }}</span>
+              </div>
+            }
+            <p class="future-caption">Chaque case : un sprint tiré au hasard dans l'historique.</p>
+          </div>
+          <ol data-testid="help-steps">
+            <li>
+              Pour chaque sprint à venir, l'outil tire au hasard une vélocité passée de l'équipe.
+            </li>
+            <li>
+              Il les additionne jusqu'à livrer la cible ({{ f.target }}) : c'est un futur possible.
+            </li>
+            <li>
+              Il recommence {{ trialCount }} fois et compte : <b>{{ f.chances }}</b> des futurs
+              livrent en {{ f.deadline }}.
+            </li>
+          </ol>
+        } @else {
+          <ol data-testid="help-steps">
+            <li>
+              Pour chaque sprint à venir, l'outil tire au hasard une vélocité passée de l'équipe.
+            </li>
+            <li>Il les additionne jusqu'à livrer la cible : c'est un futur possible.</li>
+            <li>
+              Il recommence {{ trialCount }} fois et compte la part des futurs qui livrent dans
+              l'échéance.
+            </li>
+          </ol>
+          <p class="help-missing">Pour voir ces étapes avec vos chiffres : {{ missingText() }}</p>
+        }
+      </section>
+
+      <section class="help-method help-method-gauss" data-testid="help-gauss">
+        <h3><i class="swatch swatch-gauss" aria-hidden="true"></i>Loi de Gauss</h3>
+        <p class="help-tagline">On résume l'historique en deux chiffres.</p>
+        @if (gauss(); as g) {
+          <div class="bell">
+            @if (g.bell; as b) {
+              <svg
+                [attr.viewBox]="'0 0 ' + bellWidth + ' ' + bellHeight"
+                role="img"
+                [attr.aria-label]="g.bellText"
+                data-testid="help-bell"
+              >
+                <path [attr.d]="b.area" fill="#82072A" opacity="0.22" />
+                <path [attr.d]="b.curve" fill="none" stroke="#82072A" stroke-width="2.5" />
+                <line
+                  [attr.x1]="b.targetX"
+                  [attr.x2]="b.targetX"
+                  y1="4"
+                  [attr.y2]="b.baseY"
+                  stroke="#511227"
+                  stroke-width="1.5"
+                />
+                <line
+                  x1="0"
+                  [attr.x2]="bellWidth"
+                  [attr.y1]="b.baseY"
+                  [attr.y2]="b.baseY"
+                  stroke="#C8B39F"
+                />
+                <text
+                  [attr.x]="b.targetLabelEnd ? b.targetX - 5 : b.targetX + 5"
+                  y="13"
+                  [attr.text-anchor]="b.targetLabelEnd ? 'end' : 'start'"
+                  class="bell-target"
+                >
+                  {{ b.targetLabel }}
+                </text>
+                <text
+                  [attr.x]="b.meanX"
+                  [attr.y]="bellHeight - 3"
+                  text-anchor="middle"
+                  class="bell-mean"
+                >
+                  {{ b.meanLabel }}
+                </text>
+                <text
+                  [attr.x]="b.chancesX"
+                  [attr.y]="b.baseY - 8"
+                  text-anchor="middle"
+                  class="bell-chances"
+                >
+                  {{ b.chances }}
+                </text>
+              </svg>
+            } @else {
+              <p class="bell-flat">
+                Toutes les vélocités sont égales : la courbe se réduit à un trait.
+              </p>
+            }
+          </div>
+          <ol data-testid="help-gauss-steps">
+            <li>
+              L'outil calcule la moyenne ({{ g.mean }}) et l'écart-type ({{ g.standardDeviation }})
+              des {{ g.history }} passés.
+            </li>
+            <li>
+              Une formule en déduit la courbe en cloche des points livrés en {{ g.deadline }}.
+            </li>
+            <li>
+              La part de la courbe au-delà de la cible donne la probabilité :
+              <b>{{ g.chances }}</b>.
+            </li>
+          </ol>
+          <p class="help-gauss-figures" data-testid="help-gauss-figures">
+            P50 : {{ g.p50 }} · P85 : {{ g.p85 }}
+          </p>
+        } @else {
+          <ol data-testid="help-gauss-steps">
+            <li>L'outil calcule la moyenne et l'écart-type des sprints passés.</li>
+            <li>Une formule en déduit la courbe en cloche des points livrés dans l'échéance.</li>
+            <li>La part de la courbe au-delà de la cible donne la probabilité.</li>
+          </ol>
+          <p class="help-missing">Pour voir la courbe avec vos chiffres : {{ missingText() }}</p>
+        }
+        <p class="help-plus">
+          Rapide et classique, mais elle ne voit ni le run, ni le feedback, ni les changements
+          d'équipe.
+        </p>
+      </section>
+    </div>
 
     <dl class="help-reading">
       <dt>P50</dt>
       <dd>
         Une chance sur deux de livrer à ce sprint ou avant.
         @if (figures(); as f) {
-          Ici : {{ f.p50 }}.
+          Ici, en Monte Carlo : {{ f.p50 }}.
         }
       </dd>
       <dt>P85</dt>
       <dd>
         85 chances sur 100 : le sprint qu'on peut annoncer avec confiance.
         @if (figures(); as f) {
-          Ici : {{ f.p85 }}.
+          Ici, en Monte Carlo : {{ f.p85 }}.
         }
       </dd>
     </dl>
+
+    <p class="help-why" data-testid="help-why">{{ why() }}</p>
   </div>
 </dialog>

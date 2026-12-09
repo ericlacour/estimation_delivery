@@ -3,14 +3,14 @@ title: "Le PO compare les cibles avec Gauss et comprend l'écart"
 type: feature
 ticket: '2'
 created: '2026-12-09'
-status: draft
+status: built
 baseline_revision: '7e8cde9eb839315ef7e1f53e329a2ae73d6e3b0c'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
@@ -80,12 +80,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/forecast/forecast.service.ts` -- `TargetComparisonRow.gauss: { chancesWithinDeadline } | null` par `computeGauss` ; mémoire du N saisi et du dernier N, en mémoire seulement (signaux du service, hors Prévision) ; `setTarget` Note reprend le dernier N.
-- [ ] `frontend/src/app/model/targets.ts` -- `comparisonTargetsFor` garde le N saisi et trie les lignes Note par N croissant.
-- [ ] `frontend/src/app/ui/target-comparison/target-comparison.{ts,html}` + `styles.css` -- colonne « Gauss » (pastille et chiffre Cavalier) après « Chances » Monte Carlo ; « — » sans US.
-- [ ] `frontend/src/app/ui/target-card/target-card.ts` -- remettre la valeur du champ N à la cible quand la cible change.
-- [ ] `frontend/src/app/ui/help-dialog/help-dialog.{ts,html}` + `styles.css` -- deux colonnes Monte Carlo / Loi de Gauss (filet Cavalier) ; courbe en cloche SVG avec texte de remplacement chiffré ; trois étapes Gauss ; phrase « elle ne voit ni le run, ni le feedback, ni les changements d'équipe » ; explication de l'écart en bas.
-- [ ] Tests -- service (colonne Gauss, égalité carte / ligne, R13, R14 côté service) ; `targets` (tri, N gardé) ; e2e `comparaison.spec.ts` (colonne Gauss, N = 30, retour Note, champ N) et `aide.spec.ts` (colonne Gauss, écart, tient en 1280 × 900).
+- [x] `frontend/src/app/forecast/forecast.service.ts` -- `TargetComparisonRow.gauss: { chancesWithinDeadline } | null` par `computeGauss` ; mémoire du N saisi et du dernier N, en mémoire seulement (signaux du service, hors Prévision) ; `setTarget` Note reprend le dernier N.
+- [x] `frontend/src/app/model/targets.ts` -- `comparisonTargetsFor` garde le N saisi et trie les lignes Note par N croissant.
+- [x] `frontend/src/app/ui/target-comparison/target-comparison.{ts,html}` + `styles.css` -- colonne « Gauss » (pastille et chiffre Cavalier) après « Chances » Monte Carlo ; « — » sans US.
+- [x] `frontend/src/app/ui/target-card/target-card.ts` -- remettre la valeur du champ N à la cible quand la cible change.
+- [x] `frontend/src/app/ui/help-dialog/help-dialog.{ts,html}` + `styles.css` -- deux colonnes Monte Carlo / Loi de Gauss (filet Cavalier) ; courbe en cloche SVG avec texte de remplacement chiffré ; trois étapes Gauss ; phrase « elle ne voit ni le run, ni le feedback, ni les changements d'équipe » ; explication de l'écart en bas.
+- [x] Tests -- service (colonne Gauss, égalité carte / ligne, R13, R14 côté service) ; `targets` (tri, N gardé) ; e2e `comparaison.spec.ts` (colonne Gauss, N = 30, retour Note, champ N) et `aide.spec.ts` (colonne Gauss, écart, tient en 1280 × 900).
 
 **Acceptance Criteria:**
 - E02-REQ-13 (OKR-4): QUAND l'exemple est chargé, la comparaison doit afficher pour « Must + Should » 83 % en Monte Carlo et 81 % en Gauss.
@@ -95,9 +95,25 @@ context:
 
 ## Implementation Notes
 
+- **Service** : `TargetComparisonRow.gauss` vient de `computeGauss` avec les entrées de la carte Gauss (historique, points de la ligne, échéance, `MAX_SPRINTS`) ; `null` pour une ligne sans point. Deux signaux privés, hors Prévision : `typedNoteMax` (N saisi par `setNoteMax` et absent de 10, 25, 50) et `lastNoteMax` (dernier N d'une cible Note, mis à jour dans `update`). Tous deux repartent de la cible de la Prévision chargée (brouillon au démarrage, « Effacer », exemple). `setTarget` Note sans N et l'option Note de la liste déroulante reprennent `lastNoteMax`.
+- **Changement de technique** : il propose toujours « 1 à 10 » (E01-REQ-09, test e2e `prevision.spec.ts`) ; seul le retour par la cible reprend le dernier N, comme le dit le plan.
+- **Champ N (R14)** : un `effect` sur la cible réécrit la valeur du champ à chaque nouvelle cible, même quand N ne change pas.
+- **Comparaison** : en-têtes « P85 MC », « MC » et « Gauss » comme l'esquisse (`abbr` « Monte Carlo ») ; chiffre Gauss en Cavalier, sans mini-barre.
+- **Aide** : la phrase d'introduction devient « Les deux méthodes partent des points… ». Colonne Monte Carlo sans encadré « run, feedback, équipe » : ces saisies n'existent pas encore (E03, E04). P50 et P85 Gauss sous les trois étapes, avec la règle du plafond. Si σ est nul, un texte remplace la courbe. L'explication de l'écart est calculée dans `help-dialog.ts` (Prettier insérait une espace avant la virgule dans le gabarit).
+- **Tests mis à jour** : `brouillon.spec.ts` (N = 37 trié en troisième ligne), `comparaison.spec.ts` (la ligne du N saisi reste après un clic), `aide.spec.ts` (l'aide parle désormais de Gauss).
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (lentille quick) — high 0, medium 1, low 2, false 1, maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---------|---------|-------|-----------------|
+| 1 | L'explication de l'écart colle les chiffres en cours à « presque la même chose », même quand ils divergent | medium | patch | `help-dialog.ts:111-120` : `here` est toujours inséré dans la proposition « presque la même chose ». Avec 55 % contre 80 %, l'aide se contredit. Correctif : chiffres dans une phrase neutre à part. |
+| 2 | « Ici : 5 sprints / 6 sprints » sous les deux colonnes sont les valeurs Monte Carlo, sans le dire | low | patch | `help-dialog.html:165,172` lisent `result.monteCarlo` ; le bloc est sous les deux colonnes. Correctif : nommer Monte Carlo. |
+| 3 | Changement de technique : le N saisi survit, le dernier N revient à 10 | false | — | Garder la ligne du N saisi est ce que demande E02-REQ-20 ; le retour à « 1 à 10 » au changement de technique est le comportement d'E01-REQ-09. Aucun tort nommé. |
+| 4 | « Effacer » (`reset`) non testé pour l'oubli des N | low | patch | Le test `forecast.service.spec.ts:468` n'appelle que `loadExample()`. Ajouter le cas `reset()`. |
 
 ## Design Notes
 
@@ -111,3 +127,5 @@ context:
 - `cd frontend && npm run lint && npm run format:check` -- expected: aucune erreur.
 - `cd frontend && npm test` -- expected: tous verts, perf ≤ 500 ms.
 - `cd frontend && npm run build && PW_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npx playwright test --trace off` -- expected: tous verts.
+
+- 2026-12-09 — Corrections #1, #2 et #4 de la relecture appliquées ; vérification complète au vert : lint, format, 152 tests Vitest (perf comprise), build, 51 tests Playwright sous Chromium. Statut passé à `built`.

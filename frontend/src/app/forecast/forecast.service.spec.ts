@@ -386,8 +386,136 @@ describe('ForecastService', () => {
       expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo50', 'notesUpTo60', 'all']);
       expect(service.comparison()!.find((row) => row.active)!.target.noteMax).toBe(60);
       service.setTarget({ kind: 'notesUpTo', noteMax: 25 });
-      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo50', 'all']);
+      // Le N saisi reste dans la comparaison (E02-REQ-20).
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo50', 'notesUpTo60', 'all']);
       expect(service.comparison()![1].active).toBe(true);
+    });
+
+    it('trie la ligne du N saisi parmi 10, 25, 50 (E02-REQ-19)', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo30', 'notesUpTo50', 'all']);
+      expect(service.comparison()![2].active).toBe(true);
+    });
+
+    it('garde la ligne du N saisi quand on choisit une autre ligne (E02-REQ-20)', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      service.setTarget({ kind: 'notesUpTo', noteMax: 10 });
+      expect(labels()).toContain('notesUpTo30');
+      service.setTarget({ kind: 'all' });
+      expect(labels()).toContain('notesUpTo30');
+      // Un N de 10, 25 ou 50 saisi ne remplace pas le N saisi gardé.
+      service.setNoteMax(25);
+      expect(labels()).toContain('notesUpTo30');
+      // Un autre N saisi le remplace.
+      service.setNoteMax(40);
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo40', 'notesUpTo50', 'all']);
+    });
+
+    it('reprend le dernier N au retour sur les notes (E02-REQ-21)', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      service.setTarget({ kind: 'all' });
+      expect(service.targetOptions()[0].target).toEqual({ kind: 'notesUpTo', noteMax: 30 });
+      service.setTarget({ kind: 'notesUpTo' });
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 30 });
+      // Un N choisi dans la comparaison devient aussi le dernier N.
+      service.setTarget({ kind: 'notesUpTo', noteMax: 50 });
+      service.setTarget({ kind: 'all' });
+      service.setTarget({ kind: 'notesUpTo' });
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 50 });
+      // Un changement de technique propose toujours la première cible, 1 à 10 (E01-REQ-09).
+      service.setTechnique('moscow');
+      service.setTechnique('note');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+    });
+
+    it('garde les N en mémoire seulement : le rechargement repart de la cible enregistrée', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      service.setTarget({ kind: 'notesUpTo', noteMax: 10 });
+      TestBed.tick();
+      // Le format Prévision ne change pas : aucun N gardé dans le brouillon.
+      expect(Object.keys(JSON.parse(storage.getItem(DRAFT_KEY)!)).sort()).toEqual(
+        Object.keys(createEmptyForecast()).sort(),
+      );
+      let reloaded = reload();
+      expect(reloaded.comparison()!.map((row) => row.target.noteMax ?? 'all')).toEqual([
+        10,
+        25,
+        50,
+        'all',
+      ]);
+      reloaded.setNoteMax(30);
+      reloaded.setTarget({ kind: 'all' });
+      TestBed.tick();
+      reloaded = reload();
+      reloaded.setTarget({ kind: 'notesUpTo' });
+      expect(reloaded.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+      reloaded.setNoteMax(30);
+      TestBed.tick();
+      reloaded = reload();
+      reloaded.setTarget({ kind: 'all' });
+      reloaded.setTarget({ kind: 'notesUpTo' });
+      expect(reloaded.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 30 });
+    });
+
+    it('oublie les N gardés après « Effacer » ou l’exemple', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      service.loadExample();
+      service.setTechnique('note');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+      expect(service['comparisonTargets']().map((row) => row.target.noteMax ?? 'all')).toEqual([
+        10,
+        25,
+        50,
+        'all',
+      ]);
+
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setNoteMax(30);
+      service.reset();
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setVelocityHistory(EXAMPLE_HISTORY);
+      service.setTechnique('note');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo50', 'all']);
+    });
+
+    it('donne les chances Gauss de chaque ligne : Must + Should 81 % sur l’exemple (E02-REQ-13)', () => {
+      service.loadExample();
+      const rows = service.comparison()!;
+      expect(rows.map((row) => row.target.kind)).toEqual([
+        'must',
+        'mustShould',
+        'mustShouldCould',
+        'all',
+      ]);
+      expect(rows.every((row) => row.gauss !== null)).toBe(true);
+      const mustShould = rows[1];
+      expect(mustShould.monteCarlo!.chancesWithinDeadline).toBe(0.8317);
+      expect(Math.round(mustShould.gauss!.chancesWithinDeadline * 100)).toBe(81);
+    });
+
+    it('donne à la ligne affichée les chances de la carte Gauss (E02-REQ-13, INV-2)', () => {
+      service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      for (const kind of ['must', 'mustShould', 'mustShouldCould', 'all'] as const) {
+        service.setTarget({ kind });
+        for (const deadline of [3, 5, 9]) {
+          service.setDeadline(deadline);
+          const row = service.comparison()!.find((r) => r.active)!;
+          expect(row.gauss!.chancesWithinDeadline).toBe(
+            service.result()!.gauss.chancesWithinDeadline,
+          );
+        }
+      }
     });
 
     it('garde une cible vide sans simulation (INV-1)', () => {
@@ -399,6 +527,7 @@ describe('ForecastService', () => {
       const must = service.comparison()!.find((row) => row.target.kind === 'must')!;
       expect(must.points).toBe(0);
       expect(must.monteCarlo).toBeNull();
+      expect(must.gauss).toBeNull();
     });
 
     it('rend la même comparaison pour la même Prévision (E01-REQ-20, 22)', () => {
@@ -431,7 +560,7 @@ describe('ForecastService', () => {
         const result = service.result()!;
         durations.push(performance.now() - start);
         expect(rows).toHaveLength(5);
-        expect(rows.every((row) => row.monteCarlo !== null)).toBe(true);
+        expect(rows.every((row) => row.monteCarlo !== null && row.gauss !== null)).toBe(true);
         expect(result.gauss.cumulative).toHaveLength(201);
       }
       expect(Math.min(...durations)).toBeLessThanOrEqual(500);

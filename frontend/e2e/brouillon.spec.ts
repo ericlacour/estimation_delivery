@@ -218,6 +218,7 @@ test('E01-REQ-25 : le rechargement restitue la technique Note et un N personnali
   await page.reload();
   await expect(page.locator('#note-max')).toHaveValue('37');
   await expect(comparisonRows(page)).toHaveCount(5);
-  await expect(comparisonRows(page).nth(3)).toHaveAttribute('aria-current', 'true');
-  await expect(comparisonRows(page).nth(3).locator('th')).toContainText('Les notes de 1 à 37');
+  // Ligne du N triée parmi 10, 25 et 50 (E02-REQ-19).
+  await expect(comparisonRows(page).nth(2)).toHaveAttribute('aria-current', 'true');
+  await expect(comparisonRows(page).nth(2).locator('th')).toContainText('Les notes de 1 à 37');
 });

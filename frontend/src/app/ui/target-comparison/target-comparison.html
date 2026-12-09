@@ -12,10 +12,21 @@
           class="numeric"
           title="Nombre de sprints pour livrer la cible avec 85 % de chances (Monte Carlo)"
         >
-          P85
+          P85 <abbr title="Monte Carlo">MC</abbr>
         </th>
-        <th scope="col" class="numeric">
-          <i class="dot dot-monte-carlo" aria-hidden="true"></i>Chances
+        <th
+          scope="col"
+          class="numeric"
+          title="Chances de livrer la cible dans l'échéance, par la simulation Monte Carlo"
+        >
+          <i class="dot dot-monte-carlo" aria-hidden="true"></i><abbr title="Monte Carlo">MC</abbr>
+        </th>
+        <th
+          scope="col"
+          class="numeric"
+          title="Chances de livrer la cible dans l'échéance, par la loi de Gauss"
+        >
+          <i class="dot dot-gauss" aria-hidden="true"></i>Gauss
         </th>
       </tr>
     </thead>
@@ -40,11 +51,17 @@
                 ><i [style.width.%]="row.chancesWidth"></i
               ></span>
             </td>
+            <td class="numeric comparison-gauss" data-testid="comparison-gauss">
+              {{ row.gaussChances }}
+            </td>
           } @else {
             <td class="numeric muted" data-testid="comparison-p85">
               <span aria-hidden="true">—</span><span class="visually-hidden">aucune US</span>
             </td>
             <td class="numeric muted" data-testid="comparison-chances">
+              <span aria-hidden="true">—</span><span class="visually-hidden">aucune US</span>
+            </td>
+            <td class="numeric muted" data-testid="comparison-gauss">
               <span aria-hidden="true">—</span><span class="visually-hidden">aucune US</span>
             </td>
           }
