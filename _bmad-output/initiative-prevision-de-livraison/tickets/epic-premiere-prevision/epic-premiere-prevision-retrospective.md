@@ -128,6 +128,11 @@ Toutes les actions sont **proposées** : aucune n'est appliquée par la rétrosp
 | A6 | Vérifier dans l'onglet Events de Render, à la prochaine PR qui touche `frontend/`, qu'un déploiement démarre seul après la CI de `main`. | G5, verdict | utilisateur | vérification ouverte |
 | A7 | Ajouter un job CI qui construit l'image `deploy/Dockerfile`, la démarre sous un UID arbitraire et vérifie `/` et le repli ; limiter `*.png` à la racine dans `.dockerignore` ; ajouter `X-Frame-Options` / `frame-ancestors` dans `render.yaml` et `nginx.conf`. | R9, R18 | dev | remédiation |
 
+**Suivi (2026-12-09) :**
+- A1, A2 et A3 sont faites, par la [PR 11](https://github.com/ericlacour/estimation_delivery/pull/11) (plan `_bmad-output/plan-e01-retro-corrections-a1-a3.md`).
+- A6 est vérifiée : à la fusion de cette PR, qui modifie `frontend/`, Render a redéployé le site de lui-même (constaté par l'utilisateur).
+- A4, A5 et A7 restent à faire. Deux reports de la correction s'ajoutent dans `_bmad-output/deferred-work.md` : le rôle d'affichage de `model` à noter dans l'architecture (avec A4), et l'axe de l'histogramme au plafond.
+
 ### Reportés, avec l'epic qui les reprend
 
 | # | Action | Constats | Responsable |

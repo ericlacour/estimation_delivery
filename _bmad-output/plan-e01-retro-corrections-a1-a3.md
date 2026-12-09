@@ -3,7 +3,7 @@ title: 'Corrections de la rétrospective E01 : premier lancement propre, confirm
 type: bugfix
 ticket: ''
 created: '2026-12-09'
-status: built
+status: done
 baseline_revision: 'bba9c02dd7d95c3db3669bd31f82068151ec318e'
 route: full
 route_source: auto
