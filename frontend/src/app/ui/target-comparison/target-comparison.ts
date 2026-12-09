@@ -43,7 +43,7 @@ export class TargetComparison {
         label: targetLabel(row.target),
         points: formatPoints(row.points),
         active: row.active,
-        p85: mc === null ? null : beyondCap ? `> ${MAX_SPRINTS}` : String(mc.p85),
+        p85: mc === null ? null : beyondCap ? `plus de ${MAX_SPRINTS}` : String(mc.p85),
         chances: mc === null ? null : formatPercent(mc.chancesWithinDeadline),
         chancesWidth: mc === null ? 0 : mc.chancesWithinDeadline * 100,
       };

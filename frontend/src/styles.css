@@ -1087,3 +1087,11 @@ app-histogram-chart {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Une case en rouge garde un focus visible. */
+.backlog-table-editable .cell-input.cell-invalid:focus,
+.backlog-table-editable tr.invalid td .cell-input.cell-invalid:focus {
+  outline: 2px solid var(--cavalier);
+  outline-offset: 1px;
+  box-shadow: var(--focus-halo);
+}

@@ -3,7 +3,7 @@ title: 'Le PO édite son backlog et compare les cibles'
 type: feature
 ticket: '2'
 created: '2026-12-09'
-status: in-review
+status: built
 baseline_revision: 'c1663e1731a9b8d83c79f384c08d9ef735d6d62e'
 route: full
 route_source: auto
@@ -81,14 +81,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/model-parameters.ts`, `targets.ts` -- `COMPARISON_NOTE_MAXES = [10, 25, 50]` ; `comparisonTargetsFor(technique, target)` : cibles de la technique, et pour Note 10, 25, 50, N si différent, Tout -- REQ-20.
-- [ ] `frontend/src/app/forecast/forecast.service.ts` (+ spec) -- `updateUserStory(index, field, value)`, `addUserStory()`, `removeUserStory(index)`, `appendBacklogFromPaste(text)` ; `comparison` (`computed`) : cible, points, nombre d'US, sortie Monte Carlo ou `null` si 0 point ; une simulation par total de points distinct, partagée avec `result` -- REQ-05..08, 20, 22.
-- [ ] `frontend/src/app/forecast/forecast.service.spec.ts` -- édition, ligne vide, ajout/remplacement, lignes par technique, comparaison identique sur deux calculs, perf : meilleur de 5 calculs (5 cibles Note, échéance changée à chaque fois) ≤ 500 ms -- REQ-20, 24.
-- [ ] `frontend/src/app/ui/backlog-card/` -- tableau éditable (titre, points, priorité en liste pour MoSCoW/MVP et en champ pour Note, bouton × « Supprimer l'US k ») ; « + Ajouter une US » (focus du nouveau titre après rendu) ; « Coller depuis Excel » ouvre `#backlog-paste-more` avec « Ajouter à la fin », « Remplacer le backlog », « Annuler » (Échap ; focus rendu au bouton) ; zone `#backlog-paste` du premier collage gardée tant que le backlog est vide -- REQ-05..08.
-- [ ] `frontend/src/app/ui/target-comparison/` -- composant « Chances de tenir N sprints, par cible » : colonnes Cible (+ points), P85, Chances ; lignes `tabindex="0"`, clic / Entrée / Espace → `setTarget` ; ligne active `aria-current="true"` -- REQ-20, 21.
-- [ ] `frontend/src/app/ui/forecast-panel/forecast-panel.html` -- indicateurs (Monte Carlo puis emplacement Gauss, empilés) et comparaison côte à côte, comme `.top2` de l'esquisse.
-- [ ] `frontend/src/styles.css` -- styles du tableau éditable, des boutons d'outils, de la zone de collage et de la comparaison (charte, aucun bleu).
-- [ ] `frontend/e2e/edition.spec.ts`, `comparaison.spec.ts`, `prevision.spec.ts` -- parcours de la matrice ; adapter les tests de la story 1 qui recollaient dans `#backlog-paste`.
+- [x] `frontend/src/app/model/model-parameters.ts`, `targets.ts` -- `COMPARISON_NOTE_MAXES = [10, 25, 50]` ; `comparisonTargetsFor(technique, target)` : cibles de la technique, et pour Note 10, 25, 50, N si différent, Tout -- REQ-20.
+- [x] `frontend/src/app/forecast/forecast.service.ts` (+ spec) -- `updateUserStory(index, field, value)`, `addUserStory()`, `removeUserStory(index)`, `appendBacklogFromPaste(text)` ; `comparison` (`computed`) : cible, points, nombre d'US, sortie Monte Carlo ou `null` si 0 point ; une simulation par total de points distinct, partagée avec `result` -- REQ-05..08, 20, 22.
+- [x] `frontend/src/app/forecast/forecast.service.spec.ts` -- édition, ligne vide, ajout/remplacement, lignes par technique, comparaison identique sur deux calculs, perf : meilleur de 5 calculs (5 cibles Note, échéance changée à chaque fois) ≤ 500 ms -- REQ-20, 24.
+- [x] `frontend/src/app/ui/backlog-card/` -- tableau éditable (titre, points, priorité en liste pour MoSCoW/MVP et en champ pour Note, bouton × « Supprimer l'US k ») ; « + Ajouter une US » (focus du nouveau titre après rendu) ; « Coller depuis Excel » ouvre `#backlog-paste-more` avec « Ajouter à la fin », « Remplacer le backlog », « Annuler » (Échap ; focus rendu au bouton) ; zone `#backlog-paste` du premier collage gardée tant que le backlog est vide -- REQ-05..08.
+- [x] `frontend/src/app/ui/target-comparison/` -- composant « Chances de tenir N sprints, par cible » : colonnes Cible (+ points), P85, Chances ; lignes `tabindex="0"`, clic / Entrée / Espace → `setTarget` ; ligne active `aria-current="true"` -- REQ-20, 21.
+- [x] `frontend/src/app/ui/forecast-panel/forecast-panel.html` -- indicateurs (Monte Carlo puis emplacement Gauss, empilés) et comparaison côte à côte, comme `.top2` de l'esquisse.
+- [x] `frontend/src/styles.css` -- styles du tableau éditable, des boutons d'outils, de la zone de collage et de la comparaison (charte, aucun bleu).
+- [x] `frontend/e2e/edition.spec.ts`, `comparaison.spec.ts`, `prevision.spec.ts` -- parcours de la matrice ; adapter les tests de la story 1 qui recollaient dans `#backlog-paste`.
 
 **Acceptance Criteria:**
 - E01-REQ-05 : QUAND la prévision se recalcule, la case en cours doit garder le focus et la position du curseur de texte.
@@ -107,6 +107,19 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (lentille quick) : high 0 · medium 3 · low 5 · false 0 · maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---|---|---|---|
+| 1 | Case en rouge sans focus visible | medium | patch | La règle `.cell-invalid` (spécificité supérieure) remettait `box-shadow: none` après `outline: none`. Ajout d'un focus Cavalier + halo pour la case en rouge ; vérifié en Playwright. |
+| 2 | « Remplacer le backlog » vidait le backlog avec un en-tête seul | medium | patch | `pasteToRawUserStories` rend 0 US, le bouton restait actif. Boutons désactivés tant que le texte ne donne aucune US, avec un message. |
+| 3 | Toutes les simulations relancées à chaque changement | medium | patch | `simulations` lisait tout `state()` : un titre ou un clic de comparaison relançait 4 à 5 × 10 000 tirages. `simulationInputs` (`computed` à égalité sur vélocités, graine, échéance, totaux) ; spec d'identité. |
+| 4 | Premier collage sans US : aucune trace | low | patch | `preventDefault` sans réécrire la zone ; le texte collé y est remis, comme en 1.1. |
+| 5 | Échap inopérant depuis les boutons de la zone de collage | low | patch | Échap lié aussi aux trois boutons ; vérifié en Playwright. |
+| 6 | Supprimer la dernière ligne perd le focus | low | patch | Focus sur le bouton × suivant, sinon le précédent, sinon la zone du premier collage ; vérifié en Playwright. |
+| 7 | Priorité vide affichée « ? » | low | patch | Option « — » quand la priorité saisie est vide. |
+| 8 | Plafond écrit « > 200 » dans la comparaison, « plus de 200 » sur la carte | low | patch | Même libellé « plus de 200 ». |
 
 ## Design Notes
 

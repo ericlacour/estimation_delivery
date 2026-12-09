@@ -210,6 +210,18 @@ describe('ForecastService', () => {
       );
     });
 
+    it('ne relance aucun tirage quand seuls un titre ou la ligne choisie changent', () => {
+      service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      const before = service['simulations']();
+      service.updateUserStory(0, 'title', 'SSO');
+      service.setTarget({ kind: 'mustShould' });
+      service.comparison();
+      // Même objet : aucune simulation refaite.
+      expect(service['simulations']()).toBe(before);
+      service.setDeadline(5);
+      expect(service['simulations']()).not.toBe(before);
+    });
+
     it('propose le MVP et tout le backlog en MVP', () => {
       service.replaceBacklogFromPaste('A;3;oui\nB;5;non');
       service.setTechnique('mvp');

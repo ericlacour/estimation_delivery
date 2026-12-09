@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ForecastService, UserStoryField } from '../../forecast/forecast.service';
-import { parsePriority } from '../../backlog-import';
+import { parsePriority, pasteToRawUserStories } from '../../backlog-import';
 import { PrioritizationTechnique, Priority, TECHNIQUES } from '../../model';
 import { formatPoints } from '../format';
 import {
@@ -62,6 +62,8 @@ export class BacklogCard {
   /** Zone « Coller depuis Excel » ouverte, et son texte. */
   protected readonly pasteOpen = signal(false);
   protected readonly pasteText = signal('');
+  /** Nombre d'US du texte à coller, ligne d'en-tête ignorée : à zéro, rien à ajouter ni remplacer. */
+  protected readonly pasteCount = computed(() => pasteToRawUserStories(this.pasteText()).length);
 
   protected readonly rows = computed<BacklogRow[]>(() => {
     const technique = this.technique();
@@ -86,7 +88,13 @@ export class BacklogCard {
         priorityChoice: choice,
         priorityChoices: parsed
           ? choices
-          : [...choices, { value: raw.priority, label: `${raw.priority} ?` }],
+          : [
+              ...choices,
+              {
+                value: raw.priority,
+                label: raw.priority.trim() === '' ? '—' : `${raw.priority} ?`,
+              },
+            ],
         inTarget: inTarget.has(number),
         invalidFields: invalidFields.get(number) ?? new Set<string>(),
       };
@@ -128,6 +136,8 @@ export class BacklogCard {
       return;
     }
     event.preventDefault();
+    // Le texte reste visible si le collage ne donne aucune US.
+    (event.target as HTMLTextAreaElement).value = pasted;
     this.service.replaceBacklogFromPaste(pasted);
   }
 
@@ -147,8 +157,13 @@ export class BacklogCard {
     this.focusAfterRender(`#${id}`);
   }
 
+  /** Supprime l'US ; le focus passe au bouton de suppression suivant, sinon au précédent. */
   protected removeUserStory(index: number): void {
     this.service.removeUserStory(index);
+    const count = this.service.forecast().userStories.length;
+    this.focusAfterRender(
+      count === 0 ? '#backlog-paste' : `#us-delete-${Math.min(index + 1, count)}`,
+    );
   }
 
   protected openPaste(): void {

@@ -57,6 +57,9 @@ test('E01-REQ-05, INV-11 : corriger « 8? » inclut l’US ; une valeur invalide
   const points = page.locator('#us-points-2');
   await expect(points).toHaveClass(/cell-invalid/);
   await expect.poll(() => summary(page)).toContain('3 points');
+  // Une case en rouge garde un focus visible.
+  await points.focus();
+  expect(await points.evaluate((input) => getComputedStyle(input).outlineStyle)).toBe('solid');
 
   await points.fill('8');
   await points.press('Enter');
@@ -92,6 +95,8 @@ test('E01-REQ-06, 07 : ajouter une US vide puis la supprimer, supprimer une US r
 
   await page.getByRole('button', { name: "Supprimer l'US 19" }).click();
   await expect(backlogRows(page)).toHaveCount(18);
+  // Le focus passe au bouton de suppression précédent.
+  await expect(page.locator('#us-delete-18')).toBeFocused();
 
   // Échéance courte : la suppression d'une US Must change les chances de « Les Must ».
   await setDeadline(page, 3);
@@ -109,6 +114,7 @@ test('E01-REQ-07 : supprimer la dernière US ramène la zone du premier collage'
   await pasteBacklog(page, 'Login;3;M');
   await page.getByRole('button', { name: "Supprimer l'US 1", exact: true }).click();
   await expect(page.locator('#backlog-paste')).toBeVisible();
+  await expect(page.locator('#backlog-paste')).toBeFocused();
   await expect(page.getByTestId('empty-state')).toContainText('Collez votre backlog');
 });
 
@@ -136,6 +142,15 @@ test('E01-REQ-08 : collage validé par le validateur commun, zone vide, Annuler 
   await expect(page.getByRole('button', { name: 'Ajouter à la fin' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Remplacer le backlog' })).toBeDisabled();
   await page.locator('#backlog-paste-more').press('Escape');
+  await expect(page.locator('#backlog-paste-more')).toHaveCount(0);
+  await expect(page.locator('#paste-open')).toBeFocused();
+
+  await page.locator('#paste-open').click();
+  // Un en-tête seul ne donne aucune US : rien à ajouter ni à remplacer.
+  await page.locator('#backlog-paste-more').fill('Titre;Points;Priorité');
+  await expect(page.getByRole('button', { name: 'Remplacer le backlog' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Annuler' }).focus();
+  await page.keyboard.press('Escape');
   await expect(page.locator('#backlog-paste-more')).toHaveCount(0);
   await expect(page.locator('#paste-open')).toBeFocused();
 

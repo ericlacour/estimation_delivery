@@ -127,6 +127,7 @@
                 <button
                   type="button"
                   class="delete-button"
+                  [id]="'us-delete-' + row.number"
                   title="Supprimer"
                   [attr.aria-label]="'Supprimer l\'US ' + row.number"
                   (click)="removeUserStory(i)"
@@ -183,11 +184,15 @@
           Une US par ligne : titre, points, priorité ({{ priorityFormat() }}). Colonnes d'Excel ou
           séparateur « ; ».
         </p>
+        @if (pasteText().trim() !== '' && pasteCount() === 0) {
+          <p class="field-error">Aucune US à coller : la ligne d'en-tête seule est ignorée.</p>
+        }
         <div class="tools">
           <button
             type="button"
             class="button button-small button-primary"
-            [disabled]="pasteText().trim() === ''"
+            [disabled]="pasteCount() === 0"
+            (keydown.escape)="closePaste()"
             (click)="appendPaste()"
           >
             Ajouter à la fin
@@ -195,12 +200,18 @@
           <button
             type="button"
             class="button button-small"
-            [disabled]="pasteText().trim() === ''"
+            [disabled]="pasteCount() === 0"
+            (keydown.escape)="closePaste()"
             (click)="replacePaste()"
           >
             Remplacer le backlog
           </button>
-          <button type="button" class="button button-small button-ghost" (click)="closePaste()">
+          <button
+            type="button"
+            class="button button-small button-ghost"
+            (click)="closePaste()"
+            (keydown.escape)="closePaste()"
+          >
             Annuler
           </button>
         </div>

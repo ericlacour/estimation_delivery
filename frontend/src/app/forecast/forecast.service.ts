@@ -161,34 +161,55 @@ export class ForecastService {
   });
 
   /**
+   * Entrées des simulations. Égales d'un changement à l'autre (titre modifié, autre ligne
+   * choisie dans la comparaison…), elles ne relancent aucun tirage.
+   */
+  private readonly simulationInputs = computed(
+    () => {
+      const { seed, deadline } = this.state();
+      const totals = new Set(
+        [...this.comparisonTargets().map((row) => row.points), this.targetSummary().points].filter(
+          (points) => points > 0,
+        ),
+      );
+      return {
+        velocities: this.velocity().velocities,
+        seed,
+        deadline,
+        totals: [...totals].sort((a, b) => a - b),
+      };
+    },
+    {
+      equal: (a, b) =>
+        a.seed === b.seed &&
+        a.deadline === b.deadline &&
+        sameNumbers(a.velocities, b.velocities) &&
+        sameNumbers(a.totals, b.totals),
+    },
+  );
+
+  /**
    * Une simulation de 10 000 tirages par total de points distinct, avec la graine de la
    * Prévision : la cible affichée et sa ligne de la comparaison partagent la même.
    */
   private readonly simulations: Signal<ReadonlyMap<number, MonteCarloOutput>> = computed(() => {
-    const velocities = this.velocity().velocities;
+    const { velocities, seed, deadline, totals } = this.simulationInputs();
     const outputs = new Map<number, MonteCarloOutput>();
     if (velocities.length < MIN_VELOCITY_SPRINTS) {
       return outputs;
     }
-    const { seed, deadline } = this.state();
-    const totals = [
-      ...this.comparisonTargets().map((row) => row.points),
-      this.targetSummary().points,
-    ];
     for (const targetPoints of totals) {
-      if (targetPoints > 0 && !outputs.has(targetPoints)) {
-        outputs.set(
+      outputs.set(
+        targetPoints,
+        simulateMonteCarlo({
+          velocities,
           targetPoints,
-          simulateMonteCarlo({
-            velocities,
-            targetPoints,
-            deadline,
-            trials: TRIAL_COUNT,
-            maxSprints: MAX_SPRINTS,
-            seed,
-          }),
-        );
-      }
+          deadline,
+          trials: TRIAL_COUNT,
+          maxSprints: MAX_SPRINTS,
+          seed,
+        }),
+      );
     }
     return outputs;
   });
@@ -346,6 +367,10 @@ export class ForecastService {
 
 function sumPoints(stories: readonly { points: number }[]): number {
   return stories.reduce((sum, story) => sum + story.points, 0);
+}
+
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((value, i) => value === b[i]);
 }
 
 function isValidNoteMax(noteMax: number): boolean {
