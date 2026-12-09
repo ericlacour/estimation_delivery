@@ -3,7 +3,7 @@ title: "Le PO retrouve sa prévision et l'utilise en ligne"
 type: feature
 ticket: '3'
 created: '2026-12-09'
-status: built
+status: done
 baseline_revision: '58a44644aaec5705a402a4d52e834233d94ad9e4'
 route: full
 route_source: auto
