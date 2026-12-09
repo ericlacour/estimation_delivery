@@ -1,0 +1,55 @@
+<div class="comparison" data-testid="comparison">
+  <p class="comparison-title" id="comparison-title">{{ title() }}</p>
+  <table class="comparison-table" aria-labelledby="comparison-title">
+    <caption class="visually-hidden">
+      Cliquez une ligne, ou appuyez sur Entrée ou Espace, pour en faire la cible affichée.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">{{ isNote() ? 'Notes' : 'Cible' }}</th>
+        <th
+          scope="col"
+          class="numeric"
+          title="Nombre de sprints pour livrer la cible avec 85 % de chances (Monte Carlo)"
+        >
+          P85
+        </th>
+        <th scope="col" class="numeric">
+          <i class="dot dot-monte-carlo" aria-hidden="true"></i>Chances
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.key) {
+        <tr
+          tabindex="0"
+          [class.active]="row.active"
+          [attr.aria-current]="row.active ? 'true' : null"
+          [attr.data-target]="row.key"
+          (click)="choose(row.target)"
+          (keydown)="onKeydown($event, row.target)"
+        >
+          <th scope="row">
+            {{ row.label }}&ngsp;<span class="comparison-points">{{ row.points }}</span>
+          </th>
+          @if (row.p85 !== null) {
+            <td class="numeric comparison-p85" data-testid="comparison-p85">{{ row.p85 }}</td>
+            <td class="numeric comparison-chances" data-testid="comparison-chances">
+              {{ row.chances }}
+              <span class="mini-bar" aria-hidden="true"
+                ><i [style.width.%]="row.chancesWidth"></i
+              ></span>
+            </td>
+          } @else {
+            <td class="numeric muted" data-testid="comparison-p85">
+              <span aria-hidden="true">—</span><span class="visually-hidden">aucune US</span>
+            </td>
+            <td class="numeric muted" data-testid="comparison-chances">
+              <span aria-hidden="true">—</span><span class="visually-hidden">aucune US</span>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

@@ -6,7 +6,12 @@ import {
   pasteToRawUserStories,
   validateBacklog,
 } from '../backlog-import';
-import { VelocityStats, computeVelocityStats, simulateMonteCarlo } from '../engine';
+import {
+  MonteCarloOutput,
+  VelocityStats,
+  computeVelocityStats,
+  simulateMonteCarlo,
+} from '../engine';
 import {
   DEADLINE_MAX,
   DEADLINE_MIN,
@@ -18,12 +23,15 @@ import {
   NOTE_MAX,
   NOTE_MIN,
   PrioritizationTechnique,
+  RawUserStory,
   SprintShare,
   TARGET_KINDS,
   TRIAL_COUNT,
+  comparisonTargetsFor,
   createEmptyForecast,
   defaultTargetFor,
   isInTarget,
+  isSameTarget,
   isTargetOf,
 } from '../model';
 
@@ -45,6 +53,24 @@ export interface TargetSummary {
   /** Numéros des US de la cible. */
   readonly storyNumbers: ReadonlySet<number>;
 }
+
+/** Une ligne de la comparaison des cibles. */
+export interface TargetComparisonRow {
+  readonly target: DeliveryTarget;
+  readonly points: number;
+  readonly storyCount: number;
+  /** Cible affichée. */
+  readonly active: boolean;
+  /** Simulation Monte Carlo de la cible, ou `null` si elle ne contient aucun point. */
+  readonly monteCarlo: {
+    readonly p85: number;
+    readonly chancesWithinDeadline: number;
+    readonly cappedTrials: number;
+  } | null;
+}
+
+/** Case modifiable d'une US. */
+export type UserStoryField = keyof RawUserStory;
 
 /** Ce qui manque pour calculer. */
 export interface MissingInputs {
@@ -124,6 +150,72 @@ export class ForecastService {
     sprints: this.velocity().errors.length,
   }));
 
+  /** Cibles de la comparaison avec leurs US valides, dans l'ordre d'affichage. */
+  private readonly comparisonTargets = computed(() => {
+    const { technique, target } = this.state();
+    const stories = this.backlog().userStories;
+    return comparisonTargetsFor(technique, target).map((option) => {
+      const inTarget = stories.filter((story) => isInTarget(story, option));
+      return { target: option, points: sumPoints(inTarget), storyCount: inTarget.length };
+    });
+  });
+
+  /**
+   * Une simulation de 10 000 tirages par total de points distinct, avec la graine de la
+   * Prévision : la cible affichée et sa ligne de la comparaison partagent la même.
+   */
+  private readonly simulations: Signal<ReadonlyMap<number, MonteCarloOutput>> = computed(() => {
+    const velocities = this.velocity().velocities;
+    const outputs = new Map<number, MonteCarloOutput>();
+    if (velocities.length < MIN_VELOCITY_SPRINTS) {
+      return outputs;
+    }
+    const { seed, deadline } = this.state();
+    const totals = [
+      ...this.comparisonTargets().map((row) => row.points),
+      this.targetSummary().points,
+    ];
+    for (const targetPoints of totals) {
+      if (targetPoints > 0 && !outputs.has(targetPoints)) {
+        outputs.set(
+          targetPoints,
+          simulateMonteCarlo({
+            velocities,
+            targetPoints,
+            deadline,
+            trials: TRIAL_COUNT,
+            maxSprints: MAX_SPRINTS,
+            seed,
+          }),
+        );
+      }
+    }
+    return outputs;
+  });
+
+  /** Comparaison des cibles de la technique, ou `null` tant qu'une saisie manque. */
+  readonly comparison: Signal<readonly TargetComparisonRow[] | null> = computed(() => {
+    if (this.result() === null) {
+      return null;
+    }
+    const current = this.state().target;
+    const outputs = this.simulations();
+    return this.comparisonTargets().map((row) => {
+      const output = outputs.get(row.points);
+      return {
+        ...row,
+        active: isSameTarget(row.target, current),
+        monteCarlo: output
+          ? {
+              p85: output.p85,
+              chancesWithinDeadline: output.chancesWithinDeadline,
+              cappedTrials: output.cappedTrials,
+            }
+          : null,
+      };
+    });
+  });
+
   /** Résultat calculé, ou `null` tant qu'une saisie manque. */
   readonly result: Signal<ForecastResult | null> = computed(() => {
     const missing = this.missingInputs();
@@ -132,14 +224,10 @@ export class ForecastService {
     }
     const { seed, deadline } = this.state();
     const targetPoints = this.targetSummary().points;
-    const output = simulateMonteCarlo({
-      velocities: this.velocity().velocities,
-      targetPoints,
-      deadline,
-      trials: TRIAL_COUNT,
-      maxSprints: MAX_SPRINTS,
-      seed,
-    });
+    const output = this.simulations().get(targetPoints);
+    if (!output) {
+      return null;
+    }
     const distribution: SprintShare[] = [];
     output.sprintCounts.forEach((count, sprints) => {
       if (count > 0) {
@@ -164,6 +252,41 @@ export class ForecastService {
   /** Remplace le backlog par le collage, dans l'ordre du collage. */
   replaceBacklogFromPaste(text: string): void {
     this.update({ userStories: pasteToRawUserStories(text) });
+  }
+
+  /** Ajoute les lignes collées après les US existantes. */
+  appendBacklogFromPaste(text: string): void {
+    const added = pasteToRawUserStories(text);
+    if (added.length === 0) {
+      return;
+    }
+    this.update({ userStories: [...this.state().userStories, ...added] });
+  }
+
+  /** Modifie une case d'une US, telle que saisie : le validateur la relit (INV-11). */
+  updateUserStory(index: number, field: UserStoryField, value: string): void {
+    const stories = this.state().userStories;
+    if (!stories[index] || stories[index][field] === value) {
+      return;
+    }
+    this.update({
+      userStories: stories.map((story, i) => (i === index ? { ...story, [field]: value } : story)),
+    });
+  }
+
+  /** Ajoute une US vide en bas du backlog ; elle est ignorée sans message tant qu'elle est vide. */
+  addUserStory(): void {
+    this.update({
+      userStories: [...this.state().userStories, { title: '', points: '', priority: '' }],
+    });
+  }
+
+  removeUserStory(index: number): void {
+    const stories = this.state().userStories;
+    if (!stories[index]) {
+      return;
+    }
+    this.update({ userStories: stories.filter((_, i) => i !== index) });
   }
 
   /** Change de technique : les priorités sont relues et la première cible est proposée. */

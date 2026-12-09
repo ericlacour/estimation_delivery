@@ -2,12 +2,13 @@ import { Component, computed, inject } from '@angular/core';
 import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
 import { ForecastService } from '../../forecast/forecast.service';
 import { MAX_SPRINTS, MIN_VELOCITY_SPRINTS, TRIAL_COUNT } from '../../model';
+import { TargetComparison } from '../target-comparison/target-comparison';
 import { formatInteger, formatPercent, formatSprints, spellOut } from '../format';
 
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
 @Component({
   selector: 'app-forecast-panel',
-  imports: [HistogramChart],
+  imports: [HistogramChart, TargetComparison],
   templateUrl: './forecast-panel.html',
 })
 export class ForecastPanel {

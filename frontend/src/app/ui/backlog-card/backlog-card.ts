@@ -1,16 +1,35 @@
-import { Component, computed, inject } from '@angular/core';
-import { ForecastService } from '../../forecast/forecast.service';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { ForecastService, UserStoryField } from '../../forecast/forecast.service';
 import { parsePriority } from '../../backlog-import';
-import { PrioritizationTechnique, TECHNIQUES } from '../../model';
+import { PrioritizationTechnique, Priority, TECHNIQUES } from '../../model';
 import { formatPoints } from '../format';
-import { PRIORITY_FORMATS, PRIORITY_HEADERS, TECHNIQUE_LABELS, priorityLabel } from '../labels';
+import {
+  PRIORITY_CHOICES,
+  PRIORITY_FORMATS,
+  PRIORITY_HEADERS,
+  PriorityChoice,
+  TECHNIQUE_LABELS,
+} from '../labels';
 
-/** Ligne du tableau en lecture seule, dans l'ordre du collage. */
+/** Ligne du tableau éditable, dans l'ordre du backlog. */
 interface BacklogRow {
   readonly number: number;
   readonly title: string;
   readonly points: string;
+  /** Priorité telle que saisie. */
   readonly priority: string;
+  /** Valeur choisie dans la liste de priorités (MoSCoW, MVP). */
+  readonly priorityChoice: string;
+  /** Choix de la liste, dont la valeur saisie non reconnue, gardée avec « ? » (INV-11). */
+  readonly priorityChoices: readonly PriorityChoice[];
   readonly inTarget: boolean;
   readonly invalidFields: ReadonlySet<string>;
 }
@@ -21,18 +40,28 @@ interface IgnoredStory {
   readonly reasons: string;
 }
 
-/** Carte 1 : technique de priorisation, zone de collage, tableau et US ignorées. */
+/**
+ * Carte 1 : technique de priorisation, tableau éditable du backlog, ajout, suppression,
+ * collage depuis Excel et US ignorées. Une case modifiée est prise en compte quand on la quitte.
+ */
 @Component({
   selector: 'app-backlog-card',
   templateUrl: './backlog-card.html',
 })
 export class BacklogCard {
   private readonly service = inject(ForecastService);
+  private readonly injector = inject(Injector);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected readonly techniques = TECHNIQUES.map((id) => ({ id, label: TECHNIQUE_LABELS[id] }));
   protected readonly technique = computed(() => this.service.forecast().technique);
   protected readonly priorityFormat = computed(() => PRIORITY_FORMATS[this.technique()]);
   protected readonly priorityHeader = computed(() => PRIORITY_HEADERS[this.technique()]);
+  protected readonly hasRows = computed(() => this.service.forecast().userStories.length > 0);
+
+  /** Zone « Coller depuis Excel » ouverte, et son texte. */
+  protected readonly pasteOpen = signal(false);
+  protected readonly pasteText = signal('');
 
   protected readonly rows = computed<BacklogRow[]>(() => {
     const technique = this.technique();
@@ -44,14 +73,20 @@ export class BacklogCard {
       fields.add(error.field);
       invalidFields.set(error.line, fields);
     }
+    const choices = technique === 'note' ? [] : PRIORITY_CHOICES[technique];
     return this.service.forecast().userStories.map((raw, index) => {
       const number = index + 1;
-      const priority = parsePriority(raw.priority.trim(), technique);
+      const parsed = parsePriority(raw.priority.trim(), technique);
+      const choice = parsed ? choiceValue(parsed) : raw.priority;
       return {
         number,
         title: raw.title,
         points: raw.points,
-        priority: priority ? priorityLabel(priority) : raw.priority,
+        priority: raw.priority,
+        priorityChoice: choice,
+        priorityChoices: parsed
+          ? choices
+          : [...choices, { value: raw.priority, label: `${raw.priority} ?` }],
         inTarget: inTarget.has(number),
         invalidFields: invalidFields.get(number) ?? new Set<string>(),
       };
@@ -75,7 +110,7 @@ export class BacklogCard {
 
   protected readonly subtitle = computed(() => {
     const stories = this.service.backlog().userStories;
-    if (this.rows().length === 0) {
+    if (!this.hasRows()) {
       return '';
     }
     const points = stories.reduce((sum, story) => sum + story.points, 0);
@@ -86,22 +121,76 @@ export class BacklogCard {
     this.service.setTechnique(technique);
   }
 
-  /** Collage : le backlog est remplacé tout de suite par le texte collé. */
-  protected onPaste(event: ClipboardEvent): void {
+  /** Premier collage : le backlog est créé tout de suite par le texte collé. */
+  protected onFirstPaste(event: ClipboardEvent): void {
     const pasted = event.clipboardData?.getData('text/plain');
     if (pasted === undefined) {
       return;
     }
     event.preventDefault();
-    // Le collage remplace tout le contenu de la zone, donc tout le backlog.
-    const area = event.target as HTMLTextAreaElement;
-    area.value = pasted;
-    area.setSelectionRange(pasted.length, pasted.length);
     this.service.replaceBacklogFromPaste(pasted);
   }
 
-  /** Saisie au clavier : le backlog est remplacé quand on quitte la zone. */
-  protected onChange(text: string): void {
+  /** Premier collage saisi au clavier : pris en compte quand on quitte la zone. */
+  protected onFirstPasteChange(text: string): void {
     this.service.replaceBacklogFromPaste(text);
+  }
+
+  /** Case quittée après modification (Tab, Entrée, clic ailleurs) : la prévision suit. */
+  protected onCellChange(index: number, field: UserStoryField, value: string): void {
+    this.service.updateUserStory(index, field, value);
+  }
+
+  protected addUserStory(): void {
+    this.service.addUserStory();
+    const id = `us-title-${this.service.forecast().userStories.length}`;
+    this.focusAfterRender(`#${id}`);
+  }
+
+  protected removeUserStory(index: number): void {
+    this.service.removeUserStory(index);
+  }
+
+  protected openPaste(): void {
+    this.pasteText.set('');
+    this.pasteOpen.set(true);
+    this.focusAfterRender('#backlog-paste-more');
+  }
+
+  protected appendPaste(): void {
+    this.service.appendBacklogFromPaste(this.pasteText());
+    this.closePaste();
+  }
+
+  protected replacePaste(): void {
+    this.service.replaceBacklogFromPaste(this.pasteText());
+    this.closePaste();
+  }
+
+  /** Ferme la zone de collage ; le focus revient au bouton qui l'a ouverte. */
+  protected closePaste(): void {
+    this.pasteOpen.set(false);
+    this.pasteText.set('');
+    // Si le backlog a été vidé, la zone du premier collage remplace le bouton.
+    this.focusAfterRender('#paste-open, #backlog-paste');
+  }
+
+  private focusAfterRender(selector: string): void {
+    afterNextRender(
+      { write: () => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus() },
+      { injector: this.injector },
+    );
+  }
+}
+
+/** Valeur de la liste pour une priorité reconnue. */
+function choiceValue(priority: Priority): string {
+  switch (priority.technique) {
+    case 'moscow':
+      return priority.value;
+    case 'mvp':
+      return priority.value ? 'oui' : 'non';
+    case 'note':
+      return String(priority.value);
   }
 }

@@ -7,31 +7,34 @@
       </div>
     }
     @if (monteCarlo(); as mc) {
-      <div class="indicators">
-        <div class="method-card method-monte-carlo" data-testid="monte-carlo">
-          <p class="method-name">
-            <i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo
-            <span class="method-detail">{{ trialCount }} tirages</span>
-          </p>
-          <p class="key-figure">
-            <span data-testid="p85">{{ mc.p85 }}</span>&ngsp;
-            <small
-              >{{ mc.p85Unit }} au P85 · P50 : <span data-testid="p50">{{ mc.p50 }}</span></small
-            >
-          </p>
-          <div class="chances">
-            <span class="chances-value" data-testid="chances">{{ mc.chances }}</span>
-            <span class="chances-label">de chances en {{ mc.deadline }}</span>
-            <div class="bar" aria-hidden="true">
-              <i [style.width.%]="mc.chancesWidth"></i>
+      <div class="forecast-top">
+        <div class="indicators">
+          <div class="method-card method-monte-carlo" data-testid="monte-carlo">
+            <p class="method-name">
+              <i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo
+              <span class="method-detail">{{ trialCount }} tirages</span>
+            </p>
+            <p class="key-figure">
+              <span data-testid="p85">{{ mc.p85 }}</span>&ngsp;
+              <small
+                >{{ mc.p85Unit }} au P85 · P50 : <span data-testid="p50">{{ mc.p50 }}</span></small
+              >
+            </p>
+            <div class="chances">
+              <span class="chances-value" data-testid="chances">{{ mc.chances }}</span>
+              <span class="chances-label">de chances en {{ mc.deadline }}</span>
+              <div class="bar" aria-hidden="true">
+                <i [style.width.%]="mc.chancesWidth"></i>
+              </div>
             </div>
+            @if (mc.capped) {
+              <p class="capped-note">{{ mc.capped }}</p>
+            }
           </div>
-          @if (mc.capped) {
-            <p class="capped-note">{{ mc.capped }}</p>
-          }
+          <!-- Emplacement de la loi de Gauss (E02), laissé vide. -->
+          <div class="method-card method-slot" aria-hidden="true"></div>
         </div>
-        <!-- Emplacement de la loi de Gauss (E02), laissé vide. -->
-        <div class="method-card method-slot" aria-hidden="true"></div>
+        <app-target-comparison />
       </div>
       <figure class="chart-figure">
         <app-histogram-chart [result]="r" />

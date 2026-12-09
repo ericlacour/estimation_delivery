@@ -82,3 +82,22 @@ export async function textOf(locator: Locator): Promise<string> {
 export function backlogRows(page: Page): Locator {
   return page.locator('.backlog-table tbody tr');
 }
+
+/** Ouvre « Coller depuis Excel », colle le texte et choisit « Ajouter à la fin » ou « Remplacer ». */
+export async function pasteMore(
+  page: Page,
+  text: string,
+  choice: 'Ajouter à la fin' | 'Remplacer le backlog',
+): Promise<void> {
+  await page.getByRole('button', { name: 'Coller depuis Excel' }).click();
+  const area = page.locator('#backlog-paste-more');
+  await expect(area).toBeFocused();
+  await area.fill(text);
+  await page.getByRole('button', { name: choice }).click();
+  await expect(area).toHaveCount(0);
+}
+
+/** Rangées de la comparaison des cibles. */
+export function comparisonRows(page: Page): Locator {
+  return page.locator('.comparison-table tbody tr');
+}

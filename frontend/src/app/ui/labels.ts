@@ -21,6 +21,21 @@ export const PRIORITY_HEADERS: Readonly<Record<PrioritizationTechnique, string>>
 
 const MOSCOW_LABELS = { M: 'Must', S: 'Should', C: 'Could', W: "Won't" } as const;
 
+/** Choix d'une liste de priorités : valeur enregistrée telle quelle, et libellé. */
+export interface PriorityChoice {
+  readonly value: string;
+  readonly label: string;
+}
+
+/** Listes de priorités du tableau éditable ; la technique Note se saisit dans un champ. */
+export const PRIORITY_CHOICES: Readonly<Record<'moscow' | 'mvp', readonly PriorityChoice[]>> = {
+  moscow: (['M', 'S', 'C', 'W'] as const).map((value) => ({ value, label: MOSCOW_LABELS[value] })),
+  mvp: [
+    { value: 'oui', label: 'MVP' },
+    { value: 'non', label: 'Hors MVP' },
+  ],
+};
+
 export function priorityLabel(priority: Priority): string {
   switch (priority.technique) {
     case 'moscow':

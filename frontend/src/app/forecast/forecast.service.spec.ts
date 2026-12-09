@@ -129,4 +129,147 @@ describe('ForecastService', () => {
     expect(service.missingInputs().target).toBe(true);
     expect(service.result()).toBeNull();
   });
+
+  describe('édition du backlog', () => {
+    it('modifie une case et inclut une US corrigée (E01-REQ-05)', () => {
+      service.replaceBacklogFromPaste('A;3;M\nB;8?;M');
+      service.setVelocityHistory('10;10;10');
+      expect(service.result()!.targetPoints).toBe(3);
+      service.updateUserStory(1, 'points', '8');
+      expect(service.backlog().errors).toEqual([]);
+      expect(service.result()!.targetPoints).toBe(11);
+    });
+
+    it('signale une case modifiée invalide sans la corriger (INV-11)', () => {
+      service.replaceBacklogFromPaste('A;3;M');
+      service.updateUserStory(0, 'priority', 'Z');
+      expect(service.forecast().userStories[0].priority).toBe('Z');
+      expect(service.backlog().errors).toEqual([
+        { line: 1, field: 'priority', reason: 'priorité « Z » non reconnue' },
+      ]);
+    });
+
+    it('ajoute une US vide, ignorée sans message (E01-REQ-06)', () => {
+      service.replaceBacklogFromPaste('A;3;M');
+      service.addUserStory();
+      expect(service.forecast().userStories).toHaveLength(2);
+      expect(service.forecast().userStories[1]).toEqual({ title: '', points: '', priority: '' });
+      expect(service.backlog().errors).toEqual([]);
+      expect(service.ignoredInputs().userStories).toBe(0);
+    });
+
+    it('supprime une US et recalcule (E01-REQ-07)', () => {
+      service.replaceBacklogFromPaste('A;3;M\nB;5;M');
+      service.setVelocityHistory('10;10;10');
+      service.removeUserStory(0);
+      expect(service.forecast().userStories.map((story) => story.title)).toEqual(['B']);
+      expect(service.result()!.targetPoints).toBe(5);
+    });
+
+    it('ajoute à la fin ou remplace par un collage (E01-REQ-08)', () => {
+      service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      service.appendBacklogFromPaste('Titre;Points;Priorité\nX;8?;M\nY;2;S');
+      const titles = service.forecast().userStories.map((story) => story.title);
+      expect(titles).toHaveLength(20);
+      expect(titles.slice(-2)).toEqual(['X', 'Y']);
+      expect(service.backlog().errors).toEqual([
+        { line: 19, field: 'points', reason: "« 8? » n'est pas un nombre de points" },
+      ]);
+      service.replaceBacklogFromPaste('P;1;M\nQ;2;M');
+      expect(service.forecast().userStories).toHaveLength(2);
+    });
+  });
+
+  describe('comparaison des cibles', () => {
+    const labels = () =>
+      service.comparison()!.map((row) => `${row.target.kind}${row.target.noteMax ?? ''}`);
+
+    beforeEach(() => {
+      service.setVelocityHistory(EXAMPLE_HISTORY);
+    });
+
+    it('compare les cibles MoSCoW : points, P85 et chances (E01-REQ-20)', () => {
+      service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      service.setDeadline(5);
+      expect(labels()).toEqual(['must', 'mustShould', 'mustShouldCould', 'all']);
+      const rows = service.comparison()!;
+      expect(rows.map((row) => row.points)).toEqual([81, 128, 157, 183]);
+      expect(rows.every((row) => row.monteCarlo !== null)).toBe(true);
+      expect(rows[0].active).toBe(true);
+      expect(rows[1].monteCarlo!.chancesWithinDeadline).toBe(0.8317); // « 83 % », valeur connue de la story 1
+    });
+
+    it('partage la simulation de la cible affichée', () => {
+      service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      service.setTarget({ kind: 'mustShould' });
+      const row = service.comparison()!.find((r) => r.active)!;
+      expect(row.target.kind).toBe('mustShould');
+      expect(row.monteCarlo!.p85).toBe(service.result()!.monteCarlo.p85);
+      expect(row.monteCarlo!.chancesWithinDeadline).toBe(
+        service.result()!.monteCarlo.chancesWithinDeadline,
+      );
+    });
+
+    it('propose le MVP et tout le backlog en MVP', () => {
+      service.replaceBacklogFromPaste('A;3;oui\nB;5;non');
+      service.setTechnique('mvp');
+      expect(labels()).toEqual(['mvp', 'all']);
+    });
+
+    it('propose 1 à 10, 25, 50, N s’il diffère, et tout le backlog en Note', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo50', 'all']);
+      service.setNoteMax(60);
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo50', 'notesUpTo60', 'all']);
+      expect(service.comparison()!.find((row) => row.active)!.target.noteMax).toBe(60);
+      service.setTarget({ kind: 'notesUpTo', noteMax: 25 });
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo50', 'all']);
+      expect(service.comparison()![1].active).toBe(true);
+    });
+
+    it('garde une cible vide sans simulation (INV-1)', () => {
+      service.replaceBacklogFromPaste('A;3;M\nB;5;S');
+      const could = service.comparison()!.find((row) => row.target.kind === 'mustShouldCould');
+      expect(could).toMatchObject({ points: 8 });
+      service.replaceBacklogFromPaste('A;3;S');
+      service.setTarget({ kind: 'all' });
+      const must = service.comparison()!.find((row) => row.target.kind === 'must')!;
+      expect(must.points).toBe(0);
+      expect(must.monteCarlo).toBeNull();
+    });
+
+    it('rend la même comparaison pour la même Prévision (E01-REQ-20, 22)', () => {
+      service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      const first = service.comparison();
+      const other = TestBed.runInInjectionContext(() => new ForecastService());
+      other.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      other.setVelocityHistory(EXAMPLE_HISTORY);
+      expect(other.comparison()).toEqual(first);
+    });
+
+    it('n’affiche pas de comparaison tant qu’une saisie manque', () => {
+      service.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
+      service.setVelocityHistory('20');
+      expect(service.comparison()).toBeNull();
+    });
+
+    it('calcule en moins de 500 ms le meilleur de cinq calculs, cinq cibles comprises (E01-REQ-24)', () => {
+      const notes = Array.from({ length: 40 }, (_, i) => `US ${i + 1};${(i % 8) + 1};${i * 2 + 1}`);
+      service.replaceBacklogFromPaste(notes.join('\n'));
+      service.setTechnique('note');
+      service.setNoteMax(70);
+      const durations: number[] = [];
+      for (let run = 0; run < 5; run++) {
+        service.setDeadline(run % 2 === 0 ? 6 : 7);
+        const start = performance.now();
+        const rows = service.comparison()!;
+        service.result();
+        durations.push(performance.now() - start);
+        expect(rows).toHaveLength(5);
+        expect(rows.every((row) => row.monteCarlo !== null)).toBe(true);
+      }
+      expect(Math.min(...durations)).toBeLessThanOrEqual(500);
+    });
+  });
 });

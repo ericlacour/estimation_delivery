@@ -25,9 +25,10 @@ test('E01-REQ-01, 02 : collage avec en-tête, tabulations ou « ; »', async ({ 
   await pasteBacklog(page, 'Titre;Points;Priorité\nLogin;3;M\nExport;5;S\nThèmes;8;C');
   await expect(backlogRows(page)).toHaveCount(3);
   await expect(backlogRows(page).first()).toContainText('US 1');
-  await expect(backlogRows(page).first()).toContainText('Login');
+  await expect(page.locator('#us-title-1')).toHaveValue('Login');
   await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
 
+  await page.reload();
   await pasteBacklog(page, 'Titre\tPoints\tPriorité\nLogin\t3\tM\nExport\t5\tS\nThèmes\t8\tC');
   await expect(backlogRows(page)).toHaveCount(3);
   await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
@@ -36,7 +37,7 @@ test('E01-REQ-01, 02 : collage avec en-tête, tabulations ou « ; »', async ({ 
 test('E01-REQ-01 : virgule décimale', async ({ page }) => {
   await pasteBacklog(page, 'Login ; 2,5 ; M');
   await expect(backlogRows(page)).toHaveCount(1);
-  await expect(backlogRows(page).first().locator('td.numeric')).toHaveText('2,5');
+  await expect(page.locator('#us-points-1')).toHaveValue('2,5');
   await expect.poll(() => textOf(page.getByTestId('target-summary'))).toContain('2,5 points');
 });
 
@@ -52,8 +53,8 @@ test('E01-REQ-03, 04 : US et sprint invalides en rouge, calcul partiel annoncé'
   page,
 }) => {
   await pasteBacklog(page, 'Login;3;M\nExport;8?;M\nThèmes;5;Z\nArchive;5;M');
-  const usTwo = page.locator('tr[data-us="2"]');
-  await expect(usTwo.locator('.cell-invalid')).toHaveText('8?');
+  await expect(page.locator('#us-points-2')).toHaveClass(/cell-invalid/);
+  await expect(page.locator('#us-points-2')).toHaveValue('8?');
   const ignored = page.getByTestId('ignored-stories');
   await expect(ignored).toContainText("US 2 : « 8? » n'est pas un nombre de points.");
   await expect(ignored).toContainText('US 3 : priorité « Z » non reconnue.');
@@ -233,17 +234,6 @@ test('INV-11 : backlog entièrement invalide, la prévision dit quoi corriger', 
   await expect(page.getByTestId('empty-state')).toContainText(
     'Corrigez les US en rouge pour les inclure.',
   );
-});
-
-test('E01-REQ-01 : un second collage remplace le backlog, même sans tout sélectionner', async ({
-  page,
-}) => {
-  await pasteBacklog(page, 'Login;3;M\nExport;5;S\nThèmes;8;C');
-  await expect(backlogRows(page)).toHaveCount(3);
-  await pasteBacklog(page, 'Archive;2;M\nMobile;13;W', false);
-  await expect(backlogRows(page)).toHaveCount(2);
-  await expect(backlogRows(page).first()).toContainText('Archive');
-  await expect(page.locator('#backlog-paste')).toHaveValue('Archive;2;M\nMobile;13;W');
 });
 
 test('E01-REQ-17 : au plafond, la prévision dit « plus de 200 sprints »', async ({ page }) => {
