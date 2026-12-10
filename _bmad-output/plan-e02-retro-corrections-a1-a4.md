@@ -38,6 +38,8 @@ context:
 - Format Prévision inchangé ; couleurs de la charte, aucun bleu.
 - Décision du PO (2026-12-10) : revenir à la technique Note reprend le dernier N (10 s'il n'y en a pas) ; coller un nouveau backlog (remplacement) oublie le N saisi et le dernier N, et une cible « 1 à N » repart à 10. L'ajout de lignes collées garde la mémoire.
 - Règle σ = 0 (palier inclusif, F(n) = 1 si n·μ ≥ points) gardée et écrite dans l'epic.
+- Décision du PO (2026-12-10, relecture) : à la barre du plafond, l'infobulle de chaque méthode dit « 200 sprints ou plus » dès qu'une part de sa barre est au-delà de 200 (tirages arrêtés au plafond, ou 1 − F(200) > 0), sinon « 200 sprints » ; l'étiquette de l'axe reste « plus de 200 » quand des tirages s'y sont arrêtés.
+- Décision du PO (2026-12-10, relecture) : quand F(n) n'atteint pas 0,99 avant le plafond, l'axe va jusqu'au plafond (la courbe n'est jamais coupée) ; la courbe Gauss est tracée en segments droits, sans lissage.
 
 **Never:**
 - Modéliser le run, le feedback ou l'équipe (E03, E04).
@@ -102,6 +104,24 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (lentilles blind-hunter, edge-case-hunter, verification-gap, intent-alignment) — high 0, medium 4, low 7, false 2, maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---------|---------|-------|-----------------|
+| 1 | Infobulle Gauss au plafond selon la règle du P50 : contredit la carte (P85) et mélange « en 200 » et « au-delà » | medium | intent_gap → tranché | Deux lectures possibles de la ligne E02-REQ-06 ; le PO a choisi « 200 sprints ou plus » (Boundaries). Correctif dans `sprintsOf`. |
+| 2 | Axe arrêté au P85 Gauss (ou aux tirages) quand F n'atteint pas 0,99 : la courbe reste coupée et sa masse perdue | medium | intent_gap → tranché | `gaussAxisEnd` ; le PO a choisi l'axe jusqu'au plafond. |
+| 3 | Courbe encore lissée (`cubicInterpolationMode: 'monotone'`) alors que l'intention dit « sans lissage » | medium | intent_gap → tranché | Le PO a choisi des segments droits (`tension: 0`). |
+| 4 | Aucun test des rappels de l'infobulle (titre, libellé) ni de l'interpolation | medium | patch | Seuls `datasets[1]` et les libellés sont lus par le test TestBed. Ajouter les appels aux rappels et l'assertion sur `tension`. |
+| 5 | Test « P85 atteint pile au plafond » perdu avec `gaussCapFlag` | low | patch | Ajouter dans `gauss.spec.ts` un cas F(200) ≥ 0,85 avec P85 = 200 et `p85Capped` = 0. |
+| 6 | Un collage sans aucune US oublie quand même les N et ramène la cible à 10 | low | patch | `backlog-card.ts` appelle `replaceBacklogFromPaste` même si le collage ne donne aucune US. N'oublier que si le collage donne au moins une US. |
+| 7 | Regex de l'e2e sensible à la casse (`run|feedback|équipe`) | low | patch | `aide.spec.ts:72` ; passer en `/\b(run|feedback|équipe)\b/i`. |
+| 8 | Entrée de `deferred-work.md` marquée faite avec une preuve périmée | low | patch | Citer le nouveau code et le test. |
+| 9 | Explication de l'écart inchangée quand σ = 0 | low | rejet | Le texte reste vrai (les deux méthodes partent du même historique ; « peuvent s'écarter ») ; une branche de plus pour un cas rare. |
+| 10 | Drapeaux `p50Capped`/`p85Capped` en nombres dans le moteur, règle d'affichage hors de `model` | low | rejet | Ce sont des faits du calcul (niveau atteint ou non au plafond) ; le format en 0/1 suit `cappedTrials`. Aucun appelant ne diverge. |
+| 11 | Tolérance non appliquée dans la branche σ > 0 | false | — | La branche continue n'a pas de seuil : F varie continûment ; avec σ ≈ 1e-16 le moteur rend désormais σ = 0 exact (vélocités égales). Des vélocités presque égales ont un vrai σ. |
+| 12 | σ ≈ 1e-16 pour des vélocités presque égales | false | — | `computeVelocityStats` rend σ = 0 seulement pour des vélocités égales ; 3,3 ; 3,3 ; 3,31 donne σ ≈ 0,0058, une vraie dispersion. |
+| 13 | Chemin Chromium figé dans la Vérification du plan ; métadonnées du plan ; numéros de ligne périmés dans la Code Map | — | rejet | Constats sur le plan sans défaut du code. |
 
 ## Design Notes
 
