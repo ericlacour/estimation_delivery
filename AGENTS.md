@@ -31,7 +31,7 @@ Outil de prévision de livraison agile : à partir de l'historique de vélocité
 - Lancer 10 000 tirages par simulation Monte Carlo.
 - Garder la loi de Gauss sans feedback, sans run et sans effet d'équipe : seule la simulation Monte Carlo en tient compte, et l'écart entre les deux méthodes est le résultat attendu.
 - Définir les paramètres du modèle et leurs valeurs par défaut (celles de l'ébauche : rampe 30/60/90 %, accompagnement 0,2/0,2/0,1, réserve de 25 %, bruit ±20 % puis ±10 %, run plafonné à 90 %, US de feedback de 3, 5, 8 ou 13 points) une seule fois, dans `model`. Tout paramètre modifié est signalé à l'écran et dans les exports.
-- Modifier la Prévision uniquement par le service `forecast`.
+- Modifier la Prévision uniquement par `ForecastStore` (AD-11) : `ForecastService` ne fait que lire, et `forecast-calculation.ts` reste pur, sans Angular ni DOM.
 - Pour tout champ ajouté au format Prévision : incrémenter `schemaVersion` dans `contract/forecast.schema.json` et écrire la conversion depuis la version précédente.
 - N'utiliser aucun bleu (ni sarcelle ni cyan) : prendre les couleurs de la charte. Monte Carlo en Point `#FF2822`, Gauss en Cavalier `#82072A`, graphiques dessinés avec `devicePixelRatio` ≥ 3.
 - N'utiliser aucune police web : Aptos, puis Arial en secours. De la charte, ne reprendre que les couleurs, la typographie, les formes et le mouvement ; sa section « Socle technique » (shadcn/ui, Recharts, Lucide React) ne s'applique pas.

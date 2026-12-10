@@ -10,5 +10,5 @@
   summary: Construire et démarrer l'image OpenShift (`deploy/Dockerfile`) dans la CI, sous un UID arbitraire, et vérifier qu'elle sert le site (reste de l'action A7 de la rétrospective E01).
   evidence: Reporté par l'utilisateur le 2026-12-09 jusqu'à ce que le passage à OpenShift soit planifié ; le `docker build` complet n'a jamais tourné (proxy du bac à sable, démon Docker absent).
 - source_plan: `_bmad-output/plan-ad11-decoupage-forecast.md`
-  summary: AGENTS.md dit encore « Modifier la Prévision uniquement par le service `forecast` » alors qu'AD-11 réserve l'écriture à `ForecastStore`.
+  summary: (fait le 2026-12-10, même PR que le découpage) AGENTS.md disait encore « Modifier la Prévision uniquement par le service `forecast` » alors qu'AD-11 réserve l'écriture à `ForecastStore`.
   evidence: AGENTS.md, section « Conventions that differ from defaults » ; spine 1.2.0, AD-11 ; `ForecastService` n'a plus aucune méthode depuis le découpage.
