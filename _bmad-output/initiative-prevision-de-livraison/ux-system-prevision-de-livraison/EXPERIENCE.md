@@ -32,7 +32,7 @@ Un seul écran, en deux colonnes, sous un bandeau.
 | Droite · La prévision | Indicateurs Monte Carlo et Gauss, comparaison des cibles, graphique, hypothèses | E01 (Monte Carlo), E02 (Gauss) |
 | Fenêtre d'aide | Les deux méthodes expliquées avec les chiffres en cours | E01 |
 
-Les saisies des epics à venir occupent un emplacement réservé et replié, déjà à sa place dans la colonne de gauche ; tant que E03 et E04 ne sont pas livrés, leurs panneaux en tiennent lieu. E07 (affiner en cours de projet) ajoutera le marquage des US réalisées dans le tableau du backlog et la prévision initiale à côté de la nouvelle.
+Les saisies des epics à venir occupent un emplacement réservé et replié, déjà à sa place dans la colonne de gauche ; tant que E03 et E04 ne sont pas livrés, leurs panneaux en tiennent lieu. E07 (affiner en cours de projet) a son esquisse, `esquisses/suivi-en-cours.html` : voir « Suivi en cours de projet (E07) » plus bas.
 
 Une seule fenêtre à la fois au-dessus de l'écran (l'aide, une confirmation). Jamais une fenêtre sur une autre.
 
@@ -90,6 +90,17 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 - la carte Monte Carlo dit « avec run, feedback et équipe » (ce qui est saisi), la carte Gauss « sans run, feedback ni équipe » (INV-2) ;
 - un bandeau rose à filet Point, sous les indicateurs, chiffre ce que Monte Carlo ajoute : part moyenne du run, points de feedback entrés dans la cible, P85 avec et sans le changement d'équipe ;
 - les pastilles d'hypothèses nomment le run, le feedback et l'équipe (INV-6).
+
+**Suivi en cours de projet (E07).** Après réimport du JSON de l'annonce (E05), même bandeau et mêmes deux colonnes.
+- Gauche, 1 « Prévision initiale » : en lecture seule, le fichier réimporté, la cible, l'historique, le sprint annoncé (P85), le run, le feedback et le plan d'équipe.
+- Gauche, 2 « Sprints réalisés » : une ligne par sprint fini, avec les points projet livrés, les points de run, les US de feedback reçues, les points de feedback entrés dans la cible, et le nombre de dév et de testeurs. Une case invalide est en rouge, et son sprint est ignoré (avec les suivants) jusqu'à correction. Une équipe différente du plan est signalée en rose.
+- Gauche, 3 « Nouvelle prévision » : reprendre ou non le run et le feedback mesurés. Le feedback mesuré est arrondi au demi, parce que les seuils de Poisson sont précalculés. L'historique garde tous les sprints, anciens et nouveaux ; chaque sprint réalisé est ramené à l'équipe d'origine avant le tirage.
+- Droite, « Où en est-on ? » :
+  - un verdict : l'annonce tient (nouveau P85 au plus tard au sprint annoncé), est fragile (au moins 50 % de chances) ou est menacée ;
+  - la prévision initiale (Sable) à côté de la nouvelle (Point), en numéros de sprint depuis le début du projet, avec l'écart de P85 et les chances de tenir le sprint annoncé ;
+  - un burn-up des points livrés réels face à la fourchette P15–P85 de l'annonce et à celle de la nouvelle prévision, avec la cible qui grossit du feedback réel ;
+  - un tableau « prévu à l'annonce / réel / écart » pour les points livrés, la capacité, la part du run, les US de feedback, les points de feedback dans la cible et l'effet du changement d'équipe.
+- Questions ouvertes : où le JSON garde la prévision initiale (avec l'architecte, avant E07) ; ramener les sprints réalisés à l'équipe d'origine, ou ne garder que ceux de l'équipe actuelle ; seuils du verdict.
 
 **Indicateurs de méthode.** Une carte par méthode. Elle donne le P85 en gros, le P50 à côté, puis les chances de livrer la cible dans l'échéance, en pourcentage et en barre. Jamais un nombre de sprints sans sa probabilité (INV-1).
 
