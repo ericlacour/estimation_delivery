@@ -93,14 +93,18 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 
 **Suivi en cours de projet (E07).** Après réimport du JSON de l'annonce (E05), même bandeau et mêmes deux colonnes.
 - Gauche, 1 « Prévision initiale » : en lecture seule, le fichier réimporté, la cible, l'historique, le sprint annoncé (P85), le run, le feedback et le plan d'équipe.
-- Gauche, 2 « Sprints réalisés » : une ligne par sprint fini, avec les points projet livrés, les points de run, les US de feedback reçues, les points de feedback entrés dans la cible, et le nombre de dév et de testeurs. Une case invalide est en rouge, et son sprint est ignoré (avec les suivants) jusqu'à correction. Une équipe différente du plan est signalée en rose.
-- Gauche, 3 « Nouvelle prévision » : reprendre ou non le run et le feedback mesurés. Le feedback mesuré est arrondi au demi, parce que les seuils de Poisson sont précalculés. L'historique garde tous les sprints, anciens et nouveaux ; chaque sprint réalisé est ramené à l'équipe d'origine avant le tirage.
+- Gauche, 2 « Sprints réalisés » : une ligne par sprint fini. On y saisit les points de run, les US de feedback reçues (dans la cible ou non), et le nombre de dév et de testeurs. Les points projet et les points de feedback dans la cible se calculent depuis les US. Une case invalide est en rouge, et son sprint est ignoré (avec les suivants) jusqu'à correction. Une équipe différente du plan est signalée en rose.
+- Gauche, 3 « US de la cible » : les US de la cible, puis les US de feedback ajoutées (avec le sprint de leur review).
+  - On coche une US terminée et on choisit son sprint de réalisation ; seules les US terminées comptent.
+  - La colonne Macro garde l'estimation de départ ; la colonne Points se corrige à tout moment, avant ou après réalisation, car les estimations de départ sont des macro-estimations. L'écart s'affiche à côté (+3, −3).
+  - « + US de feedback reçue au sprint N » ajoute une ligne à titrer et à chiffrer. Des points ou un titre invalides sont en rouge, et l'US est ignorée jusqu'à correction.
+- Gauche, 4 « Nouvelle prévision » : corriger ou non les US pas encore réestimées par l'écart mesuré entre points et macro-estimations, sur les US réalisées ou réestimées ; reprendre ou non le run et le feedback mesurés. Le reste à faire est la somme des US non cochées, feedback compris. Le feedback mesuré est arrondi au demi, parce que les seuils de Poisson sont précalculés. L'historique garde tous les sprints, anciens et nouveaux ; chaque sprint réalisé est ramené à l'équipe d'origine avant le tirage.
 - Droite, « Où en est-on ? » :
   - un verdict : l'annonce tient (nouveau P85 au plus tard au sprint annoncé), est fragile (au moins 50 % de chances) ou est menacée ;
   - la prévision initiale (Sable) à côté de la nouvelle (Point), en numéros de sprint depuis le début du projet, avec l'écart de P85 et les chances de tenir le sprint annoncé ;
   - un burn-up des points livrés réels face à la fourchette P15–P85 de l'annonce et à celle de la nouvelle prévision, avec la cible qui grossit du feedback réel ;
-  - un tableau « prévu à l'annonce / réel / écart » pour les points livrés, la capacité, la part du run, les US de feedback, les points de feedback dans la cible et l'effet du changement d'équipe.
-- Questions ouvertes : où le JSON garde la prévision initiale (avec l'architecte, avant E07) ; ramener les sprints réalisés à l'équipe d'origine, ou ne garder que ceux de l'équipe actuelle ; seuils du verdict.
+  - un tableau « prévu à l'annonce / réel / écart » pour les points livrés, l'estimation des US réalisées (macro-estimation contre points), la capacité, la part du run, les US de feedback, les points de feedback dans la cible et l'effet du changement d'équipe.
+- Questions ouvertes : où le JSON garde la prévision initiale et les points réestimés à côté des macro-estimations (avec l'architecte, avant E07) ; compter ou non une US à moitié faite ; ramener les sprints réalisés à l'équipe d'origine, ou ne garder que ceux de l'équipe actuelle ; seuils du verdict.
 
 **Indicateurs de méthode.** Une carte par méthode. Elle donne le P85 en gros, le P50 à côté, puis les chances de livrer la cible dans l'échéance, en pourcentage et en barre. Jamais un nombre de sprints sans sa probabilité (INV-1).
 
