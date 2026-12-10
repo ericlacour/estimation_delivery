@@ -25,7 +25,7 @@ companions: [EXPERIENCE.md]
 
 - Décision du PO (2026-12-10) : le PDF a deux pages (option B) — page 1 de synthèse ; page 2 de détail (comparaison des cibles, liste des US de la cible, historique de vélocité).
 - Décision du PO (2026-12-10) : le nom de l'équipe et du projet est saisi à l'export, pour le PDF seulement (hors format Prévision).
-- En cours : en-tête de la page 1, réponse en phrase ou deux cartes de chiffres (croquis `.working/croquis-entete.html`).
+- Décision du PO (2026-12-10) : la page 1 ouvre sur la réponse en une phrase, puis Monte Carlo et Gauss en deux petites cartes (variante 1 du croquis `.working/croquis-entete.html`).
 
 ## Flows and journeys
 <!-- open -->
