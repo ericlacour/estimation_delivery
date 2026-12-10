@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquette — PDF pour la direction de programme</title>
+<style>
+  :root{--violine:#511227;--cavalier:#82072A;--point:#FF2822;--sable:#C8B39F;--ble:#E2D3BF;--page:#F7F2EA;--rose:#F8E1E8;--creme:#FBF8F4;--discret:#6B5A5F;--mc-txt:#B0130E}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;background:#e9e2d8;font-family:Aptos,"Aptos Display",Arial,Helvetica,sans-serif;color:#000}
+  h1.sheet-title{font-size:15px;color:var(--violine);margin:0 0 6px}
+  .row{display:flex;gap:28px;align-items:flex-start}
+  .col{display:flex;flex-direction:column;gap:8px}
+  .label{font-weight:700;color:var(--cavalier);font-size:14px}
+  /* A4 paysage : 297 × 210 mm, ici à 2,4 px/mm */
+  .a4{width:713px;height:504px;background:#fff;box-shadow:0 6px 18px rgba(81,18,39,.18);padding:22px 26px;display:flex;flex-direction:column;gap:10px;position:relative}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid;border-image:linear-gradient(90deg,var(--violine),var(--point)) 1;padding-bottom:8px}
+  .rubric{font-size:8px;letter-spacing:.12em;font-weight:700;color:var(--cavalier);text-transform:uppercase}
+  .team{font-size:17px;font-weight:700;color:var(--violine);line-height:1.1}
+  .meta{font-size:8.5px;color:var(--discret);text-align:right;line-height:1.5}
+  .answer{background:var(--creme);border-left:5px solid var(--point);padding:10px 14px;border-radius:8px}
+  .answer .big{font-size:20px;font-weight:700;color:var(--violine);line-height:1.2}
+  .answer .big b{color:var(--mc-txt)}
+  .answer .sub{font-size:10px;color:var(--discret);margin-top:4px}
+  .cards{display:flex;gap:10px}
+  .card{flex:1;border:1px solid var(--ble);border-radius:10px;padding:8px 12px;background:#fff}
+  .card h3{margin:0 0 2px;font-size:10px;display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%}
+  .card .nums{display:flex;align-items:baseline;gap:10px}
+  .card .p85{font-size:26px;font-weight:700;line-height:1}
+  .card .p50{font-size:10px;color:var(--discret)}
+  .card .ch{font-size:13px;font-weight:700}
+  .bar{height:5px;background:var(--ble);border-radius:3px;margin-top:4px}
+  .bar i{display:block;height:100%;border-radius:3px}
+  .mini .p85{font-size:16px}.mini .ch{font-size:11px}.mini{padding:6px 10px}
+  .mid{display:flex;gap:12px;flex:1;min-height:0}
+  .chart{flex:1.4;border:1px solid var(--ble);border-radius:10px;padding:8px}
+  .chart .t{font-size:9px;font-weight:700;color:var(--violine)}
+  .hyp{flex:1;border:1px solid var(--ble);border-radius:10px;padding:8px 10px;font-size:8.5px;line-height:1.55;background:var(--creme)}
+  .hyp .t{font-size:9px;font-weight:700;color:var(--violine);margin-bottom:2px}
+  .hyp .warn{color:var(--mc-txt);font-weight:700}
+  .foot{font-size:7.5px;color:var(--discret);display:flex;justify-content:space-between;border-top:1px solid var(--ble);padding-top:5px}
+  .note{max-width:713px;font-size:12px;color:var(--violine);line-height:1.45}
+  table{border-collapse:collapse;width:100%;font-size:8.5px}
+  th{text-align:left;color:var(--violine);border-bottom:1.5px solid var(--sable);padding:3px 5px;font-size:8px}
+  td{padding:2.5px 5px;border-bottom:1px solid var(--ble)}
+  tr.active td{background:var(--rose)} tr.active td:first-child{box-shadow:inset 4px 0 var(--cavalier)}
+  .h2{font-size:10px;font-weight:700;color:var(--violine);margin:2px 0}
+  .alert{background:#FFE9E8;border-left:4px solid var(--point);border-radius:6px;padding:4px 10px;font-size:9px;color:#B0130E;font-weight:700}
+  .two{display:flex;gap:14px;flex:1;min-height:0}
+  .dlg-wrap{width:713px;height:300px;background:rgba(61,12,30,.35);display:flex;align-items:center;justify-content:center;border-radius:6px}
+  .dlg{background:#fff;border-radius:18px;padding:18px 22px;width:400px}
+  .dlg h3{margin:0 0 10px;color:var(--violine);font-size:15px}
+  .dlg label{font-size:12px;font-weight:600;display:block;margin-bottom:4px}
+  .dlg .field{background:var(--creme);border:1px solid var(--ble);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 0 0 4px rgba(255,40,34,.16)}
+  .dlg .hint{font-size:11px;color:var(--discret);margin:4px 0 14px}
+  .btn{display:inline-block;padding:7px 16px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--ble);margin-right:6px}
+  .btn.pri{background:var(--cavalier);color:#F3E9DC;border-color:var(--cavalier)}
+  .menu{width:713px;display:flex;justify-content:flex-end;gap:14px;align-items:flex-start}
+  .menu-list{background:#fff;border:1px solid var(--ble);border-radius:12px;box-shadow:0 6px 18px rgba(81,18,39,.18);padding:6px;width:290px;font-size:12px}
+  .menu-list div{padding:7px 10px;border-radius:8px}
+  .menu-list .off{color:#8A7A7F}
+  .menu-list .tip{font-size:10.5px;color:#6B5A5F;padding:0 10px 6px}
+</style>
+</head>
+<body>
+<h1 class="sheet-title">Maquette — export PDF pour la direction de programme (exemple intégré ; graphique et « … » indicatifs)</h1>
+<div class="col">
+  <div class="label">A · Menu « Exporter » et fenêtre « Exporter en PDF »</div>
+  <div class="menu">
+    <div class="menu-list"><div><b>JSON</b> — prévision rejouable</div><div style="background:var(--rose)"><b>PDF</b> — pour la direction de programme</div></div>
+    <div class="menu-list"><div><b>JSON</b> — prévision rejouable</div><div class="off"><b>PDF</b> — pour la direction de programme</div><div class="tip">Complétez la prévision pour l'exporter en PDF.</div></div>
+  </div>
+  <div class="dlg-wrap"><div class="dlg"><h3>Exporter en PDF</h3><label>Équipe et projet</label><div class="field">Équipe Atlas — Projet Portail client</div><div class="hint">Facultatif. Repris au prochain export tant que l'onglet reste ouvert.</div><span class="btn pri">Enregistrer le PDF</span><span class="btn">Annuler</span></div></div>
+  <div class="label">B · Page 1 — Synthèse</div>
+  <div class="a4">
+    <div class="top">
+      <div><div class="rubric">Prévision de livraison</div><div class="team">Équipe Atlas — Projet Portail client</div></div>
+      <div class="meta">Prévision du 10/12/2026<br>Page 1 / 2</div>
+    </div>
+    <div class="answer">
+      <div class="big"><b>83 %</b> de chances de livrer Must + Should en 5 sprints</div>
+      <div class="sub">85 % de chances en 6 sprints, 50 % en 5 sprints · 12 US, 128 points · Monte Carlo, 10 000 tirages</div>
+    </div>
+    <div class="cards">
+      <div class="card mini"><h3><span class="dot" style="background:var(--point)"></span>Monte Carlo</h3>
+        <div class="nums"><span class="p85" style="color:var(--mc-txt)">6</span><span class="p50">P85 · P50 5</span><span class="ch" style="color:var(--mc-txt)">83 %</span></div></div>
+      <div class="card mini"><h3><span class="dot" style="background:var(--cavalier)"></span>Loi de Gauss — sans run, feedback ni équipe</h3>
+        <div class="nums"><span class="p85" style="color:var(--cavalier)">6</span><span class="p50">P85 · P50 5</span><span class="ch" style="color:var(--cavalier)">81 %</span></div></div>
+    </div>
+    <div class="mid">
+      <div class="chart"><div class="t">Sprints nécessaires — Monte Carlo et Gauss</div>
+        <svg viewBox="0 0 300 150" width="100%" height="150">
+          <line x1="20" y1="130" x2="295" y2="130" stroke="#C8B39F"/>
+          <g fill="#FF2822" opacity=".85"><rect x="40" y="122" width="22" height="8"/><rect x="80" y="90" width="22" height="40"/><rect x="120" y="30" width="22" height="100"/><rect x="160" y="55" width="22" height="75"/><rect x="200" y="105" width="22" height="25"/><rect x="240" y="124" width="22" height="6"/></g>
+          <polyline fill="none" stroke="#82072A" stroke-width="2" stroke-dasharray="5 3" points="30,128 70,110 110,55 135,35 170,60 210,108 250,126 290,129"/>
+          <line x1="152" y1="12" x2="152" y2="130" stroke="#511227" stroke-dasharray="3 3"/><text x="155" y="20" font-size="8" fill="#511227">échéance 5</text>
+          <g font-size="8" fill="#6B5A5F"><text x="47" y="142">3</text><text x="87" y="142">4</text><text x="127" y="142">5</text><text x="167" y="142">6</text><text x="207" y="142">7</text><text x="247" y="142">8</text></g>
+        </svg></div>
+      <div class="hyp"><div class="t">Hypothèses</div>
+        Cible : Must + Should · 12 US · 128 points<br>Échéance : 5 sprints<br>Historique : 10 sprints (28, 35, 22, 31, 40, 26, 33, 12, 30, 29), moyenne 28,6<br>Run, feedback, équipe : <i>à venir (E03, E04)</i><br>10 000 tirages · graine 20261208<br>Paramètres du modèle : par défaut</div>
+    </div>
+    <div class="foot"><span>Calculé sur le poste du PO avec l'outil Prévision de livraison ; le fichier JSON de la même date permet de rejouer la prévision.</span><span>OVIA · Pilotage agile</span></div>
+  </div>
+  <div class="label">C · Page 1 en calcul partiel (extrait)</div>
+  <div class="a4" style="height:auto"><div class="answer"><div class="big"><b>83 %</b> de chances de livrer Must + Should en 5 sprints</div><div class="sub">85 % de chances en 6 sprints, 50 % en 5 sprints · 12 US, 128 points · Monte Carlo, 10 000 tirages</div></div><div class="alert">Calculé sans 2 US et 1 sprint invalides : voir le détail page 2.</div><div style="font-size:9px;color:#B0130E;font-weight:700">Hypothèses, paramètre modifié : Réserve 30 % (défaut 25 %)</div></div>
+  <div class="label">D · Page 2 — Détail</div>
+  <div class="a4"><div class="top">
+      <div><div class="rubric">Prévision de livraison · détail</div><div class="team" style="font-size:13px">Équipe Atlas — Projet Portail client</div></div>
+      <div class="meta">Prévision du 10/12/2026<br>Page 2 / 2</div>
+    </div>
+    <div class="two">
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+        <div class="h2">Comparaison des cibles — échéance 5 sprints</div>
+        <table><tr><th>Cible</th><th>Points</th><th>P85 Monte Carlo</th><th>Chances Monte Carlo</th><th>Chances Gauss</th></tr>
+        <tr><td>Must</td><td>81</td><td>… sprints</td><td style="color:#B0130E;font-weight:700">… %</td><td style="color:#82072A;font-weight:700">… %</td></tr>
+        <tr class="active"><td>Must + Should</td><td>128</td><td>6 sprints</td><td style="color:#B0130E;font-weight:700">83 %</td><td style="color:#82072A;font-weight:700">81 %</td></tr>
+        <tr><td>Must + Should + Could</td><td>157</td><td>… sprints</td><td style="color:#B0130E;font-weight:700">… %</td><td style="color:#82072A;font-weight:700">… %</td></tr>
+        <tr><td>Tout le backlog</td><td>183</td><td>… sprints</td><td style="color:#B0130E;font-weight:700">… %</td><td style="color:#82072A;font-weight:700">… %</td></tr></table>
+        <div class="h2">Historique de vélocité — 10 sprints, moyenne 28,6</div>
+        <table><tr><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>S5</th><th>S6</th><th>S7</th><th>S8</th><th>S9</th><th>S10</th></tr><tr><td>28</td><td>35</td><td>22</td><td>31</td><td>40</td><td>26</td><td>33</td><td>12</td><td>30</td><td>29</td></tr></table>
+        <div class="h2">Saisies ignorées</div>
+        <div style="font-size:8.5px;color:var(--discret)">Seulement en calcul partiel : chaque US ou sprint ignoré, avec sa raison.</div>
+      </div>
+      <div style="flex:1">
+        <div class="h2">US de la cible Must + Should — 12 US, 128 points</div>
+        <table><tr><th>N°</th><th>Titre</th><th>Points</th><th>Priorité</th></tr><tr><td>US 1</td><td>Connexion SSO</td><td>8</td><td>M</td></tr><tr><td>US 2</td><td>Calcul P50 / P85</td><td>13</td><td>M</td></tr><tr><td>US 3</td><td>Saisie de la vélocité</td><td>5</td><td>M</td></tr><tr><td>US 4</td><td>Tableau de bord équipe</td><td>13</td><td>M</td></tr><tr><td>US 5</td><td>Connecteur Jira</td><td>21</td><td>M</td></tr><tr><td>US 6</td><td>Import CSV des tickets</td><td>8</td><td>M</td></tr><tr><td>US 7</td><td>Gestion des droits</td><td>13</td><td>M</td></tr><tr><td>US 8</td><td>Historique des prévisions</td><td>13</td><td>S</td></tr><tr><td>US 9</td><td>Comparaison de scénarios</td><td>13</td><td>S</td></tr><tr><td>US 10</td><td>Export PDF du rapport</td><td>8</td><td>S</td></tr><tr><td>US 11</td><td>Filtre par épopée</td><td>5</td><td>S</td></tr><tr><td>US 12</td><td>Notifications Teams</td><td>8</td><td>S</td></tr></table>
+      </div>
+    </div>
+    <div class="foot"><span>Calculé sur le poste du PO avec l'outil Prévision de livraison ; le fichier JSON de la même date permet de rejouer la prévision.</span><span>OVIA · Pilotage agile</span></div></div>
+</div>
+</body>
+</html>
