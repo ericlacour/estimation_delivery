@@ -1206,6 +1206,65 @@ app-histogram-chart {
 
 .empty-state-actions {
   margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ---------- Import et export JSON (E05) ---------- */
+/* Le composant d'import ne fait pas de boîte : son bouton s'aligne avec ses voisins. */
+.import-json {
+  display: contents;
+}
+
+.export-menu {
+  position: relative;
+}
+
+.export-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 240px;
+  padding: 6px;
+  background: var(--blanc);
+  border: 1px solid var(--ble);
+  border-radius: var(--rounded-md);
+  box-shadow: 0 12px 24px rgba(81, 18, 39, 0.18);
+}
+
+.export-menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--rounded-sm);
+  background: transparent;
+  color: var(--texte-teinte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.export-menu-item b {
+  color: var(--cavalier);
+}
+
+.export-menu-item:hover,
+.export-menu-item:focus-visible {
+  background: var(--rose);
+}
+
+.import-refusal-row {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 14px 28px 0;
+}
+
+.import-refusal-row .alert {
+  margin-top: 0;
 }
 
 /* ---------- Fenêtres (aide, confirmation) ---------- */

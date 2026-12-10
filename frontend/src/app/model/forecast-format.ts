@@ -5,17 +5,27 @@ import {
   DEFAULT_SEED,
   NOTE_MAX,
   NOTE_MIN,
+  TRIAL_COUNT,
 } from './model-parameters';
-import { DeliveryTargetKind, Forecast, PrioritizationTechnique, TECHNIQUES } from './forecast';
+import {
+  DeliveryTarget,
+  DeliveryTargetKind,
+  Forecast,
+  PrioritizationTechnique,
+  RawUserStory,
+  TECHNIQUES,
+} from './forecast';
 import { TARGET_KINDS } from './targets';
 
 /** Version courante du format Prévision (`contract/forecast.schema.json`). */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
-/** Prévision vide, telle qu'au premier lancement. */
+/** Prévision vide, telle qu'au premier lancement. Clés dans l'ordre du schéma. */
 export function createEmptyForecast(): Forecast {
   return {
     schemaVersion: SCHEMA_VERSION,
+    exportedAt: null,
+    trials: TRIAL_COUNT,
     seed: DEFAULT_SEED,
     technique: 'moscow',
     userStories: [],
@@ -31,7 +41,8 @@ export type ParsedForecast =
   | { readonly ok: false; readonly reason: string };
 
 const TECHNIQUE_VALUES: readonly string[] = TECHNIQUES;
-const FORECAST_KEYS = [
+/** Clés du format v1 (`contract/forecast.schema.v1.json`), dans l'ordre du schéma. */
+const FORECAST_V1_KEYS = [
   'schemaVersion',
   'seed',
   'technique',
@@ -40,29 +51,106 @@ const FORECAST_KEYS = [
   'velocityHistory',
   'deadline',
 ];
+/** Clés du format v2 (`contract/forecast.schema.json`), dans l'ordre du schéma. */
+const FORECAST_V2_KEYS = [
+  'schemaVersion',
+  'exportedAt',
+  'trials',
+  'seed',
+  'technique',
+  'userStories',
+  'target',
+  'velocityHistory',
+  'deadline',
+];
 const STORY_KEYS = ['title', 'points', 'priority'];
+const EXPORT_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Saisies communes aux versions 1 et 2 : tout sauf la version et les hypothèses de la v2. */
+type ForecastInputs = Omit<Forecast, 'schemaVersion' | 'exportedAt' | 'trials'>;
 
 /**
  * Valide une Prévision contre `contract/forecast.schema.json`, champ par champ. Écrit à la main :
  * ajv génère du code à l'exécution, ce que la CSP refuse. La spec du contrat vérifie que les deux
  * rendent le même verdict sur chaque exemple. Rien n'est corrigé : tout écart est refusé (INV-11).
+ *
+ * La version est lue avant tout autre champ (INV-9) : un fichier d'une version plus récente est
+ * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1, validé contre le schéma
+ * v1, est converti en v2 (INV-10). La Prévision rendue a ses clés dans l'ordre du schéma.
  */
 export function parseForecast(value: unknown): ParsedForecast {
-  const refuse = (reason: string): ParsedForecast => ({ ok: false, reason });
   if (!isRecord(value)) {
     return refuse("ce n'est pas un objet JSON");
   }
-  const extra = Object.keys(value).find((key) => !FORECAST_KEYS.includes(key));
+  if (!('schemaVersion' in value)) {
+    return refuse('champ « schemaVersion » manquant');
+  }
+  const version = value['schemaVersion'];
+  if (Number.isInteger(version) && (version as number) > SCHEMA_VERSION) {
+    return refuse(`il vient d'une version plus récente de l'outil (version ${version})`);
+  }
+  if (version === 1) {
+    const inputs = checkKeys(value, FORECAST_V1_KEYS) ?? parseInputs(value);
+    return inputs.ok ? { ok: true, forecast: upgradeV1(inputs.inputs) } : inputs;
+  }
+  if (version !== SCHEMA_VERSION) {
+    return refuse(`version ${JSON.stringify(version)} inconnue`);
+  }
+  const keysRefusal = checkKeys(value, FORECAST_V2_KEYS);
+  if (keysRefusal !== null) {
+    return keysRefusal;
+  }
+  if (value['trials'] !== TRIAL_COUNT) {
+    return refuse('le nombre de tirages doit être 10 000');
+  }
+  const exportedAt = value['exportedAt'];
+  if (exportedAt !== null && (typeof exportedAt !== 'string' || !EXPORT_DATE.test(exportedAt))) {
+    return refuse("la date de l'export doit être une date AAAA-MM-JJ ou null");
+  }
+  const inputs = parseInputs(value);
+  if (!inputs.ok) {
+    return inputs;
+  }
+  return {
+    ok: true,
+    forecast: { schemaVersion: SCHEMA_VERSION, exportedAt, trials: TRIAL_COUNT, ...inputs.inputs },
+  };
+}
+
+/**
+ * Conversion v1 → v2 (INV-10) : mêmes saisies et même graine, donc mêmes résultats ; 10 000
+ * tirages, comme en v1 ; pas de date d'export.
+ */
+function upgradeV1(inputs: ForecastInputs): Forecast {
+  return { schemaVersion: SCHEMA_VERSION, exportedAt: null, trials: TRIAL_COUNT, ...inputs };
+}
+
+function refuse(reason: string): { readonly ok: false; readonly reason: string } {
+  return { ok: false, reason };
+}
+
+/** Refuse un champ en trop ou manquant pour les clés de la version (`keys`), sinon `null`. */
+function checkKeys(
+  value: Record<string, unknown>,
+  keys: readonly string[],
+): { readonly ok: false; readonly reason: string } | null {
+  const extra = Object.keys(value).find((key) => !keys.includes(key));
   if (extra !== undefined) {
     return refuse(`champ « ${extra} » inconnu`);
   }
-  const missing = FORECAST_KEYS.find((key) => !(key in value));
-  if (missing !== undefined) {
-    return refuse(`champ « ${missing} » manquant`);
-  }
-  if (value['schemaVersion'] !== SCHEMA_VERSION) {
-    return refuse(`version ${JSON.stringify(value['schemaVersion'])} inconnue`);
-  }
+  const missing = keys.find((key) => !(key in value));
+  return missing === undefined ? null : refuse(`champ « ${missing} » manquant`);
+}
+
+/**
+ * Contrôle les saisies communes aux versions 1 et 2, clés déjà vérifiées. Rend les saisies
+ * recopiées dans l'ordre du schéma.
+ */
+function parseInputs(
+  value: Record<string, unknown>,
+):
+  | { readonly ok: true; readonly inputs: ForecastInputs }
+  | { readonly ok: false; readonly reason: string } {
   const seed = value['seed'];
   if (!isIntegerBetween(seed, 0, 0xffffffff)) {
     return refuse('la graine doit être un entier de 0 à 4 294 967 295');
@@ -89,13 +177,30 @@ export function parseForecast(value: unknown): ParsedForecast {
   if (targetReason !== null) {
     return refuse(targetReason);
   }
-  if (typeof value['velocityHistory'] !== 'string') {
+  const velocityHistory = value['velocityHistory'];
+  if (typeof velocityHistory !== 'string') {
     return refuse("l'historique de vélocité doit être du texte");
   }
-  if (!isIntegerBetween(value['deadline'], DEADLINE_MIN, DEADLINE_MAX)) {
+  const deadline = value['deadline'];
+  if (!isIntegerBetween(deadline, DEADLINE_MIN, DEADLINE_MAX)) {
     return refuse(`l'échéance doit être un entier de ${DEADLINE_MIN} à ${DEADLINE_MAX} sprints`);
   }
-  return { ok: true, forecast: value as unknown as Forecast };
+  const { kind, noteMax } = target as unknown as DeliveryTarget;
+  return {
+    ok: true,
+    inputs: {
+      seed: seed as number,
+      technique: technique as PrioritizationTechnique,
+      userStories: (stories as RawUserStory[]).map(({ title, points, priority }) => ({
+        title,
+        points,
+        priority,
+      })),
+      target: kind === 'notesUpTo' ? { kind, noteMax } : { kind },
+      velocityHistory,
+      deadline: deadline as number,
+    },
+  };
 }
 
 function checkTarget(target: unknown, technique: PrioritizationTechnique): string | null {

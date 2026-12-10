@@ -2,11 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "forecast.schema.json",
   "title": "Prévision",
-  "description": "Format Prévision, version 1 : saisies brutes de l'utilisateur et graine du tirage. Le Résultat n'est pas stocké : il est recalculé (AD-5).",
+  "description": "Format Prévision, version 2 : saisies brutes de l'utilisateur, graine du tirage, nombre de tirages et date de l'export (INV-6). Le Résultat n'est pas stocké : il est recalculé (AD-5). Un fichier v1 est converti en v2 (INV-10).",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaVersion",
+    "exportedAt",
+    "trials",
     "seed",
     "technique",
     "userStories",
@@ -17,7 +19,15 @@
   "properties": {
     "schemaVersion": {
       "description": "Version du format ; chaque ajout de champ l'incrémente, avec une conversion depuis la précédente.",
-      "const": 1
+      "const": 2
+    },
+    "exportedAt": {
+      "description": "Date locale de l'export, AAAA-MM-JJ ; null dans le brouillon et dans une Prévision jamais exportée. Réécrite à chaque export.",
+      "anyOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+    },
+    "trials": {
+      "description": "Nombre de tirages Monte Carlo : toujours 10 000 (INV-3).",
+      "const": 10000
     },
     "seed": {
       "description": "Graine du générateur entier 32 bits : mêmes saisies et même graine, mêmes résultats (AD-1).",

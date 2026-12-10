@@ -1,4 +1,11 @@
 <app-header />
+@if (importRefusal(); as reason) {
+  <div class="import-refusal-row">
+    <div class="alert import-refusal" role="alert" data-testid="import-refusal">
+      <b>Fichier refusé :</b> {{ reason }}.
+    </div>
+  </div>
+}
 <main class="layout">
   <div class="inputs-column">
     <app-backlog-card />

@@ -3,14 +3,14 @@ title: "Le PO exporte sa prévision en JSON et la réimporte à l'identique"
 type: feature
 ticket: '1'
 created: '2026-12-10'
-status: in-progress
+status: in-review
 baseline_revision: 'd8780e698e854686b4236bd8f563492891a76887'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md
@@ -75,13 +75,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `contract/forecast.schema.v1.json`, `contract/forecast.schema.json`, `contract/examples/*` -- figer la v1, écrire la v2 et les exemples v2 -- AD-5.
-- [ ] `frontend/src/app/model/forecast.ts`, `forecast-format.ts` -- type v2, Prévision vide, `parseForecast` version d'abord + conversion v1 -- INV-9, INV-10.
-- [ ] `frontend/src/app/model/forecast-schema.spec.ts` -- même verdict qu'ajv (schéma choisi par version) ; raisons : version plus récente, version inconnue, tirages, date ; conversion de `valide-moscow.json` (champs v1 identiques, `trials` 10000, `exportedAt` null).
-- [ ] `frontend/src/app/export/forecast-file.ts`, `save-file.ts`, `index.ts` + `forecast-file.spec.ts` -- nom daté, contenu valide pour le schéma (ajv), relecture « ce n'est pas du JSON », aller-retour `readForecastFile(serializeForecast(f))` = f aux champs `exportedAt` près.
-- [ ] `frontend/src/app/forecast/forecast-store.ts`, `forecast.service.ts` -- `importRefusal`, `refuseImport` ; spec du service : la Prévision v1 convertie donne le même Résultat que l'originale.
-- [ ] `frontend/src/app/ui/import-json/*`, `ui/app-header/*`, `ui/forecast-panel/forecast-panel.html`, `app.html`, `app.ts`, `styles.css` -- boutons, menu « Exporter », confirmation, alerte de refus.
-- [ ] `frontend/e2e/export-import.spec.ts` -- lignes de la matrice : export (téléchargement lu et validé), aller-retour avec les chiffres, Annuler, écran vide, texte, `invalide-*.json` (brouillon du stockage local inchangé), `valide-moscow.json`, aucune requête hors origine.
+- [x] `contract/forecast.schema.v1.json`, `contract/forecast.schema.json`, `contract/examples/*` -- figer la v1, écrire la v2 et les exemples v2 -- AD-5.
+- [x] `frontend/src/app/model/forecast.ts`, `forecast-format.ts` -- type v2, Prévision vide, `parseForecast` version d'abord + conversion v1 -- INV-9, INV-10.
+- [x] `frontend/src/app/model/forecast-schema.spec.ts` -- même verdict qu'ajv (schéma choisi par version) ; raisons : version plus récente, version inconnue, tirages, date ; conversion de `valide-moscow.json` (champs v1 identiques, `trials` 10000, `exportedAt` null).
+- [x] `frontend/src/app/export/forecast-file.ts`, `save-file.ts`, `index.ts` + `forecast-file.spec.ts` -- nom daté, contenu valide pour le schéma (ajv), relecture « ce n'est pas du JSON », aller-retour `readForecastFile(serializeForecast(f))` = f aux champs `exportedAt` près.
+- [x] `frontend/src/app/forecast/forecast-store.ts`, `forecast.service.ts` -- `importRefusal`, `refuseImport` ; spec du service : la Prévision v1 convertie donne le même Résultat que l'originale.
+- [x] `frontend/src/app/ui/import-json/*`, `ui/app-header/*`, `ui/forecast-panel/forecast-panel.html`, `app.html`, `app.ts`, `styles.css` -- boutons, menu « Exporter », confirmation, alerte de refus.
+- [x] `frontend/e2e/export-import.spec.ts` -- lignes de la matrice : export (téléchargement lu et validé), aller-retour avec les chiffres, Annuler, écran vide, texte, `invalide-*.json` (brouillon du stockage local inchangé), `valide-moscow.json`, aucune requête hors origine.
 
 **Acceptance Criteria:**
 - E05-REQ-01 : Le bandeau affiche « Importer un JSON » et « Exporter » ; l'encart du premier lancement affiche « Importer un JSON ».
@@ -90,6 +90,12 @@ context:
 - OKR-1 : QUAND un fichier exporté est réimporté dans Chromium puis Firefox (CI), P50, P85 et chances sont identiques.
 
 ## Implementation Notes
+
+- `parseForecast` lit `schemaVersion` seule d'abord ; puis, en v2, les clés, `trials` et `exportedAt` (ordre du schéma), puis les saisies communes (`parseInputs`, partagé avec la v1). La Prévision rendue est recopiée dans l'ordre des clés du schéma, quel que soit l'ordre du fichier.
+- `contract/examples/invalide-version-inconnue.json` (version 99) est désormais refusé comme « version plus récente de l'outil (version 99) ». Le brouillon de version 9 garde son comportement (écarté avec un message) ; seule la raison affichée change.
+- La commande `npx vitest run src/app/...` de la Vérification échoue hors du constructeur Angular (`describe is not defined`) : lancer `npx ng test --watch=false --include 'src/app/model/**/*.spec.ts'` à la place.
+- Menu « Exporter » : fermé par Échap, par le choix, par un focus qui passe hors du menu et par un clic hors du menu (`document:pointerdown`, pour les navigateurs où un clic ne donne pas le focus).
+- Firefox n'a pas été lancé en local (aucun Firefox Playwright installé) : la vérification d'OKR-1 dans Firefox repose sur la CI.
 
 ## Plan Change Log
 

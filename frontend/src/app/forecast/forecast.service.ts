@@ -46,6 +46,9 @@ export class ForecastService {
   /** Message quand le brouillon ne peut pas être enregistré (INV-11 : rien n'est avalé). */
   readonly draftSaveError: Signal<string | null> = this.#store.draftSaveError;
 
+  /** Raison du dernier import refusé ; effacée au prochain changement de la Prévision (INV-9). */
+  readonly importRefusal: Signal<string | null> = this.#store.importRefusal;
+
   readonly backlog: Signal<ValidatedBacklog> = computed(() => {
     const { userStories, technique } = this.forecast();
     return validateBacklog(userStories, technique);

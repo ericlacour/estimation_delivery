@@ -1,0 +1,29 @@
+<button #importButton type="button" class="button" (click)="fileInput.click()">
+  Importer un JSON
+</button>
+<input
+  #fileInput
+  type="file"
+  accept=".json,application/json"
+  hidden
+  data-testid="import-json-input"
+  (change)="onFileChosen(fileInput)"
+/>
+<dialog
+  #confirmDialog
+  tabindex="-1"
+  class="modal confirm-dialog"
+  [attr.aria-labelledby]="textId"
+  data-testid="import-confirm-dialog"
+  (click)="onConfirmClick($event)"
+  (keydown.escape)="cancel()"
+  (close)="onConfirmClosed()"
+>
+  <div class="modal-box">
+    <p [id]="textId">Remplacer la prévision en cours ?</p>
+    <div class="tools">
+      <button type="button" class="button button-primary" (click)="replace()">Remplacer</button>
+      <button type="button" class="button" (click)="cancel()">Annuler</button>
+    </div>
+  </div>
+</dialog>

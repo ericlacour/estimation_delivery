@@ -40,6 +40,41 @@
     >
       Nouvelle prévision
     </button>
+    <app-import-json />
+    <div #exportMenu class="export-menu" (focusout)="onExportFocusOut($event)">
+      <button
+        #exportButton
+        type="button"
+        class="button button-primary"
+        aria-haspopup="menu"
+        aria-controls="export-menu-list"
+        [attr.aria-expanded]="exportMenuOpen()"
+        (click)="toggleExportMenu()"
+        (keydown.escape)="closeExportMenu()"
+      >
+        Exporter
+      </button>
+      @if (exportMenuOpen()) {
+        <div
+          id="export-menu-list"
+          class="export-menu-list"
+          role="menu"
+          aria-label="Exporter"
+          tabindex="-1"
+          (keydown.escape)="closeExportMenu(); exportButton.focus()"
+        >
+          <button
+            #exportJsonItem
+            type="button"
+            role="menuitem"
+            class="export-menu-item"
+            (click)="exportJson()"
+          >
+            <b>JSON</b> — prévision rejouable
+          </button>
+        </div>
+      }
+    </div>
   </div>
 </div>
 <app-help-dialog #help />

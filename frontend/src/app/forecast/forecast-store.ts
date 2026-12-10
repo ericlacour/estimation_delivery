@@ -41,6 +41,14 @@ export class ForecastStore {
   /** Message quand le brouillon ne peut pas être enregistré (INV-11 : rien n'est avalé). */
   readonly draftSaveError: Signal<string | null> = this.saveError.asReadonly();
 
+  private readonly refusal = signal<string | null>(null);
+
+  /**
+   * Raison du dernier import refusé (INV-9) ; effacée au prochain changement de la Prévision. Le
+   * refus ne touche ni la Prévision ni le brouillon (E05-REQ-08).
+   */
+  readonly importRefusal: Signal<string | null> = this.refusal.asReadonly();
+
   private readonly state = signal<Forecast>(this.readDraft());
 
   /** Prévision en cours, en lecture seule. */
@@ -77,10 +85,12 @@ export class ForecastStore {
 
   /**
    * Remplace toute la Prévision, déjà validée et convertie par `model` (« Effacer », exemple,
-   * réimport) : le message de brouillon écarté s'efface et la mémoire des N repart de sa cible.
+   * réimport) : les messages de brouillon écarté et d'import refusé s'effacent, et la mémoire des N
+   * repart de sa cible.
    */
   load(forecast: Forecast): void {
     this.notice.set(null);
+    this.refusal.set(null);
     this.state.set(forecast);
     this.typed.set(rememberedNoteMax(forecast, true));
     this.last.set(rememberedNoteMax(forecast, false));
@@ -200,8 +210,14 @@ export class ForecastStore {
     this.update({ deadline: clamped });
   }
 
+  /** Signale un import refusé, avec sa raison ; la Prévision et le brouillon restent tels quels. */
+  refuseImport(reason: string): void {
+    this.refusal.set(reason);
+  }
+
   private update(changes: Partial<Forecast>): void {
     this.notice.set(null);
+    this.refusal.set(null);
     this.state.update((forecast) => ({ ...forecast, ...changes }));
     const { target } = this.state();
     if (target.kind === 'notesUpTo' && target.noteMax !== undefined) {
