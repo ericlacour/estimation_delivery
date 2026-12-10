@@ -129,6 +129,11 @@ Toutes les actions sont **proposées** : aucune n'est appliquée par la rétrosp
 | A5 | Vérifier sur le site Render, après la fusion de la PR 14, la carte Gauss, la courbe pointillée et la colonne Gauss avec l'exemple, sous Chrome et Firefox. | Done when, réserve de clôture | utilisateur | vérification ouverte |
 | A6 | Décider le découpage du service `forecast` (D4) avant de découper E05, qui y ajoute l'export et le réimport. | G2, D4 | architecte (Winston) | décision d'architecture |
 
+**Suivi (2026-12-10) :**
+- A1 à A4 sont faites, par la [PR 16](https://github.com/ericlacour/estimation_delivery/pull/16) (plan `_bmad-output/plan-e02-retro-corrections-a1-a4.md`), avec trois décisions du PO prises en relecture (infobulle « 200 sprints ou plus » au plafond, axe jusqu'au plafond, courbe en segments droits).
+- A5 est vérifiée : l'utilisateur a constaté sur Render la carte Gauss, la courbe pointillée et la colonne Gauss.
+- A6 est décidée : [AD-11](../../arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md#ad-11--le-module-forecast-sépare-lécriture-le-calcul-et-la-lecture) du spine (version 1.2.0) sépare le module `forecast` en `ForecastStore` (seul à écrire), calcul pur et `ForecastService` en lecture seule ; choix du PO. Le découpage du code reste à faire avant E05.
+
 ### Reportés
 
 | # | Action | Constats | Quand |
