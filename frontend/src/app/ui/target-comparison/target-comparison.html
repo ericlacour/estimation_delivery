@@ -41,7 +41,10 @@
           (keydown)="onKeydown($event, row.target)"
         >
           <th scope="row">
-            {{ row.label }}&ngsp;<span class="comparison-points">{{ row.points }}</span>
+            @if (row.labelPrefix) {
+              <span class="comparison-label-prefix">{{ row.labelPrefix }}</span>
+            }
+            {{ row.labelCore }}&ngsp;<span class="comparison-points">{{ row.points }}</span>
           </th>
           @if (row.p85 !== null) {
             <td class="numeric comparison-p85" data-testid="comparison-p85">{{ row.p85 }}</td>

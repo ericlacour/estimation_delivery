@@ -1,0 +1,86 @@
+import { Page, expect, test } from '@playwright/test';
+import { EXAMPLE_HISTORY, pasteBacklog, typeHistory } from './helpers';
+
+/**
+ * La colonne de la prévision tient entière, sans défiler : seule la colonne des saisies défile
+ * (EXPERIENCE.md, DESIGN.md : sans débordement à partir de 1160 × 630). 1280 × 577 est la fenêtre
+ * d'un écran 1920 × 1080 affiché à 150 %.
+ */
+const SIZES = [
+  { width: 1160, height: 630 },
+  { width: 1280, height: 577 },
+  { width: 1280, height: 630 },
+  { width: 1366, height: 657 },
+  { width: 1280, height: 720 },
+  { width: 1440, height: 789 },
+  { width: 1920, height: 1080 },
+];
+
+/** Backlog Note de 18 US : la comparaison affiche 1 à 10, 25, 30 (saisi), 50 et Tout le backlog. */
+const NOTE_BACKLOG = Array.from(
+  { length: 18 },
+  (_, i) => `US ${i + 1}\t${[3, 5, 8, 13][i % 4]}\t${i * 3 + 1}`,
+).join('\n');
+
+/** Backlog MVP : la comparaison affiche Le MVP, puis Tout le backlog. */
+const MVP_BACKLOG = 'A;8;oui\nB;13;oui\nC;21;oui\nD;5;non\nE;8;non';
+
+const SCENARIOS: { name: string; setUp: (page: Page) => Promise<void>; rows: number }[] = [
+  {
+    name: 'exemple MoSCoW',
+    rows: 4,
+    setUp: async (page) => {
+      await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+    },
+  },
+  {
+    name: 'MVP',
+    rows: 2,
+    setUp: async (page) => {
+      await page.getByRole('button', { name: 'MVP', exact: true }).click();
+      await pasteBacklog(page, MVP_BACKLOG);
+      await typeHistory(page, EXAMPLE_HISTORY);
+    },
+  },
+  {
+    name: 'Note, cinq lignes de comparaison',
+    rows: 5,
+    setUp: async (page) => {
+      await page.getByRole('button', { name: /^Note/ }).click();
+      await pasteBacklog(page, NOTE_BACKLOG);
+      await typeHistory(page, EXAMPLE_HISTORY);
+      const noteMax = page.locator('#note-max');
+      await noteMax.fill('30');
+      await noteMax.press('Tab');
+    },
+  },
+];
+
+for (const scenario of SCENARIOS) {
+  for (const size of SIZES) {
+    test(`la prévision tient sans défiler en ${size.width} × ${size.height}, ${scenario.name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await scenario.setUp(page);
+      await expect(page.getByTestId('gauss')).toBeVisible();
+      await expect(page.locator('.comparison-table tbody tr')).toHaveCount(scenario.rows);
+
+      const layout = await page.evaluate(() => {
+        const card = document.querySelector('.forecast-card') as HTMLElement;
+        const comparison = document.querySelector('.comparison') as HTMLElement;
+        const plot = document.querySelector('.chart-plot') as HTMLElement;
+        return {
+          verticalOverflow: card.scrollHeight - card.clientHeight,
+          horizontalOverflow: comparison.scrollWidth - comparison.clientWidth,
+          chartHeight: plot.getBoundingClientRect().height,
+        };
+      });
+      expect(layout.verticalOverflow).toBeLessThanOrEqual(0);
+      expect(layout.horizontalOverflow).toBeLessThanOrEqual(0);
+      // Le graphique garde sa hauteur minimale : 150 px, 120 px sous 700 px de haut.
+      expect(layout.chartHeight).toBeGreaterThanOrEqual(size.height < 700 ? 120 : 150);
+    });
+  }
+}
