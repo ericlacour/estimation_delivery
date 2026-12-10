@@ -54,6 +54,18 @@ async function importFile(button: Locator, file: ChosenFile): Promise<void> {
   await chooser.setFiles(file);
 }
 
+/**
+ * Choisit de nouveau un fichier, sans rouvrir la fenêtre « Ouvrir » : sous Playwright, Firefox
+ * n'émet pas de second `filechooser` dans la même page. Le champ, vidé après chaque lecture,
+ * reçoit le fichier comme après un choix dans la fenêtre.
+ */
+async function chooseAgain(button: Locator, file: ChosenFile): Promise<void> {
+  await button
+    .locator('xpath=ancestor::app-import-json[1]')
+    .getByTestId('import-json-input')
+    .setInputFiles(file);
+}
+
 async function loadExample(page: Page): Promise<void> {
   await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
   await expect(backlogRows(page)).toHaveCount(18);
@@ -198,7 +210,7 @@ test('E05-REQ-05 : sur une prévision non vide, l’import demande confirmation'
   expect(await readDraft(page)).toBe(draft);
 
   // Le même fichier, choisi de nouveau, est relu ; « Remplacer » le charge.
-  await importFile(headerImport(page), exampleFile('valide-v2-brouillon.json'));
+  await chooseAgain(headerImport(page), exampleFile('valide-v2-brouillon.json'));
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Remplacer' }).click();
   await expect(dialog).not.toBeVisible();
@@ -236,7 +248,7 @@ test('E05-REQ-08 : un fichier qui n’est pas du JSON est refusé, rien ne chang
   // Le même fichier, choisi de nouveau, est relu et refusé de nouveau ; le message reste jusqu'au
   // prochain changement de la Prévision.
   await refusal.evaluate((element) => element.setAttribute('data-first', ''));
-  await importFile(headerImport(page), notJson);
+  await chooseAgain(headerImport(page), notJson);
   await expect(refusal).toHaveText("Fichier refusé : ce n'est pas du JSON.");
   // L'alerte est recréée, donc annoncée de nouveau : ce n'est plus le même élément.
   await expect(refusal).not.toHaveAttribute('data-first', '');
@@ -267,8 +279,9 @@ test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé ave
   const draft = await readDraft(page);
   const refusal = page.getByTestId('import-refusal');
 
-  for (const name of INVALID_EXAMPLES) {
-    await importFile(headerImport(page), exampleFile(name));
+  for (const [index, name] of INVALID_EXAMPLES.entries()) {
+    const choose = index === 0 ? importFile : chooseAgain;
+    await choose(headerImport(page), exampleFile(name));
     await expect(refusal, name).toHaveText(`Fichier refusé : ${INVALID_REASONS[name]}.`);
     await expect(page.getByTestId('import-confirm-dialog').first()).not.toBeVisible();
     expect(await shownFigures(page), name).toEqual(figures);
