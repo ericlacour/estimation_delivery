@@ -69,7 +69,8 @@ test('E02-REQ-15 : le bas de l’aide explique l’écart entre les deux méthod
   expect(text).toContain('Ici : 83 % en Monte Carlo, 81 % par Gauss, en 5 sprints.');
   // L'écart ne vient que de la forme de l'historique : run, feedback et équipe ne sont pas
   // modélisés avant E03 et E04, l'explication ne les cite pas.
-  expect(text).not.toMatch(/run|feedback|équipe/);
+  // `\b` ne connaît que l'ASCII : il ne verrait pas « équipe ». Bornes de lettres Unicode.
+  expect(text).not.toMatch(/(?<!\p{L})(run|feedback|équipe)(?!\p{L})/iu);
   // En bas de l'aide, sous les deux colonnes.
   const below = await page.getByTestId('help-dialog').evaluate((dialog) => {
     const whyBox = dialog.querySelector('[data-testid="help-why"]')!.getBoundingClientRect();

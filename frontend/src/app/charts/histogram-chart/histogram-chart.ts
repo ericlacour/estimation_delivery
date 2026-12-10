@@ -25,6 +25,7 @@ import {
 import {
   ForecastResult,
   formatPercent,
+  MAX_SPRINTS,
   formatSprintCount,
   formatSprintNumber,
   formatSprints,
@@ -69,8 +70,8 @@ export interface ChartData {
   readonly deadline: number;
   /** Nombre de tirages arrêtés au plafond sans livrer la cible. */
   readonly cappedTrials: number;
-  /** 1 si le P50 Gauss n'est pas atteint au plafond : l'infobulle y dit « plus de 200 ». */
-  readonly gaussP50Capped: number;
+  /** Probabilité Gauss 1 − F(plafond) de ne pas avoir livré au plafond. */
+  readonly gaussBeyondCap: number;
 }
 
 /**
@@ -122,14 +123,18 @@ export class HistogramChart {
   }
 
   /**
-   * Nombre de sprints du point survolé, ou « plus de 200 sprints » au plafond : pour Monte Carlo
-   * si des tirages s'y sont arrêtés, pour Gauss si la plus grande part de la loi est au-delà
-   * (P50 non atteint, même règle que la carte).
+   * Nombre de sprints du point survolé. La barre du plafond mélange « en 200 sprints » et « au-delà » :
+   * chaque méthode y dit « 200 sprints ou plus » dès qu'une part de sa barre est au-delà (Monte
+   * Carlo : tirages arrêtés ; Gauss : 1 − F(plafond) > 0), sinon « 200 sprints ».
    */
   private sprintsOf(item: { datasetIndex: number; dataIndex: number }): string {
     const data = this.data();
-    const cap = item.datasetIndex === 0 ? data.cappedTrials : data.gaussP50Capped;
-    return formatSprintCount(data.sprints[item.dataIndex], cap);
+    const sprints = data.sprints[item.dataIndex];
+    if (sprints < MAX_SPRINTS) {
+      return formatSprints(sprints);
+    }
+    const beyond = item.datasetIndex === 0 ? data.cappedTrials > 0 : data.gaussBeyondCap > 0;
+    return beyond ? `${formatSprints(sprints)} ou plus` : formatSprints(sprints);
   }
 
   private configuration(data: ChartData): ChartConfiguration<HistogramType, number[], string> {
@@ -160,8 +165,8 @@ export class HistogramChart {
             borderWidth: 2.5,
             pointRadius: 4,
             pointStyle: 'rectRot',
-            // Interpolation monotone : la courbe ne dépasse pas entre deux sprints, ni sous 0.
-            cubicInterpolationMode: 'monotone',
+            // Segments droits : des probabilités par sprint entier, sans lissage qui dépasse.
+            tension: 0,
             order: 1,
           },
         ],
@@ -258,8 +263,8 @@ const GAUSS_AXIS_LEVEL = 0.99;
 
 /**
  * Axe des sprints : du plus petit nombre tiré (ou de l'échéance, ou du P50 Gauss) moins un,
- * jusqu'au plus grand nombre tiré, à l'échéance, ou au premier n où F(n) ≥ 0,99 (à défaut le P85
- * Gauss s'il est atteint), plus un sprint de marge ; jamais au-delà du plafond. La barre du
+ * jusqu'au plus grand nombre tiré, à l'échéance, ou au premier n où F(n) ≥ 0,99 (à défaut le
+ * plafond), plus un sprint de marge ; jamais au-delà du plafond. La barre du
  * plafond s'étiquette « plus de 200 » quand des tirages s'y sont arrêtés.
  */
 export function toChartData(result: ForecastResult): ChartData {
@@ -298,15 +303,12 @@ export function toChartData(result: ForecastResult): ChartData {
     deadlineIndex: deadline - low,
     deadline,
     cappedTrials,
-    gaussP50Capped: gauss.p50Capped,
+    gaussBeyondCap: gauss.beyondCap,
   };
 }
 
-/** Premier n où F(n) ≥ 0,99 ; à défaut le P85 Gauss s'il est atteint ; sinon 0 (rien à montrer). */
+/** Premier n où F(n) ≥ 0,99 ; à défaut le plafond, pour ne jamais couper la courbe. */
 function gaussAxisEnd(gauss: ForecastResult['gauss']): number {
   const n = gauss.cumulative.findIndex((f, i) => i > 0 && f >= GAUSS_AXIS_LEVEL);
-  if (n > 0) {
-    return n;
-  }
-  return gauss.p85Capped ? 0 : gauss.p85;
+  return n > 0 ? n : gauss.cumulative.length - 1;
 }

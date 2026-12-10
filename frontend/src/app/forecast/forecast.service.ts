@@ -357,16 +357,22 @@ export class ForecastService {
   }
 
   /**
-   * Remplace le backlog par le collage, dans l'ordre du collage. Nouveau backlog : la mémoire des
-   * N (saisi et dernier) est oubliée, et une cible « 1 à N » repart à 10 (décision du PO du
+   * Remplace le backlog par le collage, dans l'ordre du collage. Nouveau backlog (au moins une US
+   * collée) : la mémoire des N (saisi et dernier) est oubliée, et une cible « 1 à N » repart à 10 (décision du PO du
    * 2026-12-10). L'ajout de lignes collées, lui, la garde.
    */
   replaceBacklogFromPaste(text: string): void {
+    const userStories = pasteToRawUserStories(text);
+    if (userStories.length === 0) {
+      // Aucune US collée : pas de nouveau backlog, la mémoire des N reste.
+      this.update({ userStories });
+      return;
+    }
     this.typedNoteMax.set(null);
     this.lastNoteMax.set(null);
     const { target } = this.state();
     this.update({
-      userStories: pasteToRawUserStories(text),
+      userStories,
       ...(target.kind === 'notesUpTo'
         ? { target: { kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX } as const }
         : {}),

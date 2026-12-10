@@ -132,6 +132,17 @@ describe('computeGauss', () => {
     expect(output.p85Capped).toBe(1);
   });
 
+  it('dit le P85 atteint pile au plafond : P85 = 200 sans plafond annoncé (E02-REQ-06)', () => {
+    const outputs = Array.from({ length: 40 }, (_, i) =>
+      computeGauss(input({ velocities: [1, 1, 2], targetPoints: 240 + i })),
+    );
+    const atCap = outputs.find((output) => output.p85 === 200 && output.cumulative[200] >= 0.85);
+    expect(atCap).toBeDefined();
+    expect(atCap!.cumulative[199]).toBeLessThan(0.85);
+    expect(atCap!.p85Capped).toBe(0);
+    expect(atCap!.p50Capped).toBe(0);
+  });
+
   it('n’annonce aucun plafond quand les deux niveaux sont atteints', () => {
     const output = computeGauss(input({}));
     expect(output.p50Capped).toBe(0);

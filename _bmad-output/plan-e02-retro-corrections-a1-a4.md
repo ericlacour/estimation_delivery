@@ -3,7 +3,7 @@ title: 'Corrections A1 à A4 de la rétrospective E02'
 type: bugfix
 ticket: ''
 created: '2026-12-10'
-status: in-review
+status: built
 baseline_revision: '92ec734fb25fb9a132bea54649dd623ff6411619'
 route: full
 route_source: auto
@@ -122,6 +122,8 @@ Passe 1 (lentilles blind-hunter, edge-case-hunter, verification-gap, intent-alig
 | 11 | Tolérance non appliquée dans la branche σ > 0 | false | — | La branche continue n'a pas de seuil : F varie continûment ; avec σ ≈ 1e-16 le moteur rend désormais σ = 0 exact (vélocités égales). Des vélocités presque égales ont un vrai σ. |
 | 12 | σ ≈ 1e-16 pour des vélocités presque égales | false | — | `computeVelocityStats` rend σ = 0 seulement pour des vélocités égales ; 3,3 ; 3,3 ; 3,31 donne σ ≈ 0,0058, une vraie dispersion. |
 | 13 | Chemin Chromium figé dans la Vérification du plan ; métadonnées du plan ; numéros de ligne périmés dans la Code Map | — | rejet | Constats sur le plan sans défaut du code. |
+
+Patchs de la passe 1 appliqués (constats 1 à 8, dont les trois décisions du PO) ; vérification complète relancée : lint, format, 175 tests Vitest, build, 76 tests Playwright (Chromium), tous verts.
 
 ## Design Notes
 

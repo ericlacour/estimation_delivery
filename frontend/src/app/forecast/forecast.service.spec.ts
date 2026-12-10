@@ -470,6 +470,17 @@ describe('ForecastService', () => {
       expect(labels()).not.toContain('notesUpTo30');
     });
 
+    it('garde les N quand le collage de remplacement ne donne aucune US', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      service.replaceBacklogFromPaste('\n\n');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 30 });
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      // Un vrai nouveau backlog, lui, oublie : la ligne 30 venait seulement de la mémoire.
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+    });
+
     it('garde les N quand des lignes collées sont ajoutées au backlog', () => {
       service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
       service.setTechnique('note');
