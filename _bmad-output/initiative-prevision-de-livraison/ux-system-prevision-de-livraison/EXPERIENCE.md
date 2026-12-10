@@ -28,11 +28,11 @@ Un seul écran, en deux colonnes, sous un bandeau.
 | Bandeau | Logo, titre « Prévision de livraison », pastille des paramètres, « Comment ça marche ? », « Nouvelle prévision », « Importer un JSON », « Exporter » | E01 (bandeau, aide, nouvelle prévision), E05 (import, export) |
 | Gauche · 1 Backlog | Technique de priorisation, tableau éditable des US, ajout, collage depuis Excel | E01 ; import CSV et Jira : E06 |
 | Gauche · 2 Cible livrée | Choix de la cible, total de points, part du backlog | E01 |
-| Gauche · 3 Vélocité et échéance | Historique de vélocité, curseur d'échéance | E01 ; run et feedback : E03 ; équipe : E04 |
+| Gauche · 3 Vélocité et échéance | Historique de vélocité, curseur d'échéance, panneaux « Run et US de feedback » et « Composition de l'équipe » | E01 ; run et feedback : E03 ; équipe : E04 |
 | Droite · La prévision | Indicateurs Monte Carlo et Gauss, comparaison des cibles, graphique, hypothèses | E01 (Monte Carlo), E02 (Gauss) |
 | Fenêtre d'aide | Les deux méthodes expliquées avec les chiffres en cours | E01 |
 
-Les saisies des epics à venir occupent un emplacement réservé et replié, déjà à sa place dans la colonne de gauche. E07 (affiner en cours de projet) ajoutera le marquage des US réalisées dans le tableau du backlog et la prévision initiale à côté de la nouvelle.
+Les saisies des epics à venir occupent un emplacement réservé et replié, déjà à sa place dans la colonne de gauche ; tant que E03 et E04 ne sont pas livrés, leurs panneaux en tiennent lieu. E07 (affiner en cours de projet) ajoutera le marquage des US réalisées dans le tableau du backlog et la prévision initiale à côté de la nouvelle.
 
 Une seule fenêtre à la fois au-dessus de l'écran (l'aide, une confirmation). Jamais une fenêtre sur une autre.
 
@@ -74,6 +74,22 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 **Historique de vélocité.** Un champ, une valeur par sprint, du plus ancien au plus récent, séparées par « ; » ou des espaces. La virgule décimale est acceptée. Sous le champ : nombre de sprints, moyenne et écart-type.
 
 **Curseur d'échéance.** De 2 à 20 sprints. Il se règle par glissement, par les boutons − et + ou par les flèches du clavier ; la valeur est affichée en clair au-dessus.
+
+**Run et US de feedback (E03).** Panneau repliable sous l'échéance, marqué « Monte Carlo seulement ». Replié, son en-tête résume la saisie (« aucun », ou « run 10 → 30 %, 1 US par review »).
+- Run au départ : curseur de 0 à 30 %, par pas de 5. Run en fin de projet : de 0 à 60 %, par pas de 5. Le run glisse de l'un à l'autre à mesure que la cible avance ; le plafond du modèle (90 %) est rappelé.
+- US de feedback par sprint review : curseur de 0 à 3, par pas de 0,5. L'aide dit la taille des US (3, 5, 8 ou 13 points) et la chance qu'une US entre dans la cible : la part des US du backlog qui y sont.
+
+**Composition de l'équipe (E04).** Panneau repliable, marqué « Monte Carlo seulement ». Son en-tête résume le changement (« inchangée », ou « 4 → 5 dév, sprint 3 »).
+- Une grille Dév / Testeurs, pendant l'historique et à venir. Une saisie invalide est montrée en rouge, et le changement d'équipe est ignoré jusqu'à correction ; la prévision le dit.
+- « Pendant l'historique, qui était le goulot ? » : équilibré, les testeurs ou les dév.
+- Sprint du changement : curseur de 1 à 12.
+- Dessous, la capacité par rapport à l'historique, sprint par sprint en barres, puis le rôle qui sera le goulot. Sans testeur à venir, un avertissement dit que la capacité s'effondre.
+- Les paramètres du modèle (rampe, accompagnement, réserve) sont rappelés en clair, lus dans `model`. Ils ne se règlent pas en V1.
+
+**Effets dans la prévision.** Dès qu'un run, du feedback ou un changement d'équipe est saisi :
+- la carte Monte Carlo dit « avec run, feedback et équipe » (ce qui est saisi), la carte Gauss « sans run, feedback ni équipe » (INV-2) ;
+- un bandeau rose à filet Point, sous les indicateurs, chiffre ce que Monte Carlo ajoute : part moyenne du run, points de feedback entrés dans la cible, P85 avec et sans le changement d'équipe ;
+- les pastilles d'hypothèses nomment le run, le feedback et l'équipe (INV-6).
 
 **Indicateurs de méthode.** Une carte par méthode. Elle donne le P85 en gros, le P50 à côté, puis les chances de livrer la cible dans l'échéance, en pourcentage et en barre. Jamais un nombre de sprints sans sa probabilité (INV-1).
 

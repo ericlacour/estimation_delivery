@@ -208,7 +208,8 @@ Cartes 14 px, champs 10 px, encadrés internes 12 px, fenêtre d'aide 18 px. Bou
 - **Tableau de comparaison des cibles** : une ligne par cible avec la cible et ses points, le P85 Monte Carlo, puis les chances Monte Carlo et Gauss dans la couleur de chaque méthode. La ligne active suit `ligne-cible-active`.
 - **Curseur d'échéance** : piste de 8 px, poignée de 24 px, boutons ronds − et + de 34 px, repères 2, 5, 10, 15, 20.
 - **Pastilles d'hypothèses** : sous le graphique, en rose. La pastille « Paramètres par défaut » est verte ; un paramètre modifié la remplace par une pastille rose qui le nomme (INV-5).
-- **Emplacement réservé** : bloc repliable à bord pointillé Sable, pour les saisies des epics à venir (run et feedback, équipe, import CSV et Jira).
+- **Emplacement réservé** : bloc repliable à bord pointillé Sable, pour les saisies des epics à venir (import CSV et Jira).
+- **Panneau d'aléas** : bloc repliable blanc à bord Blé, sous l'échéance, pour le run et le feedback (E03) et la composition de l'équipe (E04). L'en-tête porte la pastille « Monte Carlo seulement » et résume la saisie ; un filet gauche Point signale un panneau actif. Le panneau de l'équipe montre la capacité sprint par sprint en barres Point (la barre « Avant » en rose pâle). Dans la prévision, un bandeau rose à filet Point chiffre ce que Monte Carlo ajoute : part du run, points de feedback, P85 avec et sans le changement d'équipe.
 - **Fenêtre d'aide** : voile Violine, carte blanche de 900 px au plus, deux colonnes Monte Carlo et Gauss à filet gauche. Dessous, sur toute la largeur, l'encadré « Et si l'équipe change ? » à filet Point : la liste des effets à gauche, l'exemple de capacité en barres Point à droite (la barre « Avant » en rose pâle).
 
 ## Do's and Don'ts

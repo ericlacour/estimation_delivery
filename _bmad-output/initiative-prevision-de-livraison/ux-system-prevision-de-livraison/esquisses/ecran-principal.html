@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prévision de livraison — écran principal (esquisse)</title>
-<meta name="claude:search" content="Esquisse cliquable de l'écran principal d'un outil de prévision de livraison agile, en deux colonnes : à gauche le backlog priorisé en tableau éditable (collé depuis Excel), la cible livrée, la vélocité et l'échéance ; à droite P50, P85 et la probabilité de tenir l'échéance, Monte Carlo à côté de la loi de Gauss, un tableau qui compare les cibles et un histogramme. États prévision, premier lancement et erreurs de saisie.">
+<meta name="claude:search" content="Esquisse cliquable de l'écran principal d'un outil de prévision de livraison agile, en deux colonnes : à gauche le backlog priorisé en tableau éditable (collé depuis Excel), la cible livrée, la vélocité et l'échéance, le run, les US de feedback des sprint reviews et la composition de l'équipe ; à droite P50, P85 et la probabilité de tenir l'échéance, Monte Carlo à côté de la loi de Gauss, un tableau qui compare les cibles et un histogramme. États prévision, prévision avec run, feedback et équipe, premier lancement et erreurs de saisie.">
 <style>
 /* Esquisse de Sally : écran principal, mise en page B (deux colonnes) retenue.
+   Run, US de feedback (E03) et composition de l'équipe (E04) : panneaux repliables de la carte 3, Monte Carlo seulement.
    Charte OVIA : couleurs, typographie, formes, mouvement. Aucun bleu, aucune police web, aucun appel réseau.
    Monte Carlo en Point #FF2822, Gauss en Cavalier #82072A. */
 :root{
@@ -247,7 +248,29 @@ table.cmp .p85{font-weight:700;color:var(--violine)}
 footer.skf{padding:2px 4px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--discret)}
 footer.skf button{border:1px dashed var(--sable);background:transparent;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--teinte);cursor:pointer}
 footer.skf button.on{border-style:solid;border-color:var(--cavalier);color:var(--cavalier);font-weight:600}
-input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
+input.bad{border-color:var(--point);background:var(--danger-pale)}
+/* Run, feedback et équipe (E03, E04) : panneaux repliables, Monte Carlo seulement */
+details.opt{border:1px solid var(--ble);border-radius:var(--r-md);margin-top:12px;background:var(--blanc)}
+details.opt.act{box-shadow:inset 4px 0 0 var(--point)}
+details.opt summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:9px 12px;font-weight:600;color:var(--teinte);font-size:calc(13px*var(--s))}
+details.opt summary::-webkit-details-marker{display:none}
+details.opt summary::before{content:"";width:6px;height:6px;border-right:2px solid var(--cavalier);border-bottom:2px solid var(--cavalier);transform:rotate(-45deg);transition:transform .18s ease;flex:none;margin:0 4px 0 2px}
+details.opt[open] summary::before{transform:rotate(45deg)}
+details.opt summary:focus-visible{outline:2px solid var(--cavalier);outline-offset:2px;border-radius:var(--r-md)}
+.mco{font-size:calc(10.5px*var(--s));font-weight:600;color:var(--discret);background:var(--page);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.os{margin-left:auto;font-weight:400;font-size:calc(12px*var(--s));color:var(--discret)}
+details.opt.act .os{color:var(--cavalier);font-weight:600}
+.ob{padding:0 12px 12px;border-top:1px solid #F0E6D8}
+.tgrid{display:grid;grid-template-columns:1fr 76px 76px;gap:6px 8px;align-items:center;margin-top:12px;font-size:calc(13px*var(--s));color:var(--teinte)}
+.tgrid .h{font-size:calc(11px*var(--s));font-weight:600;color:var(--discret);text-transform:uppercase;letter-spacing:.06em;text-align:center}
+.tgrid input{text-align:center;padding:6px}
+.capv{margin-top:10px;padding:10px 12px;background:var(--page);border-radius:var(--r-md)}
+.capv .cap .bars{height:64px}
+.capv p{margin:8px 0 0;font-size:calc(12px*var(--s));color:var(--teinte)}
+.capv p.warn{color:#B0130E;font-weight:600}
+.eff{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:7px 12px;border-radius:var(--r-md);background:#FFF0EF;color:#8A1210;font-size:calc(12.5px*var(--s));box-shadow:inset 4px 0 0 var(--point)}
+.eff .et{font-weight:700;color:var(--violine)}
+.eff b{color:#8A1210}</style>
 </head>
 <body>
 
@@ -265,7 +288,7 @@ input.bad{border-color:var(--point);background:var(--danger-pale)}</style>
 
 <main id="app" class="B"></main>
 <div class="help" id="help" hidden><div class="hbox" role="dialog" aria-modal="true" aria-labelledby="hT"><button class="hx" id="hx" aria-label="Fermer">×</button><div id="hbody"></div></div></div>
-<footer class="skf" aria-label="Commandes de l'esquisse"><span>Esquisse · voir l'écran dans l'état :</span> <button data-s="ok" class="on">Prévision</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></footer>
+<footer class="skf" aria-label="Commandes de l'esquisse"><span>Esquisse · voir l'écran dans l'état :</span> <button data-s="ok" class="on">Prévision</button><button data-s="aleas">Avec run, feedback et équipe</button><button data-s="vide">Premier lancement</button><button data-s="erreur">Erreurs de saisie</button></footer>
 <script>
 {
 /* Données d'exemple de l'ébauche */
@@ -282,16 +305,22 @@ function targets(){
   return ns.map(n=>['N'+n,`Les notes 1 à ${n}`,`Notes 1 à ${n}`.replace('Notes ',''),u=>+u.n<=n]).concat([['ALL','Tout le backlog','Tout le backlog',()=>true]]);
 }
 const tgOf=code=>targets().find(t=>t[0]===code)||targets()[0];
-const S={s:'ok',tech:'moscow',tg:'MS',noteN:10,dl:5,paste:false,bk:[],hist:[]};
+const S={s:'ok',tech:'moscow',tg:'MS',noteN:10,dl:5,paste:false,bk:[],hist:[],sc:{},team:{},open:{}};
+/* Paramètres du modèle (valeurs par défaut de l'ébauche) : rampe, accompagnement, réserve du goulot, bruit, plafond du run, tailles des US de feedback. */
+const MODEL={ramp:[0.3,0.6,0.9],mentor:[0.2,0.2,0.1],slack:0.25,noise:[0.2,0.1],runCap:0.9,fbSizes:[3,5,8,13]};
+/* Seuils exp(-λ) précalculés pour la loi de Poisson : jamais Math.exp à l'exécution. */
+const EXPL={0.5:0.6065306597126334,1:0.36787944117144233,1.5:0.22313016014842982,2:0.1353352832366127,2.5:0.0820849986238988,3:0.049787068367863944};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fr=x=>String(x).replace('.',',');
 
 function load(state){
   S.s=state;S.paste=false;
+  S.sc={r0:0,r1:0,fb:0};S.team={d0:'4',t0:'1',d1:'4',t1:'1',bn:'eq',cs:1};S.open={};
+  if(state==='aleas'){S.sc={r0:10,r1:30,fb:1};Object.assign(S.team,{d1:'5',bn:'dev',cs:3});S.open={run:true,team:true}}
   if(state==='vide'){S.bk=[];S.hist=[];return}
   S.bk=BASE.map(b=>({t:b[0],p:String(b[1]),m:b[2],v:b[3]?'oui':'non',n:String(b[4])}));
   S.hist=HIST.map(String);
-  if(state==='erreur'){S.bk[4].p='2l';S.bk[9].m='X';S.bk[9].v='peut-être';S.bk[9].n='150';S.hist[7]='12,5,'}
+  if(state==='erreur'){S.bk[4].p='2l';S.bk[9].m='X';S.bk[9].v='peut-être';S.bk[9].n='150';S.hist[7]='12,5,';S.team.d1='cinq';S.open={team:true}}
 }
 
 /* Validation : une ligne invalide est montrée, jamais avalée */
@@ -315,21 +344,52 @@ const goodHist=()=>S.hist.map(Number).filter((v,i)=>/^\d+([.,]\d+)?$/.test(S.his
 const badHist=()=>S.hist.map((v,i)=>[i,v]).filter(x=>!/^\d+([.,]\d+)?$/.test(x[1]));
 const tgPts=code=>validUs().filter(tgOf(code)[3]).reduce((a,u)=>a+pts(u),0);
 const tgCount=code=>validUs().filter(tgOf(code)[3]).length;
+/* Part des US du backlog dans la cible : chance qu'une US de feedback y entre */
+const share=code=>validUs().length?tgCount(code)/validUs().length:1;
+
+/* Composition de l'équipe : une saisie invalide est montrée, et le changement ignoré tant qu'elle n'est pas corrigée */
+const TEAM_KEYS=[['d0',"développeurs pendant l'historique",1,30],['t0',"testeurs pendant l'historique",0,15],['d1','développeurs à venir',1,30],['t1','testeurs à venir',0,15]];
+const teamErrs=()=>TEAM_KEYS.filter(([k,,lo,hi])=>{const v=String(S.team[k]).trim();return !/^\d+$/.test(v)||+v<lo||+v>hi}).map(([k,lb,lo,hi])=>[k,`« ${S.team[k]} » : ${lb}, un nombre entier de ${lo} à ${hi}`]);
+function teamModel(){
+  if(teamErrs().length)return {changed:false,bad:true};
+  const T=S.team,D0=+T.d0,T0=+T.t0,D1=+T.d1,T1=+T.t1,C=T.cs,M=MODEL,R=1+M.slack;
+  /* Arrivée : rampe et accompagnement sur trois sprints ; départ : effet immédiat */
+  const role=(h0,h1,j)=>{if(h1<=h0)return h1;const nw=h1-h0,k=Math.min(j,4)-1;return Math.max(0,h0-(k<3?M.mentor[k]:0)*nw)+nw*(k<3?M.ramp[k]:1)};
+  /* Goulot : le rôle qui avait de la marge garde sa réserve */
+  const parts=j=>{const d=role(D0,D1,j)/D0,t=T0>0?role(T0,T1,j)/T0:Infinity;return [T.bn==='test'?d*R:d,T.bn==='dev'?t*R:t]};
+  const cap=j=>{const [d,t]=parts(j);return Math.max(0.05,Math.min(d,t))};
+  const [dd,tt]=parts(99);
+  return {changed:D0!==D1||T0!==T1,C,cap,seq:[1,2,3,4].map(cap),lim:dd<=tt?'les dév':'les testeurs',noTest:T0>0&&T1===0,D0,T0,D1,T1};
+}
+const aleas=()=>!!(S.sc.r0||S.sc.r1||S.sc.fb||teamModel().changed);
 
 /* Calcul d'esquisse : tirage avec graine (jamais Math.random), 10 000 tirages */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
 const Phi=z=>.5*(1+erf(z/Math.SQRT2));
 const cache=new Map();
-function sim(tp){
-  const h=goodHist(),key=tp+'|'+h.join(',');if(cache.has(key))return cache.get(key);
-  const N=10000,cnt={},rnd=mulberry(20261208);
-  for(let i=0;i<N;i++){let s=0,k=0;while(s<tp&&k<200){s+=h[Math.floor(rnd()*h.length)];k++}cnt[k]=(cnt[k]||0)+1}
+function sim(tp,sh=1,o={}){
+  const h=goodHist(),tm=o.noTeam?{changed:false}:teamModel(),{r0:R0,r1:R1,fb:FB}=S.sc,M=MODEL;
+  const key=[tp,sh,h.join(','),R0,R1,FB,tm.changed?JSON.stringify(S.team):'-'].join('|');if(cache.has(key))return cache.get(key);
+  const N=10000,cnt={},rnd=mulberry(20261208),L=EXPL[FB],r0=R0/100,r1=R1/100,capA=[];
+  if(tm.changed)for(let j=1;j<=200;j++)capA[j]=tm.cap(j);
+  let fbUs=0,fbIn=0,fbPts=0,runSum=0,spr=0;
+  for(let i=0;i<N;i++){let scope=tp,s=0,k=0;
+    while(s<scope&&k<200){const n=k+1;
+      /* Équipe : capacité du sprint, bruitée ±20 % sur trois sprints puis ±10 % */
+      let f=1;if(tm.changed&&n>=tm.C){const j=n-tm.C+1;f=capA[j]*(1+(rnd()*2-1)*(j<=3?M.noise[0]:M.noise[1]))}
+      /* Run : glisse du départ à la fin du projet, varie de 50 à 150 %, plafonné */
+      let r=0;if(r0||r1){r=Math.min(M.runCap,(r0+(r1-r0)*Math.min(1,s/tp))*(0.5+rnd()));runSum+=r}
+      s+=h[Math.floor(rnd()*h.length)]*f*(1-r);k++;spr++;
+      /* Feedback : US de la sprint review (Poisson), dans la cible selon la part des US qui y sont */
+      if(FB&&s<scope){let c=0,p=1;do{c++;p*=rnd()}while(p>L);c--;
+        for(let q=0;q<c;q++){fbUs++;if(rnd()<sh){const z=M.fbSizes[Math.floor(rnd()*M.fbSizes.length)];scope+=z;fbIn++;fbPts+=z}}}}
+    cnt[k]=(cnt[k]||0)+1}
   const mean=h.reduce((a,b)=>a+b,0)/h.length,sd=Math.sqrt(h.reduce((a,b)=>a+(b-mean)**2,0)/(h.length-1));
   const mcCum=n=>{let c=0;for(const k in cnt)if(+k<=n)c+=cnt[k];return c/N};
   const gCum=n=>n<=0?0:Phi((n*mean-tp)/(sd*Math.sqrt(n)));
   const pct=(f,p)=>{for(let n=1;n<200;n++)if(f(n)>=p)return n};
-  const r={tp,mean,sd,mcP:k=>(cnt[k]||0)/N,mcCum,gCum,mP50:pct(mcCum,.5),mP85:pct(mcCum,.85),gP50:pct(gCum,.5),gP85:pct(gCum,.85)};
+  const r={tp,mean,sd,fbUs:fbUs/N,fbIn:fbIn/N,fbPts:fbPts/N,run:spr?runSum/spr:0,mcP:k=>(cnt[k]||0)/N,mcCum,gCum,mP50:pct(mcCum,.5),mP85:pct(mcCum,.85),gP50:pct(gCum,.5),gP85:pct(gCum,.85)};
   cache.set(key,r);return r;
 }
 const ready=()=>validUs().length>0&&goodHist().length>=3&&tgPts(S.tg)>0;
@@ -378,8 +438,58 @@ function velocityCard(){
   <div class="row"><label class="l" for="dl">Échéance</label><b id="dlv">${S.dl} sprints</b></div>
   <div class="dlrow"><button class="st" data-dd="-1" aria-label="Un sprint de moins">−</button><input id="dl" type="range" min="2" max="20" step="1" value="${S.dl}" aria-valuetext="${S.dl} sprints" style="--pc:${(S.dl-2)/18*100}%"><button class="st" data-dd="1" aria-label="Un sprint de plus">+</button></div>
   <div class="ticks"><span>2</span><span>5</span><span>10</span><span>15</span><span>20</span></div>`
-  +ext('Run et US de feedback · Monte Carlo seulement','Run au départ et en fin de projet, US de feedback par sprint review. Emplacement réservé (epic E03).')
-  +ext("Composition de l'équipe · Monte Carlo seulement",'Développeurs et testeurs, goulot, sprint du changement. Emplacement réservé (epic E04).'));
+  +runPanel()+teamPanel());
+}
+/* Curseurs du run, du feedback et du sprint du changement */
+const RNG={r0:[0,30,5,v=>v+'&nbsp;%'],r1:[0,60,5,v=>v+'&nbsp;%'],fb:[0,3,0.5,v=>fmt(v)+'&nbsp;US'],cs:[1,12,1,v=>'n°&nbsp;'+v]};
+const rngVal=id=>id==='cs'?S.team.cs:S.sc[id];
+const rngPc=id=>(rngVal(id)-RNG[id][0])/(RNG[id][1]-RNG[id][0])*100+'%';
+const rng=(id,lbl)=>{const [lo,hi,st,f]=RNG[id],v=rngVal(id);return `<div class="row"><label class="l" for="${id}">${lbl}</label><b id="${id}v">${f(v)}</b></div>
+  <input type="range" id="${id}" data-rg min="${lo}" max="${hi}" step="${st}" value="${v}" style="--pc:${rngPc(id)}" aria-valuetext="${f(v).replace(/&nbsp;/g,' ')}">`};
+function runSummary(){const {r0,r1,fb}=S.sc,a=[];if(r0||r1)a.push(`run ${r0} → ${r1}&nbsp;%`);if(fb)a.push(`${fmt(fb)} US par review`);return a.length?a.join(' · '):'aucun'}
+/* « 4 → 5 dév, 1 → 0 testeur » : seuls les rôles qui changent */
+function teamChange(t){const r=(a,b,l)=>a===b?'':`${a} → ${b} ${l}${l==='testeur'&&b>1?'s':''}`;return [r(t.D0,t.D1,'dév'),r(t.T0,t.T1,'testeur')].filter(Boolean).join(', ')}
+function teamSummary(){if(teamErrs().length)return 'à corriger';const t=teamModel();return t.changed?`${teamChange(t)}, sprint ${t.C}`:'inchangée'}
+const fbHint=()=>`Chacune vaut ${MODEL.fbSizes.join(', ').replace(/, (\d+)$/,' ou $1')} points et entre dans la cible avec ${Math.round(share(S.tg)*100)}&nbsp;% de chances : la part des US du backlog qui y sont.`;
+const optHead=(t,sum)=>`<summary><span>${t}</span><span class="mco">Monte Carlo seulement</span><span class="os">${sum}</span></summary>`;
+function runPanel(){const s=S.sc;
+  return `<details class="opt${s.r0||s.r1||s.fb?' act':''}" data-open="run"${S.open.run?' open':''}>${optHead('Run et US de feedback',runSummary())}<div class="ob">
+  ${rng('r0','Run au départ')}${rng('r1','Run en fin de projet')}
+  <p class="hint">Part de la capacité prise par les correctifs et le support. Elle glisse de l'une à l'autre à mesure que la cible avance et varie d'un sprint à l'autre, sans dépasser ${Math.round(MODEL.runCap*100)}&nbsp;%.</p>
+  ${rng('fb','US de feedback par sprint review')}
+  <p class="hint" id="fbh">Nombre moyen de nouvelles US après chaque sprint review. ${fbHint()}</p></div></details>`}
+function capPreview(){
+  if(teamErrs().length)return '';
+  const t=teamModel(),p=x=>Math.round(x*100);
+  if(!t.changed)return `<p class="hint">Équipe inchangée : la vélocité de l'historique s'applique telle quelle. Indiquez l'équipe à venir pour simuler une arrivée ou un départ.</p>`;
+  const C=t.C,ex=(C>1?[{lb:C>2?`Sprints 1 à ${C-1}`:'Sprint 1',v:1,b:1}]:[]).concat([0,1,2].map(k=>({lb:`Sprint ${C+k}`,v:t.seq[k]})),[{lb:'Ensuite',v:t.seq[3]}]);
+  const mx=Math.max(1,...ex.map(x=>x.v));
+  return `<div class="capv"><div class="cap" role="img" aria-label="Capacité par rapport à l'historique : ${ex.map(x=>x.lb.toLowerCase()+' '+p(x.v)+' %').join(', ')}.">
+   <div class="ttl">Capacité par rapport à l'historique, sprint par sprint</div>
+   <div class="bars" aria-hidden="true">${ex.map(x=>`<div class="bar${x.b?'':' chg'}"><span>${p(x.v)}&nbsp;%</span><i style="height:${Math.max(2,x.v/mx*44)}px"></i></div>`).join('')}</div>
+   <div class="lbs" aria-hidden="true">${ex.map(x=>`<span>${x.lb}</span>`).join('')}</div></div>
+   <p>À terme, le goulot sera ${t.lim}. Monte Carlo ajoute ±${p(MODEL.noise[0])}&nbsp;% d'incertitude sur les trois sprints qui suivent le changement, puis ±${p(MODEL.noise[1])}&nbsp;%.</p>
+   ${t.noTest?`<p class="warn">Sans testeur, la capacité s'effondre : les dév devront tester eux-mêmes.</p>`:''}</div>`}
+function teamPanel(){const T=S.team,errs=teamErrs(),bad=k=>errs.some(e=>e[0]===k)?'bad':'',t=teamModel();
+  const num=(k,lb)=>`<input type="text" inputmode="numeric" id="tm${k}" data-tm="${k}" class="${bad(k)}" value="${esc(T[k])}" aria-label="${lb}">`;
+  const BN=[['eq',"Équilibré : aucun rôle n'attendait l'autre"],['test','Les testeurs : des US attendaient d\'être testées'],['dev','Les dév : les testeurs avaient de la marge']];
+  return `<details class="opt${t.changed||errs.length?' act':''}" data-open="team"${S.open.team?' open':''}>${optHead("Composition de l'équipe",teamSummary())}<div class="ob">
+  <div class="tgrid"><span></span><span class="h">Dév</span><span class="h">Testeurs</span>
+   <span>Pendant l'historique</span>${num('d0',"Développeurs pendant l'historique")}${num('t0',"Testeurs pendant l'historique")}
+   <span>À venir</span>${num('d1','Développeurs à venir')}${num('t1','Testeurs à venir')}</div>
+  ${errs.length?`<div class="err" role="alert"><b>Changement d'équipe ignoré</b> tant que la saisie n'est pas corrigée<ul>${errs.map(e=>`<li>${esc(e[1])}.</li>`).join('')}</ul></div>`:''}
+  <label class="l" for="bn">Pendant l'historique, qui était le goulot ?</label>
+  <select id="bn">${BN.map(([v,l])=>`<option value="${v}"${T.bn===v?' selected':''}>${l}</option>`).join('')}</select>
+  ${rng('cs','Nouvelle équipe à partir du sprint')}
+  <div id="capv">${capPreview()}</div>
+  <p class="hint">Modèle par défaut : le nouveau vaut ${MODEL.ramp.map(x=>Math.round(x*100)+'&nbsp;%').join(', ')} d'un collègue sur ses trois premiers sprints, l'accompagnement coûte ${MODEL.mentor.map(fmt).join(' / ')} personne, le rôle qui avait de la marge garde ${Math.round(MODEL.slack*100)}&nbsp;% de réserve.</p></div></details>`}
+/* Mise à jour sur place pendant qu'on fait glisser un curseur */
+function refreshOpt(){
+  Object.keys(RNG).forEach(id=>{const e=document.getElementById(id),v=document.getElementById(id+'v');if(!e)return;const f=RNG[id][3](rngVal(id));v.innerHTML=f;e.style.setProperty('--pc',rngPc(id));e.setAttribute('aria-valuetext',f.replace(/&nbsp;/g,' '))});
+  const dr=document.querySelector('details[data-open=run]'),dt=document.querySelector('details[data-open=team]');
+  if(dr){dr.querySelector('.os').innerHTML=runSummary();dr.classList.toggle('act',!!(S.sc.r0||S.sc.r1||S.sc.fb))}
+  if(dt){dt.querySelector('.os').innerHTML=teamSummary();dt.classList.toggle('act',teamModel().changed||teamErrs().length>0)}
+  const cv=document.getElementById('capv');if(cv)cv.innerHTML=capPreview();
 }
 const ext=(t,p)=>`<details class="ext"><summary>${t}</summary><p>${p}</p></details>`;
 
@@ -388,10 +498,19 @@ function kpis(r){
   const k=(cls,name,p50,p85,f,extra)=>`<div class="kpi ${cls}"><div class="m"><i class="sw" style="background:${cls==='mc'?'#FF2822':'#82072A'}"></i>${name}${extra?`<span style="font-weight:400;color:var(--discret)">${extra}</span>`:''}</div>
    <div class="big">${p85} <small>sprints au P85 · P50 : ${p50}</small></div>
    <div class="prob"><span class="pc">${pc(f)} %</span><span class="lc">en ${S.dl} sprints</span><div class="bar"><i style="width:${pc(f)}%"></i></div></div></div>`;
-  return `<div class="kpis">${k('mc','Monte Carlo',r.mP50,r.mP85,r.mcCum)}${k('ga','Loi de Gauss',r.gP50,r.gP85,r.gCum,'')}</div>`;
+  const al=aleas();
+  return `<div class="kpis">${k('mc','Monte Carlo',r.mP50,r.mP85,r.mcCum,al?' · avec '+withList():'')}${k('ga','Loi de Gauss',r.gP50,r.gP85,r.gCum,al?' · sans run, feedback ni équipe':'')}</div>`;
+}
+function withList(){const a=[];if(S.sc.r0||S.sc.r1)a.push('run');if(S.sc.fb)a.push('feedback');if(teamModel().changed)a.push('équipe');return a.join(', ').replace(/, ([^,]*)$/,' et $1')}
+/* Ce que le run, le feedback et l'équipe changent, chiffré */
+function effects(r,base){const a=[];
+  if(S.sc.r0||S.sc.r1)a.push(`<span><b>Run</b> : ${Math.round(r.run*100)}&nbsp;% de la capacité en moyenne</span>`);
+  if(S.sc.fb)a.push(`<span><b>Feedback</b> : +${Math.round(r.fbPts)} points dans la cible en moyenne (${fmt(r.fbIn.toFixed(1))} US sur ${fmt(r.fbUs.toFixed(1))} reçues)</span>`);
+  if(base){const d=r.mP85-base.mP85;a.push(`<span><b>Équipe</b> : P85 ${r.mP85} sprints, ${base.mP85} sans le changement (${d===0?'même sprint':(d>0?'+':'−')+Math.abs(d)+' sprint'+(Math.abs(d)>1?'s':'')})</span>`)}
+  return a.length?`<div class="eff"><span class="et">Pris en compte par Monte Carlo</span>${a.join('')}</div>`:'';
 }
 function compare(){
-  const rows=targets().filter(t=>tgPts(t[0])>0).map(t=>{const r=sim(tgPts(t[0])),m=pc(r.mcCum),g=pc(r.gCum);
+  const rows=targets().filter(t=>tgPts(t[0])>0).map(t=>{const r=sim(tgPts(t[0]),share(t[0])),m=pc(r.mcCum),g=pc(r.gCum);
     return `<tr class="${t[0]===S.tg?'on':''}" data-tg="${t[0]}" tabindex="0" aria-selected="${t[0]===S.tg}"><td>${t[2]}<span class="pts">${tgPts(t[0])} pts</span></td><td class="r p85">${r.mP85}</td><td class="r mc">${m} %</td><td class="r ga">${g} %</td></tr>`}).join('');
   return `<div class="cmpbox"><p class="cmpt" title="Chances de livrer chaque cible dans l'échéance. Cliquez une ligne pour l'afficher.">Chances de tenir ${S.dl} sprints, par cible</p><table class="cmp"><thead><tr><th>${S.tech==='note'?'Notes':'Cible'}</th><th class="r" title="Nombre de sprints pour livrer la cible avec 85 % de chances (Monte Carlo)">P85 MC</th><th class="r"><i class="dot" style="background:#FF2822"></i>MC</th><th class="r"><i class="dot" style="background:#82072A"></i>Gauss</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -426,12 +545,16 @@ function result(){
   if(!ready()){R=null;return `<div class="empty"><div><svg viewBox="0 0 72 72" aria-hidden="true"><rect x="8" y="40" width="9" height="22" rx="3" fill="#E2D3BF"/><rect x="21" y="26" width="9" height="36" rx="3" fill="#C8B39F"/><rect x="34" y="14" width="9" height="48" rx="3" fill="#FF2822"/><rect x="47" y="30" width="9" height="32" rx="3" fill="#C8B39F"/><circle cx="62" cy="12" r="5" fill="#FF2822"/></svg>
   <h3>La prévision apparaîtra ici</h3><p>${!validUs().length?'Collez votre backlog depuis Excel':'Choisissez une cible qui contient des US'}${goodHist().length<3?' et saisissez au moins trois sprints de vélocité':''}. Le calcul se fait sur votre poste ; rien n'est envoyé.</p>
   <p style="margin-top:12px"><button class="btn" data-act="example">Charger l'exemple</button> <button class="btn">Importer un JSON</button></p></div></div>`}
-  R=sim(tgPts(S.tg));
-  const nb=badUs().length,nh=badHist().length;
-  const banner=nb||nh?`<div class="err" style="margin:0 0 12px"><b>Prévision calculée sans ${[nb?`${nb} US`:'',nh?`${nh} sprint`:''].filter(Boolean).join(' et ')}</b> : corrigez les cases en rouge pour les inclure.</div>`:'';
-  const t=tgOf(S.tg)[1];
-  return `${banner}<div class="top2">${kpis(R)}${compare()}</div>${chart(R)}
-  <div class="hyp"><span class="tag">${t} · ${R.tp} points</span><span class="tag">${goodHist().length} sprints d'historique</span><span class="tag">Échéance ${S.dl} sprints</span><span class="tag">Graine 20261208</span><span class="tag ok">Paramètres par défaut</span><span class="gnote">Gauss : sans run, feedback ni équipe</span></div>`;
+  R=sim(tgPts(S.tg),share(S.tg));
+  const tm=teamModel(),base=tm.changed?sim(tgPts(S.tg),share(S.tg),{noTeam:true}):null;
+  const nb=badUs().length,nh=badHist().length,ne=tm.bad;
+  const banner=nb||nh||ne?`<div class="err" style="margin:0 0 12px"><b>Prévision calculée sans ${[nb?`${nb} US`:'',nh?`${nh} sprint`:'',ne?"le changement d'équipe":''].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' ni $1')}</b> : corrigez les cases en rouge pour les inclure.</div>`:'';
+  const t=tgOf(S.tg)[1],{r0,r1,fb}=S.sc;
+  const hy=[`${t} · ${R.tp} points`,`${goodHist().length} sprints d'historique`,`Échéance ${S.dl} sprints`,
+    r0||r1?`Run ${r0} → ${r1}&nbsp;%`:'Sans run',fb?`${fmt(fb)} US de feedback par review`:'Sans feedback',
+    tm.changed?`Équipe : ${teamChange(tm)} au sprint ${tm.C}`:'Équipe inchangée','Graine 20261208'];
+  return `${banner}<div class="top2">${kpis(R)}${compare()}</div>${effects(R,base)}${chart(R)}
+  <div class="hyp">${hy.map(x=>`<span class="tag">${x}</span>`).join('')}<span class="tag ok">Paramètres par défaut</span><span class="gnote">Gauss : sans run, feedback ni équipe</span></div>`;
 }
 const card=(n,t,sub,body)=>`<section class="card"><h2>${n?`<span class="num">${n}</span>`:''}${t}</h2>${sub?`<p class="sub">${sub}</p>`:''}${body}</section>`;
 
@@ -471,6 +594,10 @@ function bindLeft(){
   const tg=L.querySelector('#tg');if(tg)tg.onchange=()=>{S.tg=tg.value;renderLeft();renderRight()};
   const dl=L.querySelector('#dl');if(dl)dl.oninput=e=>setDl(+e.target.value);
   L.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>setDl(S.dl+ +b.dataset.dd));
+  L.querySelectorAll('input[data-rg]').forEach(e=>e.oninput=()=>{if(e.id==='cs')S.team.cs=+e.value;else S.sc[e.id]=+e.value;refreshOpt();renderRight()});
+  L.querySelectorAll('input[data-tm]').forEach(e=>e.onchange=()=>{S.team[e.dataset.tm]=e.value.trim();setTimeout(()=>{renderLeft();renderRight()},0)});
+  const bn=L.querySelector('#bn');if(bn)bn.onchange=()=>{S.team.bn=bn.value;refreshOpt();renderRight()};
+  L.querySelectorAll('details[data-open]').forEach(d=>d.ontoggle=()=>{S.open[d.dataset.open]=d.open});
 }
 function bindRight(){
   const res=document.getElementById('res');
@@ -492,7 +619,7 @@ document.querySelectorAll('footer.skf button[data-s]').forEach(b=>b.onclick=()=>
 
 /* ---------- Aide : Monte Carlo et loi de Gauss, en clair ---------- */
 /* Paramètres de l'évolution d'équipe (ébauche, AGENTS.md) : rampe, accompagnement, réserve du goulot, bruit. */
-const TEAM={ramp:[0.3,0.6,0.9],mentor:[0.2,0.2,0.1],slack:0.25,noise:[0.2,0.1]};
+const TEAM=MODEL;
 /* Exemple de l'aide : un développeur arrive dans une équipe de 4 dév et 1 testeur ; les dév étaient le goulot. */
 function teamExample(){const d0=4,arr=1,pct=x=>Math.round(x*100);
   const cap=j=>{const k=j-1,dev=j>3?d0+arr:d0-TEAM.mentor[k]*arr+arr*TEAM.ramp[k];return Math.min(dev/d0,1+TEAM.slack)};
