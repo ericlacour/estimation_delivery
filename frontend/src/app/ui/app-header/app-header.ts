@@ -1,5 +1,5 @@
 import { Component, ElementRef, inject, viewChild } from '@angular/core';
-import { ForecastService } from '../../forecast/forecast.service';
+import { ForecastStore } from '../../forecast/forecast-store';
 import { HelpDialog } from '../help-dialog/help-dialog';
 import { PARAMETERS_LABEL } from '../labels';
 
@@ -14,7 +14,7 @@ import { PARAMETERS_LABEL } from '../labels';
   host: { class: 'app-header' },
 })
 export class AppHeader {
-  private readonly service = inject(ForecastService);
+  private readonly store = inject(ForecastStore);
   private readonly confirmDialog =
     viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
   private readonly newButton = viewChild.required<ElementRef<HTMLButtonElement>>('newButton');
@@ -27,7 +27,7 @@ export class AppHeader {
 
   /** « Effacer » : la prévision et le brouillon local sont effacés. */
   protected erase(): void {
-    this.service.reset();
+    this.store.reset();
     this.confirmDialog().nativeElement.close();
   }
 
