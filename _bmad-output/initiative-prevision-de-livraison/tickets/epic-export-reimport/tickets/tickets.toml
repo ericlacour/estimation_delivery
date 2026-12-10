@@ -1,0 +1,48 @@
+# Stories de E05, dans l'ordre de construction. S1 et S2 forment un seul couloir de code : model, forecast (store) et ui.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Le PO exporte sa prévision en JSON et la réimporte à l'identique"
+description = "Le PO exporte la prévision en cours dans un fichier JSON daté, puis la réimporte et retrouve les mêmes saisies et les mêmes résultats ; un fichier abîmé ou d'une version inconnue est refusé avec sa raison."
+verify = "Avec `npm run preview`, charger l'exemple, exporter le JSON, cliquer « Nouvelle prévision », réimporter le fichier : saisies identiques et P85 Monte Carlo 6, Gauss 6, 83 % / 81 %. Importer `contract/examples/invalide-version-inconnue.json` : refusé, rien ne change."
+covers = ["E05-REQ-01", "E05-REQ-02", "E05-REQ-03", "E05-REQ-04", "E05-REQ-05", "E05-REQ-06", "E05-REQ-07", "E05-REQ-08", "E05-REQ-09", "E05-REQ-10"]
+okrs = ["OKR-1"]
+invariants = ["INV-6", "INV-7", "INV-8", "INV-9", "INV-10", "INV-12"]
+context = ["_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "contract/forecast.schema.json", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html"]
+references = ["architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-5, AD-6, AD-11)", "contract — contract/forecast.schema.json", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html"]
+after = ["epic-premiere-prevision"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Le PO retrouve son brouillon, même écrit par une version plus récente"
+description = "Le brouillon local est lu comme un import, avec les mêmes conversions ; un brouillon d'une version plus récente est gardé et signalé au lieu d'être supprimé, et « Nouvelle prévision » rappelle d'exporter avant d'effacer."
+verify = "Avec `npm run preview`, écrire dans le stockage local un brouillon `schemaVersion` 9 puis recharger : écran vide, avertissement, brouillon toujours présent ; une première saisie le remplace. Un brouillon v1 revient converti, avec les mêmes résultats."
+covers = ["E05-REQ-11", "E05-REQ-12", "E05-REQ-13", "E05-REQ-14"]
+okrs = ["OKR-1"]
+invariants = ["INV-9", "INV-10", "INV-12"]
+context = ["_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "contract/forecast.schema.json", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md"]
+references = ["architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-2, AD-5, AD-11)", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#state-patterns", "retrospective — _bmad-output/initiative-prevision-de-livraison/tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md (R4, D2)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Le PO exporte le PDF pour la direction de programme"
+description = "Le PO exporte un PDF qui montre le résultat et toutes les hypothèses de la prévision, selon la charte."
+verify = "À écrire après OQ-4."
+covers = []
+okrs = ["OKR-3"]
+invariants = ["INV-5", "INV-6", "INV-12"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+unknown = "Que montre le PDF et comment est-il produit (OQ-4 avec Sally, technique avec Winston) ?"
