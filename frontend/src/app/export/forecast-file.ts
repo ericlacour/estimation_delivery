@@ -1,4 +1,4 @@
-import { Forecast, ParsedForecast, parseForecast } from '../model';
+import { Forecast, ParsedForecast, parseForecastText } from '../model';
 
 /** Date locale `AAAA-MM-JJ` : celle que le PO lit sur son calendrier, pas la date UTC. */
 export function localIsoDate(date: Date): string {
@@ -22,14 +22,9 @@ export function serializeForecast(forecast: Forecast, date: Date): string {
 
 /**
  * Relit un fichier exporté : texte JSON, version lue d'abord, validé et converti par `model`
- * (INV-9, INV-10). Un fichier fautif est refusé en entier, avec sa raison.
+ * (INV-9, INV-10), par la même lecture que le brouillon local (E05-REQ-11). Un fichier fautif est
+ * refusé en entier, avec sa raison.
  */
 export function readForecastFile(text: string): ParsedForecast {
-  let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return { ok: false, reason: "ce n'est pas du JSON" };
-  }
-  return parseForecast(value);
+  return parseForecastText(text);
 }

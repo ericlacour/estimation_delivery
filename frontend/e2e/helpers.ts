@@ -101,3 +101,17 @@ export async function pasteMore(
 export function comparisonRows(page: Page): Locator {
   return page.locator('.comparison-table tbody tr');
 }
+
+/** Chiffres de la prévision affichée : indicateurs Monte Carlo et Gauss, puis la comparaison. */
+export async function shownFigures(page: Page): Promise<Record<string, string | string[]>> {
+  const rows = comparisonRows(page);
+  return {
+    p85: await textOf(page.getByTestId('p85')),
+    p50: await textOf(page.getByTestId('p50')),
+    chances: await textOf(page.getByTestId('chances')),
+    gaussP85: await textOf(page.getByTestId('gauss-p85')),
+    gaussP50: await textOf(page.getByTestId('gauss-p50')),
+    gaussChances: await textOf(page.getByTestId('gauss-chances')),
+    comparison: await Promise.all((await rows.all()).map((row) => textOf(row))),
+  };
+}

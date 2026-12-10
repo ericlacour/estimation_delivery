@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { isSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -9,6 +11,7 @@ import {
   createEmptyForecast,
   createExampleForecast,
   parseForecast,
+  parseForecastText,
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 import { ForecastStore } from './forecast-store';
@@ -98,17 +101,86 @@ describe('ForecastStore et ForecastService', () => {
       expect(reloaded.service.draftNotice()).toBeNull();
     });
 
-    it('écarte un brouillon hors schéma, avec sa raison', () => {
-      storage.setItem(DRAFT_KEY, JSON.stringify({ schemaVersion: 9 }));
+    it('écarte un brouillon hors schéma, avec sa raison (INV-9)', () => {
+      storage.setItem(DRAFT_KEY, JSON.stringify({ schemaVersion: 2, seed: 1 }));
       const reloaded = reload();
       expect(reloaded.service.forecast()).toEqual(createEmptyForecast());
-      expect(reloaded.service.draftNotice()).toContain('illisible');
-      expect(reloaded.service.draftNotice()).toContain(
-        "il vient d'une version plus récente de l'outil (version 9)",
+      expect(reloaded.service.draftNotice()).toBe(
+        'Le brouillon enregistré était illisible et a été écarté : champ « exportedAt » manquant.',
       );
       expect(storage.getItem(DRAFT_KEY)).toBeNull();
       reloaded.store.addUserStory();
       expect(reloaded.service.draftNotice()).toBeNull();
+    });
+
+    it('écarte un brouillon v1 hors schéma (INV-9)', () => {
+      storage.setItem(DRAFT_KEY, JSON.stringify({ schemaVersion: 1 }));
+      const reloaded = reload();
+      expect(reloaded.service.draftNotice()).toContain('illisible et a été écarté');
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+    });
+
+    describe('brouillon d’une version plus récente (E05-REQ-12, 13)', () => {
+      const NEWER = '{"schemaVersion":9,"futur":{"champ":[1,2,3]}}';
+      const NOTICE =
+        "Le brouillon enregistré vient d'une version plus récente de l'outil (version 9) : il est gardé, mais cette version ne sait pas le lire. Votre première saisie le remplacera.";
+
+      it('le garde tel quel au démarrage, avec un message, et démarre vide', () => {
+        storage.setItem(DRAFT_KEY, NEWER);
+        const reloaded = reload();
+        TestBed.tick();
+        expect(reloaded.service.forecast()).toEqual(createEmptyForecast());
+        expect(reloaded.service.draftNotice()).toBe(NOTICE);
+        expect(storage.getItem(DRAFT_KEY)).toBe(NEWER);
+        expect(reloaded.service.draftSaveError()).toBeNull();
+        // Tant que rien n'a changé, un nouveau rechargement redonne le même message.
+        const again = reload();
+        TestBed.tick();
+        expect(again.service.draftNotice()).toBe(NOTICE);
+        expect(storage.getItem(DRAFT_KEY)).toBe(NEWER);
+      });
+
+      it('le remplace par la Prévision à la première mutation', () => {
+        storage.setItem(DRAFT_KEY, NEWER);
+        const reloaded = reload();
+        TestBed.tick();
+        reloaded.store.setVelocityHistory('20;22;24');
+        expect(reloaded.service.draftNotice()).toBeNull();
+        TestBed.tick();
+        expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toEqual(reloaded.service.forecast());
+      });
+
+      it('le remplace par la Prévision chargée (exemple, import)', () => {
+        storage.setItem(DRAFT_KEY, NEWER);
+        const reloaded = reload();
+        TestBed.tick();
+        reloaded.store.loadExample();
+        TestBed.tick();
+        expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toEqual(createExampleForecast());
+      });
+
+      it('le retire par « Effacer »', () => {
+        storage.setItem(DRAFT_KEY, NEWER);
+        const reloaded = reload();
+        TestBed.tick();
+        reloaded.store.reset();
+        expect(reloaded.service.draftNotice()).toBeNull();
+        TestBed.tick();
+        expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      });
+
+      it('le garde quand une mutation est sans effet', () => {
+        storage.setItem(DRAFT_KEY, NEWER);
+        const reloaded = reload();
+        TestBed.tick();
+        reloaded.store.updateUserStory(0, 'title', 'Login');
+        reloaded.store.refuseImport('ce n’est pas du JSON');
+        reloaded.store.replaceBacklogFromPaste('Titre;Points;Priorité');
+        reloaded.store.setDeadline(reloaded.service.forecast().deadline);
+        TestBed.tick();
+        expect(storage.getItem(DRAFT_KEY)).toBe(NEWER);
+        expect(reloaded.service.draftNotice()).toBe(NOTICE);
+      });
     });
 
     it('convertit un brouillon v1 en v2 au démarrage, mêmes saisies et même graine (INV-10)', () => {
@@ -121,6 +193,23 @@ describe('ForecastStore et ForecastService', () => {
       expect(reloaded.service.forecast()).toEqual(createExampleForecast());
       TestBed.tick();
       expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(2);
+    });
+
+    it('relit le brouillon v1 du contrat comme son import : même Prévision, mêmes résultats (E05-REQ-11)', () => {
+      const text = readFileSync(
+        join(resolve(process.cwd(), '..', 'contract'), 'examples', 'valide-moscow.json'),
+        'utf8',
+      );
+      const imported = parseForecastText(text);
+      expect(imported.ok).toBe(true);
+      store.load(imported.ok ? imported.forecast : createEmptyForecast());
+      const result = service.result();
+      storage.setItem(DRAFT_KEY, text);
+      const reloaded = reload();
+      expect(reloaded.service.draftNotice()).toBeNull();
+      expect(reloaded.service.forecast()).toEqual(imported.ok && imported.forecast);
+      expect(reloaded.service.forecast().schemaVersion).toBe(2);
+      expect(reloaded.service.result()).toEqual(result);
     });
 
     it('écarte un brouillon qui n’est pas du JSON', () => {

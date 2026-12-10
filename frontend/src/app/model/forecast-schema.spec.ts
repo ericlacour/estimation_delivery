@@ -5,6 +5,7 @@ import {
   createEmptyForecast,
   createExampleForecast,
   parseForecast,
+  parseForecastText,
   SCHEMA_VERSION,
 } from './forecast-format';
 import { DEFAULT_SEED, DEADLINE_MAX, DEADLINE_MIN, TRIAL_COUNT } from './model-parameters';
@@ -165,11 +166,26 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     expect(parseForecast(newer)).toEqual({
       ok: false,
       reason: "il vient d'une version plus récente de l'outil (version 9)",
+      newerVersion: 9,
     });
     expect(parseForecast({ schemaVersion: 3 })).toEqual({
       ok: false,
       reason: "il vient d'une version plus récente de l'outil (version 3)",
+      newerVersion: 3,
     });
+  });
+
+  it('ne marque « version plus récente » que ce refus-là (E05-REQ-12)', () => {
+    // Versions 9 et 99 : toutes deux plus récentes que la version courante.
+    const NEWER_EXAMPLES = ['invalide-version-plus-recente.json', 'invalide-version-inconnue.json'];
+    for (const name of readdirSync(EXAMPLES_DIR).filter((file) => file.startsWith('invalide-'))) {
+      const parsed = parseForecast(readExample(name));
+      expect(parsed.ok).toBe(false);
+      const newer = !parsed.ok && parsed.newerVersion !== undefined;
+      expect(newer, name).toBe(NEWER_EXAMPLES.includes(name));
+    }
+    expect(parseForecast({ schemaVersion: 2.5 })).not.toHaveProperty('newerVersion');
+    expect(parseForecast({ schemaVersion: '9' })).not.toHaveProperty('newerVersion');
   });
 
   it('refuse une v1 qui porte les champs de la v2, et une v2 qui ne les porte pas', () => {
@@ -207,5 +223,25 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     const parsed = parseForecast(shuffled);
     expect(parsed).toEqual({ ok: true, forecast: v2 });
     expect(parsed.ok && JSON.stringify(parsed.forecast)).toBe(JSON.stringify(v2));
+  });
+});
+
+describe('parseForecastText, seule lecture du texte JSON (E05-REQ-11)', () => {
+  it('rend le même verdict que parseForecast sur chaque exemple du contrat', () => {
+    for (const name of readdirSync(EXAMPLES_DIR)) {
+      const text = readFileSync(join(EXAMPLES_DIR, name), 'utf8');
+      expect(parseForecastText(text), name).toEqual(parseForecast(JSON.parse(text)));
+    }
+  });
+
+  it('refuse un texte qui n’est pas du JSON', () => {
+    expect(parseForecastText('{abc')).toEqual({ ok: false, reason: "ce n'est pas du JSON" });
+    expect(parseForecastText('')).toEqual({ ok: false, reason: "ce n'est pas du JSON" });
+  });
+
+  it('convertit un texte v1 en v2 (INV-10)', () => {
+    const text = readFileSync(join(EXAMPLES_DIR, 'valide-moscow.json'), 'utf8');
+    const parsed = parseForecastText(text);
+    expect(parsed.ok && parsed.forecast.schemaVersion).toBe(SCHEMA_VERSION);
   });
 });
