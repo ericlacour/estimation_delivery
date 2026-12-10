@@ -26,7 +26,7 @@ import {
   summarizeTarget,
   targetOptionsFor,
 } from './forecast-calculation';
-import { ForecastStore } from './forecast-store';
+import { ForecastStore, ImportRefusal } from './forecast-store';
 
 /**
  * Lecture de la Prévision (AD-11) : signaux calculés à partir de `ForecastStore`, par les
@@ -45,6 +45,9 @@ export class ForecastService {
 
   /** Message quand le brouillon ne peut pas être enregistré (INV-11 : rien n'est avalé). */
   readonly draftSaveError: Signal<string | null> = this.#store.draftSaveError;
+
+  /** Raison du dernier import refusé ; effacée au prochain changement de la Prévision (INV-9). */
+  readonly importRefusal: Signal<ImportRefusal | null> = this.#store.importRefusal;
 
   readonly backlog: Signal<ValidatedBacklog> = computed(() => {
     const { userStories, technique } = this.forecast();

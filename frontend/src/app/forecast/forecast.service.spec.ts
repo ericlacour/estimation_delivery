@@ -7,6 +7,7 @@ import {
   Forecast,
   TRIAL_COUNT,
   createEmptyForecast,
+  createExampleForecast,
   parseForecast,
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
@@ -102,10 +103,24 @@ describe('ForecastStore et ForecastService', () => {
       const reloaded = reload();
       expect(reloaded.service.forecast()).toEqual(createEmptyForecast());
       expect(reloaded.service.draftNotice()).toContain('illisible');
-      expect(reloaded.service.draftNotice()).toContain('champ « seed » manquant');
+      expect(reloaded.service.draftNotice()).toContain(
+        "il vient d'une version plus récente de l'outil (version 9)",
+      );
       expect(storage.getItem(DRAFT_KEY)).toBeNull();
       reloaded.store.addUserStory();
       expect(reloaded.service.draftNotice()).toBeNull();
+    });
+
+    it('convertit un brouillon v1 en v2 au démarrage, mêmes saisies et même graine (INV-10)', () => {
+      const v1 = { ...createExampleForecast(), schemaVersion: 1 } as Record<string, unknown>;
+      delete v1['exportedAt'];
+      delete v1['trials'];
+      storage.setItem(DRAFT_KEY, JSON.stringify(v1));
+      const reloaded = reload();
+      expect(reloaded.service.draftNotice()).toBeNull();
+      expect(reloaded.service.forecast()).toEqual(createExampleForecast());
+      TestBed.tick();
+      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(2);
     });
 
     it('écarte un brouillon qui n’est pas du JSON', () => {
@@ -159,6 +174,69 @@ describe('ForecastStore et ForecastService', () => {
       expect(result.monteCarlo.p50).toBe(5);
       expect(result.monteCarlo.p85).toBe(6);
       expect(result.monteCarlo.chancesWithinDeadline).toBe(0.8317);
+    });
+  });
+
+  describe('réimport (E05)', () => {
+    /** `contract/examples/valide-moscow.json`, au format v1. */
+    const V1_MOSCOW = {
+      schemaVersion: 1,
+      seed: 20261208,
+      technique: 'moscow',
+      userStories: [
+        { title: 'Connexion SSO', points: '8', priority: 'M' },
+        { title: 'Calcul P50 / P85', points: '13', priority: 'Must' },
+        { title: 'Export PDF du rapport', points: '8?', priority: 'S' },
+        { title: 'Mode sombre', points: '2,5', priority: 'C' },
+      ],
+      target: { kind: 'mustShould' },
+      velocityHistory: '28 ; 35 ; 22 ; abc ; 31',
+      deadline: 6,
+    };
+
+    it('donne à la Prévision v1 convertie le même Résultat que l’originale (E05-REQ-10, INV-10)', () => {
+      const parsed = parseForecast(V1_MOSCOW);
+      expect(parsed.ok).toBe(true);
+      const converted = (parsed as { forecast: Forecast }).forecast;
+      // L'originale, telle qu'un export v2 l'écrirait : mêmes saisies et même graine.
+      const original = {
+        ...createEmptyForecast(),
+        ...V1_MOSCOW,
+        schemaVersion: 2,
+        exportedAt: '2026-12-10',
+      } as Forecast;
+      store.load(original);
+      const expected = { result: service.result(), comparison: service.comparison() };
+      expect(expected.result).not.toBeNull();
+      store.reset();
+      store.load(converted);
+      expect(service.forecast()).toEqual({ ...original, exportedAt: null });
+      expect(service.result()).toEqual(expected.result);
+      expect(service.comparison()).toEqual(expected.comparison);
+    });
+
+    it('garde le refus d’import jusqu’au prochain changement, sans toucher la Prévision ni le brouillon (E05-REQ-08)', () => {
+      store.loadExample();
+      TestBed.tick();
+      const draft = storage.getItem(DRAFT_KEY);
+      const forecast = service.forecast();
+      store.refuseImport("ce n'est pas du JSON");
+      TestBed.tick();
+      const first = service.importRefusal();
+      expect(first?.reason).toBe("ce n'est pas du JSON");
+      store.refuseImport("ce n'est pas du JSON");
+      expect(service.importRefusal()?.reason).toBe("ce n'est pas du JSON");
+      expect(service.importRefusal()?.id).not.toBe(first?.id);
+      expect(service.forecast()).toBe(forecast);
+      expect(storage.getItem(DRAFT_KEY)).toBe(draft);
+      store.setDeadline(7);
+      expect(service.importRefusal()).toBeNull();
+      store.refuseImport('champ « seed » manquant');
+      store.load(createExampleForecast());
+      expect(service.importRefusal()).toBeNull();
+      store.refuseImport('champ « seed » manquant');
+      store.reset();
+      expect(service.importRefusal()).toBeNull();
     });
   });
 

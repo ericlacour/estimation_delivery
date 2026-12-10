@@ -1,4 +1,11 @@
 <app-header />
+@for (refusal of importRefusals(); track refusal.id) {
+  <div class="import-refusal-row">
+    <div class="alert import-refusal" role="alert" data-testid="import-refusal">
+      <b>Fichier refusé :</b> {{ refusal.reason }}.
+    </div>
+  </div>
+}
 <main class="layout">
   <div class="inputs-column">
     <app-backlog-card />

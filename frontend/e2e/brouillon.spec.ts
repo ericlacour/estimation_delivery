@@ -93,7 +93,7 @@ test('E01-REQ-25 : la prévision revient identique au rechargement', async ({ pa
     chances: await textOf(page.getByTestId('chances')),
   };
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), DRAFT_KEY);
-  expect(saved.schemaVersion).toBe(1);
+  expect(saved.schemaVersion).toBe(2);
   expect(saved.userStories[0].points).toBe('13');
 
   await page.reload();

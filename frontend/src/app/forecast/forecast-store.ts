@@ -20,6 +20,12 @@ import {
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 
+/** Import refusé : sa raison, et un numéro propre à chaque refus. */
+export interface ImportRefusal {
+  readonly id: number;
+  readonly reason: string;
+}
+
 /** Case modifiable d'une US. */
 export type UserStoryField = keyof RawUserStory;
 
@@ -40,6 +46,18 @@ export class ForecastStore {
 
   /** Message quand le brouillon ne peut pas être enregistré (INV-11 : rien n'est avalé). */
   readonly draftSaveError: Signal<string | null> = this.saveError.asReadonly();
+
+  private readonly refusal = signal<ImportRefusal | null>(null);
+
+  /** Numéro du dernier refus : deux refus de même raison restent deux valeurs distinctes. */
+  private refusalCount = 0;
+
+  /**
+   * Dernier import refusé, avec sa raison (INV-9) ; effacé au prochain changement de la Prévision.
+   * Le refus ne touche ni la Prévision ni le brouillon (E05-REQ-08). Chaque refus a un nouvel `id`,
+   * pour que l'alerte soit recréée et annoncée de nouveau.
+   */
+  readonly importRefusal: Signal<ImportRefusal | null> = this.refusal.asReadonly();
 
   private readonly state = signal<Forecast>(this.readDraft());
 
@@ -77,10 +95,12 @@ export class ForecastStore {
 
   /**
    * Remplace toute la Prévision, déjà validée et convertie par `model` (« Effacer », exemple,
-   * réimport) : le message de brouillon écarté s'efface et la mémoire des N repart de sa cible.
+   * réimport) : les messages de brouillon écarté et d'import refusé s'effacent, et la mémoire des N
+   * repart de sa cible.
    */
   load(forecast: Forecast): void {
     this.notice.set(null);
+    this.refusal.set(null);
     this.state.set(forecast);
     this.typed.set(rememberedNoteMax(forecast, true));
     this.last.set(rememberedNoteMax(forecast, false));
@@ -200,8 +220,14 @@ export class ForecastStore {
     this.update({ deadline: clamped });
   }
 
+  /** Signale un import refusé, avec sa raison ; la Prévision et le brouillon restent tels quels. */
+  refuseImport(reason: string): void {
+    this.refusal.set({ id: ++this.refusalCount, reason });
+  }
+
   private update(changes: Partial<Forecast>): void {
     this.notice.set(null);
+    this.refusal.set(null);
     this.state.update((forecast) => ({ ...forecast, ...changes }));
     const { target } = this.state();
     if (target.kind === 'notesUpTo' && target.noteMax !== undefined) {
