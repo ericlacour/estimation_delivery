@@ -35,10 +35,13 @@ export function createEmptyForecast(): Forecast {
   };
 }
 
-/** Prévision lue, ou raison du refus. */
+/**
+ * Prévision lue, ou raison du refus. Un refus pour version plus récente porte aussi cette version
+ * (`newerVersion`) : le brouillon est alors gardé au lieu d'être écarté (E05-REQ-12).
+ */
 export type ParsedForecast =
   | { readonly ok: true; readonly forecast: Forecast }
-  | { readonly ok: false; readonly reason: string };
+  | { readonly ok: false; readonly reason: string; readonly newerVersion?: number };
 
 const TECHNIQUE_VALUES: readonly string[] = TECHNIQUES;
 /** Clés du format v1 (`contract/forecast.schema.v1.json`), dans l'ordre du schéma. */
@@ -87,7 +90,10 @@ export function parseForecast(value: unknown): ParsedForecast {
   }
   const version = value['schemaVersion'];
   if (Number.isInteger(version) && (version as number) > SCHEMA_VERSION) {
-    return refuse(`il vient d'une version plus récente de l'outil (version ${version})`);
+    return {
+      ...refuse(`il vient d'une version plus récente de l'outil (version ${version})`),
+      newerVersion: version as number,
+    };
   }
   if (version === 1) {
     const inputs = checkKeys(value, FORECAST_V1_KEYS) ?? parseInputs(value);
@@ -115,6 +121,20 @@ export function parseForecast(value: unknown): ParsedForecast {
     ok: true,
     forecast: { schemaVersion: SCHEMA_VERSION, exportedAt, trials: TRIAL_COUNT, ...inputs.inputs },
   };
+}
+
+/**
+ * Lit une Prévision écrite en texte JSON : seule lecture du fichier importé et du brouillon local
+ * (E05-REQ-11), pour qu'ils aient le même verdict, la même raison et la même conversion.
+ */
+export function parseForecastText(text: string): ParsedForecast {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return refuse("ce n'est pas du JSON");
+  }
+  return parseForecast(value);
 }
 
 /**

@@ -16,7 +16,7 @@ import {
   defaultTargetFor,
   isSameForecast,
   isTargetOf,
-  parseForecast,
+  parseForecastText,
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 
@@ -39,7 +39,7 @@ export class ForecastStore {
 
   private readonly notice = signal<string | null>(null);
 
-  /** Message sur un brouillon écarté au démarrage ; effacé à la première saisie. */
+  /** Message sur un brouillon écarté ou gardé au démarrage ; effacé à la première saisie. */
   readonly draftNotice: Signal<string | null> = this.notice.asReadonly();
 
   private readonly saveError = signal<string | null>(null);
@@ -58,6 +58,13 @@ export class ForecastStore {
    * pour que l'alerte soit recréée et annoncée de nouveau.
    */
   readonly importRefusal: Signal<ImportRefusal | null> = this.refusal.asReadonly();
+
+  /**
+   * Brouillon d'une version plus récente gardé au démarrage (E05-REQ-12) : rien n'est écrit dans le
+   * brouillon tant que la Prévision n'a pas changé. Levé par `update` et `load`, avant le changement.
+   * Déclaré avant `state`, dont l'initialisation lit le brouillon.
+   */
+  private keepNewerDraft = false;
 
   private readonly state = signal<Forecast>(this.readDraft());
 
@@ -99,6 +106,7 @@ export class ForecastStore {
    * repart de sa cible.
    */
   load(forecast: Forecast): void {
+    this.keepNewerDraft = false;
     this.notice.set(null);
     this.refusal.set(null);
     this.state.set(forecast);
@@ -226,16 +234,26 @@ export class ForecastStore {
   }
 
   private update(changes: Partial<Forecast>): void {
-    this.notice.set(null);
+    const next = { ...this.state(), ...changes };
+    // Une mutation sans effet garde le brouillon plus récent et son message (E05-REQ-12). L'état
+    // reçoit quand même un nouvel objet : les champs de l'écran se resynchronisent (E02-REQ-22).
+    if (!isSameForecast(next, this.state())) {
+      this.keepNewerDraft = false;
+      this.notice.set(null);
+    }
     this.refusal.set(null);
-    this.state.update((forecast) => ({ ...forecast, ...changes }));
+    this.state.set(next);
     const { target } = this.state();
     if (target.kind === 'notesUpTo' && target.noteMax !== undefined) {
       this.last.set(target.noteMax);
     }
   }
 
-  /** Lit le brouillon ; un brouillon hors schéma est écarté, avec un message (E01-REQ-25). */
+  /**
+   * Lit le brouillon, par la même lecture que l'import (E05-REQ-11). Un brouillon d'une version plus
+   * récente est gardé tel quel, avec un message, et la Prévision démarre vide (E05-REQ-12) ; un
+   * brouillon hors schéma est écarté, avec un message (E01-REQ-25).
+   */
   private readDraft(): Forecast {
     let text: string | null;
     try {
@@ -246,23 +264,30 @@ export class ForecastStore {
     if (text === null) {
       return createEmptyForecast();
     }
-    let reason: string;
-    try {
-      const parsed = parseForecast(JSON.parse(text));
-      if (parsed.ok) {
-        return parsed.forecast;
-      }
-      reason = parsed.reason;
-    } catch {
-      reason = "ce n'est pas du JSON";
+    const parsed = parseForecastText(text);
+    if (parsed.ok) {
+      return parsed.forecast;
+    }
+    if (parsed.newerVersion !== undefined) {
+      this.keepNewerDraft = true;
+      this.notice.set(
+        `Le brouillon enregistré vient d'une version plus récente de l'outil (version ${parsed.newerVersion}) : il est gardé, mais cette version ne sait pas le lire. Votre première saisie le remplacera.`,
+      );
+      return createEmptyForecast();
     }
     this.removeDraft();
-    this.notice.set(`Le brouillon enregistré était illisible et a été écarté : ${reason}.`);
+    this.notice.set(`Le brouillon enregistré était illisible et a été écarté : ${parsed.reason}.`);
     return createEmptyForecast();
   }
 
-  /** Enregistre la Prévision ; une Prévision vide n'est pas un brouillon : la clé est retirée. */
+  /**
+   * Enregistre la Prévision ; une Prévision vide n'est pas un brouillon : la clé est retirée. Rien
+   * n'est écrit tant qu'un brouillon plus récent est gardé (E05-REQ-12).
+   */
   private writeDraft(forecast: Forecast): void {
+    if (this.keepNewerDraft) {
+      return;
+    }
     try {
       if (!this.storage) {
         throw new Error('stockage local inaccessible');

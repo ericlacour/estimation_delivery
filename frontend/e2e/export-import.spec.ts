@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Download, Locator, Page, expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020';
-import { backlogRows, comparisonRows, textOf } from './helpers';
+import { backlogRows, shownFigures, textOf } from './helpers';
 
 // Les tests partent du dossier `frontend/`.
 const CONTRACT_DIR = resolve(process.cwd(), '..', 'contract');
@@ -89,20 +89,6 @@ async function exportJson(page: Page): Promise<Download> {
 
 async function readDownload(download: Download): Promise<string> {
   return readFileSync(await download.path(), 'utf8');
-}
-
-/** Chiffres de la prévision affichée : indicateurs Monte Carlo et Gauss, puis la comparaison. */
-async function shownFigures(page: Page): Promise<Record<string, string | string[]>> {
-  const rows = comparisonRows(page);
-  return {
-    p85: await textOf(page.getByTestId('p85')),
-    p50: await textOf(page.getByTestId('p50')),
-    chances: await textOf(page.getByTestId('chances')),
-    gaussP85: await textOf(page.getByTestId('gauss-p85')),
-    gaussP50: await textOf(page.getByTestId('gauss-p50')),
-    gaussChances: await textOf(page.getByTestId('gauss-chances')),
-    comparison: await Promise.all((await rows.all()).map((row) => textOf(row))),
-  };
 }
 
 function readDraft(page: Page): Promise<string | null> {

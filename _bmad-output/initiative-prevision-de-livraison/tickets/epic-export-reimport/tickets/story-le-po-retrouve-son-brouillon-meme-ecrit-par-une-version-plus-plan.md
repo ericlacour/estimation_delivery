@@ -3,14 +3,14 @@ title: "Le PO retrouve son brouillon, même écrit par une version plus récente
 type: feature
 ticket: '2'
 created: '2026-12-10'
-status: draft
-baseline_revision: ''
+status: built
+baseline_revision: '711ffdbc64566bba01710d877fde17e73af51a0f'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md
@@ -62,11 +62,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/forecast-format.ts` + `forecast-schema.spec.ts` -- `newerVersion` sur le refus, `parseForecastText` -- E05-REQ-11, 12.
-- [ ] `frontend/src/app/export/forecast-file.ts` + spec -- délègue à `parseForecastText` -- une seule lecture.
-- [ ] `frontend/src/app/forecast/forecast-store.ts` + `forecast.service.spec.ts` -- garde du brouillon plus récent, drapeau d'écriture, message ; tests : brouillon gardé tel quel après démarrage, remplacé à la première mutation (et retiré par `reset`), brouillon v1 converti, brouillon illisible écarté.
-- [ ] `frontend/src/app/ui/app-header/app-header.html` -- rappel d'export -- E05-REQ-14.
-- [ ] `frontend/e2e/brouillon.spec.ts` -- lignes de la matrice : v9 gardé puis remplacé, v1 converti avec les chiffres de l'exemple v1 identiques à son import, illisible écarté, texte de la confirmation.
+- [x] `frontend/src/app/model/forecast-format.ts` + `forecast-schema.spec.ts` -- `newerVersion` sur le refus, `parseForecastText` -- E05-REQ-11, 12.
+- [x] `frontend/src/app/export/forecast-file.ts` + spec -- délègue à `parseForecastText` -- une seule lecture.
+- [x] `frontend/src/app/forecast/forecast-store.ts` + `forecast.service.spec.ts` -- garde du brouillon plus récent, drapeau d'écriture, message ; tests : brouillon gardé tel quel après démarrage, remplacé à la première mutation (et retiré par `reset`), brouillon v1 converti, brouillon illisible écarté.
+- [x] `frontend/src/app/ui/app-header/app-header.html` -- rappel d'export -- E05-REQ-14.
+- [x] `frontend/e2e/brouillon.spec.ts` -- lignes de la matrice : v9 gardé puis remplacé, v1 converti avec les chiffres de l'exemple v1 identiques à son import, illisible écarté, texte de la confirmation.
 
 **Acceptance Criteria:**
 - E05-REQ-12 : QUAND le brouillon vient d'une version plus récente, le message dit qu'il est gardé et que la première saisie le remplacera.
@@ -74,9 +74,22 @@ context:
 
 ## Implementation Notes
 
+- `contract/examples/invalide-version-inconnue.json` porte la version 99 : elle est donc, elle aussi, « plus récente » et marquée `newerVersion` (raison inchangée). Le test des exemples invalides en tient compte.
+- `shownFigures` (chiffres affichés) passe de `e2e/export-import.spec.ts` à `e2e/helpers.ts`, pour comparer dans `brouillon.spec.ts` les chiffres du brouillon v1 à ceux de son import.
+- Le drapeau `keepNewerDraft` est déclaré avant `state` dans `ForecastStore` : l'initialisation de `state` lit le brouillon et le pose.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Passe 1 (quick) — 2026-12-10
+
+Verdicts : high 1, medium 0, low 0, false 0, maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---------|---------|-------|-----------------|
+| 1 | Un collage sans US (ou une autre mutation sans effet) lève la garde et efface le brouillon plus récent | high | patch | `replaceBacklogFromPaste` appelle `update({ userStories: [] })`, l'effet écrit la Prévision vide et retire la clé. `update` ne lève la garde et le message que si la Prévision change ; l'état reçoit toujours un nouvel objet, pour la resynchronisation des champs (E02-REQ-22, test `comparaison.spec.ts:134`). Spec ajoutée. |
+
 
 ## Design Notes
 

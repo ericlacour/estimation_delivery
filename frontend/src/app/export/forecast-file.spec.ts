@@ -7,6 +7,7 @@ import {
   TRIAL_COUNT,
   createEmptyForecast,
   createExampleForecast,
+  parseForecastText,
 } from '../model';
 import { exportFileName, localIsoDate, readForecastFile, serializeForecast } from './forecast-file';
 import { saveTextFile } from './save-file';
@@ -78,7 +79,21 @@ describe('fichier JSON de la Prévision', () => {
     expect(readForecastFile('{"schemaVersion":9,"x":1}')).toEqual({
       ok: false,
       reason: "il vient d'une version plus récente de l'outil (version 9)",
+      newerVersion: 9,
     });
+  });
+
+  it('lit le fichier comme le brouillon : même verdict et même Prévision (E05-REQ-11)', () => {
+    const texts = [
+      serializeForecast(createExampleForecast(), EXPORT_DATE),
+      readFileSync(join(CONTRACT_DIR, 'examples', 'valide-moscow.json'), 'utf8'),
+      '{"schemaVersion":9}',
+      '{"schemaVersion":1}',
+      '{abc',
+    ];
+    for (const text of texts) {
+      expect(readForecastFile(text)).toEqual(parseForecastText(text));
+    }
   });
 });
 
