@@ -1,3 +1,4 @@
+import { pointsThreshold } from './points-threshold';
 import { createSeededRandom, randomIndex } from './seeded-random';
 
 /** Entrée du tirage de quelques futurs, pour l'illustration de l'aide. */
@@ -21,10 +22,11 @@ export function sampleFutures(input: SampleFuturesInput): number[][] {
   }
   const next = createSeededRandom(seed);
   const futures: number[][] = [];
+  const threshold = pointsThreshold(targetPoints);
   for (let future = 0; future < count; future++) {
     const sprints: number[] = [];
     let done = 0;
-    while (done < targetPoints && sprints.length < maxSprints) {
+    while (done < threshold && sprints.length < maxSprints) {
       const velocity = velocities[randomIndex(next, velocities.length)];
       sprints.push(velocity);
       done += velocity;

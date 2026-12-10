@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
-import { ForecastResult, TRIAL_COUNT, formatSprintCount, gaussCapFlag } from '../../model';
+import { ForecastResult, TRIAL_COUNT, formatSprintCount } from '../../model';
 import { formatInteger, formatNumber, formatPercent, formatPoints, formatSprints } from '../format';
 import { missingInputsText } from '../labels';
 
@@ -41,7 +41,9 @@ interface FutureRow {
 /**
  * Fenêtre « Comment ça marche ? » : Monte Carlo et la loi de Gauss expliqués avec les chiffres de
  * la prévision en cours, puis l'écart entre les deux (E01-REQ-28, E02-REQ-14, E02-REQ-15). Les
- * chiffres viennent tous du Résultat (AD-6). Fermée par Échap, × ou un clic à côté ; le focus revient à l'ouvreur.
+ * chiffres viennent du Résultat, des futurs d'illustration et des statistiques de l'historique
+ * du service `forecast` (nombre de sprints, moyenne) ; les paramètres, de `model` (AD-6). Aucun
+ * n'est recalculé ici. Fermée par Échap, × ou un clic à côté ; le focus revient à l'ouvreur.
  */
 @Component({
   selector: 'app-help-dialog',
@@ -100,23 +102,28 @@ export class HelpDialog {
       deadline: formatSprints(result.deadline),
       chances: formatPercent(gauss.chancesWithinDeadline),
       monteCarloChances: formatPercent(result.monteCarlo.chancesWithinDeadline),
-      p50: formatSprintCount(gauss.p50, gaussCapFlag(gauss.cumulative, 0.5)),
-      p85: formatSprintCount(gauss.p85, gaussCapFlag(gauss.cumulative, 0.85)),
+      p50: formatSprintCount(gauss.p50, gauss.p50Capped),
+      p85: formatSprintCount(gauss.p85, gauss.p85Capped),
       bell: drawBell(result),
       bellText: bellText(result),
     };
   });
 
-  /** Bas de l'aide : pourquoi les deux méthodes peuvent s'écarter (E02-REQ-15). */
+  /**
+   * Bas de l'aide : pourquoi les deux méthodes peuvent s'écarter (E02-REQ-15). Tant que run,
+   * feedback et équipe ne sont pas saisis (E03, E04), l'écart ne vient que de la forme de
+   * l'historique : le texte n'en cite pas d'autre cause.
+   */
   protected readonly why = computed(() => {
     const gauss = this.gauss();
     const here = gauss
       ? ` Ici : ${gauss.monteCarloChances} en Monte Carlo, ${gauss.chances} par Gauss, en ${gauss.deadline}.`
       : '';
     return (
-      "Si les deux méthodes donnent presque la même chose, l'historique suffit à prévoir. " +
-      "Si elles s'écartent, c'est que le run, le feedback ou l'équipe pèsent : seule la " +
-      `simulation Monte Carlo en tient compte, la loi de Gauss non.${here}`
+      'Les deux méthodes partent du même historique. Monte Carlo rejoue les vraies vélocités, ' +
+      'avec leurs creux et leurs pics ; la loi de Gauss les résume en une courbe en cloche, ' +
+      "symétrique autour de la moyenne. Avec un historique court ou irrégulier, elles peuvent s'écarter." +
+      here
     );
   });
 
@@ -157,7 +164,8 @@ export class HelpDialog {
 /**
  * Courbe en cloche des points livrés en N sprints (N = échéance) : moyenne N·μ, écart-type σ·√N,
  * comme la loi de Gauss du moteur. La part à droite de la cible est F(N), les chances Gauss.
- * `Math.exp` sert ici au dessin seulement, pas au calcul de la prévision. `null` si σ est nul.
+ * `Math.exp` sert ici au dessin seulement, pas au calcul de la prévision. `null` si σ est nul :
+ * le moteur le rend exactement nul quand toutes les vélocités sont égales, même décimales.
  */
 function drawBell(result: ForecastResult): Bell | null {
   const { mean, standardDeviation, chancesWithinDeadline } = result.gauss;

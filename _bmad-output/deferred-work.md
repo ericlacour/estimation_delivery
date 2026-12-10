@@ -4,8 +4,8 @@
   summary: (fait le 2026-12-09, action A4) Noter dans le tableau des modules de l'architecture que `model` porte aussi les règles d'affichage partagées par `ui` et `charts` (`model/display-format.ts`).
   evidence: La ligne `model` du spine (« Types de la Prévision, valeurs par défaut, format JSON et conversions de versions ») ne le dit pas ; à faire avec l'action A4 de la rétrospective E01.
 - source_plan: `_bmad-output/plan-e01-retro-corrections-a1-a3.md`
-  summary: Dans l'histogramme, étiqueter la dernière barre « plus de 200 » au plafond et retirer la barre vide qui la suit.
-  evidence: `charts/histogram-chart/histogram-chart.ts` (`toChartData`) étiquette les barres `String(n)` et ajoute `last + 1` ; antérieur à la correction, l'infobulle et le texte de remplacement disent déjà « plus de 200 sprints ».
+  summary: (fait le 2026-12-10, action A4 de la rétrospective E02) Dans l'histogramme, étiqueter la dernière barre « plus de 200 » au plafond et retirer la barre vide qui la suit.
+  evidence: `charts/histogram-chart/histogram-chart.ts` (`toChartData`) étiquette chaque barre par `formatSprintNumber(n, cappedTrials)` (« plus de 200 » au plafond quand des tirages s'y sont arrêtés) et borne l'axe par `Math.min(cap, …)`, sans barre après le plafond ; test « met toute la queue au plafond, étiqueté « plus de 200 », sans barre après » de `histogram-chart.spec.ts`.
 - source_plan: none
   summary: Construire et démarrer l'image OpenShift (`deploy/Dockerfile`) dans la CI, sous un UID arbitraire, et vérifier qu'elle sert le site (reste de l'action A7 de la rétrospective E01).
   evidence: Reporté par l'utilisateur le 2026-12-09 jusqu'à ce que le passage à OpenShift soit planifié ; le `docker build` complet n'a jamais tourné (proxy du bac à sable, démon Docker absent).

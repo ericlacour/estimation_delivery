@@ -125,10 +125,11 @@ test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', 
   await expect(page.locator('#note-max-error')).toContainText('« 150 »');
   await expect(select.locator('option').first()).toHaveText(/^\s*Les notes de 1 à 50/);
 
-  // L'erreur sur N ne survit pas à un changement de technique.
+  // L'erreur sur N ne survit pas à un changement de technique ; le dernier N valide revient
+  // (E02-REQ-21, décision du PO du 2026-12-10).
   await page.getByRole('button', { name: 'MoSCoW' }).click();
   await page.getByRole('button', { name: 'Note 1 à 100' }).click();
-  await expect(page.locator('#note-max')).toHaveValue('10');
+  await expect(page.locator('#note-max')).toHaveValue('50');
   await expect(page.locator('#note-max-error')).toHaveCount(0);
 });
 
@@ -256,6 +257,24 @@ test('E01-REQ-17 : au plafond, la prévision dit « plus de 200 sprints »', asy
   await expect(page.getByTestId('gauss-p85')).toHaveText('plus de 200');
   await expect(page.getByTestId('gauss-p50')).toHaveText('plus de 200 sprints');
   await expect.poll(() => textOf(page.getByTestId('gauss-chances'))).toBe('0 %');
+});
+
+test('E02-REQ-06 : P50 Gauss atteint et P85 au-delà du plafond, partout la même règle', async ({
+  page,
+}) => {
+  // F(200) entre 0,5 et 0,85 : P50 Gauss en clair, P85 Gauss « plus de 200 ».
+  await pasteBacklog(page, 'Gros;264;M');
+  await typeHistory(page, '1;1;2');
+  await expect(page.getByTestId('gauss-p85')).toHaveText('plus de 200');
+  await expect(page.getByTestId('gauss-p50')).toHaveText(/^\d+ sprints$/);
+  const p50 = (await textOf(page.getByTestId('gauss-p50'))).replace(/\s+/g, ' ');
+  const label = (await page.getByTestId('histogram').getAttribute('aria-label'))!;
+  expect(label.replace(/\s+/g, ' ')).toContain(
+    `Loi de Gauss : P50 ${p50}, P85 plus de 200 sprints,`,
+  );
+  await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  const figures = await textOf(page.getByTestId('help-dialog').getByTestId('help-gauss-figures'));
+  expect(figures).toBe(`P50 : ${p50} · P85 : plus de 200 sprints`);
 });
 
 test('E02-REQ-09, 11, 12, INV-1 : la loi de Gauss à côté de Monte Carlo', async ({ page }) => {

@@ -98,7 +98,17 @@ export interface ForecastResult {
     readonly standardDeviation: number;
     /** `cumulative[n]` : probabilité F(n) d'avoir livré la cible en `n` sprints (0 au plafond). */
     readonly cumulative: readonly number[];
-    /** Probabilité de ne pas avoir livré au plafond ; > 0 rend « plus de 200 sprints » au plafond. */
+    /**
+     * Probabilité 1 − F(plafond) de ne pas avoir livré au plafond. Le graphique la place dans la
+     * barre du plafond ; « plus de 200 sprints » se lit sur `p50Capped` et `p85Capped`.
+     */
     readonly beyondCap: number;
+    /**
+     * 1 si F(plafond) < 0,5 (P50 non atteint, « plus de 200 sprints »), 0 sinon : à passer à
+     * `formatSprintCount`. Seule règle du plafond Gauss, pour la carte, l'aide et le graphique.
+     */
+    readonly p50Capped: number;
+    /** 1 si F(plafond) < 0,85 (P85 non atteint), 0 sinon. */
+    readonly p85Capped: number;
   };
 }

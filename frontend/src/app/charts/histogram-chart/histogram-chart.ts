@@ -25,9 +25,10 @@ import {
 import {
   ForecastResult,
   formatPercent,
+  MAX_SPRINTS,
   formatSprintCount,
+  formatSprintNumber,
   formatSprints,
-  gaussCapFlag,
 } from '../../model';
 
 Chart.register(
@@ -56,7 +57,10 @@ const FONT_FAMILY = 'Aptos, "Aptos Display", Arial, Helvetica, sans-serif';
 const MIN_PIXEL_RATIO = 3;
 
 export interface ChartData {
+  /** Étiquettes de l'axe : le nombre de sprints, ou « plus de 200 » au plafond. */
   readonly labels: string[];
+  /** Nombre de sprints de chaque barre. */
+  readonly sprints: number[];
   /** Part des tirages Monte Carlo finis en N sprints, en %. */
   readonly shares: number[];
   /** Probabilité Gauss F(N) − F(N − 1) de finir en N sprints, en %. */
@@ -66,7 +70,7 @@ export interface ChartData {
   readonly deadline: number;
   /** Nombre de tirages arrêtés au plafond sans livrer la cible. */
   readonly cappedTrials: number;
-  /** Probabilité Gauss de ne pas avoir livré au plafond. */
+  /** Probabilité Gauss 1 − F(plafond) de ne pas avoir livré au plafond. */
   readonly gaussBeyondCap: number;
 }
 
@@ -91,7 +95,7 @@ export class HistogramChart {
     return (
       `Monte Carlo : P50 ${formatSprintCount(monteCarlo.p50, monteCarlo.cappedTrials)}, P85 ${formatSprintCount(monteCarlo.p85, monteCarlo.cappedTrials)}, ` +
       `${formatPercent(monteCarlo.chancesWithinDeadline)} de chances en ${formatSprints(deadline)}. ` +
-      `Loi de Gauss : P50 ${formatSprintCount(gauss.p50, gaussCapFlag(gauss.cumulative, 0.5))}, P85 ${formatSprintCount(gauss.p85, gaussCapFlag(gauss.cumulative, 0.85))}, ` +
+      `Loi de Gauss : P50 ${formatSprintCount(gauss.p50, gauss.p50Capped)}, P85 ${formatSprintCount(gauss.p85, gauss.p85Capped)}, ` +
       `${formatPercent(gauss.chancesWithinDeadline)} de chances.`
     );
   });
@@ -118,10 +122,19 @@ export class HistogramChart {
     inject(DestroyRef).onDestroy(() => this.chart?.destroy());
   }
 
-  /** Indicateur de plafond de la méthode du point survolé, pour « plus de 200 sprints ». */
-  private capOf(item: { datasetIndex: number }): number {
+  /**
+   * Nombre de sprints du point survolé. La barre du plafond mélange « en 200 sprints » et « au-delà » :
+   * chaque méthode y dit « 200 sprints ou plus » dès qu'une part de sa barre est au-delà (Monte
+   * Carlo : tirages arrêtés ; Gauss : 1 − F(plafond) > 0), sinon « 200 sprints ».
+   */
+  private sprintsOf(item: { datasetIndex: number; dataIndex: number }): string {
     const data = this.data();
-    return item.datasetIndex === 0 ? data.cappedTrials : data.gaussBeyondCap > 0 ? 1 : 0;
+    const sprints = data.sprints[item.dataIndex];
+    if (sprints < MAX_SPRINTS) {
+      return formatSprints(sprints);
+    }
+    const beyond = item.datasetIndex === 0 ? data.cappedTrials > 0 : data.gaussBeyondCap > 0;
+    return beyond ? `${formatSprints(sprints)} ou plus` : formatSprints(sprints);
   }
 
   private configuration(data: ChartData): ChartConfiguration<HistogramType, number[], string> {
@@ -152,7 +165,8 @@ export class HistogramChart {
             borderWidth: 2.5,
             pointRadius: 4,
             pointStyle: 'rectRot',
-            tension: 0.35,
+            // Segments droits : des probabilités par sprint entier, sans lissage qui dépasse.
+            tension: 0,
             order: 1,
           },
         ],
@@ -169,10 +183,10 @@ export class HistogramChart {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              title: (items) => formatSprintCount(Number(items[0].label), this.capOf(items[0])),
+              title: (items) => this.sprintsOf(items[0]),
               label: (item) => {
                 const share = `${String(item.parsed.y).replace('.', ',')}\u00a0%`;
-                const sprints = formatSprintCount(Number(item.label), this.capOf(item));
+                const sprints = this.sprintsOf(item);
                 return item.datasetIndex === 0
                   ? `Monte Carlo : ${share} des tirages finissent en ${sprints}`
                   : `Loi de Gauss : ${share} de chances de finir en ${sprints}`;
@@ -244,9 +258,14 @@ function deadlinePlugin(initial: ChartData): Plugin<HistogramType> {
   };
 }
 
+/** Seuil de F(n) jusqu'où l'axe montre la courbe Gauss : sa queue droite reste visible. */
+const GAUSS_AXIS_LEVEL = 0.99;
+
 /**
- * Axe des sprints : du plus petit nombre tiré (ou de l'échéance) moins un, jusqu'au plus grand
- * (ou à l'échéance) plus un.
+ * Axe des sprints : du plus petit nombre tiré (ou de l'échéance, ou du P50 Gauss) moins un,
+ * jusqu'au plus grand nombre tiré, à l'échéance, ou au premier n où F(n) ≥ 0,99 (à défaut le
+ * plafond), plus un sprint de marge ; jamais au-delà du plafond. La barre du
+ * plafond s'étiquette « plus de 200 » quand des tirages s'y sont arrêtés.
  */
 export function toChartData(result: ForecastResult): ChartData {
   const distribution = result.monteCarlo.distribution;
@@ -254,36 +273,42 @@ export function toChartData(result: ForecastResult): ChartData {
   const first = distribution.length > 0 ? distribution[0].sprints : deadline;
   const last = distribution.length > 0 ? distribution[distribution.length - 1].sprints : deadline;
   const { gauss } = result;
+  const cap = gauss.cumulative.length - 1;
   const low = Math.max(1, Math.min(first, deadline, gauss.p50) - 1);
-  const high = Math.max(last, deadline, gauss.p85) + 1;
+  const high = Math.min(cap, Math.max(last, deadline, gaussAxisEnd(gauss)) + 1);
   const shares = new Map(distribution.map((bin) => [bin.sprints, bin.share]));
   const labels: string[] = [];
+  const sprints: number[] = [];
   const values: number[] = [];
   const gaussValues: number[] = [];
   const colors: string[] = [];
-  const cap = gauss.cumulative.length - 1;
+  const cappedTrials = result.monteCarlo.cappedTrials;
   // Probabilité de finir en n sprints ; au plafond, toute la queue 1 − F(plafond − 1), comme la
-  // barre Monte Carlo du plafond compte les tirages arrêtés ; 0 au-delà.
+  // barre Monte Carlo du plafond compte les tirages arrêtés.
   const gaussShare = (n: number) =>
-    n > cap
-      ? 0
-      : n === cap
-        ? 1 - gauss.cumulative[cap - 1]
-        : gauss.cumulative[n] - gauss.cumulative[n - 1];
+    n === cap ? 1 - gauss.cumulative[cap - 1] : gauss.cumulative[n] - gauss.cumulative[n - 1];
   for (let n = low; n <= high; n++) {
-    labels.push(String(n));
+    labels.push(formatSprintNumber(n, cappedTrials));
+    sprints.push(n);
     values.push(Math.round((shares.get(n) ?? 0) * 1000) / 10);
     gaussValues.push(Math.round(gaussShare(n) * 1000) / 10);
     colors.push(n <= deadline ? POINT : POINT_FADED);
   }
   return {
     labels,
+    sprints,
     shares: values,
     gauss: gaussValues,
     colors,
     deadlineIndex: deadline - low,
     deadline,
-    cappedTrials: result.monteCarlo.cappedTrials,
+    cappedTrials,
     gaussBeyondCap: gauss.beyondCap,
   };
+}
+
+/** Premier n où F(n) ≥ 0,99 ; à défaut le plafond, pour ne jamais couper la courbe. */
+function gaussAxisEnd(gauss: ForecastResult['gauss']): number {
+  const n = gauss.cumulative.findIndex((f, i) => i > 0 && f >= GAUSS_AXIS_LEVEL);
+  return n > 0 ? n : gauss.cumulative.length - 1;
 }

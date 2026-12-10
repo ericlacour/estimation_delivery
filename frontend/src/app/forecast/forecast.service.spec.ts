@@ -428,10 +428,67 @@ describe('ForecastService', () => {
       service.setTarget({ kind: 'all' });
       service.setTarget({ kind: 'notesUpTo' });
       expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 50 });
-      // Un changement de technique propose toujours la première cible, 1 à 10 (E01-REQ-09).
+      // Un changement de technique propose la première cible ; au retour sur les notes, elle
+      // reprend le dernier N (décision du PO du 2026-12-10).
+      service.setTechnique('moscow');
+      expect(service.forecast().target).toEqual({ kind: 'must' });
+      service.setTechnique('note');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 50 });
+    });
+
+    it('reprend le N saisi et sa ligne après un aller-retour Note → MoSCoW → Note (E02-REQ-21)', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
       service.setTechnique('moscow');
       service.setTechnique('note');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 30 });
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo30', 'notesUpTo50', 'all']);
+    });
+
+    it('repart à 10 au retour sur les notes sans N choisi', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('mvp');
+      service.setTechnique('note');
       expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+    });
+
+    it('oublie les N quand un collage remplace le backlog (décision du PO du 2026-12-10)', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      service.replaceBacklogFromPaste('D;2;5\nE;3;40');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+      expect(labels()).toEqual(['notesUpTo10', 'notesUpTo25', 'notesUpTo50', 'all']);
+      // Le dernier N est oublié aussi : « Tout le backlog » puis retour aux notes repart à 10.
+      service.setNoteMax(30);
+      service.setTarget({ kind: 'all' });
+      service.replaceBacklogFromPaste('F;5;8');
+      expect(service.forecast().target).toEqual({ kind: 'all' });
+      service.setTarget({ kind: 'notesUpTo' });
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+      expect(labels()).not.toContain('notesUpTo30');
+    });
+
+    it('garde les N quand le collage de remplacement ne donne aucune US', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      service.replaceBacklogFromPaste('\n\n');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 30 });
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      // Un vrai nouveau backlog, lui, oublie : la ligne 30 venait seulement de la mémoire.
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
+    });
+
+    it('garde les N quand des lignes collées sont ajoutées au backlog', () => {
+      service.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
+      service.setTechnique('note');
+      service.setNoteMax(30);
+      service.appendBacklogFromPaste('D;2;15');
+      expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: 30 });
+      service.setTarget({ kind: 'all' });
+      expect(labels()).toContain('notesUpTo30');
     });
 
     it('garde les N en mémoire seulement : le rechargement repart de la cible enregistrée', () => {
@@ -605,6 +662,22 @@ describe('ForecastService', () => {
       expect(gauss.p85).toBe(200);
       expect(gauss.chancesWithinDeadline).toBe(0);
       expect(gauss.beyondCap).toBeGreaterThan(0);
+      expect(gauss.p50Capped).toBe(1);
+      expect(gauss.p85Capped).toBe(1);
+    });
+
+    it('reconnaît des vélocités égales décimales, comme Monte Carlo (E02-REQ-05)', () => {
+      service.replaceBacklogFromPaste('Cible;33;M');
+      service.setVelocityHistory('3,3 ; 3,3 ; 3,3');
+      service.setDeadline(10);
+      const result = service.result()!;
+      expect(result.gauss.standardDeviation).toBe(0);
+      expect(result.gauss.p50).toBe(10);
+      expect(result.gauss.p85).toBe(10);
+      expect(result.gauss.chancesWithinDeadline).toBe(1);
+      expect(result.monteCarlo.p50).toBe(10);
+      expect(result.monteCarlo.p85).toBe(10);
+      expect(result.monteCarlo.chancesWithinDeadline).toBe(1);
     });
   });
 

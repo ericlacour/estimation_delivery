@@ -16,6 +16,14 @@ describe('computeVelocityStats', () => {
     });
   });
 
+  it('rend un écart-type exactement nul pour des vélocités égales décimales (E02-REQ-05)', () => {
+    expect(computeVelocityStats([3.3, 3.3, 3.3])).toEqual({
+      count: 3,
+      mean: 3.3,
+      standardDeviation: 0,
+    });
+  });
+
   it('rend des zéros pour un historique vide', () => {
     expect(computeVelocityStats([])).toEqual({ count: 0, mean: 0, standardDeviation: 0 });
   });

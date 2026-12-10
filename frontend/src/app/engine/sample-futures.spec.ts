@@ -24,6 +24,11 @@ describe('sampleFutures', () => {
     expect(futures.every((sprints) => sprints.length === 5)).toBe(true);
   });
 
+  it('tolère l’arrondi comme la simulation : dix sprints de 1,1 livrent 11 points', () => {
+    const futures = sampleFutures({ ...input, velocities: [1.1], targetPoints: 11 });
+    expect(futures.every((sprints) => sprints.length === 10)).toBe(true);
+  });
+
   it('refuse un historique vide', () => {
     expect(() => sampleFutures({ ...input, velocities: [] })).toThrow();
   });
