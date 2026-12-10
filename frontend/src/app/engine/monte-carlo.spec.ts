@@ -59,6 +59,26 @@ describe('simulateMonteCarlo', () => {
     expect(output.cappedTrials).toBe(0);
   });
 
+  it('reconnaît des vélocités égales décimales : 3,3 × 10 livre 33 points (E02-REQ-05)', () => {
+    const output = simulateMonteCarlo(input({ velocities: [3.3, 3.3, 3.3], targetPoints: 33 }));
+    expect(output.p50).toBe(10);
+    expect(output.p85).toBe(10);
+    expect(chancesWithin(output, 10)).toBe(1);
+    expect(output.cappedTrials).toBe(0);
+  });
+
+  it('tolère l’arrondi d’une somme décimale : 10 sprints de 1,1 livrent 11 points', () => {
+    const output = simulateMonteCarlo(input({ velocities: [1.1, 1.1, 1.1], targetPoints: 11 }));
+    expect(output.p50).toBe(10);
+    expect(output.p85).toBe(10);
+  });
+
+  it('rend P50 = P85 = 6 pour 10 ; 10 ; 10 et 60 points (A3)', () => {
+    const output = simulateMonteCarlo(input({ velocities: [10, 10, 10], targetPoints: 60 }));
+    expect(output.p50).toBe(6);
+    expect(output.p85).toBe(6);
+  });
+
   it('arrête un tirage au plafond de 200 sprints', () => {
     const output = simulateMonteCarlo(input({ velocities: [1, 2, 3], targetPoints: 1_000_000 }));
     expect(output.sprintCounts[200]).toBe(10_000);

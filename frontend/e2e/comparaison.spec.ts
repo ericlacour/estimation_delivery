@@ -107,6 +107,10 @@ test('E02-REQ-13 : colonne Gauss à côté des chances Monte Carlo', async ({ pa
   const rows = comparisonRows(page);
   await expect(rows).toHaveCount(4);
   await expect(page.locator('.comparison-table thead')).toContainText('Gauss');
+  // R5 : le mot « Chances » est lu par un lecteur d'écran.
+  const table = page.locator('.comparison-table');
+  await expect(table.getByRole('columnheader', { name: 'Chances Monte Carlo' })).toHaveCount(1);
+  await expect(table.getByRole('columnheader', { name: 'Chances Gauss' })).toHaveCount(1);
   const mustShould = rows.nth(1);
   await expect(mustShould).toHaveAttribute('aria-current', 'true');
   await expect.poll(() => textOf(mustShould.getByTestId('comparison-chances'))).toBe('83 %');
@@ -179,6 +183,41 @@ test('E02-REQ-19 à 22 : N saisi trié et gardé, dernier N repris, champ N resy
   await comparisonRows(page).nth(1).click();
   await expect(noteMax).toHaveValue('25');
   await expect(page.locator('#note-max-error')).toHaveCount(0);
+});
+
+test('E02-REQ-21 : retour par la technique, le dernier N et sa ligne reviennent', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
+  await typeHistory(page, '10;10;10');
+  await page.getByRole('button', { name: /^Note/ }).click();
+  await page.locator('#note-max').fill('30');
+  await page.locator('#note-max').press('Tab');
+  await expect(comparisonRows(page)).toHaveCount(5);
+  await page.getByRole('button', { name: 'MoSCoW' }).click();
+  await expect(page.locator('#note-max')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Note/ }).click();
+  await expect(page.locator('#note-max')).toHaveValue('30');
+  await expect(comparisonRows(page)).toHaveCount(5);
+  await expect(comparisonRows(page).nth(2)).toContainText('Les notes de 1 à 30');
+  await expect(comparisonRows(page).nth(2)).toHaveAttribute('aria-current', 'true');
+});
+
+test('A2 : un nouveau backlog collé oublie le N saisi et repart à 10', async ({ page }) => {
+  await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
+  await typeHistory(page, '10;10;10');
+  await page.getByRole('button', { name: /^Note/ }).click();
+  await page.locator('#note-max').fill('30');
+  await page.locator('#note-max').press('Tab');
+  await expect(comparisonRows(page)).toHaveCount(5);
+
+  await page.locator('#paste-open').click();
+  await page.locator('#backlog-paste-more').fill('D;2;5\nE;3;40');
+  await page.getByRole('button', { name: 'Remplacer le backlog' }).click();
+  await expect(page.locator('#note-max')).toHaveValue('10');
+  await expect(comparisonRows(page)).toHaveCount(4);
+  await expect(page.locator('.comparison-table')).not.toContainText('Les notes de 1 à 30');
+  await expect(comparisonRows(page).nth(0)).toHaveAttribute('aria-current', 'true');
 });
 
 test('INV-1 : une cible sans US n’affiche aucun nombre de sprints', async ({ page }) => {

@@ -356,9 +356,21 @@ export class ForecastService {
     this.replaceForecast(createExampleForecast());
   }
 
-  /** Remplace le backlog par le collage, dans l'ordre du collage. */
+  /**
+   * Remplace le backlog par le collage, dans l'ordre du collage. Nouveau backlog : la mémoire des
+   * N (saisi et dernier) est oubliée, et une cible « 1 à N » repart à 10 (décision du PO du
+   * 2026-12-10). L'ajout de lignes collées, lui, la garde.
+   */
   replaceBacklogFromPaste(text: string): void {
-    this.update({ userStories: pasteToRawUserStories(text) });
+    this.typedNoteMax.set(null);
+    this.lastNoteMax.set(null);
+    const { target } = this.state();
+    this.update({
+      userStories: pasteToRawUserStories(text),
+      ...(target.kind === 'notesUpTo'
+        ? { target: { kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX } as const }
+        : {}),
+    });
   }
 
   /** Ajoute les lignes collées après les US existantes. */
@@ -396,12 +408,20 @@ export class ForecastService {
     this.update({ userStories: stories.filter((_, i) => i !== index) });
   }
 
-  /** Change de technique : les priorités sont relues et la première cible est proposée. */
+  /**
+   * Change de technique : les priorités sont relues et la première cible est proposée. Au retour
+   * sur la technique Note, la cible reprend le dernier N (10 s'il n'y en a pas), comme après
+   * « Tout le backlog » (E02-REQ-21, décision du PO du 2026-12-10).
+   */
   setTechnique(technique: PrioritizationTechnique): void {
     if (technique === this.state().technique) {
       return;
     }
-    this.update({ technique, target: defaultTargetFor(technique) });
+    const target: DeliveryTarget =
+      technique === 'note'
+        ? { kind: 'notesUpTo', noteMax: this.currentNoteMax() }
+        : defaultTargetFor(technique);
+    this.update({ technique, target });
   }
 
   setTarget(target: DeliveryTarget): void {

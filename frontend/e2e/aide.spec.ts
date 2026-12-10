@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { backlogRows, pasteBacklog, textOf, typeHistory } from './helpers';
+import { backlogRows, pasteBacklog, setDeadline, textOf, typeHistory } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -50,7 +50,7 @@ test('E02-REQ-14 : la colonne Gauss explique la loi de Gauss avec les chiffres e
   expect(alt).toContain('points livrés en 5 sprints');
   expect(alt).toContain('cible (128 points) vaut 81 %');
   await expect(gauss).toContainText(
-    "elle ne voit ni le run, ni le feedback, ni les changements d'équipe",
+    "elle suppose des sprints réguliers autour de la moyenne, et ne verra jamais le run, le feedback ni les changements d'équipe",
   );
   // Filet Cavalier, aucun bleu.
   const filet = await gauss.evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
@@ -62,13 +62,14 @@ test('E02-REQ-15 : le bas de l’aide explique l’écart entre les deux méthod
   await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
   const why = page.getByTestId('help-dialog').getByTestId('help-why');
   const text = await textOf(why);
-  expect(text).toContain(
-    "Si les deux méthodes donnent presque la même chose, l'historique suffit à prévoir.",
-  );
+  expect(text).toContain('Les deux méthodes partent du même historique.');
+  expect(text).toContain('Monte Carlo rejoue les vraies vélocités, avec leurs creux et leurs pics');
+  expect(text).toContain('symétrique autour de la moyenne');
+  expect(text).toContain("Avec un historique court ou irrégulier, elles peuvent s'écarter.");
   expect(text).toContain('Ici : 83 % en Monte Carlo, 81 % par Gauss, en 5 sprints.');
-  expect(text).toContain(
-    "le run, le feedback ou l'équipe pèsent : seule la simulation Monte Carlo en tient compte",
-  );
+  // L'écart ne vient que de la forme de l'historique : run, feedback et équipe ne sont pas
+  // modélisés avant E03 et E04, l'explication ne les cite pas.
+  expect(text).not.toMatch(/run|feedback|équipe/);
   // En bas de l'aide, sous les deux colonnes.
   const below = await page.getByTestId('help-dialog').evaluate((dialog) => {
     const whyBox = dialog.querySelector('[data-testid="help-why"]')!.getBoundingClientRect();
@@ -134,4 +135,22 @@ test('E01-REQ-28 : un futur arrêté au plafond est dit « plus de 200 sprints �
   // P50 et P85 : deux phrases « Ici, en Monte Carlo : … ».
   expect(text.match(/Ici, en Monte Carlo : plus de 200 sprints\./g)).toHaveLength(2);
   expect(text).not.toMatch(/(?<!plus de )200 sprints/);
+});
+
+test('E02-REQ-05 : des vélocités égales décimales donnent un trait, pas une cloche', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'Cible;33;M');
+  await typeHistory(page, '3,3 ; 3,3 ; 3,3');
+  await setDeadline(page, 10);
+  const gauss = page.getByTestId('help-dialog').getByTestId('help-gauss');
+  await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  expect(await textOf(gauss.getByTestId('help-gauss-figures'))).toBe(
+    'P50 : 10 sprints · P85 : 10 sprints',
+  );
+  await expect(gauss).toContainText('Toutes les vélocités sont égales');
+  await expect(gauss.getByTestId('help-bell')).toHaveCount(0);
+  const steps = await textOf(gauss.getByTestId('help-gauss-steps'));
+  expect(steps).toContain("l'écart-type (0)");
+  expect(steps).toContain('donne la probabilité : 100 %');
 });

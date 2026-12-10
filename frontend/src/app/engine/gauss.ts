@@ -1,3 +1,4 @@
+import { pointsThreshold } from './points-threshold';
 import { computeVelocityStats } from './velocity-stats';
 
 /**
@@ -30,6 +31,13 @@ export interface GaussOutput {
   readonly chancesWithinDeadline: number;
   /** 1 − F(maxSprints) : probabilité de ne pas avoir livré au plafond. */
   readonly beyondCap: number;
+  /**
+   * 1 si F(maxSprints) < 0,5 : le P50 n'est pas atteint au plafond (« plus de 200 sprints ») ;
+   * 0 sinon. Seule règle du plafond Gauss, lue par la carte, l'aide et le graphique.
+   */
+  readonly p50Capped: number;
+  /** 1 si F(maxSprints) < 0,85 : le P85 n'est pas atteint au plafond ; 0 sinon. */
+  readonly p85Capped: number;
 }
 
 /**
@@ -44,14 +52,18 @@ export function computeGauss(input: GaussInput): GaussOutput {
   const { mean, standardDeviation } = computeVelocityStats(velocities);
   const cumulative = new Array<number>(maxSprints + 1);
   cumulative[0] = 0;
+  // σ = 0 : palier inclusif, F(n) = 1 dès que n·μ atteint les points (tolérance d'arrondi
+  // comprise), comme Monte Carlo ; l'ébauche, qui remplace σ par 1e-9, rend 0,5 à l'égalité.
+  const threshold = pointsThreshold(targetPoints);
   for (let n = 1; n <= maxSprints; n++) {
     cumulative[n] =
       standardDeviation === 0
-        ? n * mean >= targetPoints
+        ? n * mean >= threshold
           ? 1
           : 0
         : 1 - normalCdf((targetPoints - n * mean) / (standardDeviation * Math.sqrt(n)));
   }
+  const atCap = cumulative[maxSprints];
   return {
     mean,
     standardDeviation,
@@ -59,7 +71,9 @@ export function computeGauss(input: GaussInput): GaussOutput {
     p50: firstReaching(cumulative, 0.5),
     p85: firstReaching(cumulative, 0.85),
     chancesWithinDeadline: cumulative[Math.min(Math.max(deadline, 0), maxSprints)],
-    beyondCap: 1 - cumulative[maxSprints],
+    beyondCap: 1 - atCap,
+    p50Capped: atCap < 0.5 ? 1 : 0,
+    p85Capped: atCap < 0.85 ? 1 : 0,
   };
 }
 

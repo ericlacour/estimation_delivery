@@ -1,3 +1,4 @@
+import { pointsThreshold } from './points-threshold';
 import { createSeededRandom, randomIndex } from './seeded-random';
 
 /** Entrée d'une simulation : tout est fourni par l'appelant, le moteur n'a aucune valeur par défaut. */
@@ -43,15 +44,16 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
   const counts = new Array<number>(maxSprints + 1).fill(0);
   const count = velocities.length;
   let cappedTrials = 0;
+  const threshold = pointsThreshold(targetPoints);
 
   for (let trial = 0; trial < trials; trial++) {
     let done = 0;
     let sprints = 0;
-    while (done < targetPoints && sprints < maxSprints) {
+    while (done < threshold && sprints < maxSprints) {
       done += velocities[randomIndex(next, count)];
       sprints++;
     }
-    if (done < targetPoints) {
+    if (done < threshold) {
       cappedTrials++;
     }
     counts[sprints]++;

@@ -1,13 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
 import { ForecastService } from '../../forecast/forecast.service';
-import {
-  MAX_SPRINTS,
-  TRIAL_COUNT,
-  formatSprintCount,
-  formatSprintNumber,
-  gaussCapFlag,
-} from '../../model';
+import { MAX_SPRINTS, TRIAL_COUNT, formatSprintCount, formatSprintNumber } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import { formatInteger, formatPercent, formatPoints, formatSprints, pluralize } from '../format';
@@ -97,8 +91,8 @@ export class ForecastPanel {
     }
     const gauss = result.gauss;
     return {
-      p85: formatSprintNumber(gauss.p85, gaussCapFlag(gauss.cumulative, 0.85)),
-      p50: formatSprintCount(gauss.p50, gaussCapFlag(gauss.cumulative, 0.5)),
+      p85: formatSprintNumber(gauss.p85, gauss.p85Capped),
+      p50: formatSprintCount(gauss.p50, gauss.p50Capped),
       p85Unit: gauss.p85 >= 2 ? 'sprints' : 'sprint',
       chances: formatPercent(gauss.chancesWithinDeadline),
       chancesWidth: gauss.chancesWithinDeadline * 100,
