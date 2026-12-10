@@ -3,7 +3,7 @@ title: "PDF pour la direction de programme"
 template: ux-epic
 label: "Epic UX Design"
 version: 1.1.0
-status: draft
+status: final
 created: "2026-12-10"
 updated: "2026-12-10"
 sources: [../epic-export-reimport.md, ../../../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../ux-system-prevision-de-livraison/DESIGN.md, ../../../ux-system-prevision-de-livraison/EXPERIENCE.md, ../../../../../docs/charte-graphique-ovia.md]

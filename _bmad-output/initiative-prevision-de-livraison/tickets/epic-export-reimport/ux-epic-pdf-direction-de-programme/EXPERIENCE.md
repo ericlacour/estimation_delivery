@@ -1,6 +1,6 @@
 ---
 name: PDF pour la direction de programme
-status: draft
+status: final
 updated: "2026-12-10"
 sources:
   - ../epic-export-reimport.md
