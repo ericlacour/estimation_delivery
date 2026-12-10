@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DeliveryTarget, formatSprintNumber } from '../../model';
 import { formatPercent, formatPoints, formatSprints } from '../format';
@@ -31,6 +32,7 @@ interface ComparisonRow {
 })
 export class TargetComparison {
   private readonly service = inject(ForecastService);
+  private readonly store = inject(ForecastStore);
 
   protected readonly isNote = computed(() => this.service.forecast().technique === 'note');
   protected readonly title = computed(
@@ -55,7 +57,7 @@ export class TargetComparison {
   );
 
   protected choose(target: DeliveryTarget): void {
-    this.service.setTarget(target);
+    this.store.setTarget(target);
   }
 
   /** Entrée ou Espace sur une ligne : elle devient la cible affichée. */

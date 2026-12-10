@@ -8,7 +8,7 @@
     "preview": "ng build && node scripts/preview.mjs",
     "serve:dist": "node scripts/preview.mjs",
     "test": "ng test --watch=false",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-lint-rules.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test"

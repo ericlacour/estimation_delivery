@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
+import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { MAX_SPRINTS, TRIAL_COUNT, formatSprintCount, formatSprintNumber } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
@@ -14,6 +15,7 @@ import { formatInteger, formatPercent, formatPoints, formatSprints, pluralize } 
 })
 export class ForecastPanel {
   private readonly service = inject(ForecastService);
+  private readonly store = inject(ForecastStore);
 
   protected readonly trialCount = formatInteger(TRIAL_COUNT);
   protected readonly result = this.service.result;
@@ -47,7 +49,7 @@ export class ForecastPanel {
   protected readonly isBlank = this.service.isBlank;
 
   protected loadExample(): void {
-    this.service.loadExample();
+    this.store.loadExample();
   }
 
   /** « Prévision calculée sans 1 US et 2 sprints », ou rien. */

@@ -1,0 +1,286 @@
+import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
+import { pasteToRawUserStories } from '../backlog-import';
+import {
+  COMPARISON_NOTE_MAXES,
+  DEADLINE_MAX,
+  DEADLINE_MIN,
+  DEFAULT_NOTE_MAX,
+  DeliveryTarget,
+  Forecast,
+  NOTE_MAX,
+  NOTE_MIN,
+  PrioritizationTechnique,
+  RawUserStory,
+  createEmptyForecast,
+  createExampleForecast,
+  defaultTargetFor,
+  isSameForecast,
+  isTargetOf,
+  parseForecast,
+} from '../model';
+import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
+
+/** Case modifiable d'une US. */
+export type UserStoryField = keyof RawUserStory;
+
+/**
+ * Seul code qui modifie la Prévision (AD-11) : mutations nommées, mémoire des N, brouillon local
+ * (AD-2) et chargement d'une Prévision entière. Les composants la lisent par `ForecastService`.
+ */
+@Injectable({ providedIn: 'root' })
+export class ForecastStore {
+  private readonly storage = inject(DRAFT_STORAGE);
+
+  private readonly notice = signal<string | null>(null);
+
+  /** Message sur un brouillon écarté au démarrage ; effacé à la première saisie. */
+  readonly draftNotice: Signal<string | null> = this.notice.asReadonly();
+
+  private readonly saveError = signal<string | null>(null);
+
+  /** Message quand le brouillon ne peut pas être enregistré (INV-11 : rien n'est avalé). */
+  readonly draftSaveError: Signal<string | null> = this.saveError.asReadonly();
+
+  private readonly state = signal<Forecast>(this.readDraft());
+
+  /** Prévision en cours, en lecture seule. */
+  readonly forecast: Signal<Forecast> = this.state.asReadonly();
+
+  private readonly typed = signal<number | null>(rememberedNoteMax(this.state(), true));
+
+  /**
+   * N saisi dans le champ et absent de 10, 25, 50 : sa ligne reste dans la comparaison quand on
+   * choisit une autre cible. En mémoire seulement, hors Prévision (décision du PO du 2026-12-09).
+   */
+  readonly typedNoteMax: Signal<number | null> = this.typed.asReadonly();
+
+  /** Dernier N d'une cible Note, saisi ou choisi, repris au retour sur les notes. En mémoire seulement. */
+  private readonly last = signal<number | null>(rememberedNoteMax(this.state(), false));
+
+  /** N de la cible Note : le dernier N connu, sinon 10. */
+  readonly currentNoteMax: Signal<number> = computed(() => this.last() ?? DEFAULT_NOTE_MAX);
+
+  constructor() {
+    // Chaque changement de la Prévision est enregistré dans le brouillon local (AD-2).
+    effect(() => this.writeDraft(this.state()));
+  }
+
+  /** Efface la prévision en cours et le brouillon : retour au premier lancement. */
+  reset(): void {
+    this.load(createEmptyForecast());
+  }
+
+  /** Remplace la prévision en cours par l'exemple intégré au build. */
+  loadExample(): void {
+    this.load(createExampleForecast());
+  }
+
+  /**
+   * Remplace toute la Prévision, déjà validée et convertie par `model` (« Effacer », exemple,
+   * réimport) : le message de brouillon écarté s'efface et la mémoire des N repart de sa cible.
+   */
+  load(forecast: Forecast): void {
+    this.notice.set(null);
+    this.state.set(forecast);
+    this.typed.set(rememberedNoteMax(forecast, true));
+    this.last.set(rememberedNoteMax(forecast, false));
+  }
+
+  /**
+   * Remplace le backlog par le collage, dans l'ordre du collage. Nouveau backlog (au moins une US
+   * collée) : la mémoire des N (saisi et dernier) est oubliée, et une cible « 1 à N » repart à 10 (décision du PO du
+   * 2026-12-10). L'ajout de lignes collées, lui, la garde.
+   */
+  replaceBacklogFromPaste(text: string): void {
+    const userStories = pasteToRawUserStories(text);
+    if (userStories.length === 0) {
+      // Aucune US collée : pas de nouveau backlog, la mémoire des N reste.
+      this.update({ userStories });
+      return;
+    }
+    this.typed.set(null);
+    this.last.set(null);
+    const { target } = this.state();
+    this.update({
+      userStories,
+      ...(target.kind === 'notesUpTo'
+        ? { target: { kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX } as const }
+        : {}),
+    });
+  }
+
+  /** Ajoute les lignes collées après les US existantes. */
+  appendBacklogFromPaste(text: string): void {
+    const added = pasteToRawUserStories(text);
+    if (added.length === 0) {
+      return;
+    }
+    this.update({ userStories: [...this.state().userStories, ...added] });
+  }
+
+  /** Modifie une case d'une US, telle que saisie : le validateur la relit (INV-11). */
+  updateUserStory(index: number, field: UserStoryField, value: string): void {
+    const stories = this.state().userStories;
+    if (!stories[index] || stories[index][field] === value) {
+      return;
+    }
+    this.update({
+      userStories: stories.map((story, i) => (i === index ? { ...story, [field]: value } : story)),
+    });
+  }
+
+  /** Ajoute une US vide en bas du backlog ; elle est ignorée sans message tant qu'elle est vide. */
+  addUserStory(): void {
+    this.update({
+      userStories: [...this.state().userStories, { title: '', points: '', priority: '' }],
+    });
+  }
+
+  removeUserStory(index: number): void {
+    const stories = this.state().userStories;
+    if (!stories[index]) {
+      return;
+    }
+    this.update({ userStories: stories.filter((_, i) => i !== index) });
+  }
+
+  /**
+   * Change de technique : les priorités sont relues et la première cible est proposée. Au retour
+   * sur la technique Note, la cible reprend le dernier N (10 s'il n'y en a pas), comme après
+   * « Tout le backlog » (E02-REQ-21, décision du PO du 2026-12-10).
+   */
+  setTechnique(technique: PrioritizationTechnique): void {
+    if (technique === this.state().technique) {
+      return;
+    }
+    const target: DeliveryTarget =
+      technique === 'note'
+        ? { kind: 'notesUpTo', noteMax: this.currentNoteMax() }
+        : defaultTargetFor(technique);
+    this.update({ technique, target });
+  }
+
+  setTarget(target: DeliveryTarget): void {
+    if (!isTargetOf(this.state().technique, target)) {
+      return;
+    }
+    if (target.kind === 'notesUpTo') {
+      const noteMax = target.noteMax ?? this.currentNoteMax();
+      if (!isValidNoteMax(noteMax)) {
+        return;
+      }
+      this.update({ target: { kind: 'notesUpTo', noteMax } });
+      return;
+    }
+    this.update({ target: { kind: target.kind } });
+  }
+
+  /** Règle N de la cible « les notes de 1 à N » ; rend `false` si N est refusé. */
+  setNoteMax(noteMax: number): boolean {
+    if (this.state().technique !== 'note' || !isValidNoteMax(noteMax)) {
+      return false;
+    }
+    if (!COMPARISON_NOTE_MAXES.includes(noteMax)) {
+      this.typed.set(noteMax);
+    }
+    this.update({ target: { kind: 'notesUpTo', noteMax } });
+    return true;
+  }
+
+  setVelocityHistory(text: string): void {
+    this.update({ velocityHistory: text });
+  }
+
+  /** Règle l'échéance, ramenée entre ses bornes. */
+  setDeadline(deadline: number): void {
+    if (!Number.isFinite(deadline)) {
+      return;
+    }
+    const clamped = Math.min(DEADLINE_MAX, Math.max(DEADLINE_MIN, Math.round(deadline)));
+    this.update({ deadline: clamped });
+  }
+
+  private update(changes: Partial<Forecast>): void {
+    this.notice.set(null);
+    this.state.update((forecast) => ({ ...forecast, ...changes }));
+    const { target } = this.state();
+    if (target.kind === 'notesUpTo' && target.noteMax !== undefined) {
+      this.last.set(target.noteMax);
+    }
+  }
+
+  /** Lit le brouillon ; un brouillon hors schéma est écarté, avec un message (E01-REQ-25). */
+  private readDraft(): Forecast {
+    let text: string | null;
+    try {
+      text = this.storage?.getItem(DRAFT_KEY) ?? null;
+    } catch {
+      text = null;
+    }
+    if (text === null) {
+      return createEmptyForecast();
+    }
+    let reason: string;
+    try {
+      const parsed = parseForecast(JSON.parse(text));
+      if (parsed.ok) {
+        return parsed.forecast;
+      }
+      reason = parsed.reason;
+    } catch {
+      reason = "ce n'est pas du JSON";
+    }
+    this.removeDraft();
+    this.notice.set(`Le brouillon enregistré était illisible et a été écarté : ${reason}.`);
+    return createEmptyForecast();
+  }
+
+  /** Enregistre la Prévision ; une Prévision vide n'est pas un brouillon : la clé est retirée. */
+  private writeDraft(forecast: Forecast): void {
+    try {
+      if (!this.storage) {
+        throw new Error('stockage local inaccessible');
+      }
+      if (isSameForecast(forecast, createEmptyForecast())) {
+        this.storage.removeItem(DRAFT_KEY);
+      } else {
+        this.storage.setItem(DRAFT_KEY, JSON.stringify(forecast));
+      }
+      this.saveError.set(null);
+    } catch {
+      // Un ancien brouillon ne doit pas revenir au rechargement à la place de la prévision en cours.
+      try {
+        this.storage?.removeItem(DRAFT_KEY);
+      } catch {
+        // Stockage inaccessible : rien de plus à faire, le message ci-dessous reste vrai.
+      }
+      this.saveError.set(
+        "Le brouillon n'a pas pu être enregistré dans ce navigateur : au rechargement, vous ne retrouverez pas la prévision en cours.",
+      );
+    }
+  }
+
+  private removeDraft(): void {
+    try {
+      this.storage?.removeItem(DRAFT_KEY);
+    } catch {
+      // Le brouillon illisible reste : il sera de nouveau écarté au prochain démarrage.
+    }
+  }
+}
+
+/**
+ * N à garder en mémoire pour une Prévision chargée (brouillon, exemple) : celui de sa cible « 1 à
+ * N » ; pour le N saisi, seulement s'il est absent de 10, 25, 50.
+ */
+function rememberedNoteMax(forecast: Forecast, typedOnly: boolean): number | null {
+  const { target } = forecast;
+  if (target.kind !== 'notesUpTo' || target.noteMax === undefined) {
+    return null;
+  }
+  return typedOnly && COMPARISON_NOTE_MAXES.includes(target.noteMax) ? null : target.noteMax;
+}
+
+function isValidNoteMax(noteMax: number): boolean {
+  return Number.isInteger(noteMax) && noteMax >= NOTE_MIN && noteMax <= NOTE_MAX;
+}

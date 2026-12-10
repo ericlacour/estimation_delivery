@@ -2,11 +2,11 @@
 title: "Architecture — Prévision de livraison"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.1.0
+version: 1.2.0
 status: final
 created: "2026-12-08"
-updated: "2026-12-09"
-sources: [../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../contract/adr-saisies-brutes-dans-la-prevision.md, ../tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md, ../../../AGENTS.md, ../../../docs/ebauche/prevision-de-livraison.html, ../../../docs/charte-graphique-ovia.md, "ericlacour/planning-poker (ARCHITECTURE-SPINE.md, lecture seule)"]
+updated: "2026-12-10"
+sources: [../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../contract/adr-saisies-brutes-dans-la-prevision.md, ../tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md, ../tickets/epic-comparaison-gauss/epic-comparaison-gauss-retrospective.md, ../../../AGENTS.md, ../../../docs/ebauche/prevision-de-livraison.html, ../../../docs/charte-graphique-ovia.md, "ericlacour/planning-poker (ARCHITECTURE-SPINE.md, lecture seule)"]
 ---
 
 # Architecture — Prévision de livraison
@@ -57,7 +57,7 @@ Application monopage Angular, sans serveur applicatif en V1. Le cœur est un **m
 | `engine` | Simulation Monte Carlo, loi de Gauss, modèle d'équipe, générateur avec graine | rien |
 | `model` | Types de la Prévision, valeurs par défaut, format JSON et conversions de versions ; règles d'affichage partagées par `ui` et `charts` (nombres, pourcentages, plafond de sprints) | rien |
 | `backlog-import` | Copier-coller, CSV, export Jira → backlog et erreurs par ligne | `model` |
-| `forecast` | Service d'état unique : Prévision en cours, brouillon local, validation des saisies brutes, appel du moteur | `engine`, `model`, `backlog-import` |
+| `forecast` | État de la Prévision en trois parts (AD-11) : `ForecastStore`, seul à l'écrire (mutations, brouillon local, chargement) ; fonctions de calcul pures (saisies validées → Résultat, comparaison) ; `ForecastService`, en lecture seule (signaux calculés, appel du moteur) | `engine`, `model`, `backlog-import` |
 | `charts` | Composants de graphique, seuls à utiliser Chart.js | `model` |
 | `export` | PDF et JSON, réimport | `model` |
 | `ui` | Écrans et composants Angular | tous sauf `engine` directement |
@@ -81,7 +81,7 @@ flowchart TD
 
 **Pourquoi `forecast` lit `backlog-import`** : la Prévision v1 garde les saisies telles que le PO les a tapées ([décision](../../../contract/adr-saisies-brutes-dans-la-prevision.md)) ; le service les valide à chaque calcul par le validateur commun (AD-9). **Pourquoi l'affichage est dans `model`** : `charts` ne peut lire que `model`, et ses textes (« plus de 200 sprints », « > 99 % ») doivent être ceux de l'écran (INV-1).
 
-**Propriété des données** : la Prévision appartient au service `forecast` ; personne d'autre ne la modifie. Le Résultat est recalculé, jamais stocké.
+**Propriété des données** : la Prévision appartient au `ForecastStore` du module `forecast` (AD-11) ; personne d'autre ne la modifie. Le Résultat est recalculé, jamais stocké.
 
 **Pas d'authentification ni de compte** : chaque navigateur porte sa propre Prévision (usage simultané par plusieurs scrum masters sans conflit).
 
@@ -144,6 +144,12 @@ flowchart TD
 - **Rule:** Deux commandes depuis `frontend/` : `npm start` lance le serveur de développement ; `npm run preview` construit le site de production et le sert en local tel que Render le servira, CSP comprise. La CI exécute les tests Playwright contre ce même build de production. Le `README.md` décrit ces commandes et les prérequis.
 - **Why:** l'utilisateur teste sur son poste avant chaque déploiement sur Render.
 
+### AD-11 — Le module `forecast` sépare l'écriture, le calcul et la lecture
+- **Binds:** E03, E04, E05, E07
+- **Prevents:** un service unique qui dépasse 900 lignes et que chaque story d'E03 à E07 retouche ; une deuxième source d'écriture de la Prévision (un service par epic) ; un réimport (E05) qui contourne la mémoire des N ou le brouillon ; un calcul testable seulement à travers Angular.
+- **Rule:** Le module `forecast` a trois parts. (1) `ForecastStore` (`forecast-store.ts`) est le seul code qui modifie la Prévision : mutations nommées, mémoire des N, brouillon local (AD-2), et `load(forecast)` qui remplace toute la Prévision, pour « Effacer », l'exemple et le réimport d'E05 (Prévision déjà validée et convertie par `model`). (2) `forecast-calculation.ts` contient des fonctions pures qui transforment les saisies validées en Résultat, en comparaison des cibles et en clé de mémoïsation des tirages ; il n'importe ni Angular ni le DOM (règle de lint du fichier). (3) `ForecastService` est en lecture seule : il expose les signaux calculés (backlog validé, vélocité, cibles, Résultat, comparaison, futurs de l'aide) en appelant les fonctions pures et le moteur. Les composants lisent `ForecastService` et appellent les mutations de `ForecastStore`. Un epic ajoute une mutation au store, une fonction pure et un signal ; il ne crée pas de service. `export` reste sans dépendance vers `forecast` : l'écran lui passe la Prévision et le Résultat, et passe au store la Prévision réimportée.
+- **Why:** le service faisait 576 lignes après E02, en quatre métiers mêlés (écriture, brouillon, lecture des saisies, calcul) ; E03, E04, E05 et E07 ajoutent chacun des saisies et du calcul. Séparer l'écriture de la lecture garde un seul point d'écriture (AGENTS.md) ; sortir le calcul en fonctions pures le teste sans TestBed. Choix du PO (2026-12-10), action A6 de la [rétrospective E02](../tickets/epic-comparaison-gauss/epic-comparaison-gauss-retrospective.md), reprise de D4 de la [rétrospective E01](../tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md). Options écartées : extraire le calcul seulement (écriture et brouillon restent mêlés) ; un service par epic (plusieurs écrivains) ; ne rien découper.
+
 ## Consistency conventions
 
 | Concern | Convention |
@@ -155,7 +161,7 @@ flowchart TD
 | Dates dans le JSON | ISO 8601 (`2026-12-08T14:30:00Z`). |
 | Erreurs de saisie | `{ line, field, reason }`, `reason` en français, montrée à l'utilisateur. |
 | Aléa | Jamais `Math.random` ; toujours le générateur avec graine du moteur (AD-1). |
-| État | Seul le service `forecast` modifie la Prévision ; les composants la lisent par des signaux Angular. |
+| État | Seul `ForecastStore` modifie la Prévision ; les composants la lisent par les signaux de `ForecastService` (AD-11). |
 | Charte | Couleurs, typographie, formes et mouvement de la charte OVIA ; graphiques : Monte Carlo en Point `#FF2822`, Gauss en Cavalier `#82072A`. Aucun bleu, aucune police web. |
 | Tests | Moteur : Vitest avec graine fixe et valeurs attendues. Parcours UJ-1 à UJ-4 : Playwright. Performance : test CI de OKR-5. |
 
@@ -190,7 +196,7 @@ frontend/
   src/app/engine/           # moteur pur (AD-4, AD-1)
   src/app/model/            # types, valeurs par défaut, conversions (AD-5, AD-6)
   src/app/backlog-import/   # adaptateurs et validateur (AD-9)
-  src/app/forecast/         # service d'état, brouillon local (AD-2)
+  src/app/forecast/         # ForecastStore, calcul pur, ForecastService ; brouillon local (AD-2, AD-11)
   src/app/charts/           # composants Chart.js (AD-3)
   src/app/export/           # PDF, JSON, réimport
   src/app/ui/               # écrans
@@ -223,11 +229,11 @@ erDiagram
 |---|---|---|
 | E01 — Première prévision | `engine`, `model`, `backlog-import`, `forecast`, `charts`, `ui` | AD-1 à AD-7, AD-9 |
 | E02 — Comparaison avec Gauss | `engine`, `charts` | AD-3, AD-4 |
-| E03 — Run et sprint reviews | `engine`, `model`, `charts` | AD-1, AD-4, AD-5, AD-6 |
-| E04 — Évolution de l'équipe | `engine`, `model`, `charts` | AD-4, AD-5, AD-6 |
-| E05 — Exporter et réimporter | `export`, `model` | AD-5, AD-7 |
+| E03 — Run et sprint reviews | `engine`, `model`, `forecast`, `charts` | AD-1, AD-4, AD-5, AD-6, AD-11 |
+| E04 — Évolution de l'équipe | `engine`, `model`, `forecast`, `charts` | AD-4, AD-5, AD-6, AD-11 |
+| E05 — Exporter et réimporter | `export`, `model`, `forecast` (chargement) | AD-5, AD-7, AD-11 |
 | E06 — Importer CSV et Jira | `backlog-import` | AD-9 |
-| E07 — Affiner en cours de projet | `model`, `forecast`, `charts` | AD-2, AD-5 |
+| E07 — Affiner en cours de projet | `model`, `forecast`, `charts` | AD-2, AD-5, AD-11 |
 | Hébergement et test local | `deploy/`, `frontend/` | AD-8, AD-10 |
 
 ## Explicitly deferred decisions

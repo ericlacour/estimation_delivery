@@ -141,6 +141,49 @@ module.exports = defineConfig([
     },
   },
   {
+    // Calcul pur du module forecast (AD-11) : ni Angular ni DOM, comme le moteur ; le tableau des
+    // modules et la réserve de Chart.js restent appliqués.
+    files: ['src/app/forecast/forecast-calculation.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            chartJsImports,
+            ...moduleBoundaryPatterns('forecast'),
+            {
+              group: ['@angular/*', 'rxjs', 'rxjs/*'],
+              message: 'Le calcul de forecast n’importe pas Angular (AD-11).',
+            },
+            {
+              group: ['./forecast-store', './forecast.service', './draft-storage'],
+              message:
+                'Le calcul de forecast n’importe ni le store, ni le service, ni le brouillon : ils importent Angular (AD-11).',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: 'window', message: 'Le calcul de forecast ne connaît pas le DOM.' },
+        { name: 'document', message: 'Le calcul de forecast ne connaît pas le DOM.' },
+        { name: 'navigator', message: 'Le calcul de forecast ne connaît pas le navigateur.' },
+        { name: 'localStorage', message: 'Le calcul de forecast ne connaît pas le navigateur.' },
+        { name: 'globalThis', message: 'Le calcul de forecast ne connaît pas son environnement.' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        noMathRandom,
+        {
+          object: 'Math',
+          property: 'exp',
+          message:
+            'Math.exp est interdit dans le calcul de forecast : précalculez les seuils (AD-1).',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},

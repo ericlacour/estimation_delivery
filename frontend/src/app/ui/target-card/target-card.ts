@@ -7,6 +7,7 @@ import {
   linkedSignal,
   viewChild,
 } from '@angular/core';
+import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DeliveryTargetKind, NOTE_MAX, NOTE_MIN, defaultTargetFor } from '../../model';
 import { formatPercent, formatPoints } from '../format';
@@ -19,6 +20,7 @@ import { targetLabel } from '../labels';
 })
 export class TargetCard {
   private readonly service = inject(ForecastService);
+  private readonly store = inject(ForecastStore);
   private readonly noteMaxInput = viewChild<ElementRef<HTMLInputElement>>('noteMaxInput');
 
   protected readonly noteMin = NOTE_MIN;
@@ -64,12 +66,12 @@ export class TargetCard {
 
   protected onTargetChange(kind: string): void {
     this.noteMaxError.set(null);
-    this.service.setTarget({ kind: kind as DeliveryTargetKind });
+    this.store.setTarget({ kind: kind as DeliveryTargetKind });
   }
 
   protected onNoteMaxChange(text: string): void {
     const value = Number(text.trim());
-    if (/^\d+$/.test(text.trim()) && this.service.setNoteMax(value)) {
+    if (/^\d+$/.test(text.trim()) && this.store.setNoteMax(value)) {
       this.noteMaxError.set(null);
       return;
     }

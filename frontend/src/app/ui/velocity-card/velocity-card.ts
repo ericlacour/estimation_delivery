@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DEADLINE_MAX, DEADLINE_MIN, MIN_VELOCITY_SPRINTS } from '../../model';
 import { formatNumber, formatSprints, spellOut } from '../format';
@@ -10,6 +11,7 @@ import { formatNumber, formatSprints, spellOut } from '../format';
 })
 export class VelocityCard {
   private readonly service = inject(ForecastService);
+  private readonly store = inject(ForecastStore);
 
   protected readonly placeholder = `28 ; 35 ; 22 ; 31 (au moins ${spellOut(MIN_VELOCITY_SPRINTS)} sprints)`;
   protected readonly deadlineMin = DEADLINE_MIN;
@@ -49,15 +51,15 @@ export class VelocityCard {
 
   /** Historique : recalcul quand on quitte le champ. */
   protected onHistoryChange(text: string): void {
-    this.service.setVelocityHistory(text);
+    this.store.setVelocityHistory(text);
   }
 
   /** Curseur : recalcul pendant le glissement. */
   protected onDeadlineInput(value: string): void {
-    this.service.setDeadline(Number(value));
+    this.store.setDeadline(Number(value));
   }
 
   protected stepDeadline(step: number): void {
-    this.service.setDeadline(this.deadline() + step);
+    this.store.setDeadline(this.deadline() + step);
   }
 }

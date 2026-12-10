@@ -8,7 +8,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ForecastService, UserStoryField } from '../../forecast/forecast.service';
+import { ForecastStore, UserStoryField } from '../../forecast/forecast-store';
+import { ForecastService } from '../../forecast/forecast.service';
 import { parsePriority, pasteToRawUserStories } from '../../backlog-import';
 import { PrioritizationTechnique, Priority, TECHNIQUES } from '../../model';
 import { formatPoints } from '../format';
@@ -51,6 +52,7 @@ interface IgnoredStory {
 })
 export class BacklogCard {
   private readonly service = inject(ForecastService);
+  private readonly store = inject(ForecastStore);
   private readonly injector = inject(Injector);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
@@ -149,7 +151,7 @@ export class BacklogCard {
   });
 
   protected selectTechnique(technique: PrioritizationTechnique): void {
-    this.service.setTechnique(technique);
+    this.store.setTechnique(technique);
   }
 
   /**
@@ -165,36 +167,36 @@ export class BacklogCard {
     // Le texte reste visible si le collage ne donne aucune US ; sinon la zone disparaît et se
     // vide, pour ne pas revenir avec l'ancien backlog après « Effacer ».
     this.firstPasteText.set(pasteToRawUserStories(pasted).length > 0 ? '' : pasted);
-    this.service.replaceBacklogFromPaste(pasted);
+    this.store.replaceBacklogFromPaste(pasted);
     this.focusAfterRender('#us-title-1');
   }
 
   /** « Créer le tableau » : le texte de la zone devient le backlog. */
   protected createTable(): void {
-    this.service.replaceBacklogFromPaste(this.firstPasteText());
+    this.store.replaceBacklogFromPaste(this.firstPasteText());
     this.firstPasteText.set('');
     this.focusAfterRender('#us-title-1');
   }
 
   protected loadExample(): void {
     this.firstPasteText.set('');
-    this.service.loadExample();
+    this.store.loadExample();
   }
 
   /** Case quittée après modification (Tab, Entrée, clic ailleurs) : la prévision suit. */
   protected onCellChange(index: number, field: UserStoryField, value: string): void {
-    this.service.updateUserStory(index, field, value);
+    this.store.updateUserStory(index, field, value);
   }
 
   protected addUserStory(): void {
-    this.service.addUserStory();
+    this.store.addUserStory();
     const id = `us-title-${this.service.forecast().userStories.length}`;
     this.focusAfterRender(`#${id}`);
   }
 
   /** Supprime l'US ; le focus passe au bouton de suppression suivant, sinon au précédent. */
   protected removeUserStory(index: number): void {
-    this.service.removeUserStory(index);
+    this.store.removeUserStory(index);
     const count = this.service.forecast().userStories.length;
     this.focusAfterRender(
       count === 0 ? '#backlog-paste' : `#us-delete-${Math.min(index + 1, count)}`,
@@ -208,12 +210,12 @@ export class BacklogCard {
   }
 
   protected appendPaste(): void {
-    this.service.appendBacklogFromPaste(this.pasteText());
+    this.store.appendBacklogFromPaste(this.pasteText());
     this.closePaste();
   }
 
   protected replacePaste(): void {
-    this.service.replaceBacklogFromPaste(this.pasteText());
+    this.store.replaceBacklogFromPaste(this.pasteText());
     this.closePaste();
   }
 
