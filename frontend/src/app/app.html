@@ -1,8 +1,8 @@
 <app-header />
-@if (importRefusal(); as reason) {
+@for (refusal of importRefusals(); track refusal.id) {
   <div class="import-refusal-row">
     <div class="alert import-refusal" role="alert" data-testid="import-refusal">
-      <b>Fichier refusé :</b> {{ reason }}.
+      <b>Fichier refusé :</b> {{ refusal.reason }}.
     </div>
   </div>
 }

@@ -46,7 +46,10 @@ export interface DeliveryTarget {
 /** Prévision en cours, au format v2. */
 export interface Forecast {
   readonly schemaVersion: 2;
-  /** Date locale de l'export (AAAA-MM-JJ) ; `null` dans le brouillon et la Prévision vide. */
+  /**
+   * Date locale de l'export (AAAA-MM-JJ) ; `null` dans la Prévision vide et dans un brouillon jamais
+   * importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export.
+   */
   readonly exportedAt: string | null;
   /** Nombre de tirages Monte Carlo : toujours `TRIAL_COUNT` (INV-3, INV-6). */
   readonly trials: number;

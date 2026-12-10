@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { ForecastService } from './forecast/forecast.service';
 import { AppHeader } from './ui/app-header/app-header';
 import { BacklogCard } from './ui/backlog-card/backlog-card';
@@ -18,5 +18,11 @@ import { VelocityCard } from './ui/velocity-card/velocity-card';
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly importRefusal = inject(ForecastService).importRefusal;
+  private readonly importRefusal = inject(ForecastService).importRefusal;
+
+  /** Zéro ou un refus : suivi par son `id`, l'alerte est recréée à chaque refus, même raison comprise. */
+  protected readonly importRefusals = computed(() => {
+    const refusal = this.importRefusal();
+    return refusal ? [refusal] : [];
+  });
 }

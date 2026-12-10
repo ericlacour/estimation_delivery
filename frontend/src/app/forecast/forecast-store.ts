@@ -20,6 +20,12 @@ import {
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 
+/** Import refusé : sa raison, et un numéro propre à chaque refus. */
+export interface ImportRefusal {
+  readonly id: number;
+  readonly reason: string;
+}
+
 /** Case modifiable d'une US. */
 export type UserStoryField = keyof RawUserStory;
 
@@ -41,13 +47,17 @@ export class ForecastStore {
   /** Message quand le brouillon ne peut pas être enregistré (INV-11 : rien n'est avalé). */
   readonly draftSaveError: Signal<string | null> = this.saveError.asReadonly();
 
-  private readonly refusal = signal<string | null>(null);
+  private readonly refusal = signal<ImportRefusal | null>(null);
+
+  /** Numéro du dernier refus : deux refus de même raison restent deux valeurs distinctes. */
+  private refusalCount = 0;
 
   /**
-   * Raison du dernier import refusé (INV-9) ; effacée au prochain changement de la Prévision. Le
-   * refus ne touche ni la Prévision ni le brouillon (E05-REQ-08).
+   * Dernier import refusé, avec sa raison (INV-9) ; effacé au prochain changement de la Prévision.
+   * Le refus ne touche ni la Prévision ni le brouillon (E05-REQ-08). Chaque refus a un nouvel `id`,
+   * pour que l'alerte soit recréée et annoncée de nouveau.
    */
-  readonly importRefusal: Signal<string | null> = this.refusal.asReadonly();
+  readonly importRefusal: Signal<ImportRefusal | null> = this.refusal.asReadonly();
 
   private readonly state = signal<Forecast>(this.readDraft());
 
@@ -212,7 +222,7 @@ export class ForecastStore {
 
   /** Signale un import refusé, avec sa raison ; la Prévision et le brouillon restent tels quels. */
   refuseImport(reason: string): void {
-    this.refusal.set(reason);
+    this.refusal.set({ id: ++this.refusalCount, reason });
   }
 
   private update(changes: Partial<Forecast>): void {

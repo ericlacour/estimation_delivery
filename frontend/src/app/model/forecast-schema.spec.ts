@@ -32,8 +32,13 @@ function validate(value: unknown): boolean {
 }
 
 function errorsOf(value: unknown): string {
-  validate(value);
-  return JSON.stringify(validateV1.errors ?? validateV2.errors);
+  const isV1 =
+    typeof value === 'object' &&
+    value !== null &&
+    (value as Record<string, unknown>)['schemaVersion'] === 1;
+  const validator = isV1 ? validateV1 : validateV2;
+  validator(value);
+  return JSON.stringify(validator.errors);
 }
 const examples = readdirSync(EXAMPLES_DIR).filter((name) => name.endsWith('.json'));
 

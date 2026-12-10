@@ -235,8 +235,11 @@ test('E05-REQ-08 : un fichier qui n’est pas du JSON est refusé, rien ne chang
 
   // Le même fichier, choisi de nouveau, est relu et refusé de nouveau ; le message reste jusqu'au
   // prochain changement de la Prévision.
+  await refusal.evaluate((element) => element.setAttribute('data-first', ''));
   await importFile(headerImport(page), notJson);
   await expect(refusal).toHaveText("Fichier refusé : ce n'est pas du JSON.");
+  // L'alerte est recréée, donc annoncée de nouveau : ce n'est plus le même élément.
+  await expect(refusal).not.toHaveAttribute('data-first', '');
   await page.locator('#deadline').press('ArrowRight');
   await expect(refusal).toHaveCount(0);
 });

@@ -222,7 +222,11 @@ describe('ForecastStore et ForecastService', () => {
       const forecast = service.forecast();
       store.refuseImport("ce n'est pas du JSON");
       TestBed.tick();
-      expect(service.importRefusal()).toBe("ce n'est pas du JSON");
+      const first = service.importRefusal();
+      expect(first?.reason).toBe("ce n'est pas du JSON");
+      store.refuseImport("ce n'est pas du JSON");
+      expect(service.importRefusal()?.reason).toBe("ce n'est pas du JSON");
+      expect(service.importRefusal()?.id).not.toBe(first?.id);
       expect(service.forecast()).toBe(forecast);
       expect(storage.getItem(DRAFT_KEY)).toBe(draft);
       store.setDeadline(7);

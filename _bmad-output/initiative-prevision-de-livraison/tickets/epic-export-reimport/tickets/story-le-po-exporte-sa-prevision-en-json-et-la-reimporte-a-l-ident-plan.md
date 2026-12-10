@@ -3,7 +3,7 @@ title: "Le PO exporte sa prévision en JSON et la réimporte à l'identique"
 type: feature
 ticket: '1'
 created: '2026-12-10'
-status: in-review
+status: built
 baseline_revision: 'd8780e698e854686b4236bd8f563492891a76887'
 route: full
 route_source: auto
@@ -100,6 +100,23 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Passe 1 (quick) — 2026-12-10
+
+Verdicts : high 0, medium 1, low 5, false 3, maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---------|---------|-------|-----------------|
+| 1 | `exportedAt` décrit « null dans le brouillon » alors qu'une Prévision réimportée garde sa date | low | patch | `load` garde `exportedAt`, l'effet l'écrit dans le brouillon ; descriptions du schéma et du type corrigées. |
+| 2 | Un second refus pour la même raison ne recrée pas l'alerte | medium | patch | `signal.set` avec la même chaîne ne notifie pas ; refus `{ id, reason }` et `@for … track id`, test e2e ajouté. |
+| 3 | Refus précédent encore affiché après un fichier valide puis « Annuler » | low | rejet | Cas rare ; le correctif demande une méthode de plus sur le store. Conforme à « jusqu'au prochain changement de la Prévision ». |
+| 4 | `errorsOf` peut montrer des erreurs v1 périmées | low | patch | Diagnostic de test seulement ; lit désormais le validateur de la version. |
+| 5 | `aria-controls` vers un élément absent menu fermé | low | patch | Attribut lié à `exportMenuOpen()`. |
+| 6 | `<dialog>` dans un `<p>` (encart) | low | patch | `<p class="empty-state-actions">` devient `<div>`. |
+| 7 | Échéance, technique ou cible seules remplacées sans confirmation | false | rejet | « Vide » est `isBlank` (ni US ni historique), la même règle que « Charger l'exemple » : rien à perdre au sens du produit. |
+| 8 | Test e2e daté autour de minuit | low | rejet | Fenêtre de quelques ms ; le correctif ajoute une branche. |
+| 9 | OKR-1 Chromium/Firefox seulement indirect | false | rejet | Chaque projet Playwright contrôle les mêmes chiffres fixes ; Firefox tourne en CI. |
+
 
 ## Design Notes
 

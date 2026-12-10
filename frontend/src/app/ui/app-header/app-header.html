@@ -47,7 +47,7 @@
         type="button"
         class="button button-primary"
         aria-haspopup="menu"
-        aria-controls="export-menu-list"
+        [attr.aria-controls]="exportMenuOpen() ? 'export-menu-list' : null"
         [attr.aria-expanded]="exportMenuOpen()"
         (click)="toggleExportMenu()"
         (keydown.escape)="closeExportMenu()"
