@@ -3,7 +3,7 @@ title: 'Le PDF de la direction de programme reste lisible dans les cas limites'
 type: bugfix
 ticket: '1'
 created: '2026-12-11'
-status: in-review
+status: built
 baseline_revision: 'f81f60560f622f3b1525fd2b1ff3fc73e374dee1'
 route: full
 route_source: auto
@@ -11,7 +11,7 @@ risk: medium
 review: thorough
 review_source: pinned
 lenses_ran: [quick, edge-case-hunter, verification-gap]
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/epic-export-reimport-retrospective.md
   - _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/epic-export-reimport.md
@@ -75,7 +75,7 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] `frontend/src/app/export/forecast-pdf.ts` -- NFC dans `pdfText` ; helper `fitLines(doc, text, width, size, bold, maxLines)` qui finit la dernière ligne gardée par « ... » (titre, sous-ligne, suite du P85, hypothèses) ; carte : suite du P85 enveloppée dans la place laissée à gauche des chances (2 lignes, puis 8 pt, puis « ... ») ; encadré des hypothèses : texte complet s'il tient, sinon version abrégée des hypothèses qui en ont une, sinon coupure à la hauteur du cadre avec « ... » ; `PDF_PAGE` (« {page} ») remplacé par la page de l'historique ou des saisies ignorées ; garde du chargement -- REQ-01 à REQ-08
+- [x] `frontend/src/app/export/forecast-pdf.ts` -- NFC dans `pdfText` ; helper `fitLines(doc, text, width, size, bold, maxLines)` qui finit la dernière ligne gardée par « ... » (titre, sous-ligne, suite du P85, hypothèses) ; carte : suite du P85 enveloppée dans la place laissée à gauche des chances (2 lignes, puis 8 pt, puis « ... ») ; encadré des hypothèses : texte complet s'il tient en six lignes au plus et dans le cadre, sinon version abrégée des hypothèses qui en ont une, sinon coupure à la hauteur du cadre avec « ... » ; `PDF_PAGE` (« {page} ») remplacé par la page de l'historique ou des saisies ignorées ; garde du chargement -- REQ-01 à REQ-08
 - [x] `frontend/src/app/export/forecast-pdf.ts` -- types : `hypotheses: readonly PdfHypothesis[]` (`{ text; abbreviated?: string }`), `partialNotice` avec `{page}` ; `buildForecastPdf(report, chart, load = loadPdfLibraries)` -- testabilité de REQ-08 sans mock de module
 - [x] `frontend/src/app/ui/export-pdf/forecast-report.ts` -- notice et historique abrégé avec `PDF_PAGE` ; nouveau pied ; comparaison filtrée sur `comparisonTargetsFor(technique, target)` -- REQ-05, REQ-06, REQ-12, REQ-14
 - [x] `frontend/src/app/ui/export-pdf/pdf-export.service.ts` -- `#exporting` : un appel pendant un export revient sans rien faire -- REQ-09
@@ -95,14 +95,33 @@ context:
 
 - Chargement : `loadPdfLibraries(importModules?)` traduit tout rejet des deux `import()` en `PDF_TOOL_UPDATED`, l'erreur du navigateur gardée en `cause` ; `PdfExportService` reçoit le chargeur par le jeton `PDF_LIBRARY_LOADER` (valeur par défaut `loadPdfLibraries`), ce qui teste REQ-08 et REQ-09 sans mock de module.
 - Carte de méthode : la place de la suite du P85 va de la fin du P85 au pourcentage des chances moins 3 mm ; une ligne garde sa position d'avant (texte de l'exemple inchangé), deux lignes commencent plus haut pour rester dans la carte.
-- Encadré des hypothèses : les paramètres du modèle (INV-5) gardent toujours leur place ; seules les hypothèses sont abrégées puis coupées. Avec des vélocités à deux chiffres, 300 sprints tiennent encore en entier dans l'encadré (environ 20 lignes) : les tests de 300 sprints utilisent des vélocités de 100 à 139, qui n'y tiennent pas, pour exercer l'abréviation.
+- Encadré des hypothèses : les paramètres du modèle (INV-5) gardent toujours leur place ; seules les hypothèses sont abrégées puis coupées. Avec des vélocités à deux chiffres, 300 sprints tiendraient en entier (environ 20 lignes) : un plafond de six lignes (`MAX_FULL_HYPOTHESIS_LINES`) abrège aussi ce cas, attendu par la vérification de la story. Le test Vitest garde des vélocités de 100 à 139 (débordement du cadre) ; le test Playwright suit le cas de la story (10 à 49 points, dont un à 1).
 - `pdfTextRuns` lit `Tf`, `TL`, `Td` et `T*` (jsPDF passe à la ligne par `T*` pour un texte aligné à gauche, par `Td` relatif pour un texte aligné à droite).
 - Les helpers PDF de `e2e/export-pdf.spec.ts` sont passés dans `e2e/helpers.ts`, partagés avec `e2e/pdf-croise.spec.ts`.
 - Non refait : l'image `mockups/pdf-direction-de-programme.png` garde l'ancien pied ; la maquette HTML et le contrat sont à jour.
 
 ## Plan Change Log
 
+- 2026-12-11, revue n° 1. Constat : l'abréviation au-delà de six lignes contredisait la tâche « texte complet s'il tient », écrite avant ce choix ; la vérification de la story (300 sprints à deux chiffres, historique abrégé avec renvoi) ne passait pas sans lui. Modifié : texte de la tâche de `forecast-pdf.ts` et note d'implémentation. État évité : un historique de 300 valeurs en mur de chiffres sur la page 1, qui prend la place des paramètres d'E03 et E04. KEEP : le code relu tel quel (deux passes de dessin, `PDF_PAGE`, `fitLines`, plafond de six lignes, tests) ; pas de redérivation, le code suit déjà la tâche corrigée.
+
 ## Review Triage Log
+
+Revue n° 1 (complète, demandée par la story : quick, edge-case-hunter, verification-gap). Verdicts : 0 high, 1 medium, 4 low, 6 false, 1 maybe-false.
+
+| # | Lentille | Constat | Verdict | Route | Preuve ou action |
+|---|---|---|---|---|---|
+| 1 | quick, edge | Paramètres modifiés coupés si à eux seuls plus hauts que le cadre ; hypothèses effacées sans « ... » si la place restante fait moins d'une ligne (INV-5, INV-6) | maybe-false (medium si atteint) | defer | Aucun paramètre n'est modifiable aujourd'hui (`modifiedParameters: []`) ; atteignable avec E03/E04, qui devront dire où va le surplus (page de détail ?). Entrée dans `deferred-work.md`. |
+| 2 | quick, edge (claim) | Plafond de six lignes non écrit dans le plan | medium | bad_plan | Plan corrigé (voir Plan Change Log) ; code gardé. |
+| 3 | quick | « ... » ajouté à une hypothèse complète dont seul l'espace après dépasse | low | patch | `cutBlocks` garde entier un bloc dont toutes les lignes tiennent. |
+| 4 | quick | AD-12 du spine ne dit pas la garde du lint | low | patch | Règle d'AD-12 complétée : `import()` seul, lint et `check-lint-rules.mjs`. |
+| 5 | quick | `check-lint-rules.mjs` ne vérifie pas jspdf-autotable hors `export` | low | patch | Cas ajouté (`import type` de jspdf-autotable dans `ui`, refusé). |
+| 6 | quick | Maquette HTML : « page 2 » en dur ; PNG avec l'ancien pied | low | rejeté | Exemple de maquette ; le contrat `EXPERIENCE.md` donne la règle « page {k} » ; PNG noté non refait. |
+| 7 | quick | Tout rejet d'`import()` devient « l'outil a été mis à jour » | false | rejeté | Conforme à REQ-08 (« SI le code de l'export PDF ne se charge plus ») ; l'erreur d'origine reste en `cause`. |
+| 8 | edge | `labelRoom` nul ou négatif dans la carte | false | rejeté | Textes bornés (« plus de 200 », « 100 % », « de chances en 200 sprints ») : environ 35 mm de place au pire. |
+| 9 | edge | Version abrégée plus longue que la complète pour un historique court | false | rejeté | L'abréviation n'est tentée que si l'encadré déborde ; les autres hypothèses sont fixes et courtes : inatteignable. |
+| 10 | edge | `partialNotice` présent mais `ignored` vide : renvoi vers l'historique | false | rejeté | Même source : `invalidNumbers` et `velocity.errors` alimentent le compte et la liste. |
+| 11 | edge | `defaultParameters` ou titre des paramètres plus large que le cadre | false | rejeté | Textes constants d'environ 55 mm pour un cadre de 90 mm. |
+| 12 | verification-gap | Aucun trou de vérification | — | — | — |
 
 ## Design Notes
 

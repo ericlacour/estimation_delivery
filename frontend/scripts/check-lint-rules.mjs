@@ -9,6 +9,8 @@ const ANGULAR = "import { signal } from '@angular/core';\nexport const probe = s
 const JSPDF_VALUE = "import { jsPDF } from 'jspdf';\nexport const probe = new jsPDF();\n";
 const AUTOTABLE_VALUE =
   "import { autoTable } from 'jspdf-autotable';\nexport const probe = autoTable;\n";
+const AUTOTABLE_TYPE =
+  "import type { UserOptions } from 'jspdf-autotable';\nexport type Probe = UserOptions;\n";
 const JSPDF_TYPE = "import type { jsPDF } from 'jspdf';\nexport type Probe = jsPDF;\n";
 
 const eslint = new ESLint();
@@ -51,6 +53,14 @@ const checks = [
     rule: 'AD-12',
     what: "l'import de type de jspdf",
     code: JSPDF_TYPE,
+    ruleId: AD12,
+    filePath: 'src/app/ui/export-pdf/pdf-export.service.ts',
+    expected: true,
+  },
+  {
+    rule: 'AD-12',
+    what: "l'import de type de jspdf-autotable",
+    code: AUTOTABLE_TYPE,
     ruleId: AD12,
     filePath: 'src/app/ui/export-pdf/pdf-export.service.ts',
     expected: true,

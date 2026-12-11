@@ -765,7 +765,9 @@ function cutBlocks(
   let used = 0;
   for (const block of blocks) {
     const fitting = Math.max(0, Math.floor((height - used + 1e-6) / step));
-    if (fitting >= block.lines.length && used + blocksHeight([block], step) <= height + 1e-6) {
+    // Un bloc dont toutes les lignes tiennent est gardé entier, sans « ... » : seul son espace
+    // après peut dépasser.
+    if (fitting >= block.lines.length) {
       kept.push(block);
       used += blocksHeight([block], step);
       continue;
