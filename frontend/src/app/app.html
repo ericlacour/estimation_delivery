@@ -6,9 +6,9 @@
     </div>
   </div>
 }
-@if (pdfExportError(); as error) {
+@for (error of pdfExportErrors(); track error.id) {
   <div class="import-refusal-row">
-    <div class="alert" role="alert" data-testid="pdf-export-error">{{ error }}</div>
+    <div class="alert" role="alert" data-testid="pdf-export-error">{{ error.reason }}</div>
   </div>
 }
 <main class="layout">

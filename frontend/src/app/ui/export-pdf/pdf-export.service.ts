@@ -4,6 +4,12 @@ import { PDF_CHART_SIZE, buildForecastPdf, pdfFileName, saveBlob } from '../../e
 import { ForecastService } from '../../forecast/forecast.service';
 import { buildForecastReport } from './forecast-report';
 
+/** Échec d'un export PDF ; un `id` neuf à chaque échec, pour réannoncer la même raison. */
+export interface PdfExportError {
+  readonly id: number;
+  readonly reason: string;
+}
+
 /**
  * Export PDF pour la direction de programme (story 5.3) : rapport formaté par `ui`, image du
  * graphique par `charts`, pages dessinées par `export`, fichier enregistré comme le JSON. Lit la
@@ -20,10 +26,11 @@ export class PdfExportService {
    */
   readonly teamName = signal('');
 
-  readonly #error = signal<string | null>(null);
+  readonly #error = signal<PdfExportError | null>(null);
+  #errorCount = 0;
 
-  /** Raison du dernier échec, sous le bandeau ; effacée au prochain export (E05-REQ-26). */
-  readonly error: Signal<string | null> = this.#error.asReadonly();
+  /** Dernier échec et sa raison, sous le bandeau ; effacé au prochain export (E05-REQ-26). */
+  readonly error: Signal<PdfExportError | null> = this.#error.asReadonly();
 
   /** Le PDF n'est proposé qu'une fois la prévision calculée (E05-REQ-18). */
   readonly canExport: Signal<boolean> = computed(() => this.service.result() !== null);
@@ -63,7 +70,10 @@ export class PdfExportService {
       const blob = await buildForecastPdf(report, chart);
       saveBlob(this.document, pdfFileName(date), blob);
     } catch (error) {
-      this.#error.set(`Le PDF n'a pas pu être enregistré : ${reasonOf(error)}.`);
+      this.#error.set({
+        id: ++this.#errorCount,
+        reason: `Le PDF n'a pas pu être enregistré : ${reasonOf(error)}.`,
+      });
     }
   }
 }

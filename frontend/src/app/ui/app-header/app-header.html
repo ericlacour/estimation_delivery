@@ -55,33 +55,35 @@
         Exporter
       </button>
       @if (exportMenuOpen()) {
-        <div
-          id="export-menu-list"
-          class="export-menu-list"
-          role="menu"
-          aria-label="Exporter"
-          tabindex="-1"
-          (keydown.escape)="closeExportMenu(); exportButton.focus()"
-        >
-          <button
-            #exportJsonItem
-            type="button"
-            role="menuitem"
-            class="export-menu-item"
-            (click)="exportJson()"
+        <div class="export-menu-popup">
+          <div
+            id="export-menu-list"
+            class="export-menu-list"
+            role="menu"
+            aria-label="Exporter"
+            tabindex="-1"
+            (keydown.escape)="closeExportMenu(); exportButton.focus()"
           >
-            <b>JSON</b> — prévision rejouable
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            class="export-menu-item"
-            [attr.aria-disabled]="canExportPdf() ? null : 'true'"
-            [attr.aria-describedby]="canExportPdf() ? null : 'export-pdf-reason'"
-            (click)="openPdfDialog()"
-          >
-            <b>PDF</b> — pour la direction de programme
-          </button>
+            <button
+              #exportJsonItem
+              type="button"
+              role="menuitem"
+              class="export-menu-item"
+              (click)="exportJson()"
+            >
+              <b>JSON</b> — prévision rejouable
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              class="export-menu-item"
+              [attr.aria-disabled]="canExportPdf() ? null : 'true'"
+              [attr.aria-describedby]="canExportPdf() ? null : 'export-pdf-reason'"
+              (click)="openPdfDialog()"
+            >
+              <b>PDF</b> — pour la direction de programme
+            </button>
+          </div>
           @if (!canExportPdf()) {
             <p id="export-pdf-reason" class="export-menu-reason" data-testid="export-pdf-reason">
               Complétez la prévision pour l'exporter en PDF.

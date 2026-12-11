@@ -1222,7 +1222,8 @@ app-histogram-chart {
   position: relative;
 }
 
-.export-menu-list {
+/* Le menu et, sous lui, la raison d'une entrée grisée (hors du `role="menu"`). */
+.export-menu-popup {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;

@@ -22,8 +22,13 @@ import { VelocityCard } from './ui/velocity-card/velocity-card';
 export class App {
   private readonly importRefusal = inject(ForecastService).importRefusal;
 
-  /** Raison d'un export PDF échoué, ou `null`. */
-  protected readonly pdfExportError = inject(PdfExportService).error;
+  private readonly pdfExportError = inject(PdfExportService).error;
+
+  /** Zéro ou un échec d'export PDF, suivi par son `id` : l'alerte est recréée à chaque échec. */
+  protected readonly pdfExportErrors = computed(() => {
+    const error = this.pdfExportError();
+    return error ? [error] : [];
+  });
 
   /** Zéro ou un refus : suivi par son `id`, l'alerte est recréée à chaque refus, même raison comprise. */
   protected readonly importRefusals = computed(() => {

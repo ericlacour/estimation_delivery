@@ -1,6 +1,6 @@
 /** Mise en forme française des nombres affichés : virgule décimale, espace insécable avant « % ». */
 
-import { pluralize } from '../model';
+import { formatSprintCount, formatSprintNumber, formatSprints, pluralize } from '../model';
 
 // Règles partagées avec les graphiques, écrites une seule fois dans `model`.
 export { formatNumber, formatPercent, formatSprints, pluralize } from '../model';
@@ -20,4 +20,33 @@ export function spellOut(count: number): string {
 /** Entier avec espace insécable pour les milliers : « 10 000 ». */
 export function formatInteger(value: number): string {
   return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+}
+
+/** Parties d'un calcul partiel, comme à l'écran et dans le PDF : « 2 US », « 1 sprint ». */
+export function ignoredInputsParts(ignored: {
+  readonly userStories: number;
+  readonly sprints: number;
+}): string[] {
+  const parts: string[] = [];
+  if (ignored.userStories > 0) {
+    parts.push(`${ignored.userStories} US`);
+  }
+  if (ignored.sprints > 0) {
+    parts.push(formatSprints(ignored.sprints));
+  }
+  return parts;
+}
+
+/** Chiffres d'une carte de méthode : P85 seul, son unité, P50 ; « plus de 200 » au plafond (INV-1). */
+export function methodFigures(figures: {
+  readonly p50: number;
+  readonly p85: number;
+  readonly p50Capped: number;
+  readonly p85Capped: number;
+}): { p85: string; p85Unit: string; p50: string } {
+  return {
+    p85: formatSprintNumber(figures.p85, figures.p85Capped),
+    p85Unit: figures.p85 >= 2 ? 'sprints' : 'sprint',
+    p50: formatSprintCount(figures.p50, figures.p50Capped),
+  };
 }

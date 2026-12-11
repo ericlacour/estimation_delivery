@@ -118,7 +118,7 @@ describe('PdfExportService', () => {
 
     await pdfExport.exportPdf('Équipe Atlas');
 
-    expect(pdfExport.error()).toBe(
+    expect(pdfExport.error()?.reason).toBe(
       "Le PDF n'a pas pu être enregistré : espace disque insuffisant.",
     );
     expect(saved).toEqual([]);
@@ -139,9 +139,22 @@ describe('PdfExportService', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:,');
     const pdfExport = TestBed.inject(PdfExportService);
     await pdfExport.exportPdf('');
-    expect(pdfExport.error()).toBe(
+    expect(pdfExport.error()?.reason).toBe(
       "Le PDF n'a pas pu être enregistré : le graphique n'a pas pu être dessiné.",
     );
     expect(saved).toEqual([]);
+  });
+
+  it('donne un nouvel id à chaque échec, même raison comprise, pour réannoncer l’alerte (E05-REQ-26)', async () => {
+    TestBed.inject(ForecastStore).loadExample();
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:,');
+    const pdfExport = TestBed.inject(PdfExportService);
+    await pdfExport.exportPdf('');
+    const first = pdfExport.error();
+    await pdfExport.exportPdf('');
+    const second = pdfExport.error();
+    expect(first).not.toBeNull();
+    expect(second?.reason).toBe(first?.reason);
+    expect(second?.id).not.toBe(first?.id);
   });
 });

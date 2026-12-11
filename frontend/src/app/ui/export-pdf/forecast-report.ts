@@ -10,14 +10,16 @@ import {
   TargetComparisonRow,
   TargetSummary,
 } from '../../forecast/forecast-calculation';
+import { Forecast, ForecastResult, TRIAL_COUNT, formatSprintCount } from '../../model';
 import {
-  Forecast,
-  ForecastResult,
-  TRIAL_COUNT,
-  formatSprintCount,
-  formatSprintNumber,
-} from '../../model';
-import { formatInteger, formatNumber, formatPercent, formatPoints, formatSprints } from '../format';
+  formatInteger,
+  formatNumber,
+  formatPercent,
+  formatPoints,
+  formatSprints,
+  ignoredInputsParts,
+  methodFigures,
+} from '../format';
 import { PRIORITY_HEADERS, priorityLabel, targetLabel } from '../labels';
 
 /** Titre du PDF sans nom d'équipe, et rubrique au-dessus du nom. */
@@ -173,10 +175,11 @@ function methodCard(
   chances: number,
   deadline: string,
 ): PdfMethodCard {
+  const shown = methodFigures(figures);
   return {
     name,
-    p85: formatSprintNumber(figures.p85, figures.p85Capped),
-    p85Label: `${figures.p85 >= 2 ? 'sprints' : 'sprint'} au P85 · P50 : ${formatSprintCount(figures.p50, figures.p50Capped)}`,
+    p85: shown.p85,
+    p85Label: `${shown.p85Unit} au P85 · P50 : ${shown.p50}`,
     chances: formatPercent(chances),
     chancesLabel: `de chances en ${deadline}`,
   };
@@ -187,13 +190,7 @@ function methodCard(
  * invalides : voir le détail page 2. » ; une partie à zéro est omise.
  */
 function partialNotice(ignored: IgnoredInputs): string | null {
-  const parts: string[] = [];
-  if (ignored.userStories > 0) {
-    parts.push(`${ignored.userStories} US`);
-  }
-  if (ignored.sprints > 0) {
-    parts.push(formatSprints(ignored.sprints));
-  }
+  const parts = ignoredInputsParts(ignored);
   if (parts.length === 0) {
     return null;
   }
