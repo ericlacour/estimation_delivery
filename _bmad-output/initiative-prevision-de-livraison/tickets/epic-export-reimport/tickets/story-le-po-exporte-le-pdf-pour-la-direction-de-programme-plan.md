@@ -88,7 +88,7 @@ context:
 **Acceptance Criteria:**
 - E05-REQ-18 : QUAND l'entrée « PDF » est grisée, elle garde le focus clavier et annonce sa raison (`aria-describedby`).
 - E05-REQ-16 : QUAND la fenêtre « Exporter en PDF » se ferme, le focus revient au bouton « Exporter ».
-- AD-12 : Le build initial ne contient ni jsPDF ni jspdf-autotable (chunk chargé à la demande) ; aucun fichier de `dist/` ne contient html2canvas, canvg ni dompurify.
+- AD-12 : Le build initial ne contient ni jsPDF ni jspdf-autotable (chunk chargé à la demande) ; aucun fichier de `dist/` ne contient le code de html2canvas, canvg ni dompurify (seuls restent trois `import("…")` externes, jamais exécutés).
 - OKR-3 : QUAND le PDF de l'exemple est lu dans Chromium puis Firefox (CI), la première phrase de la page 1 est « 83 % de chances de livrer Must + Should en 5 sprints ».
 
 ## Implementation Notes
@@ -102,6 +102,18 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Passe 1 (quick) — 2026-12-11
+
+Verdicts : high 0, medium 3, low 0, false 2, maybe-false 0.
+
+| # | Constat | Verdict | Route | Preuve / action |
+|---|---------|---------|-------|-----------------|
+| 1 | Critère AD-12 « aucun fichier de `dist/` ne contient html2canvas… » non tenu à la lettre | false | rejet | Aucun défaut de code : le chunk jsPDF ne garde que trois `import("…")` externes et des noms d'options (vérifié par grep et par `3rdpartylicenses.txt`) ; le code des trois bibliothèques est absent. Libellé du critère et commande de vérification précisés. |
+| 2 | Deux échecs identiques du PDF de suite : l'alerte n'est ni recréée ni annoncée | medium | patch | `set(null)` puis `set(même texte)` dans le même tour : `@if` garde le nœud. Erreur `{ id, reason }` et `@for … track id`, comme le refus d'import. |
+| 3 | La raison de « PDF » grisé est un `<p>` enfant de `role="menu"` | medium | patch | ARIA n'admet que des `menuitem` dans un menu ; la raison passe hors du `role="menu"`, toujours liée par `aria-describedby`. |
+| 4 | Règles d'affichage (calcul partiel, chiffres des cartes, plafond) recopiées de `ForecastPanel` | medium | patch | Dérive possible entre écran et PDF sur le plafond (INV-1) ; helpers partagés dans `ui`. |
+| 5 | Vérification d'OKR-3 sous Firefox non lancée en local | false | rejet | Pas un défaut du code : Firefox tourne en CI (`playwright.config.ts`), navigateur non téléchargeable ici. |
 
 ## Design Notes
 
