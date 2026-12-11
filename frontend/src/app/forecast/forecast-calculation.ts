@@ -13,11 +13,16 @@ import {
 } from '../engine';
 import {
   DeliveryTarget,
+  FEEDBACK_SIZES,
+  Forecast,
   ForecastResult,
   ILLUSTRATIVE_FUTURES,
   MAX_SPRINTS,
   MIN_VELOCITY_SPRINTS,
   PrioritizationTechnique,
+  RUN_CAP,
+  RUN_VARIATION_MAX,
+  RUN_VARIATION_MIN,
   SprintShare,
   TARGET_KINDS,
   TRIAL_COUNT,
@@ -25,6 +30,7 @@ import {
   comparisonTargetsFor,
   isInTarget,
   isSameTarget,
+  poissonThreshold,
 } from '../model';
 
 /** Une cible proposée, avec ses points. */
@@ -53,7 +59,10 @@ export interface TargetComparisonRow {
   readonly storyCount: number;
   /** Cible affichée. */
   readonly active: boolean;
-  /** Simulation Monte Carlo de la cible, ou `null` si elle ne contient aucun point. */
+  /**
+   * Simulation Monte Carlo de la cible, run et feedback compris avec sa propre part de feedback
+   * (E03-REQ-12), ou `null` si elle ne contient aucun point.
+   */
   readonly monteCarlo: {
     readonly p85: number;
     readonly chancesWithinDeadline: number;
@@ -81,12 +90,59 @@ export interface IgnoredInputs {
   readonly sprints: number;
 }
 
+/** Run et feedback réglés par le PO (E03), tels que la Prévision les garde. */
+export type Hazards = Pick<Forecast, 'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'>;
+
+/** Ni run ni feedback : les chiffres d'avant l'epic E03. */
+export const NO_HAZARDS: Hazards = { runStartPercent: 0, runEndPercent: 0, feedbackPerReview: 0 };
+
+/** Run et feedback seuls, lus dans une Prévision (ou des réglages). */
+export function hazardsOf(source: Hazards): Hazards {
+  const { runStartPercent, runEndPercent, feedbackPerReview } = source;
+  return { runStartPercent, runEndPercent, feedbackPerReview };
+}
+
+/**
+ * Une simulation à faire : les points de la cible et la part des US valides dans la cible, qui
+ * classe les US de feedback (E03-REQ-09). La part vaut 0 sans feedback : elle ne change alors
+ * rien, et deux cibles de mêmes points partagent leur simulation, comme avant l'epic E03.
+ */
+export interface SimulationTarget {
+  readonly points: number;
+  readonly feedbackShare: number;
+}
+
 /** Entrées des simulations : leur clé de mémoïsation, sans l'échéance (E02-REQ-18). */
 export interface SimulationInputs {
   readonly velocities: readonly number[];
   readonly seed: number;
-  /** Totaux de points distincts à simuler, triés. */
-  readonly totals: readonly number[];
+  readonly hazards: Hazards;
+  /** Simulations distinctes à faire, triées par points puis par part. */
+  readonly targets: readonly SimulationTarget[];
+}
+
+/** Simulations tirées, par clé de simulation (`simulationKey`). */
+export type SimulationOutputs = ReadonlyMap<string, MonteCarloOutput>;
+
+/**
+ * Simulation d'une cible : ses points, et sa part de feedback, en nombre d'US valides comme
+ * l'ébauche (E03-REQ-09) ; part ignorée (0) quand le feedback est nul.
+ */
+export function simulationTargetFor(
+  target: { readonly points: number; readonly storyCount: number },
+  backlogStoryCount: number,
+  hazards: Hazards,
+): SimulationTarget {
+  const feedbackShare =
+    hazards.feedbackPerReview > 0 && backlogStoryCount > 0
+      ? target.storyCount / backlogStoryCount
+      : 0;
+  return { points: target.points, feedbackShare };
+}
+
+/** Clé d'une simulation : points et part de feedback. */
+export function simulationKey(target: SimulationTarget): string {
+  return `${target.points}|${target.feedbackShare}`;
 }
 
 /** Cibles de la technique proposées à l'écran ; la cible Note hors cible affichée prend `noteMax`. */
@@ -152,45 +208,79 @@ export function comparisonTargetsWithPoints(
   );
 }
 
-/** Entrées des simulations : un total par point de cible distinct non nul. */
+/** Entrées des simulations : une simulation par cible distincte (points et part) non vide. */
 export function simulationInputsFor(
   velocities: readonly number[],
   seed: number,
-  targetPoints: readonly number[],
+  hazards: Hazards,
+  targets: readonly SimulationTarget[],
 ): SimulationInputs {
-  const totals = new Set(targetPoints.filter((points) => points > 0));
-  return { velocities, seed, totals: [...totals].sort((a, b) => a - b) };
+  const distinct = new Map<string, SimulationTarget>();
+  for (const target of targets) {
+    if (target.points > 0) {
+      distinct.set(simulationKey(target), target);
+    }
+  }
+  return {
+    velocities,
+    seed,
+    hazards: hazardsOf(hazards),
+    targets: [...distinct.values()].sort(
+      (a, b) => a.points - b.points || a.feedbackShare - b.feedbackShare,
+    ),
+  };
 }
 
 /** Mêmes entrées : aucun tirage à refaire. */
 export function sameSimulationInputs(a: SimulationInputs, b: SimulationInputs): boolean {
   return (
-    a.seed === b.seed && sameNumbers(a.velocities, b.velocities) && sameNumbers(a.totals, b.totals)
+    a.seed === b.seed &&
+    a.hazards.runStartPercent === b.hazards.runStartPercent &&
+    a.hazards.runEndPercent === b.hazards.runEndPercent &&
+    a.hazards.feedbackPerReview === b.hazards.feedbackPerReview &&
+    sameNumbers(a.velocities, b.velocities) &&
+    a.targets.length === b.targets.length &&
+    a.targets.every((target, i) => simulationKey(target) === simulationKey(b.targets[i]))
   );
 }
 
 /**
- * Une simulation de 10 000 tirages par total de points distinct, avec la graine de la
- * Prévision : la cible affichée et sa ligne de la comparaison partagent la même.
+ * Une simulation de 10 000 tirages par cible distincte, avec la graine de la Prévision, le run et
+ * le feedback : la cible affichée et sa ligne de la comparaison partagent la même.
  */
-export function simulateTotals({
+export function simulateTargets({
   velocities,
   seed,
-  totals,
-}: SimulationInputs): ReadonlyMap<number, MonteCarloOutput> {
-  const outputs = new Map<number, MonteCarloOutput>();
+  hazards,
+  targets,
+}: SimulationInputs): SimulationOutputs {
+  const outputs = new Map<string, MonteCarloOutput>();
   if (velocities.length < MIN_VELOCITY_SPRINTS) {
     return outputs;
   }
-  for (const targetPoints of totals) {
+  const run = {
+    start: hazards.runStartPercent / 100,
+    end: hazards.runEndPercent / 100,
+    variationMin: RUN_VARIATION_MIN,
+    variationMax: RUN_VARIATION_MAX,
+    cap: RUN_CAP,
+  };
+  const threshold = poissonThreshold(hazards.feedbackPerReview);
+  for (const target of targets) {
     outputs.set(
-      targetPoints,
+      simulationKey(target),
       simulateMonteCarlo({
         velocities,
-        targetPoints,
+        targetPoints: target.points,
         trials: TRIAL_COUNT,
         maxSprints: MAX_SPRINTS,
         seed,
+        run,
+        feedback: {
+          poissonThreshold: threshold,
+          targetShare: target.feedbackShare,
+          sizes: FEEDBACK_SIZES,
+        },
       }),
     );
   }
@@ -228,17 +318,24 @@ export function buildResult(input: {
   };
 }
 
-/** Comparaison des cibles, lue sur les simulations déjà tirées. */
+/**
+ * Comparaison des cibles, lue sur les simulations déjà tirées : chaque ligne avec le run, le
+ * feedback et sa propre part de feedback (E03-REQ-12).
+ */
 export function buildComparison(input: {
   readonly targets: readonly TargetOption[];
   readonly current: DeliveryTarget;
   readonly deadline: number;
   readonly velocities: readonly number[];
-  readonly outputs: ReadonlyMap<number, MonteCarloOutput>;
+  readonly backlogStoryCount: number;
+  readonly hazards: Hazards;
+  readonly outputs: SimulationOutputs;
 }): TargetComparisonRow[] {
-  const { targets, current, deadline, velocities, outputs } = input;
+  const { targets, current, deadline, velocities, backlogStoryCount, hazards, outputs } = input;
   return targets.map((row) => {
-    const output = outputs.get(row.points);
+    const output = outputs.get(
+      simulationKey(simulationTargetFor(row, backlogStoryCount, hazards)),
+    );
     // Mêmes entrées que la carte Gauss : la ligne affichée a les mêmes chances qu'elle.
     const gauss = output
       ? computeGauss({ velocities, targetPoints: row.points, deadline, maxSprints: MAX_SPRINTS })

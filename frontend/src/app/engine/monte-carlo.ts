@@ -1,5 +1,35 @@
 import { pointsThreshold } from './points-threshold';
-import { createSeededRandom, randomIndex } from './seeded-random';
+import { SEEDED_RANDOM_INCREMENT, mulberry32 } from './seeded-random';
+
+const TWO_POW_32 = 4294967296;
+
+/**
+ * Run d'une simulation : part de la vélocité prise par les correctifs et le support, interpolée du
+ * départ à la fin selon l'avancement, multipliée par un facteur tiré, plafonnée (E03-REQ-05, 06).
+ */
+export interface MonteCarloRun {
+  /** Part de run au départ, de 0 à 1. */
+  readonly start: number;
+  /** Part de run en fin de projet, de 0 à 1. */
+  readonly end: number;
+  /** Bornes du facteur de variation tiré à chaque sprint. */
+  readonly variationMin: number;
+  readonly variationMax: number;
+  /** Part de run maximale d'un sprint. */
+  readonly cap: number;
+}
+
+/**
+ * US de feedback tirées après chaque sprint qui ne livre pas la cible (E03-REQ-07 à 10).
+ */
+export interface MonteCarloFeedback {
+  /** Seuil exp(−λ) précalculé de la loi de Poisson ; 1 pour λ = 0, sans aucun tirage (AD-1). */
+  readonly poissonThreshold: number;
+  /** Probabilité qu'une US de feedback entre dans la cible : part des US valides dans la cible. */
+  readonly targetShare: number;
+  /** Tailles possibles d'une US de feedback, en points, tirées au hasard. */
+  readonly sizes: readonly number[];
+}
 
 /** Entrée d'une simulation : tout est fourni par l'appelant, le moteur n'a aucune valeur par défaut. */
 export interface MonteCarloInput {
@@ -12,6 +42,10 @@ export interface MonteCarloInput {
   /** Plafond d'un tirage, en sprints. */
   readonly maxSprints: number;
   readonly seed: number;
+  /** Run ; à zéro au départ et en fin de projet, aucun tirage de plus. */
+  readonly run: MonteCarloRun;
+  /** Feedback ; avec un seuil de 1 (λ = 0), aucun tirage de plus. */
+  readonly feedback: MonteCarloFeedback;
 }
 
 export interface MonteCarloOutput {
@@ -24,34 +58,102 @@ export interface MonteCarloOutput {
   readonly p85: number;
   /** Tirages arrêtés au plafond sans avoir atteint les points de la cible. */
   readonly cappedTrials: number;
+  /** US de feedback tirées, sur tous les tirages. */
+  readonly feedbackStories: number;
+  /** Parmi elles, US classées dans la cible. */
+  readonly feedbackStoriesInTarget: number;
+  /** Points ajoutés à la cible par ces US. */
+  readonly feedbackPoints: number;
 }
 
 /**
- * Simulation Monte Carlo sans run, feedback ni effet d'équipe : chaque tirage ajoute des
- * vélocités tirées au hasard dans l'historique jusqu'à atteindre les points de la cible,
- * ou jusqu'au plafond de sprints. L'échéance n'y entre pas : ses chances se lisent ensuite sur
- * les décomptes par `chancesWithin`, sans refaire les tirages (R15).
+ * Simulation Monte Carlo, règles de la fonction `simulate` de l'ébauche, sans effet d'équipe :
+ * chaque tirage ajoute des vélocités tirées au hasard dans l'historique, moins la part de run,
+ * jusqu'à atteindre les points de la cible, agrandie par les US de feedback, ou jusqu'au plafond
+ * de sprints. L'échéance n'y entre pas : ses chances se lisent ensuite sur les décomptes par
+ * `chancesWithin`, sans refaire les tirages (R15).
+ *
+ * Ordre des tirages d'un sprint : facteur de run (si un run est réglé), indice de vélocité ; puis,
+ * si la cible n'est pas livrée et λ > 0 : la loi de Poisson, et pour chaque US de feedback un
+ * tirage « dans la cible », puis sa taille si elle y entre. Sans run ni feedback, seuls les
+ * indices de vélocité sont tirés : mêmes chiffres qu'avant le run et le feedback (E03-REQ-13).
  */
 export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
-  const { velocities, targetPoints, trials, maxSprints, seed } = input;
+  const { velocities, targetPoints, trials, maxSprints, seed, run, feedback } = input;
   if (velocities.length === 0) {
     throw new Error('simulateMonteCarlo : historique de vélocité vide');
   }
   if (trials < 1) {
     throw new Error('simulateMonteCarlo : il faut au moins un tirage');
   }
-  const next = createSeededRandom(seed);
   const counts = new Array<number>(maxSprints + 1).fill(0);
-  const count = velocities.length;
+  // Tableaux typés : la boucle chaude reste monomorphe, que les vélocités soient entières ou
+  // décimales (OKR-5). Mêmes valeurs, donc mêmes calculs.
+  const velocityValues = Float64Array.from(velocities);
+  const count = velocityValues.length;
   let cappedTrials = 0;
-  const threshold = pointsThreshold(targetPoints);
+  const initialThreshold = pointsThreshold(targetPoints);
+
+  // Réglages lus une fois, hors de la boucle des tirages (OKR-5).
+  const { start: runStart, cap: runCap, variationMin } = run;
+  const withRun = run.start > 0 || run.end > 0;
+  const runSlope = run.end - run.start;
+  const variationRange = run.variationMax - run.variationMin;
+  const { poissonThreshold, targetShare } = feedback;
+  const sizes = Float64Array.from(feedback.sizes);
+  const withFeedback = poissonThreshold < 1;
+  const sizeCount = sizes.length;
+  let feedbackStories = 0;
+  let feedbackStoriesInTarget = 0;
+  let feedbackPoints = 0;
+
+  // Générateur de `createSeededRandom`, son état gardé ici : sans fermeture, la boucle est deux
+  // fois plus rapide quand le run et le feedback empêchent de livrer (OKR-5). Chaque tirage :
+  // `state = (state + SEEDED_RANDOM_INCREMENT) >>> 0`, puis `mulberry32(state)`.
+  let state = seed >>> 0;
 
   for (let trial = 0; trial < trials; trial++) {
     let done = 0;
     let sprints = 0;
+    let threshold = initialThreshold;
+    let scope = targetPoints;
     while (done < threshold && sprints < maxSprints) {
-      done += velocities[randomIndex(next, count)];
+      let runShare = 0;
+      if (withRun) {
+        // Avancement sur les points de la cible initiale, comme l'ébauche.
+        const progress = done < targetPoints ? done / targetPoints : 1;
+        state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+        const factor = variationMin + (variationRange * mulberry32(state)) / TWO_POW_32;
+        const share = (runStart + runSlope * progress) * factor;
+        runShare = share < runCap ? share : runCap;
+      }
+      state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+      const velocity = velocityValues[Math.floor((mulberry32(state) * count) / TWO_POW_32)];
+      done += withRun ? velocity * (1 - runShare) : velocity;
       sprints++;
+      if (withFeedback && done < threshold) {
+        // Loi de Poisson de `drawPoisson`, en ligne.
+        let stories = -1;
+        let product = 1;
+        do {
+          stories++;
+          state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+          product *= mulberry32(state) / TWO_POW_32;
+        } while (product > poissonThreshold);
+        feedbackStories += stories;
+        for (let story = 0; story < stories; story++) {
+          state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+          if (mulberry32(state) / TWO_POW_32 < targetShare) {
+            state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+            const size = sizes[Math.floor((mulberry32(state) * sizeCount) / TWO_POW_32)];
+            scope += size;
+            feedbackStoriesInTarget++;
+            feedbackPoints += size;
+            // Le seuil d'arrêt suit le périmètre agrandi.
+            threshold = pointsThreshold(scope);
+          }
+        }
+      }
     }
     if (done < threshold) {
       cappedTrials++;
@@ -65,7 +167,24 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
     p50: percentileFromCounts(counts, trials, 0.5),
     p85: percentileFromCounts(counts, trials, 0.85),
     cappedTrials,
+    feedbackStories,
+    feedbackStoriesInTarget,
+    feedbackPoints,
   };
+}
+
+/**
+ * Loi de Poisson par produit d'uniformes (Knuth) contre le seuil exp(−λ) précalculé : jamais
+ * `Math.exp` à l'exécution (AD-1). Un seuil de 1 (λ = 0) rend 0 après un tirage.
+ */
+export function drawPoisson(nextUint32: () => number, threshold: number): number {
+  let k = 0;
+  let p = 1;
+  do {
+    k++;
+    p *= nextUint32() / TWO_POW_32;
+  } while (p > threshold);
+  return k - 1;
 }
 
 /** Valeur de rang ⌊p × N⌋ (bornée à N − 1) des tirages triés, lue sur leur décompte. */

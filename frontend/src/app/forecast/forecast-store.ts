@@ -6,10 +6,15 @@ import {
   DEADLINE_MIN,
   DEFAULT_NOTE_MAX,
   DeliveryTarget,
+  FEEDBACK_MAX,
+  FEEDBACK_STEP,
   Forecast,
   NOTE_MAX,
   NOTE_MIN,
   PrioritizationTechnique,
+  RUN_END_MAX,
+  RUN_START_MAX,
+  RUN_STEP,
   RawUserStory,
   createEmptyForecast,
   createExampleForecast,
@@ -228,6 +233,33 @@ export class ForecastStore {
     this.update({ deadline: clamped });
   }
 
+  /** Règle le run au départ, en %, ramené au cran le plus proche entre 0 et 30 (E03-REQ-01). */
+  setRunStart(percent: number): void {
+    const runStartPercent = snapToStep(percent, RUN_START_MAX, RUN_STEP);
+    if (runStartPercent !== null) {
+      this.update({ runStartPercent });
+    }
+  }
+
+  /** Règle le run en fin de projet, en %, ramené au cran le plus proche entre 0 et 60 (E03-REQ-02). */
+  setRunEnd(percent: number): void {
+    const runEndPercent = snapToStep(percent, RUN_END_MAX, RUN_STEP);
+    if (runEndPercent !== null) {
+      this.update({ runEndPercent });
+    }
+  }
+
+  /**
+   * Règle les US de feedback par sprint review, ramenées au cran le plus proche entre 0 et 3
+   * (E03-REQ-03).
+   */
+  setFeedback(perReview: number): void {
+    const feedbackPerReview = snapToStep(perReview, FEEDBACK_MAX, FEEDBACK_STEP);
+    if (feedbackPerReview !== null) {
+      this.update({ feedbackPerReview });
+    }
+  }
+
   /** Signale un import refusé, avec sa raison ; la Prévision et le brouillon restent tels quels. */
   refuseImport(reason: string): void {
     this.refusal.set({ id: ++this.refusalCount, reason });
@@ -330,6 +362,17 @@ function rememberedNoteMax(forecast: Forecast, typedOnly: boolean): number | nul
     return null;
   }
   return typedOnly && COMPARISON_NOTE_MAXES.includes(target.noteMax) ? null : target.noteMax;
+}
+
+/**
+ * Valeur d'un curseur ramenée au cran le plus proche entre 0 et `max` ; `null` si elle n'est pas
+ * un nombre. Les pas (5 et 0,5) donnent des crans exacts en double.
+ */
+function snapToStep(value: number, max: number, step: number): number | null {
+  if (!Number.isFinite(value)) {
+    return null;
+  }
+  return Math.min(max, Math.max(0, Math.round(value / step) * step));
 }
 
 function isValidNoteMax(noteMax: number): boolean {

@@ -7,6 +7,7 @@ import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import {
+  feedbackHypothesis,
   formatInteger,
   formatPercent,
   formatPoints,
@@ -14,6 +15,7 @@ import {
   ignoredInputsParts,
   methodFigures,
   pluralize,
+  runHypothesis,
 } from '../format';
 
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
@@ -36,17 +38,20 @@ export class ForecastPanel {
 
   protected readonly draftSaveError = this.service.draftSaveError;
 
-  /** Pastilles d'hypothèses sous le graphique (E01-REQ-29). */
+  /** Pastilles d'hypothèses sous le graphique (E01-REQ-29), run et feedback compris (E03-REQ-21). */
   protected readonly hypotheses = computed(() => {
     const result = this.result();
     if (!result) {
       return [];
     }
+    const forecast = this.service.forecast();
     const sprints = this.service.velocity().velocities.length;
     return [
-      `${targetLabel(this.service.forecast().target)} · ${formatPoints(result.targetPoints)}`,
+      `${targetLabel(forecast.target)} · ${formatPoints(result.targetPoints)}`,
       `${pluralize(sprints, 'sprint')} d'historique`,
       `Échéance ${formatSprints(result.deadline)}`,
+      runHypothesis(forecast),
+      feedbackHypothesis(forecast.feedbackPerReview),
       `Graine ${result.seed}`,
     ];
   });

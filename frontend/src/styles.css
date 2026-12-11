@@ -602,6 +602,21 @@ input[type='range']::-moz-range-thumb {
   transform: translateX(-50%);
 }
 
+/* ---------- Run et feedback (E03) ---------- */
+.hazards-title {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--ble);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--violine);
+}
+
+.hazard-hint {
+  margin-top: 0;
+  color: var(--texte-discret);
+}
+
 /* ---------- Colonne de la prévision ---------- */
 .forecast-card {
   height: 100%;

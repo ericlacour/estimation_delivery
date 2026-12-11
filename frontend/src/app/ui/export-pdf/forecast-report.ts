@@ -19,6 +19,7 @@ import {
   isSameTarget,
 } from '../../model';
 import {
+  feedbackHypothesis,
   formatInteger,
   formatNumber,
   formatPercent,
@@ -26,6 +27,7 @@ import {
   formatSprints,
   ignoredInputsParts,
   methodFigures,
+  runHypothesis,
 } from '../format';
 import { PRIORITY_HEADERS, priorityLabel, targetLabel } from '../labels';
 
@@ -120,12 +122,16 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
           `Historique : ${formatSprints(velocityStats.count)}, ` +
           `moyenne ${formatNumber(velocityStats.mean)} (détail page ${PDF_PAGE})`,
       },
+      // Run et feedback, aussi à zéro (E03-REQ-24).
+      { text: runHypothesis(forecast) },
+      { text: feedbackHypothesis(forecast.feedbackPerReview) },
       { text: `${trials} tirages · graine ${result.seed}` },
       { text: `Date de la prévision : ${day}` },
     ],
     defaultParameters: PDF_DEFAULT_PARAMETERS,
     modifiedParametersTitle: 'Paramètres du modèle modifiés :',
-    // Aucun paramètre n'est modifiable aujourd'hui (INV-4) ; E03 et E04 rempliront cette liste.
+    // Aucun paramètre n'est modifiable aujourd'hui (INV-4) : le run et le feedback sont des
+    // saisies du PO, pas des paramètres du modèle (INV-5) ; E04 remplira peut-être cette liste.
     modifiedParameters: [],
     comparisonTitle: `Comparaison des cibles — échéance ${deadline}`,
     comparisonHeaders: [

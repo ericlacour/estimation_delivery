@@ -5,12 +5,14 @@ import {
   parseVelocityHistory,
   validateBacklog,
 } from '../backlog-import';
-import { MonteCarloOutput, VelocityStats, computeVelocityStats } from '../engine';
+import { VelocityStats, computeVelocityStats } from '../engine';
 import { Forecast, ForecastResult } from '../model';
 import {
+  Hazards,
   IgnoredInputs,
   MissingInputs,
   SimulationInputs,
+  SimulationOutputs,
   TargetComparisonRow,
   TargetOption,
   TargetSummary,
@@ -20,9 +22,12 @@ import {
   ignoredInputsFor,
   illustrativeFuturesFor,
   missingInputsFor,
+  hazardsOf,
   sameSimulationInputs,
-  simulateTotals,
+  simulateTargets,
   simulationInputsFor,
+  simulationKey,
+  simulationTargetFor,
   summarizeTarget,
   targetOptionsFor,
 } from './forecast-calculation';
@@ -101,26 +106,37 @@ export class ForecastService {
     );
   });
 
+  /** Run et feedback réglés par le PO (E03) ; Monte Carlo seulement (INV-2). */
+  private readonly hazards: Signal<Hazards> = computed(() => hazardsOf(this.forecast()));
+
   /**
    * Entrées des simulations. Égales d'un changement à l'autre (titre modifié, autre ligne
    * choisie dans la comparaison, échéance…), elles ne relancent aucun tirage : l'échéance ne
-   * change que les chances, lues sur les décomptes déjà tirés (R15).
+   * change que les chances, lues sur les décomptes déjà tirés (R15). Le run, le feedback et la
+   * part de feedback de chaque cible y entrent (E03-REQ-12).
    */
   private readonly simulationInputs: Signal<SimulationInputs> = computed(
-    () =>
-      simulationInputsFor(this.velocity().velocities, this.forecast().seed, [
-        ...this.comparisonTargets().map((row) => row.points),
-        this.targetSummary().points,
-      ]),
+    () => {
+      const hazards = this.hazards();
+      const backlogStoryCount = this.backlog().userStories.length;
+      return simulationInputsFor(
+        this.velocity().velocities,
+        this.forecast().seed,
+        hazards,
+        [...this.comparisonTargets(), this.targetSummary()].map((target) =>
+          simulationTargetFor(target, backlogStoryCount, hazards),
+        ),
+      );
+    },
     { equal: sameSimulationInputs },
   );
 
   /**
-   * Une simulation de 10 000 tirages par total de points distinct, avec la graine de la
-   * Prévision : la cible affichée et sa ligne de la comparaison partagent la même.
+   * Une simulation de 10 000 tirages par cible distincte (points et part de feedback), avec la
+   * graine de la Prévision : la cible affichée et sa ligne de la comparaison partagent la même.
    */
-  private readonly simulations: Signal<ReadonlyMap<number, MonteCarloOutput>> = computed(() =>
-    simulateTotals(this.simulationInputs()),
+  private readonly simulations: Signal<SimulationOutputs> = computed(() =>
+    simulateTargets(this.simulationInputs()),
   );
 
   /** Trois futurs tirés avec la graine de la Prévision, pour l'aide ; `null` sans prévision. */
@@ -140,6 +156,8 @@ export class ForecastService {
       current: target,
       deadline,
       velocities: this.velocity().velocities,
+      backlogStoryCount: this.backlog().userStories.length,
+      hazards: this.hazards(),
       outputs: this.simulations(),
     });
   });
@@ -151,8 +169,13 @@ export class ForecastService {
       return null;
     }
     const { seed, deadline } = this.forecast();
-    const targetPoints = this.targetSummary().points;
-    const output = this.simulations().get(targetPoints);
+    const summary = this.targetSummary();
+    const targetPoints = summary.points;
+    const output = this.simulations().get(
+      simulationKey(
+        simulationTargetFor(summary, this.backlog().userStories.length, this.hazards()),
+      ),
+    );
     if (!output) {
       return null;
     }

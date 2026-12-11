@@ -3,9 +3,12 @@ import {
   buildComparison,
   buildResult,
   comparisonTargetsWithPoints,
+  hazardsOf,
   ignoredInputsFor,
-  simulateTotals,
+  simulateTargets,
   simulationInputsFor,
+  simulationKey,
+  simulationTargetFor,
   summarizeTarget,
 } from '../../forecast/forecast-calculation';
 import { PDF_PAGE } from '../../export';
@@ -33,14 +36,20 @@ function inputFor(
     typedNoteMax,
     backlog.userStories,
   );
-  const outputs = simulateTotals(
-    simulationInputsFor(velocity.velocities, forecast.seed, [
-      ...targets.map((row) => row.points),
-      summary.points,
-    ]),
+  const hazards = hazardsOf(forecast);
+  const backlogStoryCount = backlog.userStories.length;
+  const outputs = simulateTargets(
+    simulationInputsFor(
+      velocity.velocities,
+      forecast.seed,
+      hazards,
+      [...targets, summary].map((target) =>
+        simulationTargetFor(target, backlogStoryCount, hazards),
+      ),
+    ),
   );
   const result = buildResult({
-    output: outputs.get(summary.points)!,
+    output: outputs.get(simulationKey(simulationTargetFor(summary, backlogStoryCount, hazards)))!,
     velocities: velocity.velocities,
     targetPoints: summary.points,
     deadline: forecast.deadline,
@@ -57,6 +66,8 @@ function inputFor(
       current: forecast.target,
       deadline: forecast.deadline,
       velocities: velocity.velocities,
+      backlogStoryCount,
+      hazards,
       outputs,
     }),
     backlog,
@@ -100,6 +111,8 @@ describe('buildForecastReport', () => {
         text: 'Historique : 10 sprints (28 ; 35 ; 22 ; 31 ; 40 ; 26 ; 33 ; 12 ; 30 ; 29), moyenne 28,6',
         abbreviated: `Historique : 10 sprints, moyenne 28,6 (détail page ${PDF_PAGE})`,
       },
+      { text: `Run : 0${NBSP}% au départ, 0${NBSP}% en fin de projet` },
+      { text: 'Feedback : 0 US par sprint review' },
       { text: `10${NBSP}000 tirages · graine 20261208` },
       { text: 'Date de la prévision : 11/12/2026' },
     ]);
@@ -266,5 +279,29 @@ describe('buildForecastReport', () => {
     expect(report.comparison.filter((row) => row.active).map((row) => row.target)).toEqual([
       'Les notes de 1 à 10',
     ]);
+  });
+
+  it('donne le run et le feedback réglés dans les hypothèses, la ligne affichée égale à la carte (E03-REQ-12, E03-REQ-24, INV-5)', () => {
+    const forecast: Forecast = {
+      ...createExampleForecast(),
+      runStartPercent: 10,
+      runEndPercent: 30,
+      feedbackPerReview: 1.5,
+    };
+    const report = buildForecastReport(inputFor(forecast));
+    expect(report.hypotheses.map((hypothesis) => hypothesis.text)).toContain(
+      `Run : 10${NBSP}% au départ, 30${NBSP}% en fin de projet`,
+    );
+    expect(report.hypotheses.map((hypothesis) => hypothesis.text)).toContain(
+      'Feedback : 1,5 US par sprint review',
+    );
+    expect(report.modifiedParameters).toEqual([]);
+    expect(report.defaultParameters).toBe('Paramètres du modèle : par défaut');
+    const active = report.comparison.find((row) => row.active)!;
+    expect(active.p85).toBe(`${report.monteCarlo.p85} sprints`);
+    expect(active.monteCarloChances).toBe(report.monteCarlo.chances);
+    expect(Number(report.monteCarlo.p85)).toBeGreaterThan(6);
+    // Gauss sans run ni feedback (INV-2).
+    expect(report.gauss.chances).toBe(`81${NBSP}%`);
   });
 });

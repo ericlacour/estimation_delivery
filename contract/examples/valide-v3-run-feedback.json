@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 3,
+  "exportedAt": "2026-12-11",
+  "trials": 10000,
+  "seed": 20261208,
+  "technique": "moscow",
+  "userStories": [
+    { "title": "Connexion SSO", "points": "8", "priority": "M" },
+    { "title": "Calcul P50 / P85", "points": "13", "priority": "M" },
+    { "title": "Export PDF du rapport", "points": "8", "priority": "S" },
+    { "title": "Mode sombre", "points": "3", "priority": "C" }
+  ],
+  "target": { "kind": "mustShould" },
+  "velocityHistory": "28 ; 35 ; 22 ; 31",
+  "deadline": 5,
+  "runStartPercent": 10,
+  "runEndPercent": 30,
+  "feedbackPerReview": 1.5
+}

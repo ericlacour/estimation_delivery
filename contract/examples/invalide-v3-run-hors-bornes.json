@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 3,
+  "exportedAt": "2026-12-11",
+  "trials": 10000,
+  "seed": 20261208,
+  "technique": "moscow",
+  "userStories": [{ "title": "Connexion SSO", "points": "8", "priority": "M" }],
+  "target": { "kind": "must" },
+  "velocityHistory": "28 ; 35 ; 22",
+  "deadline": 5,
+  "runStartPercent": 35,
+  "runEndPercent": 30,
+  "feedbackPerReview": 1
+}

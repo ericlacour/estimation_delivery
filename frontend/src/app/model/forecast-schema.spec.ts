@@ -8,7 +8,17 @@ import {
   parseForecastText,
   SCHEMA_VERSION,
 } from './forecast-format';
-import { DEFAULT_SEED, DEADLINE_MAX, DEADLINE_MIN, TRIAL_COUNT } from './model-parameters';
+import {
+  DEFAULT_SEED,
+  DEADLINE_MAX,
+  DEADLINE_MIN,
+  FEEDBACK_MAX,
+  FEEDBACK_STEP,
+  RUN_END_MAX,
+  RUN_START_MAX,
+  RUN_STEP,
+  TRIAL_COUNT,
+} from './model-parameters';
 
 // Les tests partent du dossier `frontend/`.
 const CONTRACT_DIR = resolve(process.cwd(), '..', 'contract');
@@ -16,28 +26,30 @@ const EXAMPLES_DIR = join(CONTRACT_DIR, 'examples');
 
 const schema = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.json'), 'utf8'));
 const schemaV1 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v1.json'), 'utf8'));
+const schemaV2 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v2.json'), 'utf8'));
 const ajv = new Ajv2020({ allErrors: true });
-const validateV2 = ajv.compile(schema);
+const validateV3 = ajv.compile(schema);
+const validateV2 = ajv.compile(schemaV2);
 const validateV1 = ajv.compile(schemaV1);
 
 /**
- * Verdict d'ajv, avec le schéma de la version du fichier : v1 figé pour `schemaVersion` 1, schéma
+ * Validateur d'ajv de la version du fichier : schémas figés pour `schemaVersion` 1 et 2, schéma
  * courant sinon (une version inconnue ou plus récente y est refusée).
  */
+function validatorFor(value: unknown) {
+  const version =
+    typeof value === 'object' && value !== null
+      ? (value as Record<string, unknown>)['schemaVersion']
+      : undefined;
+  return version === 1 ? validateV1 : version === 2 ? validateV2 : validateV3;
+}
+
 function validate(value: unknown): boolean {
-  const isV1 =
-    typeof value === 'object' &&
-    value !== null &&
-    (value as Record<string, unknown>)['schemaVersion'] === 1;
-  return isV1 ? validateV1(value) : validateV2(value);
+  return validatorFor(value)(value);
 }
 
 function errorsOf(value: unknown): string {
-  const isV1 =
-    typeof value === 'object' &&
-    value !== null &&
-    (value as Record<string, unknown>)['schemaVersion'] === 1;
-  const validator = isV1 ? validateV1 : validateV2;
+  const validator = validatorFor(value);
   validator(value);
   return JSON.stringify(validator.errors);
 }
@@ -72,11 +84,36 @@ describe('contrat Prévision (forecast.schema.json)', () => {
   it('suit la version, la graine et les bornes du modèle', () => {
     expect(schema.properties.schemaVersion.const).toBe(SCHEMA_VERSION);
     expect(schemaV1.properties.schemaVersion.const).toBe(1);
+    expect(schemaV2.properties.schemaVersion.const).toBe(2);
     expect(schema.properties.trials.const).toBe(TRIAL_COUNT);
     expect(schema.required).toEqual(Object.keys(createEmptyForecast()));
     expect(schema.properties.deadline.minimum).toBe(DEADLINE_MIN);
     expect(schema.properties.deadline.maximum).toBe(DEADLINE_MAX);
     expect(createEmptyForecast().seed).toBe(DEFAULT_SEED);
+  });
+
+  it('suit les bornes et les pas des curseurs du run et du feedback (E03-REQ-01 à 03)', () => {
+    const { runStartPercent, runEndPercent, feedbackPerReview } = schema.properties;
+    expect([runStartPercent.minimum, runStartPercent.maximum, runStartPercent.multipleOf]).toEqual([
+      0,
+      RUN_START_MAX,
+      RUN_STEP,
+    ]);
+    expect([runEndPercent.minimum, runEndPercent.maximum, runEndPercent.multipleOf]).toEqual([
+      0,
+      RUN_END_MAX,
+      RUN_STEP,
+    ]);
+    expect([
+      feedbackPerReview.minimum,
+      feedbackPerReview.maximum,
+      feedbackPerReview.multipleOf,
+    ]).toEqual([0, FEEDBACK_MAX, FEEDBACK_STEP]);
+    expect(createEmptyForecast()).toMatchObject({
+      runStartPercent: 0,
+      runEndPercent: 0,
+      feedbackPerReview: 0,
+    });
   });
 
   it('accepte l’exemple intégré au build', () => {
@@ -88,6 +125,7 @@ describe('contrat Prévision (forecast.schema.json)', () => {
 describe('parseForecast, validateur du brouillon sans ajv', () => {
   const base = readExample('valide-moscow.json') as Record<string, unknown>;
   const v2 = readExample('valide-v2-export.json') as Record<string, unknown>;
+  const v3 = readExample('valide-v3-run-feedback.json') as Record<string, unknown>;
   const variants: [string, unknown][] = [
     ...examples.map((name): [string, unknown] => [name, readExample(name)]),
     ['texte', 'abc'],
@@ -113,6 +151,7 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     ['version 0', { ...base, schemaVersion: 0 }],
     ['version texte', { ...base, schemaVersion: '2' }],
     ['version décimale', { ...base, schemaVersion: 1.5 }],
+    ['version 4 nue', { schemaVersion: 4 }],
     ['version 3 nue', { schemaVersion: 3 }],
     ['v1 avec tirages', { ...base, trials: TRIAL_COUNT }],
     ['v1 avec date', { ...base, exportedAt: null }],
@@ -126,6 +165,23 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     ['v2 graine décimale', { ...v2, seed: 1.5 }],
     ['v2 cible hors technique', { ...v2, target: { kind: 'mvp' } }],
     ['v2 note', { ...v2, technique: 'note', target: { kind: 'notesUpTo', noteMax: 50 } }],
+    ['v2 avec run', { ...v2, runStartPercent: 0, runEndPercent: 0, feedbackPerReview: 0 }],
+    ['v3 sans feedback', { ...v3, feedbackPerReview: undefined }],
+    ['v3 à zéro', { ...v3, runStartPercent: 0, runEndPercent: 0, feedbackPerReview: 0 }],
+    ['v3 au maximum', { ...v3, runStartPercent: 30, runEndPercent: 60, feedbackPerReview: 3 }],
+    ['v3 run au départ 35', { ...v3, runStartPercent: 35 }],
+    ['v3 run au départ 7', { ...v3, runStartPercent: 7 }],
+    ['v3 run au départ négatif', { ...v3, runStartPercent: -5 }],
+    ['v3 run au départ décimal', { ...v3, runStartPercent: 7.5 }],
+    ['v3 run au départ texte', { ...v3, runStartPercent: '10' }],
+    ['v3 run en fin 65', { ...v3, runEndPercent: 65 }],
+    ['v3 run en fin 55', { ...v3, runEndPercent: 55 }],
+    ['v3 feedback 3,5', { ...v3, feedbackPerReview: 3.5 }],
+    ['v3 feedback 0,25', { ...v3, feedbackPerReview: 0.25 }],
+    ['v3 feedback 2', { ...v3, feedbackPerReview: 2 }],
+    ['v3 feedback null', { ...v3, feedbackPerReview: null }],
+    ['v3 champ en trop', { ...v3, extra: 1 }],
+    ['v3 tirages 5000', { ...v3, trials: 5000 }],
   ];
 
   for (const [name, value] of variants) {
@@ -168,10 +224,10 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
       reason: "il vient d'une version plus récente de l'outil (version 9)",
       newerVersion: 9,
     });
-    expect(parseForecast({ schemaVersion: 3 })).toEqual({
+    expect(parseForecast({ schemaVersion: 4 })).toEqual({
       ok: false,
-      reason: "il vient d'une version plus récente de l'outil (version 3)",
-      newerVersion: 3,
+      reason: "il vient d'une version plus récente de l'outil (version 4)",
+      newerVersion: 4,
     });
   });
 
@@ -185,6 +241,7 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
       expect(newer, name).toBe(NEWER_EXAMPLES.includes(name));
     }
     expect(parseForecast({ schemaVersion: 2.5 })).not.toHaveProperty('newerVersion');
+    expect(parseForecast({ schemaVersion: 3 })).not.toHaveProperty('newerVersion');
     expect(parseForecast({ schemaVersion: '9' })).not.toHaveProperty('newerVersion');
   });
 
@@ -201,28 +258,68 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     });
   });
 
-  it('convertit valide-moscow.json (v1) en v2 : mêmes saisies et même graine (E05-REQ-10, INV-10)', () => {
+  it('convertit valide-moscow.json (v1) en v3 : mêmes saisies et même graine, run et feedback à zéro (E05-REQ-10, E03-REQ-23, INV-10)', () => {
     const parsed = parseForecast(base);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
       return;
     }
-    const { schemaVersion, exportedAt, trials, ...inputs } = parsed.forecast;
-    expect(schemaVersion).toBe(2);
+    const {
+      schemaVersion,
+      exportedAt,
+      trials,
+      runStartPercent,
+      runEndPercent,
+      feedbackPerReview,
+      ...inputs
+    } = parsed.forecast;
+    expect(schemaVersion).toBe(3);
     expect(exportedAt).toBeNull();
     expect(trials).toBe(TRIAL_COUNT);
+    expect([runStartPercent, runEndPercent, feedbackPerReview]).toEqual([0, 0, 0]);
     const v1Inputs = { ...base };
     delete v1Inputs['schemaVersion'];
     expect(inputs).toEqual(v1Inputs);
     expect(Object.keys(parsed.forecast)).toEqual(schema.required);
-    expect(validateV2(parsed.forecast), JSON.stringify(validateV2.errors)).toBe(true);
+    expect(validateV3(parsed.forecast), JSON.stringify(validateV3.errors)).toBe(true);
+  });
+
+  it('convertit valide-v2-export.json en v3 : mêmes saisies et même date, run et feedback à zéro (E03-REQ-23, INV-10)', () => {
+    const parsed = parseForecast(v2);
+    expect(parsed).toEqual({
+      ok: true,
+      forecast: {
+        ...v2,
+        schemaVersion: 3,
+        runStartPercent: 0,
+        runEndPercent: 0,
+        feedbackPerReview: 0,
+      },
+    });
+    expect(parsed.ok && Object.keys(parsed.forecast)).toEqual(schema.required);
+    expect(parsed.ok && validateV3(parsed.forecast)).toBe(true);
+  });
+
+  it('refuse un run ou un feedback hors des curseurs, avec sa raison (E03-REQ-22, INV-9)', () => {
+    expect(parseForecast(readExample('invalide-v3-run-hors-bornes.json'))).toEqual({
+      ok: false,
+      reason: 'le run au départ doit valoir de 0 à 30 %, par pas de 5 %',
+    });
+    expect(parseForecast({ ...v3, runEndPercent: 62 })).toEqual({
+      ok: false,
+      reason: 'le run en fin de projet doit valoir de 0 à 60 %, par pas de 5 %',
+    });
+    expect(parseForecast({ ...v3, feedbackPerReview: 1.2 })).toEqual({
+      ok: false,
+      reason: 'les US de feedback par sprint review doivent valoir de 0 à 3, par pas de 0,5',
+    });
   });
 
   it('rend la Prévision avec ses clés dans l’ordre du schéma, quel que soit l’ordre du fichier', () => {
-    const shuffled = Object.fromEntries(Object.entries(v2).reverse());
+    const shuffled = Object.fromEntries(Object.entries(v3).reverse());
     const parsed = parseForecast(shuffled);
-    expect(parsed).toEqual({ ok: true, forecast: v2 });
-    expect(parsed.ok && JSON.stringify(parsed.forecast)).toBe(JSON.stringify(v2));
+    expect(parsed).toEqual({ ok: true, forecast: v3 });
+    expect(parsed.ok && JSON.stringify(parsed.forecast)).toBe(JSON.stringify(v3));
   });
 });
 
@@ -239,7 +336,7 @@ describe('parseForecastText, seule lecture du texte JSON (E05-REQ-11)', () => {
     expect(parseForecastText('')).toEqual({ ok: false, reason: "ce n'est pas du JSON" });
   });
 
-  it('convertit un texte v1 en v2 (INV-10)', () => {
+  it('convertit un texte v1 en v3 (INV-10)', () => {
     const text = readFileSync(join(EXAMPLES_DIR, 'valide-moscow.json'), 'utf8');
     const parsed = parseForecastText(text);
     expect(parsed.ok && parsed.forecast.schemaVersion).toBe(SCHEMA_VERSION);

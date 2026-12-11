@@ -1,5 +1,5 @@
 /**
- * Types de la Prévision (format v2, `contract/forecast.schema.json`) et du Résultat.
+ * Types de la Prévision (format v3, `contract/forecast.schema.json`) et du Résultat.
  */
 
 /** Technique de priorisation du backlog. */
@@ -43,9 +43,9 @@ export interface DeliveryTarget {
   readonly noteMax?: number;
 }
 
-/** Prévision en cours, au format v2. */
+/** Prévision en cours, au format v3. */
 export interface Forecast {
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   /**
    * Date locale de l'export (AAAA-MM-JJ) ; `null` dans la Prévision vide et dans un brouillon jamais
    * importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export.
@@ -60,6 +60,12 @@ export interface Forecast {
   /** Historique de vélocité tel que saisi, du plus ancien au plus récent. */
   readonly velocityHistory: string;
   readonly deadline: number;
+  /** Run au départ, en pourcentage entier de la vélocité (0 à 30, par pas de 5). */
+  readonly runStartPercent: number;
+  /** Run en fin de projet, en pourcentage entier de la vélocité (0 à 60, par pas de 5). */
+  readonly runEndPercent: number;
+  /** US de feedback par sprint review, en moyenne (0 à 3, par pas de 0,5). */
+  readonly feedbackPerReview: number;
 }
 
 /** Erreur de saisie, montrée à l'utilisateur (INV-11). */
