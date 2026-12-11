@@ -3,8 +3,8 @@ title: 'Le PO exporte le PDF pour la direction de programme'
 type: feature
 ticket: '3'
 created: '2026-12-11'
-status: draft
-baseline_revision: ''
+status: in-progress
+baseline_revision: '6ce39478e9233ab68dc9a0a1a3644de976cc3fda'
 route: full
 route_source: auto
 risk: medium
