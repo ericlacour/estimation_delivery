@@ -1,75 +1,28 @@
-import { readFileSync } from 'node:fs';
-import { Download, Page, expect, test } from '@playwright/test';
+import { Download, expect, test } from '@playwright/test';
 import {
+  DRAFT_KEY,
   EXAMPLE_HISTORY,
   EXAMPLE_MOSCOW,
-  backlogRows,
+  PDF_FOOTER,
+  PDF_ITEM,
+  downloadBytes,
+  exportButton,
+  frenchDay,
+  isoDay,
+  loadExample,
+  openPdfDialog,
   pasteBacklog,
+  pdfDialog,
+  readPdf,
+  savePdf,
   setDeadline,
   textOf,
   typeHistory,
 } from './helpers';
-import { pdfPageCount, pdfPages } from './pdf-text';
+import { pdfHasImage } from './pdf-text';
 
-const DRAFT_KEY = 'prevision-de-livraison.brouillon';
-const PDF_ITEM = 'PDF — pour la direction de programme';
 const DISABLED_REASON = "Complétez la prévision pour l'exporter en PDF.";
 const ANSWER = '83 % de chances de livrer Must + Should en 5 sprints';
-
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-/** Date locale du jour, AAAA-MM-JJ, comme le nom du fichier. */
-function today(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-/** Date locale du jour, JJ/MM/AAAA, comme dans le PDF. */
-function frenchToday(): string {
-  const now = new Date();
-  return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
-}
-
-function exportButton(page: Page) {
-  return page.getByRole('button', { name: 'Exporter', exact: true });
-}
-
-function pdfDialog(page: Page) {
-  return page.getByTestId('export-pdf-dialog');
-}
-
-async function loadExample(page: Page): Promise<void> {
-  await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
-  await expect(backlogRows(page)).toHaveCount(18);
-  await expect(page.getByTestId('p85')).toHaveText('6');
-}
-
-/** « Exporter » puis « PDF » : la fenêtre « Exporter en PDF » s'ouvre, le champ focalisé. */
-async function openPdfDialog(page: Page): Promise<void> {
-  await exportButton(page).click();
-  await page.getByRole('menuitem', { name: PDF_ITEM }).click();
-  await expect(page.getByRole('menu')).toHaveCount(0);
-  await expect(pdfDialog(page)).toBeVisible();
-  await expect(page.getByLabel('Équipe et projet')).toBeFocused();
-}
-
-/** Saisit le nom, choisit « Enregistrer le PDF » et rend le téléchargement. */
-async function savePdf(page: Page, teamName: string): Promise<Download> {
-  await page.getByLabel('Équipe et projet').fill(teamName);
-  const downloadPromise = page.waitForEvent('download');
-  await pdfDialog(page).getByRole('button', { name: 'Enregistrer le PDF' }).click();
-  const download = await downloadPromise;
-  await expect(pdfDialog(page)).not.toBeVisible();
-  await expect(exportButton(page)).toBeFocused();
-  return download;
-}
-
-async function readPdf(download: Download): Promise<{ pages: string[]; count: number }> {
-  const buffer = readFileSync(await download.path());
-  return { pages: pdfPages(buffer), count: pdfPageCount(buffer) };
-}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -119,16 +72,22 @@ test('E05-REQ-15, 16, 19 à 22, INV-12 : le PDF nommé dit la réponse, les deux
   await expect(page.getByLabel('Équipe et projet')).toHaveAttribute('maxlength', '80');
 
   const download = await savePdf(page, 'Équipe Atlas');
-  expect(download.suggestedFilename()).toBe(`prevision-${today()}.pdf`);
+  expect(download.suggestedFilename()).toBe(`prevision-${isoDay()}.pdf`);
   const { pages, count } = await readPdf(download);
+  // E05-REQ-20 : l'image du graphique est en page 1.
+  const bytes = await downloadBytes(download);
+  expect(pdfHasImage(bytes, 1)).toBe(true);
+  // REQ-12 : chaque page finit par le pied, puis la marque.
+  for (const text of pages) {
+    expect(text.endsWith(`${PDF_FOOTER} OVIA · Pilotage agile`)).toBe(true);
+    expect(text).not.toContain('fichier JSON de la même date');
+  }
   expect(count).toBe(2);
   expect(pages).toHaveLength(2);
   const [summary, detail] = pages;
   // Première phrase après l'en-tête : la réponse de Monte Carlo (OKR-3).
   expect(
-    summary.startsWith(
-      `PRÉVISION DE LIVRAISON Équipe Atlas Prévision du ${frenchToday()} ${ANSWER}`,
-    ),
+    summary.startsWith(`PRÉVISION DE LIVRAISON Équipe Atlas Prévision du ${frenchDay()} ${ANSWER}`),
   ).toBe(true);
   expect(summary).toContain(
     '85 % de chances en 6 sprints, 50 % en 5 sprints · 12 US, 128 points · Monte Carlo, 10 000 tirages',
@@ -144,7 +103,7 @@ test('E05-REQ-15, 16, 19 à 22, INV-12 : le PDF nommé dit la réponse, les deux
     'Historique : 10 sprints (28 ; 35 ; 22 ; 31 ; 40 ; 26 ; 33 ; 12 ; 30 ; 29), moyenne 28,6',
   );
   expect(summary).toContain('10 000 tirages · graine 20261208');
-  expect(summary).toContain(`Date de la prévision : ${frenchToday()}`);
+  expect(summary).toContain(`Date de la prévision : ${frenchDay()}`);
   expect(summary).toContain('Paramètres du modèle : par défaut');
   expect(summary).not.toContain('Calculé sans');
   expect(summary).toContain('Page 1 / 2');
@@ -175,9 +134,9 @@ test('E05-REQ-16 : sans nom, le titre est « Prévision de livraison » seul ; E
   await expect(pdfDialog(page)).not.toBeVisible();
   await expect(exportButton(page)).toBeFocused();
   const { pages } = await readPdf(download);
-  expect(
-    pages[0].startsWith(`Prévision de livraison Prévision du ${frenchToday()} ${ANSWER}`),
-  ).toBe(true);
+  expect(pages[0].startsWith(`Prévision de livraison Prévision du ${frenchDay()} ${ANSWER}`)).toBe(
+    true,
+  );
 });
 
 test('E05-REQ-16 : « Annuler » puis Échap ferment la fenêtre sans rien enregistrer', async ({
@@ -296,4 +255,64 @@ test('E05-REQ-25 : une longue cible garde l’ordre du backlog et répète l’e
   }
   const listed = pages.join(' ').match(/US \d+ Fonction \d+/g) ?? [];
   expect(listed).toEqual(Array.from({ length: 45 }, (_, i) => `US ${i + 1} Fonction ${i + 1}`));
+});
+
+test('REQ-02, REQ-04, REQ-05, INV-6 : 300 sprints, historique abrégé en page 1, complet en détail', async ({
+  page,
+}) => {
+  // Le cas de la story : 300 sprints de 10 à 49 points, dont un à 1 point ; la liste complète
+  // dépasserait six lignes de l'encadré.
+  const velocities = Array.from({ length: 300 }, (_, i) => (i === 0 ? 1 : 10 + ((i * 7) % 40)));
+  await pasteBacklog(page, EXAMPLE_MOSCOW);
+  await page.locator('#target-select').selectOption('mustShould');
+  await typeHistory(page, velocities.join(' ; '));
+  await expect(page.getByTestId('p85')).toBeVisible();
+
+  await openPdfDialog(page);
+  const { pages } = await readPdf(await savePdf(page, 'Équipe Ω'));
+  const [summary] = pages;
+  expect(summary.startsWith('PRÉVISION DE LIVRAISON Équipe ? Prévision du')).toBe(true);
+  expect(summary).toMatch(/Historique : 300 sprints, moyenne [\d,]+ \(détail page 2\)/);
+  expect(summary).not.toContain('Historique : 300 sprints (');
+  expect(summary).toContain('Paramètres du modèle : par défaut');
+  expect(pages[1]).toContain('Historique de vélocité - 300 sprints');
+  // Les 300 vélocités en page de détail, par rangées de 15.
+  const detail = pages.slice(1).join(' ');
+  for (let start = 0; start < 300; start += 15) {
+    const headers = velocities.slice(start, start + 15).map((_, i) => `S${start + i + 1}`);
+    const values = velocities.slice(start, start + 15);
+    expect(detail).toContain(`${headers.join(' ')} ${values.join(' ')}`);
+  }
+});
+
+test('E05-REQ-26, INV-11 : un enregistrement qui échoue deux fois est signalé, puis réannoncé', async ({
+  page,
+}) => {
+  await loadExample(page);
+  const draft = await page.evaluate((key) => localStorage.getItem(key), DRAFT_KEY);
+  await page.evaluate(() => {
+    URL.createObjectURL = () => {
+      throw new Error('espace disque insuffisant');
+    };
+  });
+  const alert = page.getByTestId('pdf-export-error');
+  const reason = "Le PDF n'a pas pu être enregistré : espace disque insuffisant.";
+
+  await openPdfDialog(page);
+  await page.getByLabel('Équipe et projet').fill('Équipe Atlas');
+  await pdfDialog(page).getByRole('button', { name: 'Enregistrer le PDF' }).click();
+  await expect(alert).toHaveText(reason);
+  await expect(alert).toHaveAttribute('role', 'alert');
+  await alert.evaluate((element) => element.setAttribute('data-first-alert', ''));
+
+  // Même raison : l'alerte est un nouvel élément, annoncé de nouveau par les lecteurs d'écran.
+  await openPdfDialog(page);
+  await pdfDialog(page).getByRole('button', { name: 'Enregistrer le PDF' }).click();
+  await expect(alert).toHaveText(reason);
+  await expect(alert).not.toHaveAttribute('data-first-alert');
+  await expect(alert).toHaveCount(1);
+
+  // La Prévision ne change pas.
+  await expect(page.getByTestId('chances')).toHaveText('83 %');
+  expect(await page.evaluate((key) => localStorage.getItem(key), DRAFT_KEY)).toBe(draft);
 });

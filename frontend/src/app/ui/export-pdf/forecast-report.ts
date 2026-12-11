@@ -4,13 +4,20 @@
  * que la mise en page. Ni Angular ni DOM : testable sans TestBed.
  */
 import { ParsedVelocityHistory, ValidatedBacklog } from '../../backlog-import';
-import { PdfMethodCard, ForecastReport, PdfIgnoredInput } from '../../export';
+import { PDF_PAGE, PdfMethodCard, ForecastReport, PdfIgnoredInput } from '../../export';
 import {
   IgnoredInputs,
   TargetComparisonRow,
   TargetSummary,
 } from '../../forecast/forecast-calculation';
-import { Forecast, ForecastResult, TRIAL_COUNT, formatSprintCount } from '../../model';
+import {
+  Forecast,
+  ForecastResult,
+  TRIAL_COUNT,
+  comparisonTargetsFor,
+  formatSprintCount,
+  isSameTarget,
+} from '../../model';
 import {
   formatInteger,
   formatNumber,
@@ -24,6 +31,10 @@ import { PRIORITY_HEADERS, priorityLabel, targetLabel } from '../labels';
 
 /** Titre du PDF sans nom d'équipe, et rubrique au-dessus du nom. */
 export const PDF_DEFAULT_TITLE = 'Prévision de livraison';
+
+/** Pied de chaque page (REQ-12) : le PDF ne se rejoue pas, le JSON du même jour si. */
+export const PDF_FOOTER =
+  'Calculé sur le poste du PO avec l’outil Prévision de livraison. Exportez la prévision en JSON le même jour pour pouvoir la rejouer.';
 
 /** Paramètres du modèle par défaut (INV-5) : aucun n'est modifiable aujourd'hui. */
 export const PDF_DEFAULT_PARAMETERS = 'Paramètres du modèle : par défaut';
@@ -98,13 +109,19 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
     },
     hypothesesTitle: 'Hypothèses',
     hypotheses: [
-      `Cible : ${target} · ${storiesAndPoints}`,
-      `Échéance : ${deadline}`,
-      `Historique : ${formatSprints(velocityStats.count)} (${velocity.velocities
-        .map((value) => formatNumber(value))
-        .join(' ; ')}), moyenne ${formatNumber(velocityStats.mean)}`,
-      `${trials} tirages · graine ${result.seed}`,
-      `Date de la prévision : ${day}`,
+      { text: `Cible : ${target} · ${storiesAndPoints}` },
+      { text: `Échéance : ${deadline}` },
+      {
+        text: `Historique : ${formatSprints(velocityStats.count)} (${velocity.velocities
+          .map((value) => formatNumber(value))
+          .join(' ; ')}), moyenne ${formatNumber(velocityStats.mean)}`,
+        // Quand toutes les vélocités ne tiennent pas dans l'encadré : la page de détail les liste.
+        abbreviated:
+          `Historique : ${formatSprints(velocityStats.count)}, ` +
+          `moyenne ${formatNumber(velocityStats.mean)} (détail page ${PDF_PAGE})`,
+      },
+      { text: `${trials} tirages · graine ${result.seed}` },
+      { text: `Date de la prévision : ${day}` },
     ],
     defaultParameters: PDF_DEFAULT_PARAMETERS,
     modifiedParametersTitle: 'Paramètres du modèle modifiés :',
@@ -118,7 +135,7 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
       'Chances Monte Carlo',
       'Chances Gauss',
     ],
-    comparison: input.comparison.map((row) => ({
+    comparison: replayableRows(forecast, input.comparison).map((row) => ({
       target: targetLabel(row.target),
       points: formatPoints(row.points),
       p85:
@@ -146,10 +163,21 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
         points: formatNumber(story.points),
         priority: priorityLabel(story.priority),
       })),
-    footer:
-      'Calculé sur le poste du PO avec l’outil Prévision de livraison. Le fichier JSON de la même date permet de rejouer la prévision.',
+    footer: PDF_FOOTER,
     brand: 'OVIA · Pilotage agile',
   };
+}
+
+/**
+ * Lignes de la comparaison qu'un réimport du JSON redonne (REQ-14) : sans la ligne du N saisi,
+ * gardée en mémoire de session pour l'écran seulement (REQ-15).
+ */
+function replayableRows(
+  forecast: Forecast,
+  rows: readonly TargetComparisonRow[],
+): TargetComparisonRow[] {
+  const replayed = comparisonTargetsFor(forecast.technique, forecast.target);
+  return rows.filter((row) => replayed.some((target) => isSameTarget(target, row.target)));
 }
 
 /** « 11/12/2026 ». */
@@ -187,7 +215,8 @@ function methodCard(
 
 /**
  * Ligne de calcul partiel, comme le bandeau de l'écran (INV-11) : « Calculé sans 2 US
- * invalides : voir le détail page 2. » ; une partie à zéro est omise.
+ * invalides : voir le détail page N. », N étant la page des saisies ignorées (`PDF_PAGE`,
+ * remplacé par `export`) ; une partie à zéro est omise.
  */
 function partialNotice(ignored: IgnoredInputs): string | null {
   const parts = ignoredInputsParts(ignored);
@@ -195,7 +224,7 @@ function partialNotice(ignored: IgnoredInputs): string | null {
     return null;
   }
   const adjective = ignored.userStories + ignored.sprints > 1 ? 'invalides' : 'invalide';
-  return `Calculé sans ${parts.join(' et ')} ${adjective} : voir le détail page 2.`;
+  return `Calculé sans ${parts.join(' et ')} ${adjective} : voir le détail page ${PDF_PAGE}.`;
 }
 
 function velocityTitle(stats: VelocitySummary): string {

@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { PdfLibraries, loadPdfLibraries } from '../../export';
 import { DRAFT_KEY } from '../../forecast/draft-storage';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
-import { PdfExportService } from './pdf-export.service';
+import { PDF_LIBRARY_LOADER, PdfExportService } from './pdf-export.service';
 
 /** Image PNG de 1 × 1 pixel, rendue par le canevas simulé. */
 const PNG =
@@ -160,5 +161,56 @@ describe('PdfExportService', () => {
     expect(first).not.toBeNull();
     expect(second?.reason).toBe(first?.reason);
     expect(second?.id).not.toBe(first?.id);
+  });
+
+  it('dit de recharger la page quand le code de l’export ne se charge plus (REQ-08, INV-11)', async () => {
+    TestBed.overrideProvider(PDF_LIBRARY_LOADER, {
+      useValue: () =>
+        loadPdfLibraries(() =>
+          Promise.reject(
+            new TypeError(
+              'Failed to fetch dynamically imported module: https://exemple.test/chunk-ABC123.js',
+            ),
+          ),
+        ),
+    });
+    TestBed.inject(ForecastStore).loadExample();
+    const pdfExport = TestBed.inject(PdfExportService);
+    await pdfExport.exportPdf('Équipe Atlas');
+    expect(pdfExport.error()?.reason).toBe(
+      "Le PDF n'a pas pu être enregistré : l'outil a été mis à jour : rechargez la page.",
+    );
+    expect(saved).toEqual([]);
+  });
+
+  it('ignore un second export pendant le chargement : un seul fichier (REQ-09)', async () => {
+    let release: () => void = () => undefined;
+    const loaded = new Promise<void>((resolve) => (release = resolve));
+    let loads = 0;
+    TestBed.overrideProvider(PDF_LIBRARY_LOADER, {
+      useValue: async (): Promise<PdfLibraries> => {
+        loads++;
+        await loaded;
+        return loadPdfLibraries();
+      },
+    });
+    TestBed.inject(ForecastStore).loadExample();
+    const pdfExport = TestBed.inject(PdfExportService);
+
+    const first = pdfExport.exportPdf('Équipe Atlas');
+    const second = pdfExport.exportPdf('Autre équipe');
+    await second;
+    expect(saved).toEqual([]);
+    release();
+    await first;
+
+    expect(loads).toBe(1);
+    expect(saved).toHaveLength(1);
+    expect(pdfExport.error()).toBeNull();
+    expect(pdfExport.teamName()).toBe('Équipe Atlas');
+
+    // L'export fini, un nouvel export est de nouveau accepté.
+    await pdfExport.exportPdf('Équipe Atlas');
+    expect(saved).toHaveLength(2);
   });
 });

@@ -3,14 +3,14 @@ title: 'Le PDF de la direction de programme reste lisible dans les cas limites'
 type: bugfix
 ticket: '1'
 created: '2026-12-11'
-status: in-progress
+status: in-review
 baseline_revision: 'f81f60560f622f3b1525fd2b1ff3fc73e374dee1'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: thorough
+review_source: pinned
+lenses_ran: [quick, edge-case-hunter, verification-gap]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/epic-export-reimport-retrospective.md
@@ -75,16 +75,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/export/forecast-pdf.ts` -- NFC dans `pdfText` ; helper `fitLines(doc, text, width, size, bold, maxLines)` qui finit la dernière ligne gardée par « ... » (titre, sous-ligne, suite du P85, hypothèses) ; carte : suite du P85 enveloppée dans la place laissée à gauche des chances (2 lignes, puis 8 pt, puis « ... ») ; encadré des hypothèses : texte complet s'il tient, sinon version abrégée des hypothèses qui en ont une, sinon coupure à la hauteur du cadre avec « ... » ; `PDF_PAGE` (« {page} ») remplacé par la page de l'historique ou des saisies ignorées ; garde du chargement -- REQ-01 à REQ-08
-- [ ] `frontend/src/app/export/forecast-pdf.ts` -- types : `hypotheses: readonly PdfHypothesis[]` (`{ text; abbreviated?: string }`), `partialNotice` avec `{page}` ; `buildForecastPdf(report, chart, load = loadPdfLibraries)` -- testabilité de REQ-08 sans mock de module
-- [ ] `frontend/src/app/ui/export-pdf/forecast-report.ts` -- notice et historique abrégé avec `PDF_PAGE` ; nouveau pied ; comparaison filtrée sur `comparisonTargetsFor(technique, target)` -- REQ-05, REQ-06, REQ-12, REQ-14
-- [ ] `frontend/src/app/ui/export-pdf/pdf-export.service.ts` -- `#exporting` : un appel pendant un export revient sans rien faire -- REQ-09
-- [ ] `frontend/eslint.config.js`, `frontend/scripts/check-lint-rules.mjs` -- `@typescript-eslint/no-restricted-imports` : jsPDF et jspdf-autotable refusés hors `export`, et en valeur dans `export` (`allowTypeImports`) ; le script vérifie les deux refus et l'acceptation d'`import type` -- REQ-10, REQ-11
-- [ ] `frontend/e2e/pdf-text.ts` -- `pdfTextRuns(buffer)` (page, texte, x, y, taille) et `pdfHasImage(buffer, page)` -- mesures de REQ-03 et E05-REQ-20
-- [ ] `frontend/src/app/export/forecast-pdf.spec.ts`, `frontend/src/app/ui/export-pdf/forecast-report.spec.ts`, `frontend/src/app/ui/export-pdf/pdf-export.service.spec.ts` -- un test par ligne Vitest de la matrice (REQ-01 à 09, 12, 14, E05-REQ-20)
-- [ ] `frontend/e2e/export-pdf.spec.ts` (et un fichier `e2e/pdf-croise.spec.ts` pour les parcours entre stories) -- lignes Playwright de la matrice : 300 sprints, image, alerte réannoncée (`URL.createObjectURL` qui lève), INV-7, E05-REQ-13, INV-9, INV-10, REQ-12, REQ-13 (horloge réglée au jour du JSON puis au lendemain), REQ-14/15 ; mise à jour du pied attendu
-- [ ] `_bmad-output/.../ux-epic-pdf-direction-de-programme/EXPERIENCE.md`, `ux-epic-pdf-direction-de-programme.md`, `mockups/pdf-direction-de-programme.html` -- nouveau pied -- REQ-12
-- [ ] `frontend/src/app/export/adr-pdf-dessine-par-jspdf.md` -- action A6 : NFC, « ? » pour tout caractère hors Latin-1 (œ/Œ en oe/OE), imports nus de html2canvas, canvg, dompurify gardés, garde du lint -- REQ-02, REQ-11
+- [x] `frontend/src/app/export/forecast-pdf.ts` -- NFC dans `pdfText` ; helper `fitLines(doc, text, width, size, bold, maxLines)` qui finit la dernière ligne gardée par « ... » (titre, sous-ligne, suite du P85, hypothèses) ; carte : suite du P85 enveloppée dans la place laissée à gauche des chances (2 lignes, puis 8 pt, puis « ... ») ; encadré des hypothèses : texte complet s'il tient, sinon version abrégée des hypothèses qui en ont une, sinon coupure à la hauteur du cadre avec « ... » ; `PDF_PAGE` (« {page} ») remplacé par la page de l'historique ou des saisies ignorées ; garde du chargement -- REQ-01 à REQ-08
+- [x] `frontend/src/app/export/forecast-pdf.ts` -- types : `hypotheses: readonly PdfHypothesis[]` (`{ text; abbreviated?: string }`), `partialNotice` avec `{page}` ; `buildForecastPdf(report, chart, load = loadPdfLibraries)` -- testabilité de REQ-08 sans mock de module
+- [x] `frontend/src/app/ui/export-pdf/forecast-report.ts` -- notice et historique abrégé avec `PDF_PAGE` ; nouveau pied ; comparaison filtrée sur `comparisonTargetsFor(technique, target)` -- REQ-05, REQ-06, REQ-12, REQ-14
+- [x] `frontend/src/app/ui/export-pdf/pdf-export.service.ts` -- `#exporting` : un appel pendant un export revient sans rien faire -- REQ-09
+- [x] `frontend/eslint.config.js`, `frontend/scripts/check-lint-rules.mjs` -- `@typescript-eslint/no-restricted-imports` : jsPDF et jspdf-autotable refusés hors `export`, et en valeur dans `export` (`allowTypeImports`) ; le script vérifie les deux refus et l'acceptation d'`import type` -- REQ-10, REQ-11
+- [x] `frontend/e2e/pdf-text.ts` -- `pdfTextRuns(buffer)` (page, texte, x, y, taille) et `pdfHasImage(buffer, page)` -- mesures de REQ-03 et E05-REQ-20
+- [x] `frontend/src/app/export/forecast-pdf.spec.ts`, `frontend/src/app/ui/export-pdf/forecast-report.spec.ts`, `frontend/src/app/ui/export-pdf/pdf-export.service.spec.ts` -- un test par ligne Vitest de la matrice (REQ-01 à 09, 12, 14, E05-REQ-20)
+- [x] `frontend/e2e/export-pdf.spec.ts` (et un fichier `e2e/pdf-croise.spec.ts` pour les parcours entre stories) -- lignes Playwright de la matrice : 300 sprints, image, alerte réannoncée (`URL.createObjectURL` qui lève), INV-7, E05-REQ-13, INV-9, INV-10, REQ-12, REQ-13 (horloge réglée au jour du JSON puis au lendemain), REQ-14/15 ; mise à jour du pied attendu
+- [x] `_bmad-output/.../ux-epic-pdf-direction-de-programme/EXPERIENCE.md`, `ux-epic-pdf-direction-de-programme.md`, `mockups/pdf-direction-de-programme.html` -- nouveau pied -- REQ-12
+- [x] `frontend/src/app/export/adr-pdf-dessine-par-jspdf.md` -- action A6 : NFC, « ? » pour tout caractère hors Latin-1 (œ/Œ en oe/OE), imports nus de html2canvas, canvg, dompurify gardés, garde du lint -- REQ-02, REQ-11
 
 **Acceptance Criteria:**
 - OKR-3 : Le PDF de l'exemple doit toujours commencer, après l'en-tête, par la réponse de Monte Carlo.
@@ -92,6 +92,13 @@ context:
 - Quand la story est finie, `npm run lint`, `npm run format:check`, `npm test`, `npm run build` et `npx playwright test` doivent être verts.
 
 ## Implementation Notes
+
+- Chargement : `loadPdfLibraries(importModules?)` traduit tout rejet des deux `import()` en `PDF_TOOL_UPDATED`, l'erreur du navigateur gardée en `cause` ; `PdfExportService` reçoit le chargeur par le jeton `PDF_LIBRARY_LOADER` (valeur par défaut `loadPdfLibraries`), ce qui teste REQ-08 et REQ-09 sans mock de module.
+- Carte de méthode : la place de la suite du P85 va de la fin du P85 au pourcentage des chances moins 3 mm ; une ligne garde sa position d'avant (texte de l'exemple inchangé), deux lignes commencent plus haut pour rester dans la carte.
+- Encadré des hypothèses : les paramètres du modèle (INV-5) gardent toujours leur place ; seules les hypothèses sont abrégées puis coupées. Avec des vélocités à deux chiffres, 300 sprints tiennent encore en entier dans l'encadré (environ 20 lignes) : les tests de 300 sprints utilisent des vélocités de 100 à 139, qui n'y tiennent pas, pour exercer l'abréviation.
+- `pdfTextRuns` lit `Tf`, `TL`, `Td` et `T*` (jsPDF passe à la ligne par `T*` pour un texte aligné à gauche, par `Td` relatif pour un texte aligné à droite).
+- Les helpers PDF de `e2e/export-pdf.spec.ts` sont passés dans `e2e/helpers.ts`, partagés avec `e2e/pdf-croise.spec.ts`.
+- Non refait : l'image `mockups/pdf-direction-de-programme.png` garde l'ancien pied ; la maquette HTML et le contrat sont à jour.
 
 ## Plan Change Log
 

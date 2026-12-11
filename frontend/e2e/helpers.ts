@@ -1,4 +1,6 @@
-import { Locator, Page, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { Download, Locator, Page, expect } from '@playwright/test';
+import { pdfPageCount, pdfPages } from './pdf-text';
 
 /** Backlog d'exemple de l'ébauche, en MoSCoW, avec sa ligne d'en-tête. */
 export const EXAMPLE_MOSCOW = [
@@ -114,4 +116,78 @@ export async function shownFigures(page: Page): Promise<Record<string, string | 
     gaussChances: await textOf(page.getByTestId('gauss-chances')),
     comparison: await Promise.all((await rows.all()).map((row) => textOf(row))),
   };
+}
+
+/** Clé du brouillon dans le stockage local. */
+export const DRAFT_KEY = 'prevision-de-livraison.brouillon';
+
+/** Brouillon enregistré, tel quel. */
+export function readDraft(page: Page): Promise<string | null> {
+  return page.evaluate((key) => localStorage.getItem(key), DRAFT_KEY);
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+/** Date locale, AAAA-MM-JJ, comme le nom des fichiers exportés ; par défaut, aujourd'hui. */
+export function isoDay(date = new Date()): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Date locale, JJ/MM/AAAA, comme dans le PDF ; par défaut, aujourd'hui. */
+export function frenchDay(date = new Date()): string {
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+export const PDF_ITEM = 'PDF — pour la direction de programme';
+
+/** Pied de chaque page du PDF (REQ-12), en Latin-1 comme dans le fichier. */
+export const PDF_FOOTER =
+  "Calculé sur le poste du PO avec l'outil Prévision de livraison. Exportez la prévision en JSON le même jour pour pouvoir la rejouer.";
+
+export function exportButton(page: Page): Locator {
+  return page.getByRole('button', { name: 'Exporter', exact: true });
+}
+
+export function pdfDialog(page: Page): Locator {
+  return page.getByTestId('export-pdf-dialog');
+}
+
+/** « Charger l'exemple » : la prévision de l'ébauche, P85 de 6 sprints. */
+export async function loadExample(page: Page): Promise<void> {
+  await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+  await expect(backlogRows(page)).toHaveCount(18);
+  await expect(page.getByTestId('p85')).toHaveText('6');
+}
+
+/** « Exporter » puis « PDF » : la fenêtre « Exporter en PDF » s'ouvre, le champ focalisé. */
+export async function openPdfDialog(page: Page): Promise<void> {
+  await exportButton(page).click();
+  await page.getByRole('menuitem', { name: PDF_ITEM }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(pdfDialog(page)).toBeVisible();
+  await expect(page.getByLabel('Équipe et projet')).toBeFocused();
+}
+
+/** Saisit le nom, choisit « Enregistrer le PDF » et rend le téléchargement. */
+export async function savePdf(page: Page, teamName: string): Promise<Download> {
+  await page.getByLabel('Équipe et projet').fill(teamName);
+  const downloadPromise = page.waitForEvent('download');
+  await pdfDialog(page).getByRole('button', { name: 'Enregistrer le PDF' }).click();
+  const download = await downloadPromise;
+  await expect(pdfDialog(page)).not.toBeVisible();
+  await expect(exportButton(page)).toBeFocused();
+  return download;
+}
+
+/** Octets d'un fichier téléchargé. */
+export async function downloadBytes(download: Download): Promise<Buffer> {
+  return readFileSync(await download.path());
+}
+
+/** Texte du PDF téléchargé, page par page, et son nombre de pages. */
+export async function readPdf(download: Download): Promise<{ pages: string[]; count: number }> {
+  const buffer = await downloadBytes(download);
+  return { pages: pdfPages(buffer), count: pdfPageCount(buffer) };
 }
