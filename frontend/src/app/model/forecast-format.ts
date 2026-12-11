@@ -3,8 +3,13 @@ import {
   DEADLINE_MIN,
   DEFAULT_DEADLINE,
   DEFAULT_SEED,
+  FEEDBACK_MAX,
+  FEEDBACK_STEP,
   NOTE_MAX,
   NOTE_MIN,
+  RUN_END_MAX,
+  RUN_START_MAX,
+  RUN_STEP,
   TRIAL_COUNT,
 } from './model-parameters';
 import {
@@ -18,7 +23,7 @@ import {
 import { TARGET_KINDS } from './targets';
 
 /** Version courante du format Prévision (`contract/forecast.schema.json`). */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Prévision vide, telle qu'au premier lancement. Clés dans l'ordre du schéma. */
 export function createEmptyForecast(): Forecast {
@@ -32,6 +37,7 @@ export function createEmptyForecast(): Forecast {
     target: { kind: 'must' },
     velocityHistory: '',
     deadline: DEFAULT_DEADLINE,
+    ...NO_HAZARDS,
   };
 }
 
@@ -54,7 +60,7 @@ const FORECAST_V1_KEYS = [
   'velocityHistory',
   'deadline',
 ];
-/** Clés du format v2 (`contract/forecast.schema.json`), dans l'ordre du schéma. */
+/** Clés du format v2 (`contract/forecast.schema.v2.json`), dans l'ordre du schéma. */
 const FORECAST_V2_KEYS = [
   'schemaVersion',
   'exportedAt',
@@ -66,11 +72,36 @@ const FORECAST_V2_KEYS = [
   'velocityHistory',
   'deadline',
 ];
+/** Clés du format v3 (`contract/forecast.schema.json`), dans l'ordre du schéma. */
+const FORECAST_V3_KEYS = [
+  ...FORECAST_V2_KEYS,
+  'runStartPercent',
+  'runEndPercent',
+  'feedbackPerReview',
+];
 const STORY_KEYS = ['title', 'points', 'priority'];
 const EXPORT_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Espace insécable avant « % », comme à l'écran. */
+const NBSP = '\u00a0';
 
-/** Saisies communes aux versions 1 et 2 : tout sauf la version et les hypothèses de la v2. */
-type ForecastInputs = Omit<Forecast, 'schemaVersion' | 'exportedAt' | 'trials'>;
+/** Run et feedback réglés par le PO, ajoutés par la v3 (E03). */
+export type ForecastHazards = Pick<
+  Forecast,
+  'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'
+>;
+
+/** Saisies communes aux versions 1 à 3 : tout sauf la version, les hypothèses de la v2 et la v3. */
+type ForecastInputs = Omit<
+  Forecast,
+  'schemaVersion' | 'exportedAt' | 'trials' | keyof ForecastHazards
+>;
+
+/** Run et feedback d'une Prévision convertie depuis la v1 ou la v2 : à zéro, mêmes chiffres. */
+export const NO_HAZARDS: ForecastHazards = {
+  runStartPercent: 0,
+  runEndPercent: 0,
+  feedbackPerReview: 0,
+};
 
 /**
  * Valide une Prévision contre `contract/forecast.schema.json`, champ par champ. Écrit à la main :
@@ -78,8 +109,9 @@ type ForecastInputs = Omit<Forecast, 'schemaVersion' | 'exportedAt' | 'trials'>;
  * rendent le même verdict sur chaque exemple. Rien n'est corrigé : tout écart est refusé (INV-11).
  *
  * La version est lue avant tout autre champ (INV-9) : un fichier d'une version plus récente est
- * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1, validé contre le schéma
- * v1, est converti en v2 (INV-10). La Prévision rendue a ses clés dans l'ordre du schéma.
+ * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1 ou v2, validé contre son
+ * schéma figé, est converti en v3, run et feedback à zéro (INV-10). La Prévision rendue a ses clés
+ * dans l'ordre du schéma.
  */
 export function parseForecast(value: unknown): ParsedForecast {
   if (!isRecord(value)) {
@@ -99,10 +131,10 @@ export function parseForecast(value: unknown): ParsedForecast {
     const inputs = checkKeys(value, FORECAST_V1_KEYS) ?? parseInputs(value);
     return inputs.ok ? { ok: true, forecast: upgradeV1(inputs.inputs) } : inputs;
   }
-  if (version !== SCHEMA_VERSION) {
+  if (version !== 2 && version !== SCHEMA_VERSION) {
     return refuse(`version ${JSON.stringify(version)} inconnue`);
   }
-  const keysRefusal = checkKeys(value, FORECAST_V2_KEYS);
+  const keysRefusal = checkKeys(value, version === 2 ? FORECAST_V2_KEYS : FORECAST_V3_KEYS);
   if (keysRefusal !== null) {
     return keysRefusal;
   }
@@ -117,9 +149,19 @@ export function parseForecast(value: unknown): ParsedForecast {
   if (!inputs.ok) {
     return inputs;
   }
+  const hazards = version === 2 ? { ok: true as const, hazards: NO_HAZARDS } : parseHazards(value);
+  if (!hazards.ok) {
+    return hazards;
+  }
   return {
     ok: true,
-    forecast: { schemaVersion: SCHEMA_VERSION, exportedAt, trials: TRIAL_COUNT, ...inputs.inputs },
+    forecast: {
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt,
+      trials: TRIAL_COUNT,
+      ...inputs.inputs,
+      ...hazards.hazards,
+    },
   };
 }
 
@@ -138,11 +180,59 @@ export function parseForecastText(text: string): ParsedForecast {
 }
 
 /**
- * Conversion v1 → v2 (INV-10) : mêmes saisies et même graine, donc mêmes résultats ; 10 000
- * tirages, comme en v1 ; pas de date d'export.
+ * Conversion v1 → v3 (INV-10) : mêmes saisies et même graine, donc mêmes résultats ; 10 000
+ * tirages, comme en v1 ; pas de date d'export ; run et feedback à zéro, comme avant la v3.
  */
 function upgradeV1(inputs: ForecastInputs): Forecast {
-  return { schemaVersion: SCHEMA_VERSION, exportedAt: null, trials: TRIAL_COUNT, ...inputs };
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: null,
+    trials: TRIAL_COUNT,
+    ...inputs,
+    ...NO_HAZARDS,
+  };
+}
+
+/**
+ * Contrôle le run et le feedback de la v3 : un réglage hors des curseurs refuse tout le fichier,
+ * avec sa raison (E03-REQ-22, INV-9). Rien n'est ramené au cran le plus proche (INV-11).
+ */
+function parseHazards(
+  value: Record<string, unknown>,
+):
+  | { readonly ok: true; readonly hazards: ForecastHazards }
+  | { readonly ok: false; readonly reason: string } {
+  const runStartPercent = value['runStartPercent'];
+  if (!isStepBetween(runStartPercent, RUN_START_MAX, RUN_STEP)) {
+    return refuse(
+      `le run au départ doit valoir de 0 à ${RUN_START_MAX}${NBSP}%, par pas de ${RUN_STEP}${NBSP}%`,
+    );
+  }
+  const runEndPercent = value['runEndPercent'];
+  if (!isStepBetween(runEndPercent, RUN_END_MAX, RUN_STEP)) {
+    return refuse(
+      `le run en fin de projet doit valoir de 0 à ${RUN_END_MAX}${NBSP}%, par pas de ${RUN_STEP}${NBSP}%`,
+    );
+  }
+  const feedbackPerReview = value['feedbackPerReview'];
+  if (!isStepBetween(feedbackPerReview, FEEDBACK_MAX, FEEDBACK_STEP)) {
+    return refuse(
+      `les US de feedback par sprint review doivent valoir de 0 à ${FEEDBACK_MAX}, par pas de ${String(FEEDBACK_STEP).replace('.', ',')}`,
+    );
+  }
+  return {
+    ok: true,
+    hazards: {
+      runStartPercent: runStartPercent as number,
+      runEndPercent: runEndPercent as number,
+      feedbackPerReview: feedbackPerReview as number,
+    },
+  };
+}
+
+/** Nombre de 0 à `max`, multiple de `step` (pas exacts en double : 5 et 0,5). */
+function isStepBetween(value: unknown, max: number, step: number): boolean {
+  return typeof value === 'number' && value >= 0 && value <= max && Number.isInteger(value / step);
 }
 
 function refuse(reason: string): { readonly ok: false; readonly reason: string } {
@@ -163,7 +253,7 @@ function checkKeys(
 }
 
 /**
- * Contrôle les saisies communes aux versions 1 et 2, clés déjà vérifiées. Rend les saisies
+ * Contrôle les saisies communes aux versions 1 à 3, clés déjà vérifiées. Rend les saisies
  * recopiées dans l'ordre du schéma.
  */
 function parseInputs(

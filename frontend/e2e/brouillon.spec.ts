@@ -94,6 +94,8 @@ test('E01-REQ-27, 29 : l’exemple donne une prévision complète et ses hypoth�
     'Must + Should · 128 points',
     "10 sprints d'historique",
     'Échéance 5 sprints',
+    'Run 0 % → 0 %',
+    'Feedback 0 US par sprint',
     'Graine 20261208',
     'Paramètres par défaut',
     'Gauss : sans run, feedback ni équipe',
@@ -112,7 +114,7 @@ test('E01-REQ-25 : la prévision revient identique au rechargement', async ({ pa
     chances: await textOf(page.getByTestId('chances')),
   };
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), DRAFT_KEY);
-  expect(saved.schemaVersion).toBe(2);
+  expect(saved.schemaVersion).toBe(3);
   expect(saved.userStories[0].points).toBe('13');
 
   await page.reload();
@@ -158,7 +160,7 @@ test('E05-REQ-12, 13 : un brouillon plus récent est gardé, puis remplacé à l
   await expect(notice).toHaveCount(0);
   await expect.poll(() => readDraft(page)).not.toBe(NEWER_DRAFT);
   const saved = JSON.parse((await readDraft(page))!);
-  expect(saved).toMatchObject({ schemaVersion: 2, velocityHistory: '20;22;24' });
+  expect(saved).toMatchObject({ schemaVersion: 3, velocityHistory: '20;22;24' });
   await page.reload();
   await expect(page.locator('#velocity-history')).toHaveValue('20;22;24');
   await expect(notice).toHaveCount(0);
@@ -191,7 +193,7 @@ test('E05-REQ-11, INV-10 : un brouillon v1 revient converti, avec les chiffres d
   await expect(page.locator('#velocity-history')).toHaveValue('28 ; 35 ; 22 ; abc ; 31');
   await expect(page.getByTestId('p85')).not.toBeEmpty();
   const fromDraft = await shownFigures(page);
-  await expect.poll(async () => JSON.parse((await readDraft(page))!).schemaVersion).toBe(2);
+  await expect.poll(async () => JSON.parse((await readDraft(page))!).schemaVersion).toBe(3);
 
   await erase(page);
   const chooserPromise = page.waitForEvent('filechooser');

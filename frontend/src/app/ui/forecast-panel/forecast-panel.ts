@@ -7,6 +7,8 @@ import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import {
+  feedbackHypothesis,
+  feedbackTag,
   formatInteger,
   formatPercent,
   formatPoints,
@@ -14,6 +16,8 @@ import {
   ignoredInputsParts,
   methodFigures,
   pluralize,
+  runHypothesis,
+  runTag,
 } from '../format';
 
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
@@ -36,18 +40,25 @@ export class ForecastPanel {
 
   protected readonly draftSaveError = this.service.draftSaveError;
 
-  /** Pastilles d'hypothèses sous le graphique (E01-REQ-29). */
-  protected readonly hypotheses = computed(() => {
+  /**
+   * Pastilles d'hypothèses sous le graphique (E01-REQ-29), run et feedback compris (E03-REQ-21) :
+   * courtes pour tenir en 1160 × 630, leur texte entier en bulle.
+   */
+  protected readonly hypotheses = computed((): { text: string; title: string | null }[] => {
     const result = this.result();
     if (!result) {
       return [];
     }
+    const forecast = this.service.forecast();
     const sprints = this.service.velocity().velocities.length;
+    const tag = (text: string, title: string | null = null) => ({ text, title });
     return [
-      `${targetLabel(this.service.forecast().target)} · ${formatPoints(result.targetPoints)}`,
-      `${pluralize(sprints, 'sprint')} d'historique`,
-      `Échéance ${formatSprints(result.deadline)}`,
-      `Graine ${result.seed}`,
+      tag(`${targetLabel(forecast.target)} · ${formatPoints(result.targetPoints)}`),
+      tag(`${pluralize(sprints, 'sprint')} d'historique`),
+      tag(`Échéance ${formatSprints(result.deadline)}`),
+      tag(runTag(forecast), runHypothesis(forecast)),
+      tag(feedbackTag(forecast.feedbackPerReview), feedbackHypothesis(forecast.feedbackPerReview)),
+      tag(`Graine ${result.seed}`),
     ];
   });
 

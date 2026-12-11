@@ -132,7 +132,7 @@ test('E05-REQ-01, 02 : l’export enregistre un fichier daté, valide, avec la d
   expect(download.suggestedFilename()).toBe(`prevision-${today()}.json`);
   const file = JSON.parse(await readDownload(download));
   expect(validate(file), JSON.stringify(validate.errors)).toBe(true);
-  expect(file.schemaVersion).toBe(2);
+  expect(file.schemaVersion).toBe(3);
   expect(file.exportedAt).toBe(today());
   expect(file.trials).toBe(10000);
   expect(file.seed).toBe(20261208);
@@ -257,6 +257,7 @@ const INVALID_REASONS: Record<string, string> = {
     "il vient d'une version plus récente de l'outil (version 9)",
   'invalide-v2-tirages.json': 'le nombre de tirages doit être 10 000',
   'invalide-v2-date-export.json': "la date de l'export doit être une date AAAA-MM-JJ ou null",
+  'invalide-v3-run-hors-bornes.json': 'le run au départ doit valoir de 0 à 30 %, par pas de 5 %',
 };
 
 test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé avec sa raison', async ({
@@ -278,7 +279,7 @@ test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé ave
   }
 });
 
-test('E05-REQ-10, INV-10 : un fichier v1 est converti en v2 et accepté', async ({ page }) => {
+test('E05-REQ-10, INV-10 : un fichier v1 est converti en v3 et accepté', async ({ page }) => {
   await importFile(headerImport(page), exampleFile('valide-moscow.json'));
   await expect(backlogRows(page)).toHaveCount(4);
   await expect(page.getByTestId('import-refusal')).toHaveCount(0);
@@ -287,10 +288,13 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v2 et accepté', async 
   await expect(page.getByTestId('deadline-value')).toHaveText('6 sprints');
   const draft = JSON.parse((await readDraft(page))!);
   expect(draft).toMatchObject({
-    schemaVersion: 2,
+    schemaVersion: 3,
     trials: 10000,
     exportedAt: null,
     seed: 20261208,
+    runStartPercent: 0,
+    runEndPercent: 0,
+    feedbackPerReview: 0,
   });
   expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
 });

@@ -75,4 +75,55 @@
       <span [style.left]="tick.left">{{ tick.value }}</span>
     }
   </div>
+
+  <h3 class="hazards-title" data-testid="hazards-title">
+    Run et feedback <span class="field-label-note">· Monte Carlo seulement</span>
+  </h3>
+  @for (slider of hazardSliders(); track slider.id) {
+    <div class="deadline-heading">
+      <label class="field-label" [for]="slider.id">{{ slider.label }}</label>
+      <b [attr.data-testid]="slider.id + '-value'">{{ slider.text }}</b>
+    </div>
+    <div class="deadline-row">
+      <button
+        type="button"
+        class="step-button"
+        [attr.aria-label]="slider.lessLabel"
+        [disabled]="slider.value <= 0"
+        (click)="stepHazard(slider, -1)"
+      >
+        −
+      </button>
+      <input
+        #hazardInput
+        type="range"
+        min="0"
+        [id]="slider.id"
+        [step]="slider.step"
+        [max]="slider.max"
+        [value]="slider.value"
+        [attr.aria-valuetext]="slider.valueText"
+        [attr.aria-describedby]="slider.describedBy"
+        [style.--fill]="slider.fill"
+        (input)="onHazardInput(slider, hazardInput.value)"
+      />
+      <button
+        type="button"
+        class="step-button"
+        [attr.aria-label]="slider.moreLabel"
+        [disabled]="slider.value >= slider.max"
+        (click)="stepHazard(slider, 1)"
+      >
+        +
+      </button>
+    </div>
+    <div class="ticks" aria-hidden="true">
+      @for (tick of slider.ticks; track tick.value) {
+        <span [style.left]="tick.left">{{ tick.value }}</span>
+      }
+    </div>
+    @if (slider.hint !== null) {
+      <p class="hint hazard-hint" [id]="slider.id + '-hint'">{{ slider.hint }}</p>
+    }
+  }
 </section>

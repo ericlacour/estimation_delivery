@@ -1,6 +1,12 @@
 /** Mise en forme française des nombres affichés : virgule décimale, espace insécable avant « % ». */
 
-import { formatSprintCount, formatSprintNumber, formatSprints, pluralize } from '../model';
+import {
+  formatNumber,
+  formatSprintCount,
+  formatSprintNumber,
+  formatSprints,
+  pluralize,
+} from '../model';
 
 // Règles partagées avec les graphiques, écrites une seule fois dans `model`.
 export { formatNumber, formatPercent, formatSprints, pluralize } from '../model';
@@ -49,4 +55,40 @@ export function methodFigures(figures: {
     p85Unit: figures.p85 >= 2 ? 'sprints' : 'sprint',
     p50: formatSprintCount(figures.p50, figures.p50Capped),
   };
+}
+
+/** « 10 % » : pourcentage entier tel que réglé sur un curseur du run. */
+export function formatRunPercent(percent: number): string {
+  return `${percent}${NBSP}%`;
+}
+
+/** « 1,5 US » : US de feedback par sprint review, telles que réglées sur le curseur. */
+export function formatFeedback(perReview: number): string {
+  return `${formatNumber(perReview)} US`;
+}
+
+/** Hypothèse du run, en entier : bulle de la pastille et PDF, aussi à zéro (E03-REQ-21, 24). */
+export function runHypothesis(hazards: {
+  readonly runStartPercent: number;
+  readonly runEndPercent: number;
+}): string {
+  return `Run : ${formatRunPercent(hazards.runStartPercent)} au départ, ${formatRunPercent(hazards.runEndPercent)} en fin de projet`;
+}
+
+/** Pastille du run, courte pour tenir sous le graphique : « Run 10 % → 30 % ». */
+export function runTag(hazards: {
+  readonly runStartPercent: number;
+  readonly runEndPercent: number;
+}): string {
+  return `Run ${formatRunPercent(hazards.runStartPercent)} → ${formatRunPercent(hazards.runEndPercent)}`;
+}
+
+/** Pastille du feedback, courte : « Feedback 1,5 US par sprint ». */
+export function feedbackTag(feedbackPerReview: number): string {
+  return `Feedback ${formatFeedback(feedbackPerReview)} par sprint`;
+}
+
+/** Hypothèse du feedback, en entier : bulle de la pastille et PDF, aussi à zéro (E03-REQ-21, 24). */
+export function feedbackHypothesis(feedbackPerReview: number): string {
+  return `Feedback : ${formatFeedback(feedbackPerReview)} par sprint review`;
 }

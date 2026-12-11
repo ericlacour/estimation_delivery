@@ -177,22 +177,77 @@ describe('ForecastStore et ForecastService', () => {
         reloaded.store.refuseImport('ce n’est pas du JSON');
         reloaded.store.replaceBacklogFromPaste('Titre;Points;Priorité');
         reloaded.store.setDeadline(reloaded.service.forecast().deadline);
+        reloaded.store.setRunStart(0);
+        reloaded.store.setRunEnd(0);
+        reloaded.store.setFeedback(0);
         TestBed.tick();
         expect(storage.getItem(DRAFT_KEY)).toBe(NEWER);
         expect(reloaded.service.draftNotice()).toBe(NOTICE);
       });
     });
 
-    it('convertit un brouillon v1 en v2 au démarrage, mêmes saisies et même graine (INV-10)', () => {
+    it('convertit un brouillon v1 en v3 au démarrage, mêmes saisies et même graine (INV-10)', () => {
       const v1 = { ...createExampleForecast(), schemaVersion: 1 } as Record<string, unknown>;
-      delete v1['exportedAt'];
-      delete v1['trials'];
+      for (const key of [
+        'exportedAt',
+        'trials',
+        'runStartPercent',
+        'runEndPercent',
+        'feedbackPerReview',
+      ]) {
+        delete v1[key];
+      }
       storage.setItem(DRAFT_KEY, JSON.stringify(v1));
       const reloaded = reload();
       expect(reloaded.service.draftNotice()).toBeNull();
       expect(reloaded.service.forecast()).toEqual(createExampleForecast());
       TestBed.tick();
-      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(2);
+      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(3);
+    });
+
+    it('convertit un brouillon v2 en v3, run et feedback à zéro : mêmes chiffres (E03-REQ-23, INV-10)', () => {
+      store.loadExample();
+      const expected = { result: service.result(), comparison: service.comparison() };
+      const v2 = { ...createExampleForecast(), schemaVersion: 2 } as Record<string, unknown>;
+      for (const key of ['runStartPercent', 'runEndPercent', 'feedbackPerReview']) {
+        delete v2[key];
+      }
+      storage.setItem(DRAFT_KEY, JSON.stringify(v2));
+      const reloaded = reload();
+      expect(reloaded.service.draftNotice()).toBeNull();
+      expect(reloaded.service.forecast()).toEqual(createExampleForecast());
+      expect(reloaded.service.result()).toEqual(expected.result);
+      expect(reloaded.service.comparison()).toEqual(expected.comparison);
+      expect(reloaded.service.result()!.monteCarlo).toMatchObject({
+        p50: 5,
+        p85: 6,
+        chancesWithinDeadline: 0.8317,
+      });
+      TestBed.tick();
+      expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toMatchObject({
+        schemaVersion: 3,
+        runStartPercent: 0,
+        runEndPercent: 0,
+        feedbackPerReview: 0,
+      });
+    });
+
+    it('restitue le run et le feedback au rechargement, avec les mêmes chiffres (E03-REQ-04, INV-7)', () => {
+      store.loadExample();
+      store.setRunStart(10);
+      store.setRunEnd(30);
+      store.setFeedback(1.5);
+      TestBed.tick();
+      const result = service.result();
+      const comparison = service.comparison();
+      const reloaded = reload();
+      expect(reloaded.service.forecast()).toMatchObject({
+        runStartPercent: 10,
+        runEndPercent: 30,
+        feedbackPerReview: 1.5,
+      });
+      expect(reloaded.service.result()).toEqual(result);
+      expect(reloaded.service.comparison()).toEqual(comparison);
     });
 
     it('relit le brouillon v1 du contrat comme son import : même Prévision, mêmes résultats (E05-REQ-11)', () => {
@@ -208,7 +263,7 @@ describe('ForecastStore et ForecastService', () => {
       const reloaded = reload();
       expect(reloaded.service.draftNotice()).toBeNull();
       expect(reloaded.service.forecast()).toEqual(imported.ok && imported.forecast);
-      expect(reloaded.service.forecast().schemaVersion).toBe(2);
+      expect(reloaded.service.forecast().schemaVersion).toBe(3);
       expect(reloaded.service.result()).toEqual(result);
     });
 
@@ -291,7 +346,7 @@ describe('ForecastStore et ForecastService', () => {
       const original = {
         ...createEmptyForecast(),
         ...V1_MOSCOW,
-        schemaVersion: 2,
+        schemaVersion: 3,
         exportedAt: '2026-12-10',
       } as Forecast;
       store.load(original);
@@ -847,6 +902,113 @@ describe('ForecastStore et ForecastService', () => {
         expect(result.gauss.cumulative).toHaveLength(201);
       }
       expect(Math.min(...durations)).toBeLessThanOrEqual(500);
+    });
+  });
+
+  describe('run et feedback (E03)', () => {
+    it('règle les trois curseurs, ramenés au cran le plus proche dans leurs bornes (E03-REQ-01 à 03)', () => {
+      expect(service.forecast()).toMatchObject({
+        runStartPercent: 0,
+        runEndPercent: 0,
+        feedbackPerReview: 0,
+      });
+      store.setRunStart(12);
+      store.setRunEnd(58);
+      store.setFeedback(1.3);
+      expect(service.forecast()).toMatchObject({
+        runStartPercent: 10,
+        runEndPercent: 60,
+        feedbackPerReview: 1.5,
+      });
+      store.setRunStart(45);
+      store.setRunEnd(-5);
+      store.setFeedback(9);
+      expect(service.forecast()).toMatchObject({
+        runStartPercent: 30,
+        runEndPercent: 0,
+        feedbackPerReview: 3,
+      });
+      store.setRunStart(Number.NaN);
+      store.setFeedback(Number.NaN);
+      expect(service.forecast()).toMatchObject({ runStartPercent: 30, feedbackPerReview: 3 });
+    });
+
+    it('retarde Monte Carlo et laisse Gauss inchangé, carte et comparaison (E03-REQ-28, INV-2)', () => {
+      store.loadExample();
+      const before = { result: service.result()!, comparison: service.comparison()! };
+      store.setRunStart(10);
+      store.setRunEnd(30);
+      store.setFeedback(1);
+      const result = service.result()!;
+      expect(result.monteCarlo.p85).toBeGreaterThan(before.result.monteCarlo.p85);
+      expect(result.gauss).toEqual(before.result.gauss);
+      expect(service.comparison()!.map((row) => row.gauss)).toEqual(
+        before.comparison.map((row) => row.gauss),
+      );
+    });
+
+    it('donne à la ligne affichée le P85 et les chances de la carte Monte Carlo (E03-REQ-12)', () => {
+      store.loadExample();
+      store.setRunStart(10);
+      store.setRunEnd(30);
+      store.setFeedback(1);
+      for (const kind of ['must', 'mustShould', 'mustShouldCould', 'all'] as const) {
+        store.setTarget({ kind });
+        const row = service.comparison()!.find((r) => r.active)!;
+        expect(row.target.kind).toBe(kind);
+        expect(row.monteCarlo!.p85, kind).toBe(service.result()!.monteCarlo.p85);
+        expect(row.monteCarlo!.chancesWithinDeadline, kind).toBe(
+          service.result()!.monteCarlo.chancesWithinDeadline,
+        );
+      }
+    });
+
+    it('relance les tirages au réglage du run ou du feedback, pas à l’échéance', () => {
+      store.loadExample();
+      const before = service['simulations']();
+      store.setFeedback(0.5);
+      const withFeedback = service['simulations']();
+      expect(withFeedback).not.toBe(before);
+      store.setDeadline(7);
+      expect(service['simulations']()).toBe(withFeedback);
+      store.setRunEnd(5);
+      expect(service['simulations']()).not.toBe(withFeedback);
+    });
+
+    /**
+     * Meilleur de cinq calculs de la technique Note (cinq cibles comparées), avec le run et le
+     * feedback donnés : un historique différent à chaque calcul relance les tirages.
+     */
+    function bestOfFiveWithHazards(runStart: number, runEnd: number, feedback: number): number {
+      const notes = Array.from({ length: 40 }, (_, i) => `US ${i + 1};${(i % 8) + 1};${i * 2 + 1}`);
+      store.replaceBacklogFromPaste(notes.join('\n'));
+      store.setTechnique('note');
+      store.setNoteMax(70);
+      store.setRunStart(runStart);
+      store.setRunEnd(runEnd);
+      store.setFeedback(feedback);
+      const durations: number[] = [];
+      for (let run = 0; run < 5; run++) {
+        store.setVelocityHistory(`${EXAMPLE_HISTORY} ; ${20 + run}`);
+        const start = performance.now();
+        const rows = service.comparison()!;
+        const result = service.result()!;
+        durations.push(performance.now() - start);
+        expect(rows).toHaveLength(5);
+        expect(rows.every((row) => row.monteCarlo !== null && row.gauss !== null)).toBe(true);
+        expect(result.monteCarlo.p85).toBeGreaterThan(0);
+      }
+      return Math.min(...durations);
+    }
+
+    // Décision du PO du 2026-12-11 : 500 ms dans un cas réaliste où les cibles finissent, 1 500 ms
+    // curseurs au maximum, où presque tous les tirages vont jusqu'au plafond de 200 sprints.
+    it('calcule en moins de 500 ms le meilleur de cinq calculs, run 20 → 40 % et feedback 2, technique Note et cinq cibles (E03-REQ-27)', () => {
+      expect(bestOfFiveWithHazards(20, 40, 2)).toBeLessThanOrEqual(500);
+    });
+
+    it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum, technique Note et cinq cibles (E03-REQ-27)', () => {
+      expect(bestOfFiveWithHazards(30, 60, 3)).toBeLessThanOrEqual(1500);
     });
   });
 

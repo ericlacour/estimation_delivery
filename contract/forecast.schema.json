@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "forecast.schema.json",
   "title": "Prévision",
-  "description": "Format Prévision, version 2 : saisies brutes de l'utilisateur, graine du tirage, nombre de tirages et date de l'export (INV-6). Le Résultat n'est pas stocké : il est recalculé (AD-5). Un fichier v1 est converti en v2 (INV-10).",
+  "description": "Format Prévision, version 3 : saisies brutes de l'utilisateur, graine du tirage, nombre de tirages, date de l'export (INV-6), run et feedback des sprint reviews. Le Résultat n'est pas stocké : il est recalculé (AD-5). Un fichier v1 ou v2 est converti en v3, run et feedback à zéro (INV-10).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,12 +14,15 @@
     "userStories",
     "target",
     "velocityHistory",
-    "deadline"
+    "deadline",
+    "runStartPercent",
+    "runEndPercent",
+    "feedbackPerReview"
   ],
   "properties": {
     "schemaVersion": {
       "description": "Version du format ; chaque ajout de champ l'incrémente, avec une conversion depuis la précédente.",
-      "const": 2
+      "const": 3
     },
     "exportedAt": {
       "description": "Date locale de l'export, AAAA-MM-JJ ; null dans la Prévision vide et dans un brouillon jamais importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export, qui la réécrit.",
@@ -77,6 +80,27 @@
       "type": "integer",
       "minimum": 2,
       "maximum": 20
+    },
+    "runStartPercent": {
+      "description": "Run au départ : part de la vélocité prise par les correctifs et le support, en pourcentage entier, de 0 à 30 par pas de 5. Monte Carlo seulement (INV-2).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "multipleOf": 5
+    },
+    "runEndPercent": {
+      "description": "Run en fin de projet, en pourcentage entier, de 0 à 60 par pas de 5 ; interpolé depuis le run au départ selon l'avancement. Monte Carlo seulement (INV-2).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60,
+      "multipleOf": 5
+    },
+    "feedbackPerReview": {
+      "description": "US de feedback par sprint review, en moyenne (loi de Poisson), de 0 à 3 par pas de 0,5. Monte Carlo seulement (INV-2).",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3,
+      "multipleOf": 0.5
     }
   },
   "allOf": [

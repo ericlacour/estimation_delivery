@@ -31,3 +31,43 @@ export const COMPARISON_NOTE_MAXES: readonly number[] = [10, 25, 50];
 
 /** Nombre de futurs tirés pour illustrer Monte Carlo dans l'aide. */
 export const ILLUSTRATIVE_FUTURES = 3;
+
+/**
+ * Curseurs du run et du feedback (E03-REQ-01 à 03) : saisies du PO, pas des paramètres du modèle.
+ * Régler un curseur ne signale donc aucun paramètre modifié (INV-5). Run en pourcentage entier.
+ */
+export const RUN_START_MAX = 30;
+export const RUN_END_MAX = 60;
+export const RUN_STEP = 5;
+/** US de feedback par sprint review : moyenne λ de la loi de Poisson. */
+export const FEEDBACK_MAX = 3;
+export const FEEDBACK_STEP = 0.5;
+
+/** Part de run d'un sprint plafonnée à 90 % de la vélocité tirée (E03-REQ-06, INV-4). */
+export const RUN_CAP = 0.9;
+
+/** Facteur de variation du run d'un sprint, tiré entre ces deux bornes (E03-REQ-06, INV-4). */
+export const RUN_VARIATION_MIN = 0.5;
+export const RUN_VARIATION_MAX = 1.5;
+
+/** Tailles possibles d'une US de feedback, en points (E03-REQ-10, INV-4). */
+export const FEEDBACK_SIZES: readonly number[] = [3, 5, 8, 13];
+
+/**
+ * Seuils exp(−λ) de la loi de Poisson, pour chaque cran du curseur de feedback (λ = 0 ; 0,5 ; … ; 3),
+ * écrits en littéraux : `Math.exp` n'a pas la même précision dans tous les navigateurs (AD-1). La
+ * spec du modèle vérifie chaque valeur contre `Math.exp`.
+ */
+export const POISSON_THRESHOLDS: readonly number[] = [
+  1, 0.6065306597126334, 0.36787944117144233, 0.22313016014842982, 0.1353352832366127,
+  0.0820849986238988, 0.049787068367863944,
+];
+
+/** Seuil exp(−λ) d'un réglage du curseur de feedback ; 1 pour λ = 0 (aucun tirage). */
+export function poissonThreshold(feedbackPerReview: number): number {
+  const threshold = POISSON_THRESHOLDS[Math.round(feedbackPerReview / FEEDBACK_STEP)];
+  if (threshold === undefined) {
+    throw new Error(`poissonThreshold : feedback ${feedbackPerReview} hors du curseur`);
+  }
+  return threshold;
+}

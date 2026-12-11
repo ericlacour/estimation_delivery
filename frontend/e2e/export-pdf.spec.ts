@@ -102,6 +102,8 @@ test('E05-REQ-15, 16, 19 à 22, INV-12 : le PDF nommé dit la réponse, les deux
   expect(summary).toContain(
     'Historique : 10 sprints (28 ; 35 ; 22 ; 31 ; 40 ; 26 ; 33 ; 12 ; 30 ; 29), moyenne 28,6',
   );
+  expect(summary).toContain('Run : 0 % au départ, 0 % en fin de projet');
+  expect(summary).toContain('Feedback : 0 US par sprint review');
   expect(summary).toContain('10 000 tirages · graine 20261208');
   expect(summary).toContain(`Date de la prévision : ${frenchDay()}`);
   expect(summary).toContain('Paramètres du modèle : par défaut');

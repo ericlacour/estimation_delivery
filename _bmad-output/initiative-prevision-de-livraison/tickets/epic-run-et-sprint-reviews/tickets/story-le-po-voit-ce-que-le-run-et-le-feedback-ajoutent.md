@@ -78,3 +78,4 @@ Verify: Sur l'exemple avec 10 % de run au départ, 30 % en fin de projet et 1 US
 ## Notes
 
 - Assumption: les ajouts s'affichent en une ou deux phrases sous la carte Monte Carlo ; le texte exact se décide à la construction, selon EXPERIENCE.md (décision de l'epic).
+- E03-REQ-27 a deux seuils (décision du PO du 2026-12-11) : 500 ms avec run 20 → 40 % et feedback 2, 1 500 ms curseurs au maximum ; le moteur rend déjà feedbackStories, feedbackStoriesInTarget et feedbackPoints pour E03-REQ-18.
