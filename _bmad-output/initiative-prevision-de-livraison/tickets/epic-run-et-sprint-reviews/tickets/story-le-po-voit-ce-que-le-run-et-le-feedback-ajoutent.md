@@ -79,3 +79,4 @@ Verify: Sur l'exemple avec 10 % de run au départ, 30 % en fin de projet et 1 US
 
 - Assumption: les ajouts s'affichent en une ou deux phrases sous la carte Monte Carlo ; le texte exact se décide à la construction, selon EXPERIENCE.md (décision de l'epic).
 - E03-REQ-27 a deux seuils (décision du PO du 2026-12-11) : 500 ms avec run 20 → 40 % et feedback 2, 1 500 ms curseurs au maximum ; le moteur rend déjà feedbackStories, feedbackStoriesInTarget et feedbackPoints pour E03-REQ-18.
+- Decision: 2026-12-11 — graphique de l'écran et du PDF : l'axe des sprints s'arrête au 99e percentile des tirages Monte Carlo (et couvre toujours l'échéance et la courbe de Gauss), avec une mention de la part des tirages au-delà, par exemple « 0,4 % des tirages au-delà de 12 sprints ». Raison : avec du feedback, quelques tirages rares vont jusqu'à 16 sprints et tassent la partie utile du graphique. Choix du PO.
