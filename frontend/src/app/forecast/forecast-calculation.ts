@@ -277,6 +277,7 @@ export function simulateTargets({
         seed,
         run,
         feedback: {
+          mean: hazards.feedbackPerReview,
           poissonThreshold: threshold,
           targetShare: target.feedbackShare,
           sizes: FEEDBACK_SIZES,

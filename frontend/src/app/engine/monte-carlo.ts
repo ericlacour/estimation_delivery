@@ -37,6 +37,8 @@ export interface MonteCarloRun {
  * US de feedback tirées après chaque sprint qui ne livre pas la cible (E03-REQ-07 à 10).
  */
 export interface MonteCarloFeedback {
+  /** Moyenne λ de la loi de Poisson : US de feedback par sprint review. */
+  readonly mean: number;
   /** Seuil exp(−λ) précalculé de la loi de Poisson ; 1 pour λ = 0, sans aucun tirage (AD-1). */
   readonly poissonThreshold: number;
   /** Probabilité qu'une US de feedback entre dans la cible : part des US valides dans la cible. */
@@ -88,9 +90,10 @@ export interface MonteCarloOutput {
  * `chancesWithin`, sans refaire les tirages (R15).
  *
  * Ordre des tirages d'un sprint : facteur de run (si un run est réglé), indice de vélocité ; puis,
- * si la cible n'est pas livrée et λ > 0 : la loi de Poisson, et pour chaque US de feedback un
- * tirage « dans la cible », puis sa taille si elle y entre. Sans run ni feedback, seuls les
- * indices de vélocité sont tirés : mêmes chiffres qu'avant le run et le feedback (E03-REQ-13).
+ * si la cible n'est pas livrée et λ > 0 : un tirage pour la loi de Poisson (`drawPoisson`), et un
+ * tirage par US de feedback, qui la classe dans la cible et, si elle y entre, choisit sa taille.
+ * Sans run ni feedback, seuls les indices de vélocité sont tirés : mêmes chiffres qu'avant le run
+ * et le feedback (E03-REQ-13).
  */
 export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
   const { velocities, targetPoints, trials, maxSprints, seed, run, feedback } = input;
@@ -113,9 +116,11 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
   const withRun = run.start > 0 || run.end > 0;
   const runSlope = run.end - run.start;
   const variationRange = run.variationMax - run.variationMin;
-  const { poissonThreshold, targetShare } = feedback;
+  const { targetShare } = feedback;
   const sizes = Float64Array.from(feedback.sizes);
-  const withFeedback = poissonThreshold < 1;
+  const withFeedback = feedback.poissonThreshold < 1;
+  const cumulative = poissonCumulative(feedback.poissonThreshold, feedback.mean);
+  const lastStories = cumulative.length - 1;
   const sizeCount = sizes.length;
   let feedbackStories = 0;
   let feedbackStoriesInTarget = 0;
@@ -146,20 +151,22 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
       done += withRun ? velocity * (1 - runShare) : velocity;
       sprints++;
       if (withFeedback && done < threshold) {
-        // Loi de Poisson de `drawPoisson`, en ligne.
-        let stories = -1;
-        let product = 1;
-        do {
+        // Loi de Poisson de `drawPoisson`, en ligne : un seul tirage (OKR-5).
+        state = (state + STATE_INCREMENT) >>> 0;
+        const uniform = mulberry32(state) / TWO_POW_32;
+        let stories = 0;
+        while (stories < lastStories && uniform >= cumulative[stories]) {
           stories++;
-          state = (state + STATE_INCREMENT) >>> 0;
-          product *= mulberry32(state) / TWO_POW_32;
-        } while (product > poissonThreshold);
+        }
         feedbackStories += stories;
         for (let story = 0; story < stories; story++) {
+          // Un tirage par US : sous la part de la cible, elle y entre, et le même tirage, ramené
+          // sur [0, 1[, choisit sa taille (uniforme sachant qu'elle y entre).
           state = (state + STATE_INCREMENT) >>> 0;
-          if (mulberry32(state) / TWO_POW_32 < targetShare) {
-            state = (state + STATE_INCREMENT) >>> 0;
-            const size = sizes[Math.floor((mulberry32(state) * sizeCount) / TWO_POW_32)];
+          const draw = mulberry32(state) / TWO_POW_32;
+          if (draw < targetShare) {
+            const index = Math.floor((draw / targetShare) * sizeCount);
+            const size = sizes[index < sizeCount ? index : sizeCount - 1];
             scope += size;
             feedbackStoriesInTarget++;
             feedbackPoints += size;
@@ -188,18 +195,38 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
   };
 }
 
+/** Au-delà de ce nombre d'US de feedback, la probabilité restante est négligeable. */
+const POISSON_MAX_STORIES = 40;
+
 /**
- * Loi de Poisson par produit d'uniformes (Knuth) contre le seuil exp(−λ) précalculé : jamais
- * `Math.exp` à l'exécution (AD-1). Un seuil de 1 (λ = 0) rend 0 après un tirage.
+ * Fonction de répartition de la loi de Poisson, `cumulative[k]` = P(X ≤ k), construite par
+ * multiplications à partir du seuil exp(−λ) précalculé : jamais `Math.exp` à l'exécution (AD-1),
+ * mêmes chiffres dans tous les navigateurs. La dernière valeur vaut 1.
  */
-export function drawPoisson(nextUint32: () => number, threshold: number): number {
+export function poissonCumulative(threshold: number, mean: number): Float64Array {
+  const values: number[] = [];
+  let probability = threshold;
+  let total = threshold;
+  for (let k = 0; k < POISSON_MAX_STORIES && 1 - total > 1e-15; k++) {
+    values.push(total);
+    probability = (probability * mean) / (k + 1);
+    total += probability;
+  }
+  values.push(1);
+  return Float64Array.from(values);
+}
+
+/**
+ * Loi de Poisson par inversion de sa fonction de répartition (`poissonCumulative`) : un seul
+ * tirage par appel. Avec un seuil de 1 (λ = 0), rend toujours 0.
+ */
+export function drawPoisson(nextUint32: () => number, cumulative: Float64Array): number {
+  const uniform = nextUint32() / TWO_POW_32;
   let k = 0;
-  let p = 1;
-  do {
+  while (k < cumulative.length - 1 && uniform >= cumulative[k]) {
     k++;
-    p *= nextUint32() / TWO_POW_32;
-  } while (p > threshold);
-  return k - 1;
+  }
+  return k;
 }
 
 /** Valeur de rang ⌊p × N⌋ (bornée à N − 1) des tirages triés, lue sur leur décompte. */

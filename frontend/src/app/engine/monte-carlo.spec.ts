@@ -4,6 +4,7 @@ import {
   MonteCarloRun,
   chancesWithin,
   drawPoisson,
+  poissonCumulative,
   percentileFromCounts,
   simulateMonteCarlo,
 } from './monte-carlo';
@@ -20,14 +21,25 @@ const THRESHOLD_2 = 0.1353352832366127;
 const THRESHOLD_3 = 0.049787068367863944;
 
 const NO_RUN: MonteCarloRun = { start: 0, end: 0, variationMin: 0.5, variationMax: 1.5, cap: 0.9 };
-const NO_FEEDBACK: MonteCarloFeedback = { poissonThreshold: 1, targetShare: 1, sizes: SIZES };
+const NO_FEEDBACK: MonteCarloFeedback = {
+  mean: 0,
+  poissonThreshold: 1,
+  targetShare: 1,
+  sizes: SIZES,
+};
+/** Moyenne λ de chaque seuil exp(−λ) utilisé ici. */
+const MEANS = new Map([
+  [THRESHOLD_1_5, 1.5],
+  [THRESHOLD_2, 2],
+  [THRESHOLD_3, 3],
+]);
 
 function runOf(start: number, end: number): MonteCarloRun {
   return { ...NO_RUN, start, end };
 }
 
 function feedbackOf(poissonThreshold: number, targetShare = 12 / 18): MonteCarloFeedback {
-  return { poissonThreshold, targetShare, sizes: SIZES };
+  return { mean: MEANS.get(poissonThreshold)!, poissonThreshold, targetShare, sizes: SIZES };
 }
 
 function input(overrides: Partial<MonteCarloInput>): MonteCarloInput {
@@ -248,7 +260,7 @@ describe('simulateMonteCarlo avec run et feedback (E03)', () => {
     const meanSize = output.feedbackPoints / output.feedbackStoriesInTarget;
     expect(Math.abs(meanSize - 7.25)).toBeLessThan(0.1);
     const single = simulateMonteCarlo(
-      input({ feedback: { poissonThreshold: THRESHOLD_2, targetShare: 12 / 18, sizes: [7] } }),
+      input({ feedback: { ...feedbackOf(THRESHOLD_2), sizes: [7] } }),
     );
     expect(single.feedbackPoints).toBe(7 * single.feedbackStoriesInTarget);
   });
@@ -277,7 +289,8 @@ describe('simulateMonteCarlo avec run et feedback (E03)', () => {
 describe('drawPoisson (E03-REQ-07, 08)', () => {
   it('a une moyenne et une variance ≈ λ = 1,5 avec le seuil exp(−1,5)', () => {
     const next = createSeededRandom(SEED);
-    const draws = Array.from({ length: 100_000 }, () => drawPoisson(next, THRESHOLD_1_5));
+    const cumulative = poissonCumulative(THRESHOLD_1_5, 1.5);
+    const draws = Array.from({ length: 100_000 }, () => drawPoisson(next, cumulative));
     const mean = draws.reduce((sum, k) => sum + k, 0) / draws.length;
     const variance = draws.reduce((sum, k) => sum + (k - mean) ** 2, 0) / draws.length;
     expect(Math.abs(mean - 1.5)).toBeLessThan(0.02);
@@ -287,7 +300,20 @@ describe('drawPoisson (E03-REQ-07, 08)', () => {
 
   it('rend 0 avec le seuil 1 (λ = 0)', () => {
     const next = createSeededRandom(SEED);
-    expect(Array.from({ length: 100 }, () => drawPoisson(next, 1))).toEqual(new Array(100).fill(0));
+    const cumulative = poissonCumulative(1, 0);
+    expect(Array.from({ length: 100 }, () => drawPoisson(next, cumulative))).toEqual(
+      new Array(100).fill(0),
+    );
+  });
+
+  it('construit P(X ≤ k) sans Math.exp, de exp(−λ) jusqu’à 1', () => {
+    const cumulative = poissonCumulative(THRESHOLD_3, 3);
+    expect(cumulative[0]).toBe(THRESHOLD_3);
+    // P(X ≤ 1) = e^−3 × (1 + 3) ; P(X ≤ 2) = e^−3 × (1 + 3 + 4,5).
+    expect(cumulative[1]).toBeCloseTo(THRESHOLD_3 * 4, 15);
+    expect(cumulative[2]).toBeCloseTo(THRESHOLD_3 * 8.5, 15);
+    expect(cumulative[cumulative.length - 1]).toBe(1);
+    expect([...cumulative].every((value, k) => k === 0 || value >= cumulative[k - 1])).toBe(true);
   });
 });
 
@@ -331,10 +357,16 @@ function sketchWithHazards(input: MonteCarloInput): number[] {
       done += velocities[randomIndex(next, velocities.length)] * (1 - r);
       n++;
       if (feedback.poissonThreshold < 1 && done < tolerance(scope)) {
-        const k = drawPoisson(next, feedback.poissonThreshold);
+        const k = drawPoisson(next, poissonCumulative(feedback.poissonThreshold, feedback.mean));
         for (let j = 0; j < k; j++) {
-          if (uniform() < feedback.targetShare) {
-            scope += feedback.sizes[randomIndex(next, feedback.sizes.length)];
+          // Un tirage par US : dans la cible sous sa part, puis taille lue sur le même tirage.
+          const u = uniform();
+          if (u < feedback.targetShare) {
+            const sizes = feedback.sizes;
+            scope +=
+              sizes[
+                Math.min(sizes.length - 1, Math.floor((u / feedback.targetShare) * sizes.length))
+              ];
           }
         }
       }
