@@ -3,7 +3,7 @@ title: "Le PO retrouve son brouillon, même écrit par une version plus récente
 type: feature
 ticket: '2'
 created: '2026-12-10'
-status: built
+status: done
 baseline_revision: '711ffdbc64566bba01710d877fde17e73af51a0f'
 route: full
 route_source: auto

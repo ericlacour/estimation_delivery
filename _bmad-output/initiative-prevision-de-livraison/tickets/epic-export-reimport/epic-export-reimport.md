@@ -10,6 +10,7 @@ companions: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision
 after: [epic-premiere-prevision]
 refined: true
 risk: medium
+status: done
 ---
 
 # Exporter et réimporter une prévision
@@ -103,6 +104,7 @@ Export PDF
 
 ## Notes
 
+- Decision: 2026-12-11 — epic clos à la demande du PO, après sa [rétrospective](epic-export-reimport-retrospective.md) (accepté avec réserves). Stories 5.1, 5.2 et 5.3 terminées (PR 19, 20 et 21). E05-REQ-01 à 26 couvertes et testées ; Done when vérifiés : aller-retour JSON identique et refus motivés (tests Vitest et Playwright), PDF lu par Playwright sous Chromium et Firefox (CI de `main`), fichier v1 réimporté avec les mêmes résultats, aller-retour de l'exemple constaté sur Render par le PO. Réserves suivies hors de l'epic : actions A1 à A4 et A6 de la rétrospective.
 - Decision: 2026-12-10 — OQ-3 réglée par AD-5 et `contract/forecast.schema.json` : pas de PRD d'epic ni de passage par Winston pour la partie JSON. Choix du PO.
 - Decision: 2026-12-10 — affiner et découper la partie JSON maintenant ; le PDF attend OQ-4 (Sally) et le choix de sa technique (Winston). Choix du PO.
 - Decision: 2026-12-10 — un import sur une prévision non vide demande confirmation (« Remplacer la prévision en cours ? »). Choix du PO.
