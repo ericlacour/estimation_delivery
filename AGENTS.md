@@ -13,7 +13,7 @@ Outil de prévision de livraison agile : à partir de l'historique de vélocité
 
 ## Where things are
 
-- Décisions d'architecture (modules, format Prévision, AD-1 à AD-10) : `_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md`. À lire avant de toucher aux frontières entre modules ou au format JSON.
+- Décisions d'architecture (modules, format Prévision, AD-1 à AD-12) : `_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md`. À lire avant de toucher aux frontières entre modules ou au format JSON.
 - Règles absolues du produit (INV-1 à INV-12) : `_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livraison/prd-prevision-de-livraison.md`.
 - Première ébauche fonctionnelle : `docs/ebauche/prevision-de-livraison.html`. Référence pour les règles de calcul, pas pour l'apparence.
 - Charte graphique : `docs/charte-graphique-ovia.md`. Elle prime sur l'apparence de l'ébauche.
