@@ -22,6 +22,16 @@ export interface PdfMethodCard {
   readonly chancesLabel: string;
 }
 
+/**
+ * Une hypothèse de la page 1 (INV-6), et sa version abrégée quand elle en a une : l'encadré prend
+ * la version abrégée si le texte complet n'y tient pas. Le jeton `PDF_PAGE` de la version abrégée
+ * est remplacé par la page de l'historique de vélocité, où le détail est complet.
+ */
+export interface PdfHypothesis {
+  readonly text: string;
+  readonly abbreviated?: string;
+}
+
 /** Paramètre du modèle modifié, avec sa valeur par défaut (INV-5). */
 export interface PdfModifiedParameter {
   readonly name: string;
@@ -71,7 +81,10 @@ export interface ForecastReport {
   readonly answer: { readonly chances: string; readonly text: string };
   /** « 85 % de chances en 6 sprints, 50 % en 5 sprints · 12 US, 128 points · Monte Carlo, … ». */
   readonly answerDetail: string;
-  /** Ligne de calcul partiel (INV-11), ou `null`. */
+  /**
+   * Ligne de calcul partiel (INV-11), ou `null`. Le jeton `PDF_PAGE` y est remplacé par la page
+   * des saisies ignorées.
+   */
   readonly partialNotice: string | null;
   readonly monteCarlo: PdfMethodCard;
   readonly gauss: PdfMethodCard;
@@ -83,7 +96,7 @@ export interface ForecastReport {
   };
   readonly hypothesesTitle: string;
   /** Une hypothèse par ligne (INV-6). */
-  readonly hypotheses: readonly string[];
+  readonly hypotheses: readonly PdfHypothesis[];
   /** « Paramètres du modèle : par défaut », écrit quand aucun paramètre n'est modifié (INV-5). */
   readonly defaultParameters: string;
   /** Titre de la liste des paramètres modifiés. */
@@ -107,6 +120,12 @@ export interface ForecastReport {
   readonly brand: string;
 }
 
+/**
+ * Jeton du numéro de page dans les textes du rapport : `ui` écrit « voir le détail page
+ * ${PDF_PAGE} », `export` le remplace par la page où le détail tombe vraiment.
+ */
+export const PDF_PAGE = '{page}';
+
 /** Taille de l'image du graphique, en pixels CSS (rendue à 3× par `charts`, AD-3). */
 export const PDF_CHART_SIZE = { width: 1100, height: 560 } as const;
 
@@ -129,12 +148,13 @@ const LATIN1_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
 ];
 
 /**
- * Texte pour Helvetica, police standard du PDF limitée au Latin-1 (AD-12) : espaces insécables en
- * espaces normales, tirets et apostrophes typographiques en ASCII, tout autre caractère hors
- * Latin-1 en « ? ».
+ * Texte pour Helvetica, police standard du PDF limitée au Latin-1 (AD-12) : lettres décomposées
+ * recomposées (NFC, un « é » collé depuis macOS reste un « é »), espaces insécables en espaces
+ * normales, tirets et apostrophes typographiques en ASCII, tout autre caractère hors Latin-1 en
+ * « ? ».
  */
 export function pdfText(text: string): string {
-  let result = text;
+  let result = text.normalize('NFC');
   for (const [pattern, replacement] of LATIN1_REPLACEMENTS) {
     result = result.replace(pattern, replacement);
   }
@@ -173,22 +193,88 @@ const FONT = 'helvetica';
 
 type AutoTable = (doc: jsPDF, options: UserOptions) => void;
 
+/** jsPDF et jspdf-autotable, une fois chargés. */
+export interface PdfLibraries {
+  readonly JsPdf: typeof jsPDF;
+  readonly autoTable: AutoTable;
+}
+
+/** Chargement des bibliothèques du PDF ; remplaçable dans les tests. */
+export type PdfLibraryLoader = () => Promise<PdfLibraries>;
+
+/**
+ * Raison donnée au PO quand le code de l'export ne se charge plus : un onglet ouvert avant un
+ * déploiement demande un chunk qui n'existe plus (INV-11, en français, sans l'URL).
+ */
+export const PDF_TOOL_UPDATED = "l'outil a été mis à jour : rechargez la page";
+
+/** Modules de jsPDF et de jspdf-autotable, chargés à la demande (AD-12). */
+function importPdfModules(): Promise<[typeof import('jspdf'), typeof import('jspdf-autotable')]> {
+  return Promise.all([import('jspdf'), import('jspdf-autotable')]);
+}
+
+/**
+ * Charge jsPDF et jspdf-autotable au premier export (AD-12). Un chargement refusé devient
+ * `PDF_TOOL_UPDATED` ; l'erreur du navigateur reste en `cause`.
+ */
+export async function loadPdfLibraries(
+  importModules: typeof importPdfModules = importPdfModules,
+): Promise<PdfLibraries> {
+  let modules: Awaited<ReturnType<typeof importPdfModules>>;
+  try {
+    modules = await importModules();
+  } catch (error) {
+    throw new Error(PDF_TOOL_UPDATED, { cause: error });
+  }
+  const [{ jsPDF: JsPdf }, { autoTable }] = modules;
+  return { JsPdf, autoTable };
+}
+
+/** Pages où tombent les détails auxquels la page 1 renvoie. */
+interface DetailPages {
+  /** Page du titre de l'historique de vélocité. */
+  readonly velocity: number;
+  /** Page du titre des saisies ignorées (la page de l'historique sans calcul partiel). */
+  readonly ignored: number;
+}
+
 /**
  * Dessine le PDF du rapport : page 1 (synthèse), page 2 et suivantes (détail), puis « Page k / N »
  * sur chaque page. jsPDF et jspdf-autotable sont chargés à la demande (AD-12) ; le texte n'est
  * pas compressé, il reste sélectionnable.
+ *
+ * La page 1 renvoie au détail avant qu'il soit dessiné : le document est dessiné en supposant le
+ * détail en page 2, puis redessiné une fois avec les pages relevées si elles diffèrent. La page 1
+ * ne change pas la pagination du détail, qui commence toujours sur une nouvelle page.
  */
-export async function buildForecastPdf(report: ForecastReport, chartPng: string): Promise<Blob> {
-  const [{ jsPDF: JsPdf }, { autoTable }] = await Promise.all([
-    import('jspdf'),
-    import('jspdf-autotable'),
-  ]);
+export async function buildForecastPdf(
+  report: ForecastReport,
+  chartPng: string,
+  load: PdfLibraryLoader = loadPdfLibraries,
+): Promise<Blob> {
+  const libraries = await load();
+  const assumed: DetailPages = { velocity: 2, ignored: 2 };
+  const first = drawDocument(libraries, report, chartPng, assumed);
+  const { pages } = first;
+  const doc =
+    pages.velocity === assumed.velocity && pages.ignored === assumed.ignored
+      ? first.doc
+      : drawDocument(libraries, report, chartPng, pages).doc;
+  return doc.output('blob');
+}
+
+function drawDocument(
+  { JsPdf, autoTable }: PdfLibraries,
+  report: ForecastReport,
+  chartPng: string,
+  references: DetailPages,
+): { doc: jsPDF; pages: DetailPages } {
   const doc = new JsPdf({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: false });
   doc.setProperties({ title: pdfText(report.title), subject: pdfText(report.dateLabel) });
   // L'en-tête est dessiné en tête de chaque page : l'ordre de lecture suit l'ordre visuel.
   drawHeader(doc, report, true);
-  drawSummary(doc, report, chartPng);
-  drawDetail(doc, report, autoTable);
+  drawSummary(doc, report, chartPng, references);
+  const pages = drawDetail(doc, report, autoTable);
   // « Page k / N » et le pied, une fois le nombre de pages connu.
   const pageCount = doc.getNumberOfPages();
   for (let page = 1; page <= pageCount; page++) {
@@ -196,7 +282,12 @@ export async function buildForecastPdf(report: ForecastReport, chartPng: string)
     drawPageNumber(doc, page, pageCount);
     drawFooter(doc, report);
   }
-  return doc.output('blob');
+  return { doc, pages };
+}
+
+/** Remplace le jeton `PDF_PAGE` par le numéro de page. */
+function withPage(text: string, page: number): string {
+  return text.split(PDF_PAGE).join(String(page));
 }
 
 /** Écrit un texte en Helvetica, couleur et taille données. */
@@ -227,6 +318,45 @@ function lines(doc: jsPDF, text: string, width: number, size: number, bold = fal
   return doc.splitTextToSize(pdfText(text), width) as string[];
 }
 
+/** Marque d'un texte coupé (REQ-07). */
+const ELLIPSIS = '...';
+
+/**
+ * Lignes d'un texte coupé à la largeur donnée, `maxLines` au plus : si le texte ne tient pas, la
+ * dernière ligne gardée finit par « ... », sans dépasser la largeur (REQ-07).
+ */
+function fitLines(
+  doc: jsPDF,
+  text: string,
+  width: number,
+  size: number,
+  bold: boolean,
+  maxLines: number,
+): string[] {
+  const all = lines(doc, text, width, size, bold);
+  if (all.length <= maxLines) {
+    return all;
+  }
+  const kept = all.slice(0, Math.max(maxLines, 1));
+  kept[kept.length - 1] = withEllipsis(doc, kept[kept.length - 1], width, size, bold);
+  return kept;
+}
+
+/** La ligne, raccourcie s'il le faut pour finir par « ... » dans la largeur donnée. */
+function withEllipsis(
+  doc: jsPDF,
+  line: string,
+  width: number,
+  size: number,
+  bold: boolean,
+): string {
+  let kept = line.trimEnd();
+  while (kept.length > 0 && textWidth(doc, `${kept}${ELLIPSIS}`, size, bold) > width) {
+    kept = kept.slice(0, -1).trimEnd();
+  }
+  return `${kept}${ELLIPSIS}`;
+}
+
 /** Hauteur d'une ligne de texte, en mm, pour une taille en points. */
 function lineHeight(size: number): number {
   return size * 0.3528 * 1.25;
@@ -249,7 +379,7 @@ function drawHeader(doc: jsPDF, report: ForecastReport, summary: boolean): void 
   while (size > 11 && textWidth(doc, report.title, size, true) > titleWidth) {
     size -= 0.5;
   }
-  const title = lines(doc, report.title, titleWidth, size, true).slice(0, 2);
+  const title = fitLines(doc, report.title, titleWidth, size, true, 2);
   write(doc, title, MARGIN, y, { size, color: VIOLINE, bold: true });
   const right = PAGE_WIDTH - MARGIN;
   write(doc, report.dateLabel, right, MARGIN - 3, {
@@ -299,7 +429,12 @@ function drawFooter(doc: jsPDF, report: ForecastReport): void {
 }
 
 /** Page 1 : réponse, calcul partiel, cartes des méthodes, graphique et hypothèses. */
-function drawSummary(doc: jsPDF, report: ForecastReport, chartPng: string): void {
+function drawSummary(
+  doc: jsPDF,
+  report: ForecastReport,
+  chartPng: string,
+  references: DetailPages,
+): void {
   let y = 31;
   // Réponse, issue de Monte Carlo : le pourcentage en rouge foncé, la suite en Violine.
   const answerHeight = 19;
@@ -319,10 +454,16 @@ function drawSummary(doc: jsPDF, report: ForecastReport, chartPng: string): void
     color: VIOLINE,
     bold: true,
   });
-  write(doc, lines(doc, report.answerDetail, CONTENT_WIDTH - 10, 9.5)[0], MARGIN + 6, y + 12, {
-    size: 9.5,
-    color: TEXT_DISCREET,
-  });
+  write(
+    doc,
+    fitLines(doc, report.answerDetail, CONTENT_WIDTH - 10, 9.5, false, 1),
+    MARGIN + 6,
+    y + 12,
+    {
+      size: 9.5,
+      color: TEXT_DISCREET,
+    },
+  );
   y += answerHeight + 3;
 
   // Calcul partiel (INV-11) : ligne `alerte-erreur` sous la réponse.
@@ -331,7 +472,8 @@ function drawSummary(doc: jsPDF, report: ForecastReport, chartPng: string): void
     doc.roundedRect(MARGIN, y, CONTENT_WIDTH, 7, 1.5, 1.5, 'F');
     doc.setFillColor(POINT);
     doc.rect(MARGIN, y, 1.4, 7, 'F');
-    write(doc, report.partialNotice, MARGIN + 5, y + 1.9, {
+    const notice = withPage(report.partialNotice, references.ignored);
+    write(doc, fitLines(doc, notice, CONTENT_WIDTH - 8, 9, true, 1), MARGIN + 5, y + 1.9, {
       size: 9,
       color: MONTE_CARLO_TEXT,
       bold: true,
@@ -359,7 +501,12 @@ function drawSummary(doc: jsPDF, report: ForecastReport, chartPng: string): void
   const boxHeight = CONTENT_BOTTOM - y;
   drawChart(doc, report, chartPng, MARGIN, y, CHART_WIDTH, boxHeight);
   const hypothesesX = MARGIN + CHART_WIDTH + COLUMN_GAP;
-  drawHypotheses(doc, report, hypothesesX, y, PAGE_WIDTH - MARGIN - hypothesesX, boxHeight);
+  drawHypotheses(doc, report, references, {
+    x: hypothesesX,
+    y,
+    width: PAGE_WIDTH - MARGIN - hypothesesX,
+    height: boxHeight,
+  });
 }
 
 function drawMethodCard(
@@ -382,11 +529,18 @@ function drawMethodCard(
   write(doc, card.name, x + 9, y + 2.8, { size: 9.5, color: VIOLINE, bold: true });
   write(doc, card.p85, x + 5, y + 8.5, { size: 20, color: textColor, bold: true });
   const p85Width = textWidth(doc, `${card.p85} `, 20, true);
-  write(doc, card.p85Label, x + 5 + p85Width, y + 11.6, { size: 9, color: TEXT_DISCREET });
   // Le pourcentage, puis « de chances en … » : l'ordre de lecture suit l'ordre visuel.
   const chancesX = x + width - 5;
   const labelWidth = textWidth(doc, card.chancesLabel, 9, false);
-  write(doc, card.chances, chancesX - labelWidth - 1.5, y + 9.6, {
+  const chancesRight = chancesX - labelWidth - 1.5;
+  // La suite du P85 tient à gauche des chances (REQ-03) : sur une ligne, sinon deux, sinon en
+  // 8 pt, sinon coupée par « ... ».
+  const labelX = x + 5 + p85Width;
+  const labelRoom = chancesRight - textWidth(doc, card.chances, 14, true) - 3 - labelX;
+  const p85Label = cardLabel(doc, card.p85Label, labelRoom);
+  const labelTop = p85Label.lines.length === 1 ? y + 11.6 : y + 9.4;
+  write(doc, p85Label.lines, labelX, labelTop, { size: p85Label.size, color: TEXT_DISCREET });
+  write(doc, card.chances, chancesRight, y + 9.6, {
     size: 14,
     color: textColor,
     bold: true,
@@ -397,6 +551,17 @@ function drawMethodCard(
     color: TEXT_DISCREET,
     align: 'right',
   });
+}
+
+/** Suite du P85 dans la place donnée : 9 pt sur deux lignes au plus, puis 8 pt, puis « ... ». */
+function cardLabel(doc: jsPDF, text: string, width: number): { lines: string[]; size: number } {
+  for (const size of [9, 8]) {
+    const wrapped = lines(doc, text, width, size);
+    if (wrapped.length <= 2) {
+      return { lines: wrapped, size };
+    }
+  }
+  return { lines: fitLines(doc, text, width, 8, false, 2), size: 8 };
 }
 
 function drawChart(
@@ -453,45 +618,178 @@ function drawChart(
   });
 }
 
+/** Rectangle de la page, en mm. */
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Un texte de l'encadré des hypothèses, déjà coupé en lignes. */
+interface TextBlock {
+  readonly lines: string[];
+  readonly bold: boolean;
+  readonly color: string;
+  /** Espace sous le bloc, en mm. */
+  readonly gapAfter: number;
+}
+
+/** Taille du texte des hypothèses. */
+const HYPOTHESIS_SIZE = 8.5;
+
+/**
+ * Lignes au plus d'une hypothèse complète quand elle a une version abrégée : au-delà, un long
+ * historique serait un mur de chiffres et prendrait la place des paramètres qu'E03 et E04
+ * ajouteront ; la version abrégée renvoie à la page de détail (REQ-05).
+ */
+const MAX_FULL_HYPOTHESIS_LINES = 6;
+
+/**
+ * Encadré des hypothèses (INV-6), borné à son cadre (REQ-04) : le texte complet s'il tient,
+ * sinon la version abrégée des hypothèses qui en ont une (l'historique renvoie à sa page de
+ * détail, REQ-05), sinon coupé à la hauteur du cadre par « ... ». Les paramètres du modèle
+ * (INV-5) gardent leur place sous les hypothèses.
+ */
 function drawHypotheses(
   doc: jsPDF,
   report: ForecastReport,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
+  references: DetailPages,
+  box: Box,
 ): void {
+  const { x, y, width, height } = box;
   doc.setDrawColor(BLE);
   doc.setLineWidth(0.3);
   doc.setFillColor(CREME);
   doc.roundedRect(x, y, width, height, 2.5, 2.5, 'FD');
   write(doc, report.hypothesesTitle, x + 4, y + 3, { size: 9, color: VIOLINE, bold: true });
-  const size = 8.5;
+  const size = HYPOTHESIS_SIZE;
   const step = lineHeight(size);
-  let lineY = y + 9;
-  for (const hypothesis of report.hypotheses) {
-    const wrapped = lines(doc, hypothesis, width - 8, size);
-    write(doc, wrapped, x + 4, lineY, { size, color: TEXT });
-    lineY += wrapped.length * step + 1;
+  const textWidth = width - 8;
+  const top = y + 9;
+  const room = y + height - 3 - top;
+
+  const hypotheses = (abbreviate: boolean): TextBlock[] =>
+    report.hypotheses.map((hypothesis) => {
+      const full = lines(doc, hypothesis.text, textWidth, size);
+      const short =
+        hypothesis.abbreviated !== undefined &&
+        (abbreviate || full.length > MAX_FULL_HYPOTHESIS_LINES);
+      return {
+        lines: short
+          ? lines(doc, withPage(hypothesis.abbreviated!, references.velocity), textWidth, size)
+          : full,
+        bold: false,
+        color: TEXT,
+        gapAfter: 1,
+      };
+    });
+  const parameters = parameterBlocks(doc, report, textWidth);
+  // Un millimètre de plus entre les hypothèses et les paramètres.
+  const parametersHeight = blocksHeight(parameters, step) + 1;
+
+  let blocks = hypotheses(false);
+  if (blocksHeight(blocks, step) + parametersHeight > room) {
+    blocks = hypotheses(true);
   }
-  lineY += 1;
+  /** Les hypothèses puis les paramètres, un millimètre de plus entre les deux. */
+  const joined = (list: TextBlock[]): TextBlock[] => {
+    const last = list.at(-1);
+    return last === undefined
+      ? parameters
+      : [...list.slice(0, -1), { ...last, gapAfter: last.gapAfter + 1 }, ...parameters];
+  };
+  let all: TextBlock[];
+  if (blocksHeight(blocks, step) + parametersHeight <= room) {
+    all = joined(blocks);
+  } else if (parametersHeight <= room) {
+    all = joined(cutBlocks(doc, blocks, textWidth, room - parametersHeight, step));
+  } else {
+    all = cutBlocks(doc, joined(blocks), textWidth, room, step);
+  }
+
+  let lineY = top;
+  for (const block of all) {
+    write(doc, block.lines, x + 4, lineY, { size, color: block.color, bold: block.bold });
+    lineY += block.lines.length * step + block.gapAfter;
+  }
+}
+
+/**
+ * Paramètres du modèle : « par défaut », ou chaque paramètre modifié avec sa valeur par défaut,
+ * en rouge foncé (INV-5).
+ */
+function parameterBlocks(doc: jsPDF, report: ForecastReport, width: number): TextBlock[] {
+  const size = HYPOTHESIS_SIZE;
   if (report.modifiedParameters.length === 0) {
-    write(doc, report.defaultParameters, x + 4, lineY, { size, color: TEXT, bold: true });
-    return;
+    return [{ lines: [report.defaultParameters], bold: true, color: TEXT, gapAfter: 0 }];
   }
-  // Paramètres modifiés : chacun avec sa valeur par défaut, en rouge foncé (INV-5).
-  write(doc, report.modifiedParametersTitle, x + 4, lineY, {
-    size,
-    color: MONTE_CARLO_TEXT,
-    bold: true,
-  });
-  lineY += step + 0.5;
-  for (const parameter of report.modifiedParameters) {
-    const text = `${parameter.name} : ${parameter.value} (défaut ${parameter.defaultValue})`;
-    const wrapped = lines(doc, text, width - 8, size, true);
-    write(doc, wrapped, x + 4, lineY, { size, color: MONTE_CARLO_TEXT, bold: true });
-    lineY += wrapped.length * step + 0.5;
+  return [
+    {
+      lines: [report.modifiedParametersTitle],
+      bold: true,
+      color: MONTE_CARLO_TEXT,
+      gapAfter: 0.5,
+    },
+    ...report.modifiedParameters.map((parameter) => ({
+      lines: lines(
+        doc,
+        `${parameter.name} : ${parameter.value} (défaut ${parameter.defaultValue})`,
+        width,
+        size,
+        true,
+      ),
+      bold: true,
+      color: MONTE_CARLO_TEXT,
+      gapAfter: 0.5,
+    })),
+  ];
+}
+
+function blocksHeight(blocks: readonly TextBlock[], step: number): number {
+  return blocks.reduce((total, block) => total + block.lines.length * step + block.gapAfter, 0);
+}
+
+/**
+ * Les blocs coupés à la hauteur donnée : les lignes qui tiennent, la dernière gardée finissant
+ * par « ... » (REQ-07).
+ */
+function cutBlocks(
+  doc: jsPDF,
+  blocks: readonly TextBlock[],
+  width: number,
+  height: number,
+  step: number,
+): TextBlock[] {
+  const kept: TextBlock[] = [];
+  let used = 0;
+  for (const block of blocks) {
+    const fitting = Math.max(0, Math.floor((height - used + 1e-6) / step));
+    // Un bloc dont toutes les lignes tiennent est gardé entier, sans « ... » : seul son espace
+    // après peut dépasser.
+    if (fitting >= block.lines.length) {
+      kept.push(block);
+      used += blocksHeight([block], step);
+      continue;
+    }
+    if (fitting > 0) {
+      kept.push({ ...block, lines: block.lines.slice(0, fitting) });
+    }
+    const last = kept.at(-1);
+    if (last) {
+      const linesOfLast = [...last.lines];
+      linesOfLast[linesOfLast.length - 1] = withEllipsis(
+        doc,
+        linesOfLast[linesOfLast.length - 1],
+        width,
+        HYPOTHESIS_SIZE,
+        last.bold,
+      );
+      kept[kept.length - 1] = { ...last, lines: linesOfLast };
+    }
+    break;
   }
+  return kept;
 }
 
 /** Style commun des tableaux du détail. */
@@ -520,8 +818,11 @@ function tableOptions(startY: number, willDrawPage: () => void): Partial<UserOpt
   };
 }
 
-/** Pages de détail : comparaison, historique, saisies ignorées, puis US de la cible. */
-function drawDetail(doc: jsPDF, report: ForecastReport, autoTable: AutoTable): void {
+/**
+ * Pages de détail : comparaison, historique, saisies ignorées, puis US de la cible. Rend les pages
+ * de l'historique et des saisies ignorées, auxquelles la page 1 renvoie.
+ */
+function drawDetail(doc: jsPDF, report: ForecastReport, autoTable: AutoTable): DetailPages {
   /** Pages qui ont déjà leur en-tête réduit. */
   const headed = new Set<number>();
   const newPage = (): void => {
@@ -542,13 +843,14 @@ function drawDetail(doc: jsPDF, report: ForecastReport, autoTable: AutoTable): v
   const finalY = (): number =>
     (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
   /** Titre de section ; une nouvelle page si le titre resterait seul en bas de page. */
-  const section = (title: string): void => {
+  const section = (title: string): number => {
     if (y + 22 > CONTENT_BOTTOM) {
       newPage();
       y = DETAIL_TOP;
     }
     write(doc, title, MARGIN, y, { size: 10, color: VIOLINE, bold: true });
     y += 5.5;
+    return doc.getCurrentPageInfo().pageNumber;
   };
 
   // Comparaison des cibles : la cible du PDF surlignée (`ligne-cible-active`).
@@ -587,7 +889,7 @@ function drawDetail(doc: jsPDF, report: ForecastReport, autoTable: AutoTable): v
   y = finalY() + 6;
 
   // Historique de vélocité, du plus ancien au plus récent sprint.
-  section(report.velocityTitle);
+  const velocityPage = section(report.velocityTitle);
   for (let start = 0; start < report.velocity.length; start += VELOCITY_COLUMNS) {
     const values = report.velocity.slice(start, start + VELOCITY_COLUMNS);
     const options = tableOptions(y, willDrawPage);
@@ -604,8 +906,9 @@ function drawDetail(doc: jsPDF, report: ForecastReport, autoTable: AutoTable): v
   y += 4;
 
   // Saisies ignorées (calcul partiel seulement) : chacune avec sa raison (INV-11).
+  let ignoredPage = velocityPage;
   if (report.ignored.length > 0) {
-    section(report.ignoredTitle);
+    ignoredPage = section(report.ignoredTitle);
     autoTable(doc, {
       ...tableOptions(y, willDrawPage),
       head: [report.ignoredHeaders.map(pdfText)],
@@ -636,6 +939,7 @@ function drawDetail(doc: jsPDF, report: ForecastReport, autoTable: AutoTable): v
       }
     },
   });
+  return { velocity: velocityPage, ignored: ignoredPage };
 }
 
 function hexToRgb(hex: string): [number, number, number] {

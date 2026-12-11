@@ -17,6 +17,26 @@ const chartJsImports = {
   message: 'Seuls les composants de src/app/charts importent Chart.js (AD-3).',
 };
 
+/** Paquets du PDF : importés par `export` seul, et à la demande par `import()` (AD-12). */
+const PDF_PACKAGES = ['jspdf', 'jspdf/*', 'jspdf-autotable', 'jspdf-autotable/*'];
+
+/** Hors de `export`, aucun import de jsPDF ni de jspdf-autotable, même de type (AD-12). */
+const pdfImportsOutsideExport = {
+  group: PDF_PACKAGES,
+  message: 'Seul le module src/app/export importe jsPDF et jspdf-autotable (AD-12).',
+};
+
+/**
+ * Dans `export`, jsPDF et jspdf-autotable sont chargés par `import()` au premier export : un
+ * import en valeur les mettrait dans le bundle initial (AD-12). `import type` reste admis.
+ */
+const pdfValueImportsInExport = {
+  group: PDF_PACKAGES,
+  allowTypeImports: true,
+  message:
+    'jsPDF et jspdf-autotable se chargent à la demande par import() ; seul import type est admis (AD-12).',
+};
+
 /**
  * Tableau des modules de l'architecture (« Peut dépendre de ») : chaque dossier de `src/app`
  * n'importe que les modules listés. Le moteur a sa propre règle, plus stricte, plus bas.
@@ -86,6 +106,19 @@ module.exports = defineConfig([
       '@angular-eslint/no-restricted-component-properties': 'off',
       'no-restricted-properties': ['error', noMathRandom],
       'no-restricted-imports': ['error', { patterns: [chartJsImports] }],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [pdfImportsOutsideExport] },
+      ],
+    },
+  },
+  {
+    files: ['src/app/export/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [pdfValueImportsInExport] },
+      ],
     },
   },
   {

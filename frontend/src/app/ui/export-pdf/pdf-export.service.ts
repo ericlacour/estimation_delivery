@@ -1,8 +1,29 @@
-import { DOCUMENT, Injectable, Signal, computed, inject, signal } from '@angular/core';
+import {
+  DOCUMENT,
+  Injectable,
+  InjectionToken,
+  Signal,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { renderHistogramPng } from '../../charts/histogram-chart/histogram-chart';
-import { PDF_CHART_SIZE, buildForecastPdf, pdfFileName, saveBlob } from '../../export';
+import {
+  PDF_CHART_SIZE,
+  PdfLibraryLoader,
+  buildForecastPdf,
+  loadPdfLibraries,
+  pdfFileName,
+  saveBlob,
+} from '../../export';
 import { ForecastService } from '../../forecast/forecast.service';
 import { buildForecastReport } from './forecast-report';
+
+/** Chargement de jsPDF et de jspdf-autotable (AD-12) ; remplacé dans les tests. */
+export const PDF_LIBRARY_LOADER = new InjectionToken<PdfLibraryLoader>('PDF_LIBRARY_LOADER', {
+  providedIn: 'root',
+  factory: () => loadPdfLibraries,
+});
 
 /** Échec d'un export PDF ; un `id` neuf à chaque échec, pour réannoncer la même raison. */
 export interface PdfExportError {
@@ -19,6 +40,7 @@ export interface PdfExportError {
 export class PdfExportService {
   private readonly service = inject(ForecastService);
   private readonly document = inject(DOCUMENT);
+  private readonly loadLibraries = inject(PDF_LIBRARY_LOADER);
 
   /**
    * Dernier « Équipe et projet » saisi, en mémoire tant que l'onglet reste ouvert : ni dans la
@@ -28,6 +50,8 @@ export class PdfExportService {
 
   readonly #error = signal<PdfExportError | null>(null);
   #errorCount = 0;
+  /** Un export est en cours : un second appel ne fait rien (REQ-09). */
+  #exporting = false;
 
   /** Dernier échec et sa raison, sous le bandeau ; effacé au prochain export (E05-REQ-26). */
   readonly error: Signal<PdfExportError | null> = this.#error.asReadonly();
@@ -37,9 +61,15 @@ export class PdfExportService {
 
   /**
    * Construit et enregistre `prevision-AAAA-MM-JJ.pdf`. Toute erreur (chargement de jsPDF,
-   * dessin, enregistrement) est rendue au PO avec sa raison, jamais avalée (INV-11).
+   * dessin, enregistrement) est rendue au PO avec sa raison, jamais avalée (INV-11). Tant qu'un
+   * export est en cours, un second appel revient sans rien faire : un seul fichier est
+   * enregistré, et une erreur tardive n'écrase pas un succès (REQ-09).
    */
   async exportPdf(teamName: string): Promise<void> {
+    if (this.#exporting) {
+      return;
+    }
+    this.#exporting = true;
     this.#error.set(null);
     this.teamName.set(teamName.trim());
     try {
@@ -67,13 +97,15 @@ export class PdfExportService {
         PDF_CHART_SIZE.width,
         PDF_CHART_SIZE.height,
       );
-      const blob = await buildForecastPdf(report, chart);
+      const blob = await buildForecastPdf(report, chart, this.loadLibraries);
       saveBlob(this.document, pdfFileName(date), blob);
     } catch (error) {
       this.#error.set({
         id: ++this.#errorCount,
         reason: `Le PDF n'a pas pu être enregistré : ${reasonOf(error)}.`,
       });
+    } finally {
+      this.#exporting = false;
     }
   }
 }

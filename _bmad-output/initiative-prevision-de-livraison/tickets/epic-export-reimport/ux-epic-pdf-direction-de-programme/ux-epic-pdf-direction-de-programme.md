@@ -5,7 +5,7 @@ label: "Epic UX Design"
 version: 1.1.0
 status: final
 created: "2026-12-10"
-updated: "2026-12-10"
+updated: "2026-12-11"
 sources: [../epic-export-reimport.md, ../../../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../ux-system-prevision-de-livraison/DESIGN.md, ../../../ux-system-prevision-de-livraison/EXPERIENCE.md, ../../../../../docs/charte-graphique-ovia.md]
 companions: [EXPERIENCE.md]
 ---
@@ -58,8 +58,8 @@ Prévision incomplète (PDF grisé avec sa raison), calcul partiel (ligne rouge 
 | Entrée grisée | « Complétez la prévision pour l'exporter en PDF. » |
 | Fenêtre | « Exporter en PDF », « Équipe et projet », « Facultatif. Repris au prochain export tant que l'onglet reste ouvert. », « Enregistrer le PDF », « Annuler » |
 | Réponse | « {chances} % de chances de livrer {cible} en {échéance} sprints » |
-| Calcul partiel | « Calculé sans {n} US et {m} sprint(s) invalides : voir le détail page 2. » |
-| Pied | « Calculé sur le poste du PO avec l'outil Prévision de livraison ; le fichier JSON de la même date permet de rejouer la prévision. » |
+| Calcul partiel | « Calculé sans {n} US et {m} sprint(s) invalides : voir le détail page {k}. » ({k} : page des saisies ignorées) |
+| Pied | « Calculé sur le poste du PO avec l'outil Prévision de livraison. Exportez la prévision en JSON le même jour pour pouvoir la rejouer. » |
 
 Accessibilité : celle des fenêtres existantes ; entrée grisée focalisable avec sa raison ; texte du PDF sélectionnable, ordre de lecture visuel — voir [EXPERIENCE.md#accessibility-floor](EXPERIENCE.md#accessibility-floor).
 ## Mockups and visual references

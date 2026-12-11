@@ -12,3 +12,6 @@
 - source_plan: `_bmad-output/plan-ad11-decoupage-forecast.md`
   summary: (fait le 2026-12-10, même PR que le découpage) AGENTS.md disait encore « Modifier la Prévision uniquement par le service `forecast` » alors qu'AD-11 réserve l'écriture à `ForecastStore`.
   evidence: AGENTS.md, section « Conventions that differ from defaults » ; spine 1.2.0, AD-11 ; `ForecastService` n'a plus aucune méthode depuis le découpage.
+- source_plan: `_bmad-output/backlog/story-le-pdf-reste-lisible-dans-les-cas-limites-plan.md`
+  summary: Quand E03 ou E04 rendront des paramètres modifiables, décider où va le surplus de l'encadré des hypothèses : aujourd'hui, des paramètres plus hauts que le cadre sont coupés par « ... » (INV-5), et les hypothèses disparaissent sans marque si la place restante fait moins d'une ligne (INV-6).
+  evidence: `drawHypotheses` et `cutBlocks` dans `frontend/src/app/export/forecast-pdf.ts` ; inatteignable tant que `modifiedParameters` est vide (revue du 2026-12-11, constat n° 1).

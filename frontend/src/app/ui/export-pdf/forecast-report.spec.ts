@@ -8,21 +8,29 @@ import {
   simulationInputsFor,
   summarizeTarget,
 } from '../../forecast/forecast-calculation';
+import { PDF_PAGE } from '../../export';
 import { Forecast, MAX_SPRINTS, createExampleForecast } from '../../model';
-import { ForecastReportInput, buildForecastReport } from './forecast-report';
+import { ForecastReportInput, PDF_FOOTER, buildForecastReport } from './forecast-report';
 
 const NBSP = '\u00a0';
 const EXPORT_DATE = new Date(2026, 11, 11, 9, 30);
 
-/** Entrées du rapport, calculées comme `ForecastService` les calcule. */
-function inputFor(forecast: Forecast, teamName = 'Équipe Atlas'): ForecastReportInput {
+/**
+ * Entrées du rapport, calculées comme `ForecastService` les calcule ; `typedNoteMax` est le N
+ * saisi gardé en mémoire de session pour la comparaison de l'écran.
+ */
+function inputFor(
+  forecast: Forecast,
+  teamName = 'Équipe Atlas',
+  typedNoteMax: number | null = null,
+): ForecastReportInput {
   const backlog = validateBacklog(forecast.userStories, forecast.technique);
   const velocity = parseVelocityHistory(forecast.velocityHistory);
   const summary = summarizeTarget(forecast.target, backlog.userStories);
   const targets = comparisonTargetsWithPoints(
     forecast.technique,
     forecast.target,
-    null,
+    typedNoteMax,
     backlog.userStories,
   );
   const outputs = simulateTotals(
@@ -86,11 +94,14 @@ describe('buildForecastReport', () => {
     expect(report.gauss.name).toBe('Loi de Gauss — sans run, feedback ni équipe');
     expect(report.gauss.chances).toBe(`81${NBSP}%`);
     expect(report.hypotheses).toEqual([
-      'Cible : Must + Should · 12 US, 128 points',
-      'Échéance : 5 sprints',
-      'Historique : 10 sprints (28 ; 35 ; 22 ; 31 ; 40 ; 26 ; 33 ; 12 ; 30 ; 29), moyenne 28,6',
-      `10${NBSP}000 tirages · graine 20261208`,
-      'Date de la prévision : 11/12/2026',
+      { text: 'Cible : Must + Should · 12 US, 128 points' },
+      { text: 'Échéance : 5 sprints' },
+      {
+        text: 'Historique : 10 sprints (28 ; 35 ; 22 ; 31 ; 40 ; 26 ; 33 ; 12 ; 30 ; 29), moyenne 28,6',
+        abbreviated: `Historique : 10 sprints, moyenne 28,6 (détail page ${PDF_PAGE})`,
+      },
+      { text: `10${NBSP}000 tirages · graine 20261208` },
+      { text: 'Date de la prévision : 11/12/2026' },
     ]);
     expect(report.defaultParameters).toBe('Paramètres du modèle : par défaut');
     expect(report.modifiedParameters).toEqual([]);
@@ -177,7 +188,9 @@ describe('buildForecastReport', () => {
           : story,
     );
     const twoStories = buildForecastReport(inputFor({ ...example, userStories }));
-    expect(twoStories.partialNotice).toBe('Calculé sans 2 US invalides : voir le détail page 2.');
+    expect(twoStories.partialNotice).toBe(
+      `Calculé sans 2 US invalides : voir le détail page ${PDF_PAGE}.`,
+    );
     expect(twoStories.ignored).toEqual([
       {
         input: 'US 3',
@@ -190,7 +203,7 @@ describe('buildForecastReport', () => {
       inputFor({ ...example, userStories, velocityHistory: `${example.velocityHistory} ; x` }),
     );
     expect(withSprint.partialNotice).toBe(
-      'Calculé sans 2 US et 1 sprint invalides : voir le détail page 2.',
+      `Calculé sans 2 US et 1 sprint invalides : voir le détail page ${PDF_PAGE}.`,
     );
     expect(withSprint.ignored[2]).toEqual({
       input: 'Sprint 11',
@@ -201,9 +214,57 @@ describe('buildForecastReport', () => {
       inputFor({ ...example, velocityHistory: '28 ; x ; 35 ; 22' }),
     );
     expect(sprintOnly.partialNotice).toBe(
-      'Calculé sans 1 sprint invalide : voir le détail page 2.',
+      `Calculé sans 1 sprint invalide : voir le détail page ${PDF_PAGE}.`,
     );
     // Les sprints gardent leur numéro de saisie : le sprint 2, ignoré, est sauté.
     expect(sprintOnly.velocityHeaders).toEqual(['S1', 'S3', 'S4']);
+  });
+
+  it('abrège l’historique en renvoyant à sa page de détail, toutes les vélocités gardées (REQ-05, INV-6)', () => {
+    const velocityHistory = Array.from({ length: 300 }, (_, i) => String(20 + (i % 20))).join(
+      ' ; ',
+    );
+    const report = buildForecastReport(inputFor({ ...createExampleForecast(), velocityHistory }));
+    const history = report.hypotheses[2];
+    expect(history.text.startsWith('Historique : 300 sprints (20 ; 21 ;')).toBe(true);
+    expect(history.abbreviated).toBe(
+      `Historique : 300 sprints, moyenne 29,5 (détail page ${PDF_PAGE})`,
+    );
+    expect(report.velocity).toHaveLength(300);
+    expect(report.velocityHeaders.at(-1)).toBe('S300');
+  });
+
+  it('écrit le nouveau pied, sans promettre un JSON « de la même date » (REQ-12)', () => {
+    const report = buildForecastReport(inputFor(createExampleForecast()));
+    expect(report.footer).toBe(PDF_FOOTER);
+    expect(report.footer).toBe(
+      'Calculé sur le poste du PO avec l’outil Prévision de livraison. Exportez la prévision en JSON le même jour pour pouvoir la rejouer.',
+    );
+  });
+
+  it('retire de la comparaison la ligne du N saisi, que le JSON ne redonne pas (REQ-14)', () => {
+    const example = createExampleForecast();
+    const notes = example.userStories.map((story, index) => ({
+      ...story,
+      priority: String(index + 1),
+    }));
+    const forecast: Forecast = {
+      ...example,
+      technique: 'note',
+      userStories: notes,
+      target: { kind: 'notesUpTo', noteMax: 10 },
+    };
+    // L'écran garde la ligne « 1 à 7 » saisie avant de choisir « Notes 1 à 10 » (REQ-15).
+    const input = inputFor(forecast, 'Équipe Atlas', 7);
+    expect(input.comparison.some((row) => row.target.noteMax === 7)).toBe(true);
+
+    const report = buildForecastReport(input);
+    const targets = report.comparison.map((row) => row.target);
+    expect(targets).not.toContain('Les notes de 1 à 7');
+    expect(targets).toContain('Les notes de 1 à 10');
+    expect(targets.at(-1)).toBe('Tout le backlog');
+    expect(report.comparison.filter((row) => row.active).map((row) => row.target)).toEqual([
+      'Les notes de 1 à 10',
+    ]);
   });
 });
