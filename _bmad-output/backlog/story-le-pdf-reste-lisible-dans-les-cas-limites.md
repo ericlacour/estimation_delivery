@@ -15,7 +15,7 @@ risk: medium
 
 ## Description
 
-Corrige les défauts du PDF que la rétrospective de l'epic E05 a trouvés (action A1, avec A2 et A6) : le PDF reste lisible au plafond, avec un long historique ou des caractères hors Latin-1, et dit pourquoi il échoue. Les cas qui croisent deux stories d'E05 sont désormais testés.
+Corrige les défauts du PDF que la rétrospective de l'epic E05 a trouvés (actions A1 à A4 et A6) : le PDF reste lisible au plafond, avec un long historique ou des caractères hors Latin-1, et dit pourquoi il échoue. Les cas qui croisent deux stories d'E05 sont désormais testés.
 
 ## Requirements
 
@@ -34,6 +34,12 @@ Mise en page (INV-1, INV-5, INV-11)
 - **REQ-08 — Outil mis à jour :** SI le code de l'export PDF ne se charge plus, ALORS l'outil doit donner la raison « l'outil a été mis à jour : rechargez la page ».
 - **REQ-09 — Un export à la fois :** TANT QU'un export PDF est en cours, l'outil doit refuser un second export PDF.
 
+Contenu (décisions du PO du 2026-12-11)
+- **REQ-12 — Pied du PDF :** Le pied de chaque page doit dire « Calculé sur le poste du PO avec l'outil Prévision de livraison. Exportez la prévision en JSON le même jour pour pouvoir la rejouer. »
+- **REQ-13 — Date du jour :** Le PDF d'une prévision réimportée doit porter la date du jour de l'export PDF, comme aujourd'hui.
+- **REQ-14 — Sans ligne du N saisi :** La comparaison des cibles du PDF ne doit montrer que les cibles qu'un réimport du JSON redonne.
+- **REQ-15 — Ligne du N à l'écran :** L'écran doit garder la ligne du N saisi dans sa comparaison des cibles.
+
 Frontières de modules (AD-12)
 - **REQ-10 — jsPDF dans export :** Le lint doit refuser tout import de jsPDF ou de jspdf-autotable hors du module `export`.
 - **REQ-11 — Chargé à la demande :** Le lint doit refuser un import en valeur de jsPDF ou de jspdf-autotable ; seul `import()` est admis.
@@ -41,8 +47,8 @@ Frontières de modules (AD-12)
 ## Invariants & Boundaries
 
 - Binding invariants : `INV-1` (jamais une date sans probabilité), `INV-5` (paramètre modifié signalé), `INV-6` (hypothèses jointes), `INV-11` (aucune erreur avalée), `INV-12` (rien ne quitte le poste).
-- Ne doit pas changer : le texte du PDF de l'exemple (`e2e/export-pdf.spec.ts`), le format Prévision, l'export et le réimport JSON.
-- Hors de cette story tant qu'aucune décision n'est prise : le pied du PDF, la date d'un PDF tiré d'un fichier réimporté, la ligne du N saisi (voir Notes).
+- Ne doit pas changer : le texte du PDF de l'exemple (`e2e/export-pdf.spec.ts`) hors du pied (REQ-12), le format Prévision, l'export et le réimport JSON.
+- À mettre à jour avec le code : le pied dans le contrat UX du PDF (`EXPERIENCE.md` et maquette `pdf-direction-de-programme.html`).
 
 ## Verification
 
@@ -61,13 +67,16 @@ Frontières de modules (AD-12)
 | E05-REQ-13 | Brouillon `schemaVersion` 9 gardé, puis import d'un JSON valide | Brouillon remplacé ; avertissement retiré | Playwright |
 | INV-9 | Brouillon `schemaVersion` 9 gardé, puis import refusé | Brouillon inchangé, octet pour octet | Playwright |
 | INV-10 | `contract/examples/valide-moscow.json` importé, puis PDF | PDF enregistré, calcul partiel signalé | Playwright |
+| REQ-12 | PDF de l'exemple | Chaque page se termine par le nouveau pied, sans « fichier JSON de la même date » | Vitest et Playwright |
+| REQ-13 | JSON daté d'un autre jour, réimporté, puis PDF | « Prévision du <date du jour> » et `prevision-<date du jour>.pdf` | Playwright |
+| REQ-14, REQ-15 | Technique Note, N = 7 saisi, puis cible « Notes 1 à 10 », puis PDF | L'écran montre la ligne 1 à 7 ; la comparaison du PDF ne la montre pas | Playwright |
 | REQ-10, REQ-11 | `import { jsPDF } from 'jspdf'` dans `ui`, puis dans `export` | `npm run lint` en erreur dans les deux cas | lint |
 
 Verify: avec `npm run preview`, coller l'exemple, saisir un historique de 300 sprints dont un à 1 point, exporter le PDF nommé « Équipe Ω » : la page 1 reste lisible, les cartes ne se chevauchent pas, l'historique est abrégé avec un renvoi, et le titre est « Équipe ? ».
 
 ## References
 
-- retrospective — _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/epic-export-reimport-retrospective.md, sections Findings (S1, S2, S3, S7, V1 à V4) et Action items (A1, A2, A6)
+- retrospective — _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/epic-export-reimport-retrospective.md, sections Findings (S1, S2, S3, S7, V1 à V4) et Action items (A1, A2, A3, A4, A6)
 - epic — _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/epic-export-reimport.md, Requirements E05-REQ-19 à 26
 - design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md, contrat du PDF
 - architecture — frontend/src/app/export/adr-pdf-dessine-par-jspdf.md ; _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-3, AD-12)
@@ -75,8 +84,8 @@ Verify: avec `npm run preview`, coller l'exemple, saisir un historique de 300 sp
 ## Notes
 
 - Decision: 2026-12-11 — story isolée dans `backlog/`, car l'epic E05 est close à la demande du PO ; elle suit l'epic E05, déjà livrée (pas de prérequis à déclarer), et passe avant l'epic E03, qui ajoute le run et le feedback aux hypothèses du PDF.
-- Open question: pied du PDF (action A3). Il promet « le fichier JSON de la même date », que rien ne garantit. Faut-il enregistrer aussi le JSON avec le PDF, changer le texte du pied, ou citer la graine et la date ? À trancher par le PO, avec Sally si besoin.
-- Open question: date d'un PDF tiré d'un JSON réimporté plus ancien (action A3). Faut-il garder la date du jour seule, ou afficher la date du fichier et celle de l'export ?
-- Open question: ligne du N saisi dans la comparaison du PDF (action A4), que le JSON ne redonne pas. Faut-il la retirer, la marquer comme ligne de session, ou la garder telle quelle ?
+- Decision: 2026-12-11 — pied du PDF (action A3 de la rétrospective) : le texte change, l'outil n'enregistre pas de JSON avec le PDF. Choix du PO.
+- Decision: 2026-12-11 — date d'un PDF tiré d'un JSON réimporté (action A3) : la date du jour seule, comme aujourd'hui ; `exportedAt` reste hors du PDF. Choix du PO.
+- Decision: 2026-12-11 — ligne du N saisi (action A4) : retirée de la comparaison du PDF, gardée à l'écran, car un réimport du JSON ne la redonne pas. Choix du PO.
 - Assumption: l'action A6 (compléter l'ADR d'AD-12 sur le remplacement par « ? » et les imports nus de jsPDF) se fait dans cette story, car elle décrit REQ-02 et REQ-11.
 - Assumption: le refus d'un second export (REQ-09) ne grise pas l'entrée « PDF » ; il ignore le second clic tant que le premier export n'est pas fini.
