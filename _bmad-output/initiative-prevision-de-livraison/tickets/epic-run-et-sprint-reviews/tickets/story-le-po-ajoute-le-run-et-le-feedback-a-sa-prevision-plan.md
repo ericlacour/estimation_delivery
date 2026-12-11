@@ -36,6 +36,8 @@ context:
 
 **Always:** INV-1, INV-2 (Gauss sans run ni feedback : carte, chances, comparaison inchangées), INV-3 (10 000 tirages), INV-4 (plafond 90 %, variation 0,5 à 1,5, tailles 3/5/8/13, bornes des curseurs et seuils exp(−λ) définis une seule fois dans `model`), INV-6, INV-7, INV-8, INV-10. Run et feedback à zéro : aucun tirage aléatoire supplémentaire, donc exactement les chiffres d'avant. Ni `Math.random` ni `Math.exp` à l'exécution (AD-1). Le run et le feedback sont des saisies : aucun « paramètre modifié » signalé (INV-5).
 
+**Decision (PO, 2026-12-11) :** E03-REQ-27 a deux seuils : 500 ms dans un cas réaliste (run 20 → 40 %, feedback 2), 1 500 ms curseurs au maximum, où presque tous les tirages vont au plafond de 200 sprints (mesuré : environ 730 ms seul, jusqu'à 880 ms dans la suite complète).
+
 **Never:** Ce que le run et le feedback ajoutent au P85, le nombre moyen d'US et de points de feedback, et l'aide « Comment ça marche ? » (story 3.2) ; run et feedback dans Gauss ; réglage du plafond, de la variation ou des tailles à l'écran ; modification de `sampleFutures` (futurs de l'aide, story 3.2).
 
 ## I/O & Edge-Case Matrix
@@ -53,7 +55,8 @@ context:
 | E03-REQ-22 | Export, « Nouvelle prévision », réimport | JSON v3 | Mêmes réglages, P50, P85, chances | — |
 | E03-REQ-22 | JSON v3, run au départ 35 % | Import | Fichier refusé avec sa raison, prévision inchangée | Refus (INV-9) |
 | E03-REQ-23 | JSON ou brouillon v1 / v2 | Lecture | Converti en v3, run et feedback à 0, mêmes chiffres | — |
-| E03-REQ-27 | Note, 5 lignes, run et feedback au maximum | Meilleur de cinq calculs | ≤ 500 ms | CI échoue |
+| E03-REQ-27 | Note, 5 lignes, run 20 → 40 % et feedback 2 | Meilleur de cinq calculs | ≤ 500 ms | CI échoue |
+| E03-REQ-27 | Note, 5 lignes, run et feedback au maximum (tirages au plafond de 200 sprints) | Meilleur de cinq calculs | ≤ 1 500 ms | CI échoue |
 
 </frozen-after-approval>
 
@@ -76,11 +79,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/model-parameters.ts`, `model/forecast.ts`, `model/forecast-format.ts`, `contract/*` -- format v3, conversion, exemples, ADR, spec du contrat -- socle commun.
-- [ ] `frontend/src/app/engine/monte-carlo.ts` + spec -- run interpolé sur l'avancement (points livrés / points initiaux), variation et plafond ; Poisson par produit d'uniformes contre le seuil ; classement et taille du feedback ; tirages sautés quand run ou feedback est nul -- E03-REQ-05 à 10, 13.
-- [ ] `frontend/src/app/forecast/forecast-calculation.ts`, `forecast.service.ts`, `forecast-store.ts` + specs -- câblage, clé de simulation, mutations ; tests E03-REQ-12, 13, 28 et perf E03-REQ-27 (run 30/60, feedback 3).
-- [ ] `frontend/src/app/ui/velocity-card/*`, `ui/forecast-panel/forecast-panel.ts`, `ui/export-pdf/forecast-report.ts` + spec -- curseurs, hypothèses écran et PDF.
-- [ ] `frontend/e2e/run-feedback.spec.ts` -- curseurs au clavier et rechargement, comparaison = carte, hypothèses écran et PDF, aller-retour JSON v3, brouillon v2 converti ; ajuster les e2e existants qui comptent les hypothèses.
+- [x] `frontend/src/app/model/model-parameters.ts`, `model/forecast.ts`, `model/forecast-format.ts`, `contract/*` -- format v3, conversion, exemples, ADR, spec du contrat -- socle commun.
+- [x] `frontend/src/app/engine/monte-carlo.ts` + spec -- run interpolé sur l'avancement (points livrés / points initiaux), variation et plafond ; Poisson par inversion depuis le seuil ; classement et taille du feedback ; tirages sautés quand run ou feedback est nul -- E03-REQ-05 à 10, 13.
+- [x] `frontend/src/app/forecast/forecast-calculation.ts`, `forecast.service.ts`, `forecast-store.ts` + specs -- câblage, clé de simulation, mutations ; tests E03-REQ-12, 13, 28 et perf E03-REQ-27 (deux seuils).
+- [x] `frontend/src/app/ui/velocity-card/*`, `ui/forecast-panel/forecast-panel.ts`, `ui/export-pdf/forecast-report.ts` + spec -- curseurs, hypothèses écran et PDF.
+- [x] `frontend/e2e/run-feedback.spec.ts` -- curseurs au clavier et rechargement, comparaison = carte, hypothèses écran et PDF, aller-retour JSON v3, brouillon v2 converti ; ajuster les e2e existants qui comptent les hypothèses.
 
 **Acceptance Criteria:**
 - E03-REQ-13: WHILE le run et le feedback sont à zéro, the system shall rendre exactement les chiffres Monte Carlo et Gauss d'avant cette story.
@@ -89,7 +92,15 @@ context:
 
 ## Implementation Notes
 
+- Implémenté par un sous-agent, puis terminé dans la session principale.
+- Moteur : générateur mulberry32 en ligne dans la boucle (mêmes entiers que `createSeededRandom`) ; sans run ni feedback, seuls les indices de vélocité sont tirés (chiffres d'avant inchangés).
+- Le moteur rend aussi le nombre d'US de feedback, celles de la cible et leurs points : la story 3.2 les affichera (E03-REQ-18).
+- Performance : la loi de Poisson par produit d'uniformes de l'ébauche coûtait environ 4 tirages par sprint ; passée par inversion (un tirage), et un seul tirage par US de feedback. Même loi des tirages. Restait 730 ms curseurs au maximum, d'où la décision du PO sur E03-REQ-27.
+- Mise en page : à 1160 × 630, les deux pastilles d'hypothèses ajoutées faisaient déborder la carte ; pastilles resserrées sous 700 px de haut (`styles.css`).
+
 ## Plan Change Log
+
+- 2026-12-11 — E03-REQ-27 : le test au maximum échouait (730 à 880 ms, contre 500). Le PO a choisi deux seuils (voir la décision dans le bloc figé). Design Notes : Poisson par inversion au lieu du produit d'uniformes, un tirage par US de feedback. KEEP : aucun tirage de plus sans run ni feedback.
 
 ## Review Triage Log
 
@@ -103,7 +114,7 @@ const runShare = Math.min(cap, (start + (end - start) * progress) * (vMin + (vMa
 done += velocity * (1 - runShare);
 ```
 
-Poisson : `k = 0; p = 1; do { k++; p *= next() / 2**32 } while (p > threshold); return k - 1`.
+Poisson : par inversion de la fonction de répartition, construite par multiplications depuis le seuil exp(−λ) (un tirage) ; chaque US de feedback : un tirage, sous la part de la cible elle y entre et le même tirage ramené sur [0, 1[ choisit sa taille.
 
 Part de la cible = US valides de la cible / US valides du backlog (en nombre, comme l'ébauche). Les curseurs gardent un balisage répété (quatre curseurs de même forme) plutôt qu'un composant : décision gardée simple, un `@for` sur une config des trois nouveaux.
 

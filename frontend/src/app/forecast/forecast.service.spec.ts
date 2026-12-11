@@ -975,17 +975,20 @@ describe('ForecastStore et ForecastService', () => {
       expect(service['simulations']()).not.toBe(withFeedback);
     });
 
-    it('calcule en moins de 500 ms le meilleur de cinq calculs, run et feedback au maximum, technique Note et cinq cibles (E03-REQ-27)', () => {
+    /**
+     * Meilleur de cinq calculs de la technique Note (cinq cibles comparées), avec le run et le
+     * feedback donnés : un historique différent à chaque calcul relance les tirages.
+     */
+    function bestOfFiveWithHazards(runStart: number, runEnd: number, feedback: number): number {
       const notes = Array.from({ length: 40 }, (_, i) => `US ${i + 1};${(i % 8) + 1};${i * 2 + 1}`);
       store.replaceBacklogFromPaste(notes.join('\n'));
       store.setTechnique('note');
       store.setNoteMax(70);
-      store.setRunStart(30);
-      store.setRunEnd(60);
-      store.setFeedback(3);
+      store.setRunStart(runStart);
+      store.setRunEnd(runEnd);
+      store.setFeedback(feedback);
       const durations: number[] = [];
       for (let run = 0; run < 5; run++) {
-        // Un historique différent à chaque calcul, pour relancer les tirages.
         store.setVelocityHistory(`${EXAMPLE_HISTORY} ; ${20 + run}`);
         const start = performance.now();
         const rows = service.comparison()!;
@@ -995,7 +998,17 @@ describe('ForecastStore et ForecastService', () => {
         expect(rows.every((row) => row.monteCarlo !== null && row.gauss !== null)).toBe(true);
         expect(result.monteCarlo.p85).toBeGreaterThan(0);
       }
-      expect(Math.min(...durations)).toBeLessThanOrEqual(500);
+      return Math.min(...durations);
+    }
+
+    // Décision du PO du 2026-12-11 : 500 ms dans un cas réaliste où les cibles finissent, 1 500 ms
+    // curseurs au maximum, où presque tous les tirages vont jusqu'au plafond de 200 sprints.
+    it('calcule en moins de 500 ms le meilleur de cinq calculs, run 20 → 40 % et feedback 2, technique Note et cinq cibles (E03-REQ-27)', () => {
+      expect(bestOfFiveWithHazards(20, 40, 2)).toBeLessThanOrEqual(500);
+    });
+
+    it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum, technique Note et cinq cibles (E03-REQ-27)', () => {
+      expect(bestOfFiveWithHazards(30, 60, 3)).toBeLessThanOrEqual(1500);
     });
   });
 
