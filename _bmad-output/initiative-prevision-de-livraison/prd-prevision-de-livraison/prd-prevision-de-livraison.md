@@ -246,6 +246,7 @@ Saved for this epic:
 | **OQ-4 — Mise en page du PDF** | Ce que le PDF montre, et comment, selon la charte OVIA. | E05, avec Sally (UX) | Avant E05 |
 | **OQ-5 — Priorité Jira** | Correspondance entre la priorité Jira et MoSCoW, MVP ou note. | E06 | Avant E06 |
 | **OQ-6 — Valeur de E03 et E04** | Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ? | Le PO | Avant E03, puis avant E04 |
+| **OQ-7 — Tenir l'annonce en réduisant le périmètre** | En cours de projet, le PO peut garder le sprint annoncé en sortant des US de la cible ou en gelant le feedback, au lieu de décaler l'annonce. Quelles US sortir en premier (les Should les moins prioritaires, puis le feedback, jamais les Must ?) ; où vont les US sorties et le feedback gelé (cible suivante, backlog) ; qui valide la réduction ; comment le rapport et l'export présentent une annonce tenue sur un périmètre réduit, pour que la calibration (OKR-1) ne compte pas comme tenue une cible amputée. | Le PO, avec la direction de programme | Avant E07 |
 
 **Risques**
 - **Peu de cibles pour juger la calibration** : deux équipes au plus utilisent l'outil. Réponse : chaque cible annoncée compte pour une, quelle que soit l'équipe (OKR-1).

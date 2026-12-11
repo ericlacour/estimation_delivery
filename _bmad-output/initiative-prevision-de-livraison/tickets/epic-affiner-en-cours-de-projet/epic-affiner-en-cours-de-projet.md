@@ -48,3 +48,4 @@ INV-1, INV-7, INV-8 : voir le [ticket de l'initiative](../../initiative-previsio
 ## Notes
 
 - Open question: comment E07 garde la prévision initiale pour la comparaison — avec l'architecte, avant E07.
+- Open question: OQ-7 Tenir l'annonce en réduisant le périmètre (US sorties de la cible, feedback gelé) — le PO, avec la direction de programme, avant E07. Esquisse : `ux-system-prevision-de-livraison/esquisses/suivi-en-cours.html`.

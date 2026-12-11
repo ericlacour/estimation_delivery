@@ -122,6 +122,20 @@ footer.skf button.on{border-style:solid;border-color:var(--cavalier);color:var(-
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .btn.sm{padding:6px 12px;font-size:calc(12.5px*var(--s))}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.react{margin-top:12px;padding:10px 14px;border:1px solid var(--ble);border-radius:var(--r);font-size:calc(13px*var(--s));color:var(--teinte)}
+.react>b{color:var(--violine)}
+.react .r2{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-top:8px}
+.react .r2>div{background:var(--page);border-radius:var(--r-md);padding:8px 12px}
+.react h4{margin:0 0 2px;font-size:calc(13px*var(--s));color:var(--violine)}
+.react p{margin:0 0 6px}
+table.us2 tr.out td.tt,table.us2 tr.out td.mc,table.us2 tr.out input.pt{color:#A99A9E;text-decoration:line-through}
+table.us2 tr.out td.tt .fbt,table.us2 tr.out td.tt .pri{text-decoration:none}
+table.us2 .pri{font-size:calc(10.5px*var(--s));color:var(--discret);border:1px solid var(--ble);border-radius:999px;padding:0 6px;margin-left:4px;white-space:nowrap}
+table.us2 td:nth-child(4){white-space:nowrap}
+table.us2 td.ac{white-space:nowrap;text-align:right}
+table.us2 .sw2{border:1px solid var(--ble);background:#fff;border-radius:999px;padding:2px 8px;font-size:calc(11.5px*var(--s));color:var(--cavalier);cursor:pointer}
+table.us2 .sw2:hover{background:var(--rose)}
+table.us2 .sw2[aria-pressed=true]{background:var(--cavalier);color:var(--sur-cavalier);border-color:var(--cavalier)}
 table.sp td.calc{font-weight:700;color:var(--violine);font-variant-numeric:tabular-nums;background:var(--page)}
 table.us2{width:100%;border-collapse:collapse;font-size:calc(13px*var(--s))}
 table.us2 th{position:sticky;top:0;background:#fff;z-index:1;text-align:left;color:var(--discret);font-weight:600;font-size:calc(11px*var(--s));text-transform:uppercase;letter-spacing:.06em;padding:6px 4px;border-bottom:1px solid var(--ble)}
@@ -145,7 +159,7 @@ table.us2 select{width:auto;padding:3px 6px;font-size:calc(12px*var(--s))}
 table.us2 .del{border:0;background:transparent;color:#8A7A7F;cursor:pointer;width:26px;height:26px;border-radius:50%;font-size:16px}
 table.us2 .del:hover{background:var(--rose);color:var(--cavalier)}
 main.S{max-width:1440px}
-.S .two{display:grid;grid-template-columns:minmax(400px,500px) minmax(0,1fr);gap:20px;align-items:start}
+.S .two{display:grid;grid-template-columns:minmax(420px,540px) minmax(0,1fr);gap:20px;align-items:start}
 .S .left{display:grid;gap:14px}
 dl.ini{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0;font-size:calc(13px*var(--s))}
 dl.ini dt{color:var(--discret)}dl.ini dd{margin:0;color:var(--teinte);font-weight:600}
@@ -212,7 +226,7 @@ h3.st{margin:16px 0 2px;font-size:calc(14px*var(--s));color:var(--violine)}
   </div>
 </div></header>
 <main id="app" class="S"></main>
-<footer class="skf" aria-label="Commandes de l'esquisse" style="max-width:1440px;margin:0 auto;padding:0 28px 28px"><span>Esquisse · voir l'écran :</span> <button data-s="0">Avant le premier sprint</button><button data-s="4" class="on">Après 4 sprints</button><button data-s="6">Après 6 sprints</button><button data-s="8">Cible livrée</button><button data-s="bad">Erreur de saisie</button><span>· <a href="ecran-principal.html" style="color:var(--cavalier)">Écran principal</a></span></footer>
+<footer class="skf" aria-label="Commandes de l'esquisse" style="max-width:1440px;margin:0 auto;padding:0 28px 28px"><span>Esquisse · voir l'écran :</span> <button data-s="0">Avant le premier sprint</button><button data-s="4" class="on">Après 4 sprints</button><button data-s="cut">Après 4 sprints, périmètre réduit</button><button data-s="6">Après 6 sprints</button><button data-s="8">Cible livrée</button><button data-s="bad">Erreur de saisie</button><span>· <a href="ecran-principal.html" style="color:var(--cavalier)">Écran principal</a></span></footer>
 <script>
 {
 /* Esquisse E07 : la prévision initiale est réimportée (JSON, E05) ; le PO saisit les sprints réalisés,
@@ -232,15 +246,16 @@ const USDATA=[['Connexion SSO',8,8,1,1,0],['Calcul P50 / P85',13,13,1,1,0],['Sai
 /* Sprints : points de run, US de feedback reçues (dans la cible ou non), dév, testeurs */
 const REAL=[[5,2,4,1],[6,1,4,1],[7,2,5,1],[8,1,5,1],[7,1,5,1],[9,0,5,1],[10,1,5,1],[10,0,5,1]];
 const COLS=[['r','Points de run'],['f','US de feedback reçues'],['d','Développeurs'],['t','Testeurs']];
-const S={sp:[],us:[],useRun:true,useFb:true,useRatio:true};
+const S={sp:[],us:[],useRun:true,useFb:true,useRatio:true,freeze:false};
 const fmt=x=>String(x).replace('.',','),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const pc=x=>Math.round(x*100)+'&nbsp;%';
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
 const Phi=z=>.5*(1+erf(z/Math.SQRT2));
-function load(st){S.useRun=true;S.useFb=true;S.useRatio=true;const k=st==='bad'?4:+st;
+function load(st){S.useRun=true;S.useFb=true;S.useRatio=true;S.freeze=false;const k=st==='bad'||st==='cut'?4:+st;
   S.sp=REAL.slice(0,k).map(r=>r.map(String));
-  S.us=USDATA.filter(u=>u[5]<=k).map(([t,m,r,ra,da,fb])=>({t,macro:fb?null:m,pts:String(ra<=k&&k?r:m),done:da<=k,sp:da<=k?da:0,fb}));
+  S.us=USDATA.filter(u=>u[5]<=k).map(([t,m,r,ra,da,fb],i)=>({t,macro:fb?null:m,pts:String(ra<=k&&k?r:m),done:da<=k,sp:da<=k?da:0,fb,pr:fb?'F':i<7?'M':'S',out:false}));
+  if(st==='cut'){S.freeze=true;propose()}
   if(st==='bad'){S.us[5].pts='dix';S.sp[3][0]='huit'}}
 
 /* Équipe prévue : même modèle que l'écran principal */
@@ -285,7 +300,7 @@ function gauss(vals,rem,k0){const mu=vals.reduce((a,b)=>a+b,0)/vals.length,sd=Ma
 
 const cache=new Map();
 function compute(){
-  const k=nGood(),key=JSON.stringify([S.sp.slice(0,k),S.us,S.useRun,S.useFb,S.useRatio]);if(cache.has(key))return cache.get(key);
+  const k=nGood(),key=JSON.stringify([S.sp.slice(0,k),S.us,S.useRun,S.useFb,S.useRatio,S.freeze]);if(cache.has(key))return cache.get(key);
   const HP=HIST.map(v=>({v,e:1}));
   const ini=simulate({pool:HP,rem:INIT.pts,k0:0,done0:0,r0:INIT.r0/100,r1:INIT.r1/100,fb:INIT.fb,track:24});
   const iniG=gauss(HIST,INIT.pts,0);
@@ -298,24 +313,36 @@ function compute(){
   /* Réestimation : rapport points / macro-estimation sur les US du backlog réalisées ou réestimées */
   const known=us.filter(u=>!u.fb&&((u.done&&u.sp<=k)||reest(u))),kMacro=known.reduce((a,u)=>a+u.macro,0),kPts=known.reduce((a,u)=>a+num(u.pts),0);
   const ratio=kMacro?kPts/kMacro:1;
-  const left=us.filter(u=>!(u.done&&u.sp<=k)),eff=u=>!u.fb&&!reest(u)&&S.useRatio&&k?u.macro*ratio:num(u.pts);
-  const rem=left.reduce((a,u)=>a+eff(u),0);
+  /* Reste à faire : les US non cochées et gardées dans la cible ; les US sorties ne comptent plus */
+  const notDone=us.filter(u=>!(u.done&&u.sp<=k)),left=notDone.filter(u=>!u.out),outUs=notDone.filter(u=>u.out),eff=u=>!u.fb&&!reest(u)&&S.useRatio&&k?u.macro*ratio:num(u.pts);
+  const rem=left.reduce((a,u)=>a+eff(u),0),outPts=outUs.reduce((a,u)=>a+eff(u),0);
   const meas={runShare:gross?run/gross:0,fbRate:k?fbUs/k:0,fbRound:Math.min(3,Math.round((k?fbUs/k:0)*2)/2),
     planCap:k?sp.reduce((a,r,i)=>a+TM.factor(i+1),0)/k:1,realCap:k?gross/k:0,
     ratio,nKnown:known.length,doneMacro:doneUs.filter(u=>!u.fb).reduce((a,u)=>a+u.macro,0),donePts:doneUs.filter(u=>!u.fb).reduce((a,u)=>a+num(u.pts),0),
     nLeftMacro:left.filter(u=>!u.fb&&!reest(u)).length};
   const r0n=S.useRun&&k?Math.round(meas.runShare*100):INIT.r0,r1n=Math.max(INIT.r1,r0n);
-  const fbn=S.useFb&&k?meas.fbRound:INIT.fb;
+  /* Feedback gelé : plus aucune US de feedback n'entre dans la cible jusqu'à la livraison */
+  const fbn=S.freeze&&k?0:S.useFb&&k?meas.fbRound:INIT.fb;
   /* Nouvelle prévision : historique initial + sprints réels ramenés à l'équipe d'origine (divisés par la capacité prévue) */
   const pool=HP.concat(sp.map((r,i)=>({v:r[0]+r[1],e:TM.factor(i+1)})));
   const over=rem<=0.01;
   const nw=over?null:simulate({pool,rem,k0:k,done0:done,r0:r0n/100,r1:r1n/100,fb:fbn,track:24-k});
   const nwG=over?null:gauss(pool.map(d=>d.v/d.e),rem,k);
+  /* Pour garder l'annonce : le plus grand reste à faire qui donne encore 85 % de chances au sprint annoncé (recherche par dichotomie) */
+  const D=ini.p85;let need=0,keep=null;
+  if(nw&&k&&nw.cdf(D)<0.85){let lo=0,hi=rem;
+    if(k<D)for(let it=0;it<9;it++){const mid=(lo+hi)/2;if(simulate({pool,rem:mid,k0:k,done0:done,r0:r0n/100,r1:r1n/100,fb:fbn}).cdf(D)>=0.85)lo=mid;else hi=mid}
+    keep=Math.floor(lo);need=Math.ceil(rem-lo)}
   /* Périmètre de la cible, sprint par sprint : cible initiale + feedback reçu + réestimation des US réalisées */
   const scope=[INIT.pts];for(let n=1;n<=k;n++)scope.push(INIT.pts+us.filter(u=>u.fb&&u.fb<=n).reduce((a,u)=>a+num(u.pts),0)+doneUs.filter(u=>!u.fb&&u.sp<=n).reduce((a,u)=>a+num(u.pts)-u.macro,0));
-  const R={sp,k,done,run,fbUs,fbPts,rem,gross,meas,ini,iniG,nw,nwG,r0n,r1n,fbn,D:ini.p85,scope,scopeNow:done+rem,left,over};
+  const R={sp,k,done,run,fbUs,fbPts,rem,gross,meas,ini,iniG,nw,nwG,r0n,r1n,fbn,D,scope,scopeNow:done+rem,left,over,eff,outPts,nOut:outUs.length,need,keep};
   cache.set(key,R);return R;
 }
+
+/* Proposer un périmètre : sortir les Should non commencées, de la moins prioritaire à la plus prioritaire, puis les US de feedback ; jamais les Must */
+function propose(){const R=compute();if(!R.need)return;let got=0;
+  const cand=S.us.filter(u=>!usBad(u)&&!(u.done&&u.sp<=R.k)&&!u.out);
+  for(const u of cand.filter(u=>u.pr==='S').reverse().concat(cand.filter(u=>u.pr==='F').reverse())){if(got>=R.need)break;u.out=true;got+=R.eff(u)}}
 
 /* ---------- Colonne de gauche ---------- */
 const card=(n,t,sub,body)=>`<section class="card"><h2>${n?`<span class="num">${n}</span>`:''}${t}</h2>${sub?`<p class="sub">${sub}</p>`:''}${body}</section>`;
@@ -345,25 +372,26 @@ function sprintCard(R){const T=INIT.team;
 function usCard(R){const k=R.k;
   const opts=u=>{let o='';for(let n=1;n<=Math.max(k,1);n++)o+=`<option value="${n}"${u.sp===n?' selected':''}>${n}</option>`;return o};
   const rows=S.us.map((u,i)=>{const bad=usBad(u),dn=u.done&&u.sp>=1&&u.sp<=k,re=reest(u),d=re?num(u.pts)-u.macro:0;
-    return `<tr class="${dn?'dn':''}"><td><input type="checkbox" id="ud${i}" data-ud="${i}"${dn?' checked':''}${k?'':' disabled'} aria-label="${esc(u.t||'US de feedback')} réalisée"></td>
-    <td class="tt">${u.fb?`<input class="ti${!u.t.trim()?' bad':''}" id="ut${i}" data-ut="${i}" value="${esc(u.t)}" placeholder="Titre de l'US de feedback" aria-label="Titre de l'US de feedback"><span class="fbt">Feedback · sprint ${u.fb}</span>`:esc(u.t)}</td>
+    return `<tr class="${dn?'dn':''}${u.out&&!dn?' out':''}"><td><input type="checkbox" id="ud${i}" data-ud="${i}"${dn?' checked':''}${k?'':' disabled'} aria-label="${esc(u.t||'US de feedback')} réalisée"></td>
+    <td class="tt">${u.fb?`<input class="ti${!u.t.trim()?' bad':''}" id="ut${i}" data-ut="${i}" value="${esc(u.t)}" placeholder="Titre de l'US de feedback" aria-label="Titre de l'US de feedback"><span class="fbt">Feedback · sprint ${u.fb}${u.out?' · hors cible':''}</span>`:`${esc(u.t)} <span class="pri">${u.pr==='M'?'Must':'Should'}</span>${u.out&&!dn?'<span class="fbt">Hors cible</span>':''}`}</td>
     <td class="mc">${u.fb?'–':u.macro}</td>
     <td><input class="pt${bad&&!(u.fb&&!u.t.trim()&&okCell(u.pts))?' bad':''}${re?' re':''}" id="up${i}" data-up="${i}" value="${esc(u.pts)}" inputmode="decimal" aria-label="Points de ${esc(u.t||'l\'US de feedback')}"${re?` title="Macro-estimation : ${u.macro} points"`:''}>${re?`<span class="rd ${d>0?'up':'dn'}">${d>0?'+':'−'}${Math.abs(d)}</span>`:''}</td>
     <td>${dn?`<select id="us${i}" data-us="${i}" aria-label="Sprint de réalisation">${opts(u)}</select>`:''}</td>
-    <td>${u.fb?`<button class="del" data-delus="${i}" aria-label="Supprimer l'US de feedback" title="Supprimer">×</button>`:''}</td></tr>`}).join('');
+    <td class="ac">${dn?'':`<button class="sw2" data-out="${i}" aria-pressed="${!!u.out}" title="${u.out?'Remettre l\'US dans la cible':'Sortir l\'US de la cible'}">${u.out?'Remettre':'Sortir'}</button>`}${u.fb?`<button class="del" data-delus="${i}" aria-label="Supprimer l'US de feedback" title="Supprimer">×</button>`:''}</td></tr>`}).join('');
   const bads=S.us.map((u,i)=>[i,u]).filter(x=>usBad(x[1]));
   const err=bads.length?`<div class="err" role="alert"><b>${bads.length} US ignorée${bads.length>1?'s':''} tant qu'elle${bads.length>1?'s ne sont':' n\'est'} pas corrigée${bads.length>1?'s':''}</b><ul>${bads.map(([i,u])=>`<li>${u.t.trim()?esc(u.t):'US de feedback sans titre'} : ${okCell(u.pts)&&num(u.pts)>0?'le titre est vide':`« ${esc(u.pts)} » n'est pas un nombre de points`}.</li>`).join('')}</ul></div>`:'';
   const nDone=S.us.filter(u=>u.done&&u.sp>=1&&u.sp<=k&&!usBad(u)).length,m=R.meas;
-  return card(3,'US de la cible',`${nDone} US réalisée${nDone>1?'s':''} sur ${S.us.length} · ${R.done} points livrés · reste ${Math.round(R.rem)} points`,
+  return card(3,'US de la cible',`${nDone} US réalisée${nDone>1?'s':''} sur ${S.us.length} · ${R.done} points livrés · reste ${Math.round(R.rem)} points${R.nOut?` · ${R.nOut} US sortie${R.nOut>1?'s':''} (${Math.round(R.outPts)} points)`:''}`,
   `<div class="edwrap" style="max-height:calc(380px*var(--s))"><table class="us2"><thead><tr><th title="Réalisée">✓</th><th>US</th><th class="r">Macro</th><th class="r">Points</th><th>Sprint</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${err}
   <div class="tools"><button class="btn sm" data-act="addfb"${k?'':' disabled'}>+ US de feedback reçue au sprint ${Math.max(k,1)}</button></div>
-  <p class="hint">Cochez une US quand elle est terminée : elle compte dans les points projet du sprint choisi. Les macro-estimations de départ se corrigent dans la colonne Points, avant ou après réalisation ; l'écart s'affiche à côté.${m.nKnown?` Sur les ${m.nKnown} US réalisées ou réestimées, les points valent ${pc(m.ratio)} de la macro-estimation.`:''}</p>`)}
+  <p class="hint">Cochez une US quand elle est terminée : elle compte dans les points projet du sprint choisi. Les macro-estimations de départ se corrigent dans la colonne Points, avant ou après réalisation ; l'écart s'affiche à côté. « Sortir » retire une US non réalisée de la cible : elle ne compte plus dans le reste à faire.${m.nKnown?` Sur les ${m.nKnown} US réalisées ou réestimées, les points valent ${pc(m.ratio)} de la macro-estimation.`:''}</p>`)}
 function setCard(R){const m=R.meas,dis=R.k?'':' disabled';
   return card(4,'Nouvelle prévision','Ce qu\'elle reprend du réel',`
   <label class="chk"><input type="checkbox" id="uE"${S.useRatio?' checked':''}${dis}><span>Corriger les US pas encore réestimées${R.k&&m.nKnown?` : × ${fmt(m.ratio.toFixed(2))}`:''}<small>Leur macro-estimation est multipliée par l'écart mesuré sur les US réalisées ou réestimées${R.k?` (${m.nLeftMacro} US concernées)`:''}. Les US réestimées gardent leurs points.</small></span></label>
   <label class="chk"><input type="checkbox" id="uR"${S.useRun?' checked':''}${dis}><span>Reprendre le run mesuré${R.k?` : ${pc(m.runShare)}`:''}<small>Le run part de la part mesurée et monte jusqu'à ${INIT.r1}&nbsp;% en fin de projet${R.k&&m.runShare*100>INIT.r1?' (la part mesurée dépasse déjà la fin prévue : elle est gardée)':''}. Sinon, les hypothèses initiales.</small></span></label>
   <label class="chk"><input type="checkbox" id="uF"${S.useFb?' checked':''}${dis}><span>Reprendre le feedback mesuré${R.k?` : ${fmt(m.fbRate.toFixed(1))} US par review, arrondi à ${fmt(m.fbRound)}`:''}<small>Arrondi au demi : les seuils de la loi de Poisson sont précalculés de 0 à 3 par pas de 0,5.</small></span></label>
-  <p class="hint">Reste à faire : les US non cochées, feedback compris. Historique : les ${HIST.length} sprints d'avant le projet et les ${R.k} sprints réalisés, tous gardés ; chaque sprint réalisé est ramené à l'équipe d'origine (divisé par la capacité prévue) avant le tirage. Le plan d'équipe est conservé.</p>`)}
+  <label class="chk"><input type="checkbox" id="uZ"${S.freeze?' checked':''}${dis}><span>Geler le feedback jusqu'à la livraison<small>Les prochaines US de feedback ne rentrent plus dans la cible : elles attendent la suite. La nouvelle prévision n'en tire plus aucune.</small></span></label>
+  <p class="hint">Reste à faire : les US non cochées et gardées dans la cible, feedback compris. Historique : les ${HIST.length} sprints d'avant le projet et les ${R.k} sprints réalisés, tous gardés ; chaque sprint réalisé est ramené à l'équipe d'origine (divisé par la capacité prévue) avant le tirage. Le plan d'équipe est conservé.</p>`)}
 
 /* ---------- Colonne de droite ---------- */
 const delta=(a,b)=>{const d=a-b;return `<span class="dlt ${d>0?'up':d<0?'dn':'eq'}">${d===0?'même sprint':(d>0?'+':'−')+Math.abs(d)+' sprint'+(Math.abs(d)>1?'s':'')}</span>`};
@@ -373,6 +401,19 @@ function verdict(R){
   /* Tient : le nouveau P85 reste dans l'annonce ; fragile : plus d'une chance sur deux ; menacée : moins */
   const p=R.nw.cdf(R.D),ok=R.nw.p85<=R.D,txt=ok?'L\'annonce tient':p>=0.5?'L\'annonce est fragile':'L\'annonce est menacée';
   return `<div class="verdict ${ok?'ok':'ko'}"><b class="big">${txt}</b><span>Sprint ${R.D} : ${pc(p)} de chances après ${R.k} sprint${R.k>1?'s':''}, contre ${pc(R.ini.cdf(R.D))} à l'annonce. Nouveau P85 : sprint ${R.nw.p85}.</span></div>`}
+/* Deux façons de réagir : décaler l'annonce, ou la garder en réduisant le périmètre */
+function react(R){
+  if(!R.k||!R.nw)return '';
+  const cut=R.nOut||S.freeze,cutTxt=[R.nOut?`${R.nOut} US sortie${R.nOut>1?'s':''} (${Math.round(R.outPts)} points)`:'',S.freeze?'feedback gelé':''].filter(Boolean).join(', ');
+  if(R.nw.p85<=R.D)return cut?`<div class="react"><b>Périmètre réduit</b> : ${cutTxt}. L'annonce du sprint ${R.D} tient. <button class="btn sm ghost" data-act="restore">Revenir au périmètre complet</button></div>`:'';
+  const left=S.us.filter(u=>!usBad(u)&&!(u.done&&u.sp<=R.k)&&!u.out&&u.pr!=='M').reduce((a,u)=>a+R.eff(u),0);
+  const keepTxt=R.keep===null||R.keep<1?`Impossible : même sans aucun reste à faire, il ne reste pas assez de sprints avant le sprint ${R.D}.`
+    :R.need>left?`Il faudrait sortir environ ${R.need} points : plus que les Should et le feedback restants (${Math.round(left)} points). Sans toucher aux Must, l'annonce ne tient pas.`
+    :`Sortir environ <b>${R.need} points</b> de la cible pour retrouver 85&nbsp;% de chances${S.freeze?'':', un peu moins en gelant le feedback'}.`;
+  return `<div class="react"><b>Pour réagir</b>${cut?` · déjà : ${cutTxt}`:''}
+  <div class="r2"><div><h4>Décaler l'annonce</h4><p>Annoncer le sprint ${R.nw.p85} (P85) sur le périmètre actuel.</p></div>
+  <div><h4>Garder le sprint ${R.D}</h4><p>${keepTxt}</p>${R.need&&R.need<=left&&R.keep>=1?`<button class="btn sm pri" data-act="propose">Proposer les US à sortir</button> `:''}${cut?`<button class="btn sm ghost" data-act="restore">Revenir au périmètre complet</button>`:''}</div></div>
+  <p class="hint">La proposition sort d'abord les Should les moins prioritaires, puis les US de feedback, jamais les Must. Le PO la corrige dans la carte « US de la cible ».</p></div>`}
 function fcCard(cls,title,sub,mc,g,D,ref){
   return `<div class="fc ${cls}"><div class="m">${title} <span>· ${sub}</span></div>
   <div class="big">Sprint ${mc.p85}${ref?delta(mc.p85,ref.p85):''} <small>au P85 · P50 : sprint ${mc.p50}</small></div>
@@ -414,8 +455,8 @@ function drawBurn(el){const R=RR;if(!R)return;const W=el.clientWidth,H=el.client
   g+=`<line x1="${X(0)}" x2="${X(xmax)}" y1="${Y(INIT.pts)}" y2="${Y(INIT.pts)}" stroke="#C8B39F" stroke-width="1.5" stroke-dasharray="3 3"/>`;
   /* Périmètre : feedback reçu et réestimation des US réalisées, puis, à aujourd'hui, la cible complète estimée */
   let sc=INIT.pts,pts=`${X(0)},${Y(sc)}`;R.scope.forEach((v,n)=>{if(!n)return;pts+=` ${X(n)},${Y(sc)}`;sc=n===R.k?scopeNow:v;pts+=` ${X(n)},${Y(sc)}`});pts+=` ${X(xmax)},${Y(sc)}`;
-  const fbAll=S.us.filter(u=>u.fb&&!usBad(u)).reduce((a,u)=>a+num(u.pts),0),reAll=Math.round(sc-INIT.pts-fbAll);
-  g+=`<polyline points="${pts}" fill="none" stroke="#511227" stroke-width="1.5" opacity=".55"/><text x="${X(0)+6}" y="${Y(sc)-6}" font-size="11" fill="#511227" stroke="#fff" stroke-width="3" paint-order="stroke">Cible : ${Math.round(sc)} points${R.k?` (${INIT.pts} + ${fbAll} de feedback ${reAll<0?'−':'+'} ${Math.abs(reAll)} de réestimation)`:''}</text>`;
+  const fbAll=S.us.filter(u=>u.fb&&!usBad(u)).reduce((a,u)=>a+num(u.pts),0),reAll=Math.round(sc-INIT.pts-fbAll+R.outPts);
+  g+=`<polyline points="${pts}" fill="none" stroke="#511227" stroke-width="1.5" opacity=".55"/><text x="${X(0)+6}" y="${Y(sc)-6}" font-size="11" fill="#511227" stroke="#fff" stroke-width="3" paint-order="stroke">Cible : ${Math.round(sc)} points${R.k?` (${INIT.pts} + ${fbAll} de feedback ${reAll<0?'−':'+'} ${Math.abs(reAll)} de réestimation${R.outPts?` − ${Math.round(R.outPts)} sortis`:''})`:''}</text>`;
   /* Réel */
   let c=0,rp=`${X(0)},${Y(0)}`;R.sp.forEach((r,i)=>{c+=r[0];rp+=` ${X(i+1)},${Y(c)}`});
   g+=`<polyline points="${rp}" fill="none" stroke="#511227" stroke-width="3"/>`;c=0;R.sp.forEach((r,i)=>{c+=r[0];g+=`<circle cx="${X(i+1)}" cy="${Y(c)}" r="4.5" fill="#511227" stroke="#fff" stroke-width="1.5"/>`});
@@ -427,15 +468,15 @@ function drawBurn(el){const R=RR;if(!R)return;const W=el.clientWidth,H=el.client
 function right(R){RR=R;
   const nb=S.sp.length-R.k,nu=S.us.filter(usBad).length;
   const banner=nb||nu?`<div class="err" style="margin:0 0 12px"><b>Prévision calculée sans ${[nu?`${nu} US`:'',nb?`${nb} sprint${nb>1?'s':''}`:''].filter(Boolean).join(' ni ')}</b> : corrigez les cases en rouge pour les inclure.</div>`:'';
-  const pair=`<div class="pair">${fcCard('',`Prévision initiale`,INIT.date,R.ini,R.iniG,R.D,null)}${R.nw?fcCard('nw','Nouvelle prévision',R.k?`après ${R.k} sprint${R.k>1?'s':''}, reste ${Math.round(R.rem)} points`:'identique à l\'initiale',R.nw,R.nwG,R.D,R.ini):''}</div>`;
+  const pair=`<div class="pair">${fcCard('',`Prévision initiale`,INIT.date,R.ini,R.iniG,R.D,null)}${R.nw?fcCard('nw','Nouvelle prévision',R.k?`après ${R.k} sprint${R.k>1?'s':''}, reste ${Math.round(R.rem)} points${R.nOut||S.freeze?', périmètre réduit':''}`:'identique à l\'initiale',R.nw,R.nwG,R.D,R.ini):''}</div>`;
   const alt=`Points livrés sprint après sprint : ${R.done} points réels après ${R.k} sprints ; fourchette de la prévision initiale et de la nouvelle prévision ; annonce au sprint ${R.D}.`;
-  return card('','Où en est-on ?','',`${banner}${verdict(R)}${pair}
+  return card('','Où en est-on ?','',`${banner}${verdict(R)}${pair}${react(R)}
   <h3 class="st">Points livrés, prévus et réels</h3>
   <figure class="fig" style="margin:0"><div class="burn" role="img" aria-label="${alt}"></div>
   <div class="legend"><span><i class="sw" style="background:#511227"></i>Réel</span><span><i class="sw" style="background:#C8B39F"></i>Prévision initiale : fourchette P15–P85 et médiane</span>${R.k&&R.nw?`<span><i class="sw" style="background:#FFC9C6;border-top:2.5px solid #FF2822"></i>Nouvelle prévision</span>`:''}</div></figure>
   <h3 class="st">Les hypothèses de l'annonce face au réel</h3>${compareTable(R)}
-  <div class="hyp"><span class="tag">${INIT.target} · ${INIT.pts} points${R.k?` → ${Math.round(R.scopeNow)} aujourd'hui`:''}</span>${R.k&&S.useRatio?`<span class="tag">US non réestimées × ${fmt(R.meas.ratio.toFixed(2))}</span>`:''}<span class="tag">${HIST.length} + ${R.k} sprints d'historique</span><span class="tag">Run ${R.r0n} → ${R.r1n}&nbsp;%${R.k&&S.useRun?' (mesuré)':''}</span><span class="tag">${fmt(R.fbn)} US de feedback par review${R.k&&S.useFb?' (mesuré)':''}</span><span class="tag">Équipe : ${INIT.team.d0} → ${INIT.team.d1} dév au sprint ${INIT.team.cs}</span><span class="tag">Graine 20261208</span><span class="tag ok">Paramètres par défaut</span></div>
-  <p class="q">Questions ouvertes de l'esquisse : comment garder la prévision initiale dans le JSON (avec l'architecte, avant E07) ; faut-il compter une US à moitié faite (ici, seules les US terminées comptent) ; faut-il ramener les sprints réalisés à l'équipe d'origine, ou ne garder que ceux de l'équipe actuelle ; les seuils du verdict (tient : nouveau P85 dans l'annonce ; fragile : au moins 50&nbsp;% de chances ; menacée : moins).</p>`)}
+  <div class="hyp"><span class="tag">${INIT.target} · ${INIT.pts} points${R.k?` → ${Math.round(R.scopeNow)} aujourd'hui`:''}</span>${R.k&&S.useRatio?`<span class="tag">US non réestimées × ${fmt(R.meas.ratio.toFixed(2))}</span>`:''}<span class="tag">${HIST.length} + ${R.k} sprints d'historique</span><span class="tag">Run ${R.r0n} → ${R.r1n}&nbsp;%${R.k&&S.useRun?' (mesuré)':''}</span>${R.nOut?`<span class="tag">Périmètre réduit : −${Math.round(R.outPts)} points (${R.nOut} US)</span>`:''}<span class="tag">${S.freeze&&R.k?'Feedback gelé':`${fmt(R.fbn)} US de feedback par review${R.k&&S.useFb?' (mesuré)':''}`}</span><span class="tag">Équipe : ${INIT.team.d0} → ${INIT.team.d1} dév au sprint ${INIT.team.cs}</span><span class="tag">Graine 20261208</span><span class="tag ok">Paramètres par défaut</span></div>
+  <p class="q">Questions ouvertes de l'esquisse : comment garder la prévision initiale dans le JSON (avec l'architecte, avant E07) ; faut-il compter une US à moitié faite (ici, seules les US terminées comptent) ; faut-il ramener les sprints réalisés à l'équipe d'origine, ou ne garder que ceux de l'équipe actuelle ; les seuils du verdict (tient : nouveau P85 dans l'annonce ; fragile : au moins 50&nbsp;% de chances ; menacée : moins) ; pour garder l'annonce en réduisant le périmètre : quelles US sortir en premier (ici les Should les moins prioritaires, puis le feedback, jamais les Must), où vont les US sorties et le feedback gelé (cible suivante, backlog), à qui le PO fait valider la réduction, et comment le rapport présente une annonce tenue sur un périmètre réduit.</p>`)}
 
 /* ---------- Rendu ---------- */
 const ro=new ResizeObserver(es=>es.forEach(e=>drawBurn(e.target)));
@@ -451,12 +492,15 @@ function render(){
   q('[data-up]').forEach(e=>e.onchange=()=>{S.us[+e.dataset.up].pts=e.value.trim();later()});
   q('[data-ut]').forEach(e=>e.onchange=()=>{S.us[+e.dataset.ut].t=e.value;later()});
   q('[data-us]').forEach(e=>e.onchange=()=>{S.us[+e.dataset.us].sp=+e.value;later()});
+  q('[data-out]').forEach(e=>e.onclick=()=>{const u=S.us[+e.dataset.out];u.out=!u.out;render()});
   q('[data-delus]').forEach(e=>e.onclick=()=>{S.us.splice(+e.dataset.delus,1);render()});
   q('[data-act]').forEach(b=>b.onclick=()=>{const act=b.dataset.act,n=S.sp.length;
     if(act==='add'){S.sp.push(n?['','',S.sp[n-1][2],S.sp[n-1][3]]:['','',String(INIT.team.d0),String(INIT.team.t0)]);render();document.getElementById(`c${n}_0`).focus()}
     else if(act==='del'){S.sp.pop();S.us.forEach(u=>{if(u.sp>n-1){u.done=false;u.sp=0}});S.us=S.us.filter(u=>!u.fb||u.fb<=n-1);render()}
+    else if(act==='propose'){propose();render()}
+    else if(act==='restore'){S.us.forEach(u=>u.out=false);S.freeze=false;render()}
     else if(act==='addfb'){S.us.push({t:'',macro:null,pts:'',done:false,sp:0,fb:Math.max(1,nGood())});render();const w=document.querySelector('.edwrap');w.scrollTop=w.scrollHeight;document.getElementById('ut'+(S.us.length-1)).focus()}});
-  [['uR','useRun'],['uF','useFb'],['uE','useRatio']].forEach(([id,k])=>{const e=document.getElementById(id);e.onchange=()=>{S[k]=e.checked;render()}});
+  [['uR','useRun'],['uF','useFb'],['uE','useRatio'],['uZ','freeze']].forEach(([id,k])=>{const e=document.getElementById(id);e.onchange=()=>{S[k]=e.checked;render()}});
   if(fid){const e=document.getElementById(fid);if(e)e.focus()}
 }
 document.querySelectorAll('footer.skf [data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('footer.skf [data-s]').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.s);render();scrollTo(0,0)});
