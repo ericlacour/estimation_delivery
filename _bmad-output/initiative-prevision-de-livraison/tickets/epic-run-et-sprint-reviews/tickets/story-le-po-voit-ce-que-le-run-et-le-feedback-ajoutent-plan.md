@@ -3,8 +3,8 @@ title: 'Le PO voit ce que le run et le feedback ajoutent'
 type: feature
 ticket: '2'
 created: '2026-12-11'
-status: draft
-baseline_revision: ''
+status: in-progress
+baseline_revision: 'a39637f48beabeae8ea3a18002a5b25eac513862'
 route: full
 route_source: auto
 risk: medium
