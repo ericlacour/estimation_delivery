@@ -2,10 +2,10 @@
 title: "Architecture — Prévision de livraison"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.2.0
+version: 1.3.0
 status: final
 created: "2026-12-08"
-updated: "2026-12-10"
+updated: "2026-12-11"
 sources: [../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../contract/adr-saisies-brutes-dans-la-prevision.md, ../tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md, ../tickets/epic-comparaison-gauss/epic-comparaison-gauss-retrospective.md, ../../../AGENTS.md, ../../../docs/ebauche/prevision-de-livraison.html, ../../../docs/charte-graphique-ovia.md, "ericlacour/planning-poker (ARCHITECTURE-SPINE.md, lecture seule)"]
 ---
 
@@ -150,6 +150,12 @@ flowchart TD
 - **Rule:** Le module `forecast` a trois parts. (1) `ForecastStore` (`forecast-store.ts`) est le seul code qui modifie la Prévision : mutations nommées, mémoire des N, brouillon local (AD-2), et `load(forecast)` qui remplace toute la Prévision, pour « Effacer », l'exemple et le réimport d'E05 (Prévision déjà validée et convertie par `model`). (2) `forecast-calculation.ts` contient des fonctions pures qui transforment les saisies validées en Résultat, en comparaison des cibles et en clé de mémoïsation des tirages ; il n'importe ni Angular ni le DOM (règle de lint du fichier). (3) `ForecastService` est en lecture seule : il expose les signaux calculés (backlog validé, vélocité, cibles, Résultat, comparaison, futurs de l'aide) en appelant les fonctions pures et le moteur. Les composants lisent `ForecastService` et appellent les mutations de `ForecastStore`. Un epic ajoute une mutation au store, une fonction pure et un signal ; il ne crée pas de service. `export` reste sans dépendance vers `forecast` : l'écran lui passe la Prévision et le Résultat, et passe au store la Prévision réimportée.
 - **Why:** le service faisait 576 lignes après E02, en quatre métiers mêlés (écriture, brouillon, lecture des saisies, calcul) ; E03, E04, E05 et E07 ajoutent chacun des saisies et du calcul. Séparer l'écriture de la lecture garde un seul point d'écriture (AGENTS.md) ; sortir le calcul en fonctions pures le teste sans TestBed. Choix du PO (2026-12-10), action A6 de la [rétrospective E02](../tickets/epic-comparaison-gauss/epic-comparaison-gauss-retrospective.md), reprise de D4 de la [rétrospective E01](../tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md). Options écartées : extraire le calcul seulement (écriture et brouillon restent mêlés) ; un service par epic (plusieurs écrivains) ; ne rien découper.
 
+### AD-12 — Le PDF est dessiné par jsPDF dans le module `export`
+- **Binds:** E05, puis E03, E04 et E07 (leurs hypothèses entrent au PDF)
+- **Prevents:** un PDF qui dépend des réglages d'impression du poste (imprimante par défaut, en-têtes du navigateur, nom de fichier) ; un export que la CI ne peut pas vérifier dans Chromium et Firefox ; une bibliothèque qui exige `'unsafe-eval'` dans la CSP (AD-7).
+- **Rule:** L'export PDF utilise jsPDF et jspdf-autotable (licence MIT), intégrés au build et chargés à la demande au premier export PDF ; leurs imports facultatifs (html2canvas, canvg, dompurify) sont exclus du build. Seul le module `export` les importe. Il reçoit de l'écran la Prévision, le Résultat, la comparaison des cibles et l'image PNG du graphique, produite par le composant de `charts` avec `devicePixelRatio` au moins égal à 3 (AD-3) ; `export` reste dépendant de `model` seul. Le texte est en Helvetica, police standard du PDF aux chasses d'Arial (charte : Arial en secours) ; l'espace fine insécable du format français est remplacée par une espace normale. Le fichier `prevision-AAAA-MM-JJ.pdf` est enregistré comme le JSON, par un `Blob` et une URL `blob:`. Les tests Playwright récupèrent le téléchargement et lisent son texte dans les deux navigateurs.
+- **Why:** le PO obtient le même document en un clic, que la direction de programme compare d'une revue à l'autre (OKR-3), et la CI le vérifie comme le JSON (OKR-1). Choix du PO (2026-12-11), après le contrat UX du PDF ([ux-epic-pdf-direction-de-programme](../tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md)). Options écartées : l'impression du navigateur (fenêtre d'impression, nom de fichier seulement suggéré, rendu variable, non testable sous Firefox) ; pdf-lib (plus lourde, sans tableaux). Détail : [ADR du module `export`](../../../frontend/src/app/export/adr-pdf-dessine-par-jspdf.md).
+
 ## Consistency conventions
 
 | Concern | Convention |
@@ -175,6 +181,7 @@ flowchart TD
 | Vitest | 5.1 |
 | Playwright | 1.65 |
 | Prettier | 3.10 |
+| jsPDF, jspdf-autotable | 4.2, 5.0 (vérifié sur npm le 2026-12-11 : 4.2.1 et 5.0.9 ; ni `eval` ni `new Function`) |
 | Hébergement V1 | Render, site statique |
 | Cible entreprise | OpenShift + GitLab CI |
 
@@ -231,7 +238,7 @@ erDiagram
 | E02 — Comparaison avec Gauss | `engine`, `charts` | AD-3, AD-4 |
 | E03 — Run et sprint reviews | `engine`, `model`, `forecast`, `charts` | AD-1, AD-4, AD-5, AD-6, AD-11 |
 | E04 — Évolution de l'équipe | `engine`, `model`, `forecast`, `charts` | AD-4, AD-5, AD-6, AD-11 |
-| E05 — Exporter et réimporter | `export`, `model`, `forecast` (chargement) | AD-5, AD-7, AD-11 |
+| E05 — Exporter et réimporter | `export`, `model`, `forecast` (chargement), `charts` (image du graphique) | AD-3, AD-5, AD-7, AD-11, AD-12 |
 | E06 — Importer CSV et Jira | `backlog-import` | AD-9 |
 | E07 — Affiner en cours de projet | `model`, `forecast`, `charts` | AD-2, AD-5, AD-11 |
 | Hébergement et test local | `deploy/`, `frontend/` | AD-8, AD-10 |
@@ -240,7 +247,6 @@ erDiagram
 
 | Décision | Epic | Quand y revenir |
 |---|---|---|
-| Mécanisme et mise en page du PDF (impression du navigateur ou bibliothèque) | E05 (OQ-4 du PRD, avec Sally) | Avant E05 |
 | Champs exacts du schéma Prévision | E01, puis chaque epic | À la création de chaque epic |
 | Correspondance des priorités Jira | E06 (OQ-5 du PRD) | Avant E06 |
 | Comment E07 garde la prévision initiale pour la comparaison | E07 | Avant E07 |

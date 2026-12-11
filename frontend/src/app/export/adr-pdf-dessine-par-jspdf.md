@@ -1,0 +1,11 @@
+# Le PDF est dessiné par jsPDF dans le module `export`
+
+L'export PDF de la story 5.3 utilise jsPDF 4.2 et jspdf-autotable 5.0 (licence MIT), intégrés au build et chargés à la demande au premier export PDF. Seul le module `export` les importe. Il dessine les deux pages du [contrat UX](../../../../_bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md) à partir de ce que l'écran lui passe : la Prévision, le Résultat, la comparaison des cibles et l'image PNG du graphique. Le composant de `charts` produit cette image avec `devicePixelRatio` au moins égal à 3, ce qui garde Chart.js dans `charts` (AD-3) et `export` dépendant de `model` seul. Le fichier `prevision-AAAA-MM-JJ.pdf` est enregistré comme le JSON, par un `Blob` et une URL `blob:`, sans appel réseau (INV-12).
+
+Vérifications du 2026-12-11 sur les paquets npm : les fichiers distribués de jsPDF 4.2.1 et de jspdf-autotable 5.0.9 ne contiennent ni `eval` ni `new Function`, donc la CSP sans `'unsafe-eval'` les accepte. jsPDF importe à la demande html2canvas, canvg et dompurify, dont l'export n'a pas besoin : le build les exclut, pour ne pas livrer de code inutilisé.
+
+Le texte est en Helvetica, police standard du PDF, qui a les chasses d'Arial (la charte donne Arial en secours d'Aptos). Embarquer Aptos ou Arial poserait une question de licence. La police standard ne connaît pas l'espace fine insécable du format français (`10 000`) : l'export la remplace par une espace normale. Le texte reste sélectionnable. jspdf-autotable répète l'en-tête des tableaux sur chaque page.
+
+Options écartées. L'impression du navigateur (`@media print` et `window.print()`) : le PO passe par la fenêtre d'impression et choisit « Enregistrer au format PDF », le nom du fichier n'est qu'une suggestion, les en-têtes du navigateur et le rendu varient d'un poste à l'autre, et Playwright ne peut pas tester l'impression sous Firefox. pdf-lib : plus lourde (512 Ko minifiés) et sans tableaux.
+
+Décision du PO du 2026-12-11, consignée en AD-12 de l'[architecture](../../../../_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md) ; elle régit la story 5.3, INV-6 et OKR-3.
