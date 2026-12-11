@@ -259,3 +259,107 @@ test('E03-REQ-23, INV-10 : un brouillon v2 revient en v3, run et feedback à zé
       feedbackPerReview: 0,
     });
 });
+
+/** Encart des ajouts sous la carte Monte Carlo (story 3.2). */
+function additions(page: Page): Locator {
+  return page.getByTestId('hazard-additions');
+}
+
+test('E03-REQ-14 à 18 : l’encart donne le P85 sans aléas, ce que le run, le feedback et les deux ajoutent, et les moyennes du feedback', async ({
+  page,
+}) => {
+  await loadExample(page);
+  await expect(page.getByTestId('hazard-contributions')).toHaveCount(0);
+  await setHazards(page);
+  await expect(additions(page)).toHaveText(
+    'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback ajoute 1 sprint, ' +
+      'les deux ensemble ajoutent 3 sprints : le run et le feedback se renforcent.',
+  );
+  await expect(page.getByTestId('feedback-averages')).toHaveText(
+    /^En moyenne par tirage : \d+(,\d)? US de feedback, dont \d+(,\d)? dans la cible, soit \d+(,\d)? points de plus\.$/,
+  );
+  // P85 sans aléas + ajout des deux = P85 de la carte.
+  await expect(page.getByTestId('p85')).toHaveText('9');
+
+  // Sous la carte Monte Carlo, au-dessus de la carte Gauss.
+  const mcBox = (await page.getByTestId('monte-carlo').boundingBox())!;
+  const noteBox = (await page.getByTestId('hazard-contributions').boundingBox())!;
+  const gaussBox = (await page.getByTestId('gauss').boundingBox())!;
+  expect(noteBox.y).toBeGreaterThanOrEqual(mcBox.y + mcBox.height);
+  expect(gaussBox.y).toBeGreaterThanOrEqual(noteBox.y + noteBox.height);
+});
+
+test('E03-REQ-14, 20 : run seul, son ajout seulement ; à zéro, aucun encart', async ({ page }) => {
+  await loadExample(page);
+  await setSlider(page, 'run-end', 30, 5);
+  await expect(additions(page)).toHaveText(
+    /^Sans run ni feedback : P85 6 sprints\. Le run (ajoute \d+ sprints?|n'ajoute aucun sprint)\.$/,
+  );
+  await expect(page.getByTestId('feedback-averages')).toHaveCount(0);
+  await setSlider(page, 'run-end', 0, 5);
+  await expect(page.getByTestId('hazard-contributions')).toHaveCount(0);
+  await expect(page.getByTestId('p85')).toHaveText('6');
+});
+
+test('E03-REQ-25 : les hypothèses du PDF donnent les mêmes ajouts que l’écran', async ({
+  page,
+}) => {
+  await loadExample(page);
+  await setHazards(page);
+  const shown = await textOf(additions(page));
+  await openPdfDialog(page);
+  const [summary] = (await readPdf(await savePdf(page, 'Équipe Atlas'))).pages;
+  const full = shown.replace(/\s+/g, ' ');
+  expect(summary).toContain(full);
+  expect(summary).toContain('Paramètres du modèle : par défaut');
+});
+
+test('E03-REQ-26 : l’aide explique le run et le feedback avec les réglages en cours, et sans chiffres à zéro', async ({
+  page,
+}) => {
+  await loadExample(page);
+  const help = page.getByTestId('help-dialog');
+  const open = async () => {
+    await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+    await expect(help).toBeVisible();
+  };
+  await open();
+  await expect(help.getByTestId('help-run')).toContainText("Ici, aucun run n'est réglé.");
+  await expect(help.getByTestId('help-feedback')).toContainText("Ici, aucun feedback n'est réglé.");
+  await expect(help.getByTestId('help-run')).toContainText('90 %');
+  await expect(help.getByTestId('help-feedback')).toContainText('3, 5, 8 ou 13 points');
+  await expect(help.getByTestId('help-contributions')).toHaveCount(0);
+  await expect(help.getByTestId('help-why')).not.toContainText('le run');
+  await page.keyboard.press('Escape');
+  await expect(help).not.toBeVisible();
+
+  await setHazards(page);
+  await open();
+  await expect(help.getByTestId('help-run')).toContainText(
+    /ici 10\s% au départ, 30\s% en fin de projet/,
+  );
+  await expect(help.getByTestId('help-feedback')).toContainText(
+    'ici 1 US de feedback en moyenne après chaque sprint review',
+  );
+  await expect(help.getByTestId('help-feedback')).toContainText(/avec 67\s% de chances/);
+  await expect(help.getByTestId('help-feedback')).toContainText('En moyenne par tirage');
+  await expect(help.getByTestId('help-contributions')).toHaveText(await textOf(additions(page)));
+  await expect(help.getByTestId('help-why')).toContainText(
+    'Monte Carlo compte aussi le run et le feedback, que la loi de Gauss ignore',
+  );
+});
+
+test('Axe du graphique coupé au 99e percentile, avec la part des tirages au-delà', async ({
+  page,
+}) => {
+  await loadExample(page);
+  const chart = page.getByTestId('histogram');
+  await expect(chart).not.toHaveAttribute('aria-label', /au-delà/);
+  // Run 10 % → 30 % et feedback 1 : de rares tirages vont jusqu'à 21 sprints ; le 99e
+  // percentile est à 12 sprints, l'axe s'arrête un sprint plus loin.
+  await setHazards(page);
+  await expect(chart).toHaveAttribute(
+    'aria-label',
+    /\. 0,2\s% des tirages au-delà de 13 sprints\.$/,
+  );
+});
