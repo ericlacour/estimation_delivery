@@ -1,0 +1,75 @@
+import { DOCUMENT, Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { renderHistogramPng } from '../../charts/histogram-chart/histogram-chart';
+import { PDF_CHART_SIZE, buildForecastPdf, pdfFileName, saveBlob } from '../../export';
+import { ForecastService } from '../../forecast/forecast.service';
+import { buildForecastReport } from './forecast-report';
+
+/**
+ * Export PDF pour la direction de programme (story 5.3) : rapport formaté par `ui`, image du
+ * graphique par `charts`, pages dessinées par `export`, fichier enregistré comme le JSON. Lit la
+ * Prévision par `ForecastService` et ne la modifie jamais (AD-11).
+ */
+@Injectable({ providedIn: 'root' })
+export class PdfExportService {
+  private readonly service = inject(ForecastService);
+  private readonly document = inject(DOCUMENT);
+
+  /**
+   * Dernier « Équipe et projet » saisi, en mémoire tant que l'onglet reste ouvert : ni dans la
+   * Prévision, ni dans le JSON, ni dans le stockage du navigateur (E05-REQ-17).
+   */
+  readonly teamName = signal('');
+
+  readonly #error = signal<string | null>(null);
+
+  /** Raison du dernier échec, sous le bandeau ; effacée au prochain export (E05-REQ-26). */
+  readonly error: Signal<string | null> = this.#error.asReadonly();
+
+  /** Le PDF n'est proposé qu'une fois la prévision calculée (E05-REQ-18). */
+  readonly canExport: Signal<boolean> = computed(() => this.service.result() !== null);
+
+  /**
+   * Construit et enregistre `prevision-AAAA-MM-JJ.pdf`. Toute erreur (chargement de jsPDF,
+   * dessin, enregistrement) est rendue au PO avec sa raison, jamais avalée (INV-11).
+   */
+  async exportPdf(teamName: string): Promise<void> {
+    this.#error.set(null);
+    this.teamName.set(teamName.trim());
+    try {
+      const result = this.service.result();
+      const comparison = this.service.comparison();
+      if (result === null || comparison === null) {
+        throw new Error('la prévision est incomplète');
+      }
+      const date = new Date();
+      const report = buildForecastReport({
+        teamName,
+        date,
+        forecast: this.service.forecast(),
+        result,
+        summary: this.service.targetSummary(),
+        comparison,
+        backlog: this.service.backlog(),
+        velocity: this.service.velocity(),
+        velocityStats: this.service.velocityStats(),
+        ignored: this.service.ignoredInputs(),
+      });
+      const chart = renderHistogramPng(
+        this.document,
+        result,
+        PDF_CHART_SIZE.width,
+        PDF_CHART_SIZE.height,
+      );
+      const blob = await buildForecastPdf(report, chart);
+      saveBlob(this.document, pdfFileName(date), blob);
+    } catch (error) {
+      this.#error.set(`Le PDF n'a pas pu être enregistré : ${reasonOf(error)}.`);
+    }
+  }
+}
+
+/** Raison lisible d'une erreur, sans point final (la phrase en ajoute un). */
+function reasonOf(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.trim().replace(/\.+$/, '') || 'erreur inconnue';
+}

@@ -2,13 +2,15 @@ import { Component, computed, inject } from '@angular/core';
 import { ForecastService } from './forecast/forecast.service';
 import { AppHeader } from './ui/app-header/app-header';
 import { BacklogCard } from './ui/backlog-card/backlog-card';
+import { PdfExportService } from './ui/export-pdf/pdf-export.service';
 import { ForecastPanel } from './ui/forecast-panel/forecast-panel';
 import { TargetCard } from './ui/target-card/target-card';
 import { VelocityCard } from './ui/velocity-card/velocity-card';
 
 /**
  * Écran principal : saisies à gauche, prévision à droite ; sous le bandeau, la raison d'un import
- * refusé (E05-REQ-08), jusqu'au prochain changement de la Prévision.
+ * refusé (E05-REQ-08), jusqu'au prochain changement de la Prévision, et celle d'un export PDF
+ * échoué (E05-REQ-26), jusqu'au prochain export.
  * Aucun style de composant : toute la feuille de style est dans `styles.css`, pour respecter
  * la CSP sans `'unsafe-inline'`.
  */
@@ -19,6 +21,9 @@ import { VelocityCard } from './ui/velocity-card/velocity-card';
 })
 export class App {
   private readonly importRefusal = inject(ForecastService).importRefusal;
+
+  /** Raison d'un export PDF échoué, ou `null`. */
+  protected readonly pdfExportError = inject(PdfExportService).error;
 
   /** Zéro ou un refus : suivi par son `id`, l'alerte est recréée à chaque refus, même raison comprise. */
   protected readonly importRefusals = computed(() => {

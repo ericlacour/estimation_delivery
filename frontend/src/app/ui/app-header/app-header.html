@@ -72,12 +72,28 @@
           >
             <b>JSON</b> — prévision rejouable
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="export-menu-item"
+            [attr.aria-disabled]="canExportPdf() ? null : 'true'"
+            [attr.aria-describedby]="canExportPdf() ? null : 'export-pdf-reason'"
+            (click)="openPdfDialog()"
+          >
+            <b>PDF</b> — pour la direction de programme
+          </button>
+          @if (!canExportPdf()) {
+            <p id="export-pdf-reason" class="export-menu-reason" data-testid="export-pdf-reason">
+              Complétez la prévision pour l'exporter en PDF.
+            </p>
+          }
         </div>
       }
     </div>
   </div>
 </div>
 <app-help-dialog #help />
+<app-export-pdf-dialog />
 <dialog
   #confirmDialog
   tabindex="-1"

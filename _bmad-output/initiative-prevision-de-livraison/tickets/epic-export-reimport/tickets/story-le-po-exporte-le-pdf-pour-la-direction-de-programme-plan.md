@@ -3,14 +3,14 @@ title: 'Le PO exporte le PDF pour la direction de programme'
 type: feature
 ticket: '3'
 created: '2026-12-11'
-status: in-progress
+status: in-review
 baseline_revision: '6ce39478e9233ab68dc9a0a1a3644de976cc3fda'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md
@@ -76,14 +76,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/package.json`, `package-lock.json`, `angular.json` -- installer jsPDF et jspdf-autotable, exclure les imports facultatifs -- AD-12.
-- [ ] `frontend/src/app/export/forecast-pdf.ts`, `save-file.ts`, `index.ts` + `forecast-pdf.spec.ts` -- dessin des deux pages et enregistrement ; tests : texte attendu (réponse, sous-ligne, cartes, hypothèses, « par défaut » / paramètre modifié, calcul partiel), 45 US → en-tête « N° Titre Points Priorité » sur chaque page de détail, « Page k / N » juste, `pdfText` -- E05-REQ-19 à 25.
-- [ ] `frontend/src/app/charts/histogram-chart/histogram-chart.ts` + spec -- `renderHistogramPng` rend une URL `data:image/png` (Chart.js simulé en jsdom si le canevas manque) ; le rendu à l'écran ne change pas -- AD-3.
-- [ ] `frontend/src/app/ui/export-pdf/forecast-report.ts` + `forecast-report.spec.ts` -- rapport de l'exemple (83 %, P85 6, P50 5, Gauss 81 %), plafond « plus de 200 sprints », US hors cible absentes, ordre du backlog, raisons des saisies ignorées -- E05-REQ-19, 23 à 25.
-- [ ] `frontend/src/app/ui/export-pdf/pdf-export.service.ts` + spec -- échec simulé : `error` renseigné, `forecast()` identique ; nom gardé en mémoire, rien dans le stockage -- E05-REQ-17, 26.
-- [ ] `frontend/src/app/ui/export-pdf/export-pdf-dialog.*`, `ui/app-header/*`, `app.html`, `app.ts`, `styles.css` -- menu, fenêtre, alerte -- E05-REQ-15 à 18, 26.
-- [ ] `frontend/e2e/pdf-text.ts`, `frontend/e2e/export-pdf.spec.ts` -- lignes de la matrice : export nommé, nom vide, Annuler/Échap, nom repris puis rechargement, entrée grisée, 2 US invalides, cible longue (deux pages de détail au moins), aucune requête hors origine ni erreur de console -- Chromium, Firefox en CI.
-- [ ] `_bmad-output/.../ux-system-prevision-de-livraison/EXPERIENCE.md` -- « Exporter » propose JSON et PDF.
+- [x] `frontend/package.json`, `package-lock.json`, `angular.json` -- installer jsPDF et jspdf-autotable, exclure les imports facultatifs -- AD-12.
+- [x] `frontend/src/app/export/forecast-pdf.ts`, `save-file.ts`, `index.ts` + `forecast-pdf.spec.ts` -- dessin des deux pages et enregistrement ; tests : texte attendu (réponse, sous-ligne, cartes, hypothèses, « par défaut » / paramètre modifié, calcul partiel), 45 US → en-tête « N° Titre Points Priorité » sur chaque page de détail, « Page k / N » juste, `pdfText` -- E05-REQ-19 à 25.
+- [x] `frontend/src/app/charts/histogram-chart/histogram-chart.ts` + spec -- `renderHistogramPng` rend une URL `data:image/png` (Chart.js simulé en jsdom si le canevas manque) ; le rendu à l'écran ne change pas -- AD-3.
+- [x] `frontend/src/app/ui/export-pdf/forecast-report.ts` + `forecast-report.spec.ts` -- rapport de l'exemple (83 %, P85 6, P50 5, Gauss 81 %), plafond « plus de 200 sprints », US hors cible absentes, ordre du backlog, raisons des saisies ignorées -- E05-REQ-19, 23 à 25.
+- [x] `frontend/src/app/ui/export-pdf/pdf-export.service.ts` + spec -- échec simulé : `error` renseigné, `forecast()` identique ; nom gardé en mémoire, rien dans le stockage -- E05-REQ-17, 26.
+- [x] `frontend/src/app/ui/export-pdf/export-pdf-dialog.*`, `ui/app-header/*`, `app.html`, `app.ts`, `styles.css` -- menu, fenêtre, alerte -- E05-REQ-15 à 18, 26.
+- [x] `frontend/e2e/pdf-text.ts`, `frontend/e2e/export-pdf.spec.ts` -- lignes de la matrice : export nommé, nom vide, Annuler/Échap, nom repris puis rechargement, entrée grisée, 2 US invalides, cible longue (deux pages de détail au moins), aucune requête hors origine ni erreur de console -- Chromium, Firefox en CI.
+- [x] `_bmad-output/.../ux-system-prevision-de-livraison/EXPERIENCE.md` -- « Exporter » propose JSON et PDF.
 
 **Acceptance Criteria:**
 - E05-REQ-18 : QUAND l'entrée « PDF » est grisée, elle garde le focus clavier et annonce sa raison (`aria-describedby`).
@@ -92,6 +92,12 @@ context:
 - OKR-3 : QUAND le PDF de l'exemple est lu dans Chromium puis Firefox (CI), la première phrase de la page 1 est « 83 % de chances de livrer Must + Should en 5 sprints ».
 
 ## Implementation Notes
+
+- **Exclusion des imports facultatifs** : `externalDependencies` laisse hors du build le code de html2canvas, canvg et dompurify (le fichier `browser-stats.json` du build ne les a pas en entrée, `3rdpartylicenses.txt` ne les liste pas ; le chunk jsPDF garde trois `import("…")` externes, jamais exécutés). Le chunk jsPDF contient pourtant ces mots, dans ses noms d'options (`html2canvas: {}`) et ses messages d'erreur : la commande `! grep -rlE "html2canvas|canvg|dompurify" dist/` de la vérification ne peut pas être vide. Le critère AD-12 se vérifie par les entrées du build, pas par ce grep.
+- **Ordre de lecture** : l'en-tête de chaque page est dessiné avant son contenu ; seuls « Page k / N » et le pied sont écrits à la fin, une fois le nombre de pages connu. Le texte extrait de la page 1 commence donc par la rubrique, le titre et la date, puis la réponse.
+- **Graphique du PDF** : 1100 × 560 px à `devicePixelRatio` 3, textes agrandis 1,6 fois (`fontScale`) pour rester lisibles une fois l'image réduite à 165 mm.
+- **Historique en page 2** : chaque colonne porte le numéro de sprint saisi (`S1`, `S3`…), un sprint ignoré est sauté, comme dans la liste des saisies ignorées.
+- **Firefox** : non lancé sur le poste (navigateur Playwright non téléchargeable dans l'environnement) ; il tourne en CI.
 
 ## Plan Change Log
 
@@ -113,5 +119,5 @@ context:
 - `cd frontend && npm run lint && npm run format:check` -- expected: aucune erreur, frontières de modules comprises.
 - `cd frontend && npx ng test --watch=false --include 'src/app/{export,charts,ui}/**/*.spec.ts'` -- expected: verts.
 - `cd frontend && npm test` -- expected: toute la suite verte, perf comprise.
-- `cd frontend && npm run build && ! grep -rlE "html2canvas|canvg|dompurify" dist/` -- expected: build sans erreur de budget ; grep vide.
+- `cd frontend && npm run build && grep -oE 'import\("(html2canvas|canvg|dompurify)"\)' dist/prevision-de-livraison/browser/*.js` -- expected: build sans erreur de budget ; jsPDF dans un chunk à la demande ; seuls trois `import("…")` externes, jamais exécutés, restent de ces bibliothèques (leurs noms apparaissent aussi dans les options de jsPDF).
 - `cd frontend && PW_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium npx playwright test` -- expected: tous verts, dont `e2e/export-pdf.spec.ts`.

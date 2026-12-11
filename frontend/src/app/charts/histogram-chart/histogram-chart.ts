@@ -55,6 +55,8 @@ const TEXT_TINTED = '#4A3A3F';
 const FONT_FAMILY = 'Aptos, "Aptos Display", Arial, Helvetica, sans-serif';
 /** Résolution minimale du dessin (AD-3). */
 const MIN_PIXEL_RATIO = 3;
+/** Textes de l'image du PDF : lisibles une fois l'image réduite à 165 mm de large. */
+const PDF_FONT_SCALE = 1.6;
 
 export interface ChartData {
   /** Étiquettes de l'axe : le nombre de sprints, ou « plus de 200 » au plafond. */
@@ -104,7 +106,17 @@ export class HistogramChart {
 
   constructor() {
     afterNextRender(() => {
-      this.chart = new Chart(this.canvas().nativeElement, this.configuration(this.data()));
+      const reducedMotion =
+        typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.chart = new Chart(
+        this.canvas().nativeElement,
+        histogramConfiguration(this.data(), {
+          responsive: true,
+          animation: !reducedMotion,
+          devicePixelRatio: Math.max(MIN_PIXEL_RATIO, globalThis.devicePixelRatio ?? 1),
+          sprintsOf: (item) => this.sprintsOf(item),
+        }),
+      );
     });
     effect(() => {
       const data = this.data();
@@ -136,88 +148,142 @@ export class HistogramChart {
     const beyond = item.datasetIndex === 0 ? data.cappedTrials > 0 : data.gaussBeyondCap > 0;
     return beyond ? `${formatSprints(sprints)} ou plus` : formatSprints(sprints);
   }
+}
 
-  private configuration(data: ChartData): ChartConfiguration<HistogramType, number[], string> {
-    const reducedMotion =
-      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return {
-      type: 'bar',
-      data: {
-        labels: data.labels,
-        datasets: [
-          {
-            type: 'bar',
-            label: 'Monte Carlo',
-            data: data.shares,
-            backgroundColor: data.colors,
-            borderRadius: 4,
-            maxBarThickness: 34,
-            // Dessinées en premier : la courbe Gauss passe au-dessus.
-            order: 2,
-          },
-          {
-            type: 'line',
-            label: 'Loi de Gauss',
-            data: data.gauss,
-            borderColor: CAVALIER,
-            backgroundColor: CAVALIER,
-            borderDash: [6, 4],
-            borderWidth: 2.5,
-            pointRadius: 4,
-            pointStyle: 'rectRot',
-            // Segments droits : des probabilités par sprint entier, sans lissage qui dépasse.
-            tension: 0,
-            order: 1,
-          },
-        ],
-      },
-      plugins: [deadlinePlugin(data)],
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        devicePixelRatio: Math.max(MIN_PIXEL_RATIO, globalThis.devicePixelRatio ?? 1),
-        animation: reducedMotion ? false : { duration: 220 },
-        layout: { padding: { top: 22, right: 8 } },
-        font: { family: FONT_FAMILY },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              title: (items) => this.sprintsOf(items[0]),
-              label: (item) => {
-                const share = `${String(item.parsed.y).replace('.', ',')}\u00a0%`;
-                const sprints = this.sprintsOf(item);
-                return item.datasetIndex === 0
-                  ? `Monte Carlo : ${share} des tirages finissent en ${sprints}`
-                  : `Loi de Gauss : ${share} de chances de finir en ${sprints}`;
-              },
-            },
-          },
+/** Options du dessin : à l'écran, ou en image pour le PDF. */
+export interface HistogramOptions {
+  /** Taille suivant le conteneur (écran), ou fixée par le canevas (image). */
+  readonly responsive: boolean;
+  readonly animation: boolean;
+  readonly devicePixelRatio: number;
+  /** Agrandissement des textes : l'image du PDF est réduite à l'impression. */
+  readonly fontScale?: number;
+  /** Nombre de sprints du point survolé, pour l'infobulle. */
+  readonly sprintsOf?: (item: { datasetIndex: number; dataIndex: number }) => string;
+}
+
+/**
+ * Configuration Chart.js de l'histogramme, partagée par le composant et l'image du PDF : barres
+ * Monte Carlo, courbe Gauss pointillée, trait de l'échéance.
+ */
+export function histogramConfiguration(
+  data: ChartData,
+  options: HistogramOptions,
+): ChartConfiguration<HistogramType, number[], string> {
+  const scale = options.fontScale ?? 1;
+  const sprintsOf =
+    options.sprintsOf ??
+    ((item: { dataIndex: number }) => formatSprints(data.sprints[item.dataIndex]));
+  return {
+    type: 'bar',
+    data: {
+      labels: data.labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Monte Carlo',
+          data: data.shares,
+          backgroundColor: data.colors,
+          borderRadius: 4,
+          maxBarThickness: 34 * scale,
+          // Dessinées en premier : la courbe Gauss passe au-dessus.
+          order: 2,
         },
-        scales: {
-          x: {
-            grid: { display: false },
-            ticks: { color: TEXT_TINTED, font: { family: FONT_FAMILY, size: 12 } },
-            title: {
-              display: true,
-              text: 'Nombre de sprints pour livrer la cible',
-              color: TEXT_DISCREET,
-              font: { family: FONT_FAMILY, size: 12 },
-            },
-          },
-          y: {
-            beginAtZero: true,
-            grid: { color: GRID },
-            border: { display: false },
-            ticks: {
-              color: TEXT_DISCREET,
-              font: { family: FONT_FAMILY, size: 11 },
-              callback: (value) => `${value}\u00a0%`,
+        {
+          type: 'line',
+          label: 'Loi de Gauss',
+          data: data.gauss,
+          borderColor: CAVALIER,
+          backgroundColor: CAVALIER,
+          borderDash: [6 * scale, 4 * scale],
+          borderWidth: 2.5 * scale,
+          pointRadius: 4 * scale,
+          pointStyle: 'rectRot',
+          // Segments droits : des probabilités par sprint entier, sans lissage qui dépasse.
+          tension: 0,
+          order: 1,
+        },
+      ],
+    },
+    plugins: [deadlinePlugin(data, scale)],
+    options: {
+      responsive: options.responsive,
+      maintainAspectRatio: false,
+      devicePixelRatio: options.devicePixelRatio,
+      animation: options.animation ? { duration: 220 } : false,
+      layout: { padding: { top: 22 * scale, right: 8 * scale } },
+      font: { family: FONT_FAMILY },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: (items) => sprintsOf(items[0]),
+            label: (item) => {
+              const share = `${String(item.parsed.y).replace('.', ',')}\u00a0%`;
+              const sprints = sprintsOf(item);
+              return item.datasetIndex === 0
+                ? `Monte Carlo : ${share} des tirages finissent en ${sprints}`
+                : `Loi de Gauss : ${share} de chances de finir en ${sprints}`;
             },
           },
         },
       },
-    };
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: TEXT_TINTED, font: { family: FONT_FAMILY, size: 12 * scale } },
+          title: {
+            display: true,
+            text: 'Nombre de sprints pour livrer la cible',
+            color: TEXT_DISCREET,
+            font: { family: FONT_FAMILY, size: 12 * scale },
+          },
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: GRID },
+          border: { display: false },
+          ticks: {
+            color: TEXT_DISCREET,
+            font: { family: FONT_FAMILY, size: 11 * scale },
+            callback: (value) => `${value}\u00a0%`,
+          },
+        },
+      },
+    },
+  };
+}
+
+/**
+ * Image PNG de l'histogramme pour le PDF (AD-3, AD-12) : canevas détaché, sans animation, dessiné
+ * avec `devicePixelRatio` 3, puis libéré. Rend une URL `data:image/png`.
+ */
+export function renderHistogramPng(
+  document: Document,
+  result: ForecastResult,
+  widthPx: number,
+  heightPx: number,
+): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = widthPx;
+  canvas.height = heightPx;
+  const chart = new Chart(
+    canvas,
+    histogramConfiguration(toChartData(result), {
+      responsive: false,
+      animation: false,
+      devicePixelRatio: MIN_PIXEL_RATIO,
+      fontScale: PDF_FONT_SCALE,
+    }),
+  );
+  try {
+    const image = chart.toBase64Image('image/png', 1);
+    if (!image.startsWith('data:image/png')) {
+      throw new Error("le graphique n'a pas pu être dessiné");
+    }
+    return image;
+  } finally {
+    chart.destroy();
   }
 }
 
@@ -225,7 +291,7 @@ export class HistogramChart {
 const deadlineOf = new WeakMap<Chart, ChartData>();
 
 /** Trait vertical Violine après la barre de l'échéance, avec son étiquette. */
-function deadlinePlugin(initial: ChartData): Plugin<HistogramType> {
+function deadlinePlugin(initial: ChartData, scale = 1): Plugin<HistogramType> {
   return {
     id: 'deadlineMarker',
     afterDatasetsDraw(chart) {
@@ -243,16 +309,16 @@ function deadlinePlugin(initial: ChartData): Plugin<HistogramType> {
       const ctx = chart.ctx;
       ctx.save();
       ctx.strokeStyle = VIOLINE;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.5 * scale;
       ctx.beginPath();
-      ctx.moveTo(lineX, area.top - 14);
+      ctx.moveTo(lineX, area.top - 14 * scale);
       ctx.lineTo(lineX, area.bottom);
       ctx.stroke();
       ctx.fillStyle = VIOLINE;
-      ctx.font = `700 12px ${FONT_FAMILY}`;
+      ctx.font = `700 ${12 * scale}px ${FONT_FAMILY}`;
       ctx.textAlign = onLeft ? 'right' : 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, onLeft ? lineX - 6 : lineX + 6, area.top - 8);
+      ctx.fillText(label, onLeft ? lineX - 6 * scale : lineX + 6 * scale, area.top - 8 * scale);
       ctx.restore();
     },
   };

@@ -1,0 +1,33 @@
+<dialog
+  #dialog
+  tabindex="-1"
+  class="modal confirm-dialog export-pdf-dialog"
+  aria-labelledby="export-pdf-title"
+  data-testid="export-pdf-dialog"
+  (click)="onDialogClick($event)"
+  (keydown.escape)="cancel()"
+  (close)="onClosed()"
+>
+  <div class="modal-box">
+    <h2 id="export-pdf-title">Exporter en PDF</h2>
+    <label class="field-label field-label-first" for="export-pdf-team">Équipe et projet</label>
+    <input
+      #nameInput
+      id="export-pdf-team"
+      type="text"
+      autocomplete="off"
+      [attr.maxlength]="maxLength"
+      aria-describedby="export-pdf-hint"
+      (keydown.enter)="onEnter($event)"
+    />
+    <p id="export-pdf-hint" class="hint">
+      Facultatif. Repris au prochain export tant que l'onglet reste ouvert.
+    </p>
+    <div class="tools">
+      <button type="button" class="button button-primary" (click)="save()">
+        Enregistrer le PDF
+      </button>
+      <button type="button" class="button" (click)="cancel()">Annuler</button>
+    </div>
+  </div>
+</dialog>
