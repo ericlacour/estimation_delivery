@@ -3,8 +3,8 @@ title: 'Le PDF de la direction de programme reste lisible dans les cas limites'
 type: bugfix
 ticket: '1'
 created: '2026-12-11'
-status: draft
-baseline_revision: ''
+status: in-progress
+baseline_revision: 'f81f60560f622f3b1525fd2b1ff3fc73e374dee1'
 route: full
 route_source: auto
 risk: medium
