@@ -8,7 +8,7 @@ okrs: [OKR-3]
 invariants: [INV-1, INV-2, INV-5, INV-6, INV-11, INV-12]
 context: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, frontend/src/app/export/adr-pdf-dessine-par-jspdf.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/mockups/pdf-direction-de-programme.html, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md]
 after: [1]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -90,5 +90,5 @@ Verify: Avec `npm run preview`, charger l'exemple, cliquer « Exporter » puis �
 
 ## Notes
 
-- Decision: 2026-12-11 — le texte du PDF est en Helvetica, et l'espace fine insécable est remplacée par une espace normale (AD-12) ; le contrat UX, qui dit Aptos, cède sur ce point.
-- Assumption: le texte de remplacement du graphique n'est pas exigé dans le PDF lui-même : le contrat UX le demande, mais jsPDF ne le porte que partiellement ; les chiffres sont déjà écrits en texte à côté.
+- Decision: 2026-12-11 — le texte du PDF est en Helvetica, et l'espace fine insécable est remplacée par une espace normale (AD-12) ; le contrat UX, qui dit Aptos, cède sur ce point. Confirmé par le PO.
+- Decision: 2026-12-11 — le texte de remplacement du graphique n'est pas exigé dans le PDF : jsPDF ne produit pas de PDF balisé, et les chiffres sont déjà écrits en texte à côté. Écart au contrat UX accepté par le PO.
