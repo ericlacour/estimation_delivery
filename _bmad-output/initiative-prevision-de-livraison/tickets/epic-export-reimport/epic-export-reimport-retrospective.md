@@ -53,7 +53,7 @@ Sources : vues d'ensemble calculées ici ; revue du diff de code `d8780e6..4a539
 | G3 | **Fichier le plus gros de l'application.** `export/forecast-pdf.ts` : 644 lignes, toutes de 5.3 ; il dessine les deux pages et ajuste les textes. La taille se justifie (mise en page à la main), mais les débordements trouvés (S3) sont tous dans ce fichier, et la hauteur des blocs n'y est jamais contrôlée. | `git_evidence.py` plage 5.3 ; `forecast-pdf.ts` | corriger dans A1 (gardes de hauteur), pas de découpage |
 | G4 | **Test unitaire qui dépend du dossier e2e.** `forecast-pdf.spec.ts` importe `../../../e2e/pdf-text`. | `src/app/export/forecast-pdf.spec.ts:1` | accepter (extracteur partagé voulu) |
 | G5 | **Promesse du pied du PDF non tenue (réconciliation de spécification).** Le pied dit « Le fichier JSON de la même date permet de rejouer la prévision ». Or le PDF est daté du jour de l'export PDF, `exportedAt` n'est pas lu, et aucun JSON n'est produit avec lui. Pour une prévision réimportée ou un PDF sans export JSON le même jour, ce fichier n'existe pas. Le texte vient du contrat UX ; c'est donc la spécification qui suppose un geste que l'outil n'assure pas, à la frontière 5.1 × 5.3. | `forecast-report.ts:71,107,150` ; contrat UX `ux-epic-pdf-direction-de-programme/EXPERIENCE.md:54` | corriger : décision A3 |
-| G6 | **Done when, dernier point non vérifié.** « Sur le site Render, l'export puis le réimport de l'exemple redonnent les mêmes P50, P85 et probabilités » : rien dans les plans ni les commits ne le constate ; le bac à sable n'a pas accès à Render. | [epic](epic-export-reimport.md), Done when ; plans 5.1 à 5.3, Verification | vérification ouverte A5 |
+| G6 | **Done when, dernier point non vérifié.** « Sur le site Render, l'export puis le réimport de l'exemple redonnent les mêmes P50, P85 et probabilités » : rien dans les plans ni les commits ne le constate ; le bac à sable n'a pas accès à Render. | [epic](epic-export-reimport.md), Done when ; plans 5.1 à 5.3, Verification | **fait** : aller-retour constaté sur Render par l'utilisateur le 2026-12-11 (A5) |
 
 ### Revue du code (frontières entre stories)
 
@@ -109,7 +109,7 @@ Parcours ajoutés pour la rétrospective, aux frontières entre stories qu'aucun
 | B2. Même brouillon v9 → import d'un fichier refusé (`invalide-v2-tirages.json`) | 5.2 × 5.1 | brouillon v9 intact ; deux alertes à la fois : le refus d'import et l'avertissement du brouillon |
 | C. Import de l'exemple v1 `valide-moscow.json` → PDF nommé « Équipe Ω — 東京 “Atlas” 🚀 » | 5.1 × 5.3 | conversion v1 → v2 puis PDF sans erreur ; calcul partiel signalé ; titre rendu « Équipe ? - ?? "Atlas" ? » (constat S1) |
 
-Non exercé : Firefox en local (navigateur non installable ici ; la CI le couvre) ; le site Render (le dernier point du `Done when`, voir verdict).
+Non exercé ici : Firefox en local (navigateur non installable ; la CI le couvre). Le site Render a été contrôlé par l'utilisateur le 2026-12-11 (A5) : « Render OK ».
 
 ## Previous-retro follow-through
 
@@ -146,7 +146,7 @@ Toutes les actions sont **proposées** : la rétrospective n'en applique aucune.
 | A2 | Faire garder AD-12 par le lint : `no-restricted-imports` sur `jspdf` et `jspdf-autotable` hors `export`, et import en valeur interdit (seul `import()` dynamique) ; abaisser le budget `initial` d'Angular sous la somme main + jsPDF. | V3, G1 | Winston pour le texte d'AD-12, dev pour la règle | remédiation + réconciliation |
 | A3 | Décider le pied du PDF et sa date. Options : (a) le PDF reprend `exportedAt` quand la Prévision vient d'un fichier, et le pied dit « Exportez la prévision en JSON le même jour pour pouvoir la rejouer » ; (b) « Enregistrer le PDF » enregistre aussi le JSON du jour ; (c) le pied cite la graine et la date au lieu d'un fichier. Puis mettre à jour le contrat UX, l'epic et le code (dans A1). Revoir au passage S6 (durée de vie de l'alerte d'échec PDF). | G5, S6 | PO (Sofia) avec Sally, puis dev | réconciliation de spécification |
 | A4 | Décider si la ligne du N saisi hors cible doit apparaître dans la comparaison du PDF, puisque le JSON ne la redonne pas. Options : la retirer du PDF, ou l'y marquer « ligne de session ». Une option `schemaVersion` 3 est écartée sauf demande explicite. | S4 | PO (Sofia) | réconciliation de spécification |
-| A5 | Sur le site Render, après la fusion de cette rétrospective, charger l'exemple, exporter le JSON, « Nouvelle prévision », réimporter : P85 6, P50 5, 83 % ; Gauss 81 %. Le faire sous Chrome et sous Firefox, puis exporter le PDF. | G6, Done when | utilisateur | vérification ouverte |
+| A5 | Sur le site Render, après la fusion de cette rétrospective, charger l'exemple, exporter le JSON, « Nouvelle prévision », réimporter : P85 6, P50 5, 83 % ; Gauss 81 %. Le faire sous Chrome et sous Firefox, puis exporter le PDF. | G6, Done when | utilisateur | **fait le 2026-12-11** : « Render OK » |
 | A6 | Compléter l'[ADR d'AD-12](../../../../frontend/src/app/export/adr-pdf-dessine-par-jspdf.md) : les caractères hors Latin-1 deviennent « ? », œ et Œ deviennent oe et OE, et les imports de `html2canvas`, `canvg` et `dompurify` restent nus tant que `doc.html` et le SVG ne servent pas. | S1, S8 | Winston | réconciliation |
 
 ### Reportés
@@ -180,20 +180,17 @@ Les autres décisions des plans (menu « Exporter » sans `popover`, composant d
 
 ## Acceptance verdict
 
-**accepted-with-open-items** — critères **déclarés** (Requirements, Invariants, OKR et Done when du fichier de l'epic). **Verdict de la grille, non confirmé** : l'utilisateur n'a pas répondu à la question du verdict.
+**accepted-with-open-items** — critères **déclarés** (Requirements, Invariants, OKR et Done when du fichier de l'epic). L'utilisateur a passé la question du verdict, puis a confirmé l'aller-retour sur Render (« Render OK », 2026-12-11), seule réserve qui pouvait le faire basculer en refus. Les réserves restantes sont des constats suivis, pas des critères manqués.
 
 - **Tickets** : 5.1, 5.2 et 5.3 finis (`built`), `pending_tickets` vide.
 - **Requirements** : E05-REQ-01 à 26 couvertes par le trace, chacune avec des tests Vitest ou Playwright verts ; parcours croisés A, B, B2 et C conformes.
 - **Invariants** : INV-6 à INV-10 et INV-12 tenus par les tests du JSON et du réseau. INV-1, INV-2, INV-5 et INV-11 sont tenus dans le PDF, avec des réserves de mise en page (S2) qui ne touchent pas l'exemple.
 - **OKR** : OKR-1 (aller-retour identique, Chromium et Firefox en CI) et OKR-3 (première phrase du PDF lue dans les deux navigateurs en CI) ont leur mesure outillée.
-- **Done when** : les quatre premiers points sont démontrés (tests, CI de `main` verte sous Chromium et Firefox, comportement observé). Le cinquième, sur Render, n'est **pas** démontré (G6) : c'est la réserve principale (A5).
+- **Done when** : les quatre premiers points sont démontrés (tests, CI de `main` verte sous Chromium et Firefox, comportement observé). Le cinquième, sur Render, est constaté par l'utilisateur le 2026-12-11 (A5).
 - **Constats ouverts** : aucun ne bloque. G5, S1, S2, S3, S4 et V1 à V4 sont suivis par A1 à A4 et A6.
-
-Si l'aller-retour échoue sur Render (A5), le verdict devient **rejected**.
 
 ## Open questions
 
-1. **Verdict** : confirmez-vous « accepté avec réserves », ou voulez-vous attendre le contrôle sur Render (A5) ?
-2. **Pied du PDF (A3)** : faut-il reprendre la date de l'export JSON dans le PDF, enregistrer le JSON avec le PDF, ou changer le texte du pied ?
-3. **Ligne du N saisi (A4)** : la retirer de la comparaison du PDF, ou la marquer comme ligne de session ?
-4. **Revue épinglée (L8)** : l'épinglage `review: quick` est-il un choix voulu (coût) ? Sa source n'est pas dans le dépôt.
+1. **Pied du PDF (A3)** : faut-il reprendre la date de l'export JSON dans le PDF, enregistrer le JSON avec le PDF, ou changer le texte du pied ?
+2. **Ligne du N saisi (A4)** : la retirer de la comparaison du PDF, ou la marquer comme ligne de session ?
+3. **Revue épinglée (L8)** : l'épinglage `review: quick` est-il un choix voulu (coût) ? Sa source n'est pas dans le dépôt.
