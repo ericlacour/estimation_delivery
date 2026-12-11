@@ -6,7 +6,7 @@ okrs: [OKR-3]
 invariants: [INV-1, INV-5, INV-6, INV-11, INV-12]
 context: [_bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/epic-export-reimport-retrospective.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/epic-export-reimport.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md, frontend/src/app/export/adr-pdf-dessine-par-jspdf.md, _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md]
 after: []
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -87,5 +87,6 @@ Verify: avec `npm run preview`, coller l'exemple, saisir un historique de 300 sp
 - Decision: 2026-12-11 — pied du PDF (action A3 de la rétrospective) : le texte change, l'outil n'enregistre pas de JSON avec le PDF. Choix du PO.
 - Decision: 2026-12-11 — date d'un PDF tiré d'un JSON réimporté (action A3) : la date du jour seule, comme aujourd'hui ; `exportedAt` reste hors du PDF. Choix du PO.
 - Decision: 2026-12-11 — ligne du N saisi (action A4) : retirée de la comparaison du PDF, gardée à l'écran, car un réimport du JSON ne la redonne pas. Choix du PO.
-- Assumption: l'action A6 (compléter l'ADR d'AD-12 sur le remplacement par « ? » et les imports nus de jsPDF) se fait dans cette story, car elle décrit REQ-02 et REQ-11.
-- Assumption: le refus d'un second export (REQ-09) ne grise pas l'entrée « PDF » ; il ignore le second clic tant que le premier export n'est pas fini.
+- Decision: 2026-12-11 — l'action A6 (compléter l'ADR d'AD-12 sur le remplacement par « ? » et les imports nus de jsPDF) se fait dans cette story, car elle décrit REQ-02 et REQ-11. Confirmé par le PO.
+- Decision: 2026-12-11 — le refus d'un second export (REQ-09) ne grise pas l'entrée « PDF » ; il ignore le second clic tant que le premier export n'est pas fini. Confirmé par le PO.
+- Decision: 2026-12-11 — story approuvée par le PO. Revue complète demandée à la construction (leçon L8 de la rétrospective E05).
