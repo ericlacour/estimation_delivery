@@ -14,7 +14,7 @@ import {
 import {
   DeliveryTarget,
   FEEDBACK_SIZES,
-  Forecast,
+  ForecastHazards,
   ForecastResult,
   ILLUSTRATIVE_FUTURES,
   MAX_SPRINTS,
@@ -90,11 +90,8 @@ export interface IgnoredInputs {
   readonly sprints: number;
 }
 
-/** Run et feedback réglés par le PO (E03), tels que la Prévision les garde. */
-export type Hazards = Pick<Forecast, 'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'>;
-
-/** Ni run ni feedback : les chiffres d'avant l'epic E03. */
-export const NO_HAZARDS: Hazards = { runStartPercent: 0, runEndPercent: 0, feedbackPerReview: 0 };
+/** Run et feedback réglés par le PO (E03), définis par `model`. */
+export type Hazards = ForecastHazards;
 
 /** Run et feedback seuls, lus dans une Prévision (ou des réglages). */
 export function hazardsOf(source: Hazards): Hazards {

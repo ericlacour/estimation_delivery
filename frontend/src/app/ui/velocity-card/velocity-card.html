@@ -103,7 +103,7 @@
         [max]="slider.max"
         [value]="slider.value"
         [attr.aria-valuetext]="slider.valueText"
-        [attr.aria-describedby]="slider.hint === null ? null : slider.id + '-hint'"
+        [attr.aria-describedby]="slider.describedBy"
         [style.--fill]="slider.fill"
         (input)="onHazardInput(slider, hazardInput.value)"
       />

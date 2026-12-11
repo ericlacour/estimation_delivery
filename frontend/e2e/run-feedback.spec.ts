@@ -106,7 +106,9 @@ test('E03-REQ-01 à 04 : trois curseurs sous l’échéance, à zéro, réglable
   await expect(sliderValue(page, 'feedback')).toHaveText('1,5 US');
   await card.getByRole('button', { name: '0,5 US de feedback en moins' }).click();
   await expect(sliderValue(page, 'feedback')).toHaveText('1 US');
-  await expect(card.getByRole('button', { name: '5 % de run au départ en moins' })).toBeEnabled();
+  await expect(
+    card.getByRole('button', { name: '5\u00a0% de run au départ en moins' }),
+  ).toBeEnabled();
 
   const before = await shownFigures(page);
   await page.reload();

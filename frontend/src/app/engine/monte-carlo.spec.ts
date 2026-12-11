@@ -330,8 +330,11 @@ describe('percentileFromCounts', () => {
 const EXPECTED_EXAMPLE = { p50: 5, p85: 6, chances: 0.9895 };
 
 /**
- * Règles de la fonction `simulate` de l'ébauche, écrites telles quelles avec le générateur avec
- * graine à la place de `Math.random` : le moteur doit rendre exactement les mêmes décomptes.
+ * Règles de la fonction `simulate` de l'ébauche (run interpolé, variation, plafond, feedback après
+ * un sprint non final), écrites sans optimisation avec le générateur avec graine. Les tirages
+ * suivent le moteur, pas l'ébauche : run tiré seulement s'il est réglé, Poisson par inversion, un
+ * tirage par US de feedback pour la cible et la taille (même loi des tirages). Contrôle que les
+ * optimisations du moteur ne changent aucun décompte.
  */
 function sketchWithHazards(input: MonteCarloInput): number[] {
   const { velocities, targetPoints, trials, maxSprints, seed, run, feedback } = input;
@@ -376,7 +379,7 @@ function sketchWithHazards(input: MonteCarloInput): number[] {
   return counts;
 }
 
-describe('simulateMonteCarlo suit les règles de l’ébauche (E03-REQ-05 à 10)', () => {
+describe('simulateMonteCarlo rend les décomptes de sa version écrite sans optimisation (E03-REQ-05 à 10)', () => {
   const cases: [string, Partial<MonteCarloInput>][] = [
     ['sans run ni feedback', {}],
     ['run 10 % → 30 %', { run: runOf(0.1, 0.3) }],

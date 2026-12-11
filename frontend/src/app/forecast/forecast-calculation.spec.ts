@@ -1,8 +1,7 @@
 import { parseVelocityHistory, validateBacklog } from '../backlog-import';
-import { MAX_SPRINTS, createExampleForecast } from '../model';
+import { MAX_SPRINTS, NO_HAZARDS, createExampleForecast } from '../model';
 import {
   Hazards,
-  NO_HAZARDS,
   buildComparison,
   buildResult,
   comparisonTargetsWithPoints,

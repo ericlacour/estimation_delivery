@@ -3,7 +3,7 @@ title: 'Le PO ajoute le run et le feedback à sa prévision'
 type: feature
 ticket: '1'
 created: '2026-12-11'
-status: in-review
+status: built
 baseline_revision: 'a1716519effaee0f59ab4cfef06d09e11476fb8e'
 route: full
 route_source: auto
@@ -103,6 +103,17 @@ context:
 - 2026-12-11 — E03-REQ-27 : le test au maximum échouait (730 à 880 ms, contre 500). Le PO a choisi deux seuils (voir la décision dans le bloc figé). Design Notes : Poisson par inversion au lieu du produit d'uniformes, un tirage par US de feedback. KEEP : aucun tirage de plus sans run ni feedback.
 
 ## Review Triage Log
+
+Passe 1 (lentille quick) — high 0, medium 3, low 3, false 0, maybe-false 0.
+
+| Verdict | Route | Constat | Preuve / action |
+|---|---|---|---|
+| low | defer | L'epic (E03-REQ-27) dit encore 500 ms sans exception | Vrai : `epic-run-et-sprint-reviews.md` ligne 72. Le code suit la décision du PO du bloc figé ; le ticket n'est pas modifié par le build. Note ajoutée à la story 3.2 ; reporté dans `deferred-work.md` pour mettre l'epic à jour. |
+| medium | patch | Repères des curseurs écrits en dur hors de `model` | Vrai : `[0, 10, 20, 30]`… Patch : repères calculés depuis `RUN_START_MAX`, `RUN_END_MAX`, `FEEDBACK_MAX`. La borne 0 répétée (HTML, store, format) : rejetée, bas risque, 0 est le plancher naturel d'un run et d'un feedback. |
+| medium | patch | Le curseur « Run au départ » n'a aucune description accessible | Vrai : `hint: null` donnait `aria-describedby` nul. Patch : `describedBy` pointe sur l'aide du run en fin de projet. |
+| low | patch | Espace normale avant « % » dans le nom des boutons − et + | Vrai. Patch : `formatRunPercent(RUN_STEP)` ; test Playwright mis à jour. |
+| low | patch | La spec « suit les règles de l'ébauche » compare le moteur à sa propre version | Vrai : les tirages suivent le moteur. Patch : titre et commentaire disent ce qui est contrôlé ; la loi des tailles reste vérifiée par la moyenne 7,25 et la taille unique. |
+| medium | patch | `NO_HAZARDS` et le type du run et du feedback définis deux fois | Vrai : `forecast-calculation.ts` et `forecast-format.ts`. Patch : une seule définition exportée par `model`, reprise par `createEmptyForecast` et par `forecast`. |
 
 ## Design Notes
 

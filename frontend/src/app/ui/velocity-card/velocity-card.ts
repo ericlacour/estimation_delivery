@@ -23,8 +23,10 @@ interface Tick {
 interface HazardSlider {
   readonly id: string;
   readonly label: string;
-  /** Aide sous le curseur ; le run au départ partage celle du run en fin de projet. */
+  /** Aide sous le curseur ; le run au départ n'en a pas : il partage celle du run en fin de projet. */
   readonly hint: string | null;
+  /** Id de l'aide qui décrit le curseur (`aria-describedby`). */
+  readonly describedBy: string;
   readonly max: number;
   readonly step: number;
   readonly value: number;
@@ -35,6 +37,11 @@ interface HazardSlider {
   readonly moreLabel: string;
   readonly ticks: readonly Tick[];
   readonly set: (value: number) => void;
+}
+
+/** 0, un tiers, deux tiers et le maximum du curseur. */
+function quarterTicks(max: number): number[] {
+  return [0, 1, 2, 3].map((third) => (max * third) / 3);
 }
 
 function ticksFor(values: readonly number[], min: number, max: number): Tick[] {
@@ -58,9 +65,10 @@ export class VelocityCard {
   protected readonly deadlineMax = DEADLINE_MAX;
   protected readonly ticks = ticksFor([2, 5, 10, 15, 20], DEADLINE_MIN, DEADLINE_MAX);
 
-  private readonly runStartTicks = ticksFor([0, 10, 20, 30], 0, RUN_START_MAX);
-  private readonly runEndTicks = ticksFor([0, 20, 40, 60], 0, RUN_END_MAX);
-  private readonly feedbackTicks = ticksFor([0, 1, 2, 3], 0, FEEDBACK_MAX);
+  // Quatre repères, de 0 au maximum de `model` : 0, 10, 20, 30 % ; 0, 20, 40, 60 % ; 0, 1, 2, 3.
+  private readonly runStartTicks = ticksFor(quarterTicks(RUN_START_MAX), 0, RUN_START_MAX);
+  private readonly runEndTicks = ticksFor(quarterTicks(RUN_END_MAX), 0, RUN_END_MAX);
+  private readonly feedbackTicks = ticksFor(quarterTicks(FEEDBACK_MAX), 0, FEEDBACK_MAX);
 
   protected readonly history = computed(() => this.service.forecast().velocityHistory);
   protected readonly errors = computed(() => this.service.velocity().errors);
@@ -100,14 +108,15 @@ export class VelocityCard {
         id: 'run-start',
         label: 'Run au départ',
         hint: null,
+        describedBy: 'run-end-hint',
         max: RUN_START_MAX,
         step: RUN_STEP,
         value: runStartPercent,
         text: formatRunPercent(runStartPercent),
         valueText: `${formatRunPercent(runStartPercent)} de run au départ`,
         fill: fill(runStartPercent, RUN_START_MAX),
-        lessLabel: `${RUN_STEP} % de run au départ en moins`,
-        moreLabel: `${RUN_STEP} % de run au départ en plus`,
+        lessLabel: `${formatRunPercent(RUN_STEP)} de run au départ en moins`,
+        moreLabel: `${formatRunPercent(RUN_STEP)} de run au départ en plus`,
         ticks: this.runStartTicks,
         set: (value) => this.store.setRunStart(value),
       },
@@ -115,14 +124,15 @@ export class VelocityCard {
         id: 'run-end',
         label: 'Run en fin de projet',
         hint: 'Part de la capacité prise par les correctifs et le support, du départ à la fin du projet.',
+        describedBy: 'run-end-hint',
         max: RUN_END_MAX,
         step: RUN_STEP,
         value: runEndPercent,
         text: formatRunPercent(runEndPercent),
         valueText: `${formatRunPercent(runEndPercent)} de run en fin de projet`,
         fill: fill(runEndPercent, RUN_END_MAX),
-        lessLabel: `${RUN_STEP} % de run en fin de projet en moins`,
-        moreLabel: `${RUN_STEP} % de run en fin de projet en plus`,
+        lessLabel: `${formatRunPercent(RUN_STEP)} de run en fin de projet en moins`,
+        moreLabel: `${formatRunPercent(RUN_STEP)} de run en fin de projet en plus`,
         ticks: this.runEndTicks,
         set: (value) => this.store.setRunEnd(value),
       },
@@ -130,6 +140,7 @@ export class VelocityCard {
         id: 'feedback',
         label: 'US de feedback par sprint review',
         hint: 'Nouvelles US en moyenne par sprint review.',
+        describedBy: 'feedback-hint',
         max: FEEDBACK_MAX,
         step: FEEDBACK_STEP,
         value: feedbackPerReview,

@@ -37,9 +37,7 @@ export function createEmptyForecast(): Forecast {
     target: { kind: 'must' },
     velocityHistory: '',
     deadline: DEFAULT_DEADLINE,
-    runStartPercent: 0,
-    runEndPercent: 0,
-    feedbackPerReview: 0,
+    ...NO_HAZARDS,
   };
 }
 
@@ -86,8 +84,11 @@ const EXPORT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Espace insécable avant « % », comme à l'écran. */
 const NBSP = '\u00a0';
 
-/** Run et feedback, ajoutés par la v3. */
-type ForecastHazards = Pick<Forecast, 'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'>;
+/** Run et feedback réglés par le PO, ajoutés par la v3 (E03). */
+export type ForecastHazards = Pick<
+  Forecast,
+  'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'
+>;
 
 /** Saisies communes aux versions 1 à 3 : tout sauf la version, les hypothèses de la v2 et la v3. */
 type ForecastInputs = Omit<
@@ -96,7 +97,11 @@ type ForecastInputs = Omit<
 >;
 
 /** Run et feedback d'une Prévision convertie depuis la v1 ou la v2 : à zéro, mêmes chiffres. */
-const NO_HAZARDS: ForecastHazards = { runStartPercent: 0, runEndPercent: 0, feedbackPerReview: 0 };
+export const NO_HAZARDS: ForecastHazards = {
+  runStartPercent: 0,
+  runEndPercent: 0,
+  feedbackPerReview: 0,
+};
 
 /**
  * Valide une Prévision contre `contract/forecast.schema.json`, champ par champ. Écrit à la main :

@@ -15,3 +15,6 @@
 - source_plan: `_bmad-output/backlog/story-le-pdf-reste-lisible-dans-les-cas-limites-plan.md`
   summary: Quand E03 ou E04 rendront des paramètres modifiables, décider où va le surplus de l'encadré des hypothèses : aujourd'hui, des paramètres plus hauts que le cadre sont coupés par « ... » (INV-5), et les hypothèses disparaissent sans marque si la place restante fait moins d'une ligne (INV-6).
   evidence: `drawHypotheses` et `cutBlocks` dans `frontend/src/app/export/forecast-pdf.ts` ; inatteignable tant que `modifiedParameters` est vide (revue du 2026-12-11, constat n° 1).
+- source_plan: `_bmad-output/initiative-prevision-de-livraison/tickets/epic-run-et-sprint-reviews/tickets/story-le-po-ajoute-le-run-et-le-feedback-a-sa-prevision-plan.md`
+  summary: Mettre à jour E03-REQ-27 dans l'epic « Run et sprint reviews » et dans la story 3.1 avec les deux seuils décidés par le PO (500 ms avec run 20 → 40 % et feedback 2, 1 500 ms curseurs au maximum).
+  evidence: L'epic (ligne 72) et la story disent encore 500 ms sans exception, alors que la CI applique les deux seuils depuis la décision du PO du 2026-12-11 ; le build ne modifie pas les tickets.
