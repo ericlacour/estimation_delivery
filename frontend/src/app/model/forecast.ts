@@ -83,6 +83,16 @@ export interface SprintShare {
   readonly share: number;
 }
 
+/** Moyennes du feedback sur les tirages d'une simulation Monte Carlo (E03-REQ-18). */
+export interface FeedbackAverages {
+  /** US de feedback tirées, par tirage. */
+  readonly stories: number;
+  /** Parmi elles, US classées dans la cible, par tirage. */
+  readonly storiesInTarget: number;
+  /** Points ajoutés à la cible par ces US, par tirage. */
+  readonly points: number;
+}
+
 /** Résultat d'une prévision : recalculé, jamais stocké. */
 export interface ForecastResult {
   readonly targetPoints: number;
@@ -98,6 +108,8 @@ export interface ForecastResult {
     readonly distribution: readonly SprintShare[];
     /** Tirages arrêtés au plafond sans avoir livré la cible. */
     readonly cappedTrials: number;
+    /** Moyennes du feedback par tirage (E03-REQ-18) ; toutes à 0 sans feedback. */
+    readonly feedback: FeedbackAverages;
   };
   /** Loi de Gauss de l'ébauche, sans run, feedback ni équipe (INV-2). */
   readonly gauss: {
