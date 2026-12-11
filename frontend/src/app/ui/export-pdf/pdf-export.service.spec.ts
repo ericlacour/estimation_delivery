@@ -88,6 +88,8 @@ describe('PdfExportService', () => {
 
   it('enregistre le PDF du jour et garde le nom en mémoire seulement (E05-REQ-16, 17)', async () => {
     TestBed.inject(ForecastStore).loadExample();
+    // Le brouillon est écrit par un effet : le vider avant de lire le stockage.
+    TestBed.tick();
     const forecast = TestBed.inject(ForecastService).forecast();
     const pdfExport = TestBed.inject(PdfExportService);
 
@@ -109,6 +111,8 @@ describe('PdfExportService', () => {
 
   it('rend la raison d’un échec sans changer la Prévision, effacée au prochain export (E05-REQ-26)', async () => {
     TestBed.inject(ForecastStore).loadExample();
+    // Le brouillon est écrit par un effet : le vider avant de lire le stockage.
+    TestBed.tick();
     const forecast = TestBed.inject(ForecastService).forecast();
     const draft = localStorage.getItem(DRAFT_KEY);
     const pdfExport = TestBed.inject(PdfExportService);
