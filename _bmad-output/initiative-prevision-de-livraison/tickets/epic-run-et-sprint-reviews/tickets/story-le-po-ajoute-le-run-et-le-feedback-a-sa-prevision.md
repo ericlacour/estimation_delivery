@@ -8,7 +8,7 @@ okrs: [OKR-1, OKR-2, OKR-5]
 invariants: [INV-1, INV-2, INV-3, INV-4, INV-6, INV-7, INV-8, INV-10]
 context: [_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html, _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, docs/ebauche/prevision-de-livraison.html, contract/forecast.schema.json, _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md]
 after: [epic-premiere-prevision, epic-export-reimport]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---

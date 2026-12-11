@@ -110,3 +110,4 @@ Vérification
 - Assumption: la comparaison des cibles calcule chaque ligne avec le run et le feedback (E03-REQ-12), comme la cible affichée, pour que la ligne de la cible et sa carte gardent les mêmes chiffres.
 - Assumption: le run et le feedback sont des saisies du PO, pas des paramètres du modèle : régler un curseur ne déclenche pas INV-5. Le point reporté de la story du PDF (paramètres modifiés qui débordent de l'encadré) reste sans objet dans E03.
 - Assumption: l'emplacement et le texte des ajouts (sous la carte Monte Carlo, une phrase) se décident à la construction de S2 selon EXPERIENCE.md ; pas de passage par Sally.
+- Decision: 2026-12-11 — stories 1 et 2 approuvées par le PO, avec les précisions ajoutées au détail (réglages gardés au rechargement, JSON hors bornes refusé, chiffres inchangés à zéro ; P85 sans aléas affiché, plafond de 200 sprints). Story 1 à risque élevé, story 2 à risque moyen.
