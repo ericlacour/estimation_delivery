@@ -73,8 +73,8 @@
         </figcaption>
       </figure>
       <ul class="hypotheses" aria-label="Hypothèses de la prévision" data-testid="hypotheses">
-        @for (hypothesis of hypotheses(); track hypothesis) {
-          <li class="tag">{{ hypothesis }}</li>
+        @for (hypothesis of hypotheses(); track hypothesis.text) {
+          <li class="tag" [attr.title]="hypothesis.title">{{ hypothesis.text }}</li>
         }
         <li class="tag tag-ok">{{ parametersLabel }}</li>
         <li class="gauss-note" data-testid="gauss-note">{{ gaussNote }}</li>

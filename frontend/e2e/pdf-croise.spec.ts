@@ -163,7 +163,7 @@ test('E05-REQ-13 : un brouillon plus récent gardé est remplacé par un import 
   await expect(backlogRows(page)).toHaveCount(4);
   await expect(notice).toHaveCount(0);
   await expect.poll(() => readDraft(page)).not.toBe(NEWER_DRAFT);
-  expect(JSON.parse((await readDraft(page))!)).toMatchObject({ schemaVersion: 2 });
+  expect(JSON.parse((await readDraft(page))!)).toMatchObject({ schemaVersion: 3 });
 });
 
 test('INV-9 : un import refusé laisse le brouillon plus récent intact, octet pour octet', async ({

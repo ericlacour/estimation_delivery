@@ -1655,6 +1655,12 @@ app-histogram-chart {
 
   .hypotheses {
     margin-top: 4px;
+    gap: 4px;
+  }
+
+  .hypotheses .tag {
+    padding: 2px 8px;
+    font-size: 11px;
   }
 }
 

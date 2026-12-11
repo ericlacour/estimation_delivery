@@ -333,9 +333,7 @@ export function buildComparison(input: {
 }): TargetComparisonRow[] {
   const { targets, current, deadline, velocities, backlogStoryCount, hazards, outputs } = input;
   return targets.map((row) => {
-    const output = outputs.get(
-      simulationKey(simulationTargetFor(row, backlogStoryCount, hazards)),
-    );
+    const output = outputs.get(simulationKey(simulationTargetFor(row, backlogStoryCount, hazards)));
     // Mêmes entrées que la carte Gauss : la ligne affichée a les mêmes chances qu'elle.
     const gauss = output
       ? computeGauss({ velocities, targetPoints: row.points, deadline, maxSprints: MAX_SPRINTS })

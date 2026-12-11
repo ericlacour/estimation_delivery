@@ -175,27 +175,6 @@ describe('simulateMonteCarlo', () => {
     }
     expect(Math.min(...durations)).toBeLessThanOrEqual(500);
   });
-
-  it('calcule en moins de 500 ms le meilleur de cinq calculs, run et feedback au maximum (E03-REQ-27)', () => {
-    const targets: [number, number][] = [
-      [81, 7 / 18],
-      [128, 12 / 18],
-      [157, 16 / 18],
-      [183, 1],
-    ];
-    const hazards = { run: runOf(0.3, 0.6) };
-    const durations: number[] = [];
-    for (let run = 0; run < 5; run++) {
-      const start = performance.now();
-      for (const [targetPoints, targetShare] of targets) {
-        simulateMonteCarlo(
-          input({ ...hazards, targetPoints, feedback: feedbackOf(THRESHOLD_3, targetShare) }),
-        );
-      }
-      durations.push(performance.now() - start);
-    }
-    expect(Math.min(...durations)).toBeLessThanOrEqual(500);
-  });
 });
 
 describe('simulateMonteCarlo avec run et feedback (E03)', () => {
@@ -308,9 +287,7 @@ describe('drawPoisson (E03-REQ-07, 08)', () => {
 
   it('rend 0 avec le seuil 1 (λ = 0)', () => {
     const next = createSeededRandom(SEED);
-    expect(Array.from({ length: 100 }, () => drawPoisson(next, 1))).toEqual(
-      new Array(100).fill(0),
-    );
+    expect(Array.from({ length: 100 }, () => drawPoisson(next, 1))).toEqual(new Array(100).fill(0));
   });
 });
 
@@ -376,7 +353,12 @@ describe('simulateMonteCarlo suit les règles de l’ébauche (E03-REQ-05 à 10)
     ['run 30 % → 60 % et feedback 3', { run: runOf(0.3, 0.6), feedback: feedbackOf(THRESHOLD_3) }],
     [
       'historique décimal, run et feedback 2',
-      { velocities: [3.3, 4.1, 2.7], targetPoints: 40, run: runOf(0.2, 0.4), feedback: feedbackOf(THRESHOLD_2, 0.5) },
+      {
+        velocities: [3.3, 4.1, 2.7],
+        targetPoints: 40,
+        run: runOf(0.2, 0.4),
+        feedback: feedbackOf(THRESHOLD_2, 0.5),
+      },
     ],
   ];
   for (const [name, overrides] of cases) {

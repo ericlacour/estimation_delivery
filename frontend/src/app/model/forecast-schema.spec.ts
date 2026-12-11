@@ -303,11 +303,11 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
   it('refuse un run ou un feedback hors des curseurs, avec sa raison (E03-REQ-22, INV-9)', () => {
     expect(parseForecast(readExample('invalide-v3-run-hors-bornes.json'))).toEqual({
       ok: false,
-      reason: 'le run au départ doit valoir de 0 à 30 %, par pas de 5 %',
+      reason: 'le run au départ doit valoir de 0 à 30\u00a0%, par pas de 5\u00a0%',
     });
     expect(parseForecast({ ...v3, runEndPercent: 62 })).toEqual({
       ok: false,
-      reason: 'le run en fin de projet doit valoir de 0 à 60 %, par pas de 5 %',
+      reason: 'le run en fin de projet doit valoir de 0 à 60\u00a0%, par pas de 5\u00a0%',
     });
     expect(parseForecast({ ...v3, feedbackPerReview: 1.2 })).toEqual({
       ok: false,

@@ -1,7 +1,21 @@
-import { pointsThreshold } from './points-threshold';
-import { SEEDED_RANDOM_INCREMENT, mulberry32 } from './seeded-random';
+import { ARITHMETIC_TOLERANCE, pointsThreshold } from './points-threshold';
 
 const TWO_POW_32 = 4294967296;
+
+/** Pas de l'état du générateur entre deux tirages (mulberry32, comme `createSeededRandom`). */
+const STATE_INCREMENT = 0x6d2b79f5;
+
+/**
+ * Tirage de mulberry32 à partir de l'état déjà avancé : mêmes entiers que `createSeededRandom`
+ * (vérifié par la spec, qui rejoue l'ébauche avec lui). Copie privée et non partagée : la boucle
+ * chaude garde l'état dans une variable locale, sans fermeture, et V8 l'optimise quels que soient
+ * les autres appelants du générateur (OKR-5, E03-REQ-27).
+ */
+function mulberry32(state: number): number {
+  let t = Math.imul(state ^ (state >>> 15), state | 1);
+  t = (t + Math.imul(t ^ (t >>> 7), t | 61)) ^ t;
+  return (t ^ (t >>> 14)) >>> 0;
+}
 
 /**
  * Run d'une simulation : part de la vélocité prise par les correctifs et le support, interpolée du
@@ -109,7 +123,7 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
 
   // Générateur de `createSeededRandom`, son état gardé ici : sans fermeture, la boucle est deux
   // fois plus rapide quand le run et le feedback empêchent de livrer (OKR-5). Chaque tirage :
-  // `state = (state + SEEDED_RANDOM_INCREMENT) >>> 0`, puis `mulberry32(state)`.
+  // `state = (state + STATE_INCREMENT) >>> 0`, puis `mulberry32(state)`.
   let state = seed >>> 0;
 
   for (let trial = 0; trial < trials; trial++) {
@@ -122,12 +136,12 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
       if (withRun) {
         // Avancement sur les points de la cible initiale, comme l'ébauche.
         const progress = done < targetPoints ? done / targetPoints : 1;
-        state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+        state = (state + STATE_INCREMENT) >>> 0;
         const factor = variationMin + (variationRange * mulberry32(state)) / TWO_POW_32;
         const share = (runStart + runSlope * progress) * factor;
         runShare = share < runCap ? share : runCap;
       }
-      state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+      state = (state + STATE_INCREMENT) >>> 0;
       const velocity = velocityValues[Math.floor((mulberry32(state) * count) / TWO_POW_32)];
       done += withRun ? velocity * (1 - runShare) : velocity;
       sprints++;
@@ -137,20 +151,21 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
         let product = 1;
         do {
           stories++;
-          state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+          state = (state + STATE_INCREMENT) >>> 0;
           product *= mulberry32(state) / TWO_POW_32;
         } while (product > poissonThreshold);
         feedbackStories += stories;
         for (let story = 0; story < stories; story++) {
-          state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+          state = (state + STATE_INCREMENT) >>> 0;
           if (mulberry32(state) / TWO_POW_32 < targetShare) {
-            state = (state + SEEDED_RANDOM_INCREMENT) >>> 0;
+            state = (state + STATE_INCREMENT) >>> 0;
             const size = sizes[Math.floor((mulberry32(state) * sizeCount) / TWO_POW_32)];
             scope += size;
             feedbackStoriesInTarget++;
             feedbackPoints += size;
-            // Le seuil d'arrêt suit le périmètre agrandi.
-            threshold = pointsThreshold(scope);
+            // Le seuil d'arrêt suit le périmètre agrandi : `pointsThreshold(scope)`, écrit ici pour
+            // ne pas partager la fonction avec les autres appelants (OKR-5).
+            threshold = scope - ARITHMETIC_TOLERANCE * (scope > 1 ? scope : 1);
           }
         }
       }

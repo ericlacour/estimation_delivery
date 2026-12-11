@@ -11,13 +11,7 @@ import {
   RUN_START_MAX,
   RUN_STEP,
 } from '../../model';
-import {
-  formatFeedback,
-  formatNumber,
-  formatRunPercent,
-  formatSprints,
-  spellOut,
-} from '../format';
+import { formatFeedback, formatNumber, formatRunPercent, formatSprints, spellOut } from '../format';
 
 /** Repère d'un curseur, sous le centre de la poignée (24 px) pour cette valeur. */
 interface Tick {

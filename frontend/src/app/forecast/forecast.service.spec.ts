@@ -995,7 +995,7 @@ describe('ForecastStore et ForecastService', () => {
         expect(rows.every((row) => row.monteCarlo !== null && row.gauss !== null)).toBe(true);
         expect(result.monteCarlo.p85).toBeGreaterThan(0);
       }
-      expect(durations.map(Math.round)).toEqual([]);
+      expect(Math.min(...durations)).toBeLessThanOrEqual(500);
     });
   });
 

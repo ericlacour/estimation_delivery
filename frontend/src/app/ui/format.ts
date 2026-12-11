@@ -67,7 +67,7 @@ export function formatFeedback(perReview: number): string {
   return `${formatNumber(perReview)} US`;
 }
 
-/** Hypothèse du run, à l'écran et dans le PDF, aussi à zéro (E03-REQ-21, 24). */
+/** Hypothèse du run, en entier : bulle de la pastille et PDF, aussi à zéro (E03-REQ-21, 24). */
 export function runHypothesis(hazards: {
   readonly runStartPercent: number;
   readonly runEndPercent: number;
@@ -75,7 +75,20 @@ export function runHypothesis(hazards: {
   return `Run : ${formatRunPercent(hazards.runStartPercent)} au départ, ${formatRunPercent(hazards.runEndPercent)} en fin de projet`;
 }
 
-/** Hypothèse du feedback, à l'écran et dans le PDF, aussi à zéro (E03-REQ-21, 24). */
+/** Pastille du run, courte pour tenir sous le graphique : « Run 10 % → 30 % ». */
+export function runTag(hazards: {
+  readonly runStartPercent: number;
+  readonly runEndPercent: number;
+}): string {
+  return `Run ${formatRunPercent(hazards.runStartPercent)} → ${formatRunPercent(hazards.runEndPercent)}`;
+}
+
+/** Pastille du feedback, courte : « Feedback 1,5 US par sprint ». */
+export function feedbackTag(feedbackPerReview: number): string {
+  return `Feedback ${formatFeedback(feedbackPerReview)} par sprint`;
+}
+
+/** Hypothèse du feedback, en entier : bulle de la pastille et PDF, aussi à zéro (E03-REQ-21, 24). */
 export function feedbackHypothesis(feedbackPerReview: number): string {
   return `Feedback : ${formatFeedback(feedbackPerReview)} par sprint review`;
 }

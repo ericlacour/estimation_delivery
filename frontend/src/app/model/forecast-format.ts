@@ -75,15 +75,25 @@ const FORECAST_V2_KEYS = [
   'deadline',
 ];
 /** Clés du format v3 (`contract/forecast.schema.json`), dans l'ordre du schéma. */
-const FORECAST_V3_KEYS = [...FORECAST_V2_KEYS, 'runStartPercent', 'runEndPercent', 'feedbackPerReview'];
+const FORECAST_V3_KEYS = [
+  ...FORECAST_V2_KEYS,
+  'runStartPercent',
+  'runEndPercent',
+  'feedbackPerReview',
+];
 const STORY_KEYS = ['title', 'points', 'priority'];
 const EXPORT_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Espace insécable avant « % », comme à l'écran. */
+const NBSP = '\u00a0';
 
 /** Run et feedback, ajoutés par la v3. */
 type ForecastHazards = Pick<Forecast, 'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'>;
 
 /** Saisies communes aux versions 1 à 3 : tout sauf la version, les hypothèses de la v2 et la v3. */
-type ForecastInputs = Omit<Forecast, 'schemaVersion' | 'exportedAt' | 'trials' | keyof ForecastHazards>;
+type ForecastInputs = Omit<
+  Forecast,
+  'schemaVersion' | 'exportedAt' | 'trials' | keyof ForecastHazards
+>;
 
 /** Run et feedback d'une Prévision convertie depuis la v1 ou la v2 : à zéro, mêmes chiffres. */
 const NO_HAZARDS: ForecastHazards = { runStartPercent: 0, runEndPercent: 0, feedbackPerReview: 0 };
@@ -189,12 +199,14 @@ function parseHazards(
   | { readonly ok: false; readonly reason: string } {
   const runStartPercent = value['runStartPercent'];
   if (!isStepBetween(runStartPercent, RUN_START_MAX, RUN_STEP)) {
-    return refuse(`le run au départ doit valoir de 0 à ${RUN_START_MAX} %, par pas de ${RUN_STEP} %`);
+    return refuse(
+      `le run au départ doit valoir de 0 à ${RUN_START_MAX}${NBSP}%, par pas de ${RUN_STEP}${NBSP}%`,
+    );
   }
   const runEndPercent = value['runEndPercent'];
   if (!isStepBetween(runEndPercent, RUN_END_MAX, RUN_STEP)) {
     return refuse(
-      `le run en fin de projet doit valoir de 0 à ${RUN_END_MAX} %, par pas de ${RUN_STEP} %`,
+      `le run en fin de projet doit valoir de 0 à ${RUN_END_MAX}${NBSP}%, par pas de ${RUN_STEP}${NBSP}%`,
     );
   }
   const feedbackPerReview = value['feedbackPerReview'];
@@ -215,12 +227,7 @@ function parseHazards(
 
 /** Nombre de 0 à `max`, multiple de `step` (pas exacts en double : 5 et 0,5). */
 function isStepBetween(value: unknown, max: number, step: number): boolean {
-  return (
-    typeof value === 'number' &&
-    value >= 0 &&
-    value <= max &&
-    Number.isInteger(value / step)
-  );
+  return typeof value === 'number' && value >= 0 && value <= max && Number.isInteger(value / step);
 }
 
 function refuse(reason: string): { readonly ok: false; readonly reason: string } {
