@@ -1,0 +1,33 @@
+# Stories de E03, dans l'ordre de construction. Un seul couloir de code : engine, model, forecast, export et ui.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Le PO ajoute le run et le feedback à sa prévision"
+description = "Le PO règle le run au départ, le run en fin de projet et le feedback des sprint reviews ; Monte Carlo et la comparaison des cibles en tiennent compte, Gauss non. Les réglages entrent dans les hypothèses, le JSON (version 3) et le PDF."
+verify = "Avec `npm run preview`, charger l'exemple, régler 10 % de run au départ, 30 % en fin de projet et 1 US de feedback : le P85 Monte Carlo augmente, Gauss ne bouge pas, et un JSON exporté puis réimporté redonne les mêmes chiffres."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-03", "E03-REQ-04", "E03-REQ-05", "E03-REQ-06", "E03-REQ-07", "E03-REQ-08", "E03-REQ-09", "E03-REQ-10", "E03-REQ-11", "E03-REQ-12", "E03-REQ-13", "E03-REQ-21", "E03-REQ-22", "E03-REQ-23", "E03-REQ-24", "E03-REQ-27", "E03-REQ-28"]
+okrs = ["OKR-1", "OKR-2", "OKR-5"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-6", "INV-7", "INV-8", "INV-10"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "docs/ebauche/prevision-de-livraison.html", "contract/forecast.schema.json", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-1, AD-4, AD-5, AD-6, AD-11, AD-12)", "contract — contract/forecast.schema.json", "draft — docs/ebauche/prevision-de-livraison.html (fonction simulate)"]
+after = ["epic-premiere-prevision", "epic-export-reimport"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Le PO voit ce que le run et le feedback ajoutent"
+description = "Le PO lit, sous la prévision, les sprints que le run seul, le feedback seul, puis les deux ensemble ajoutent au P85 de sa cible, et les points du feedback ; le PDF et l'aide le disent aussi. Il compare ainsi à sa marge habituelle."
+verify = "Sur l'exemple avec run et feedback réglés, l'écran donne l'ajout du run, celui du feedback, celui des deux et les points du feedback ; à zéro, il n'affiche aucun ajout."
+covers = ["E03-REQ-14", "E03-REQ-15", "E03-REQ-16", "E03-REQ-17", "E03-REQ-18", "E03-REQ-19", "E03-REQ-20", "E03-REQ-25", "E03-REQ-26", "E03-REQ-27"]
+okrs = ["OKR-4", "OKR-5"]
+invariants = ["INV-1", "INV-2", "INV-6"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#component-patterns", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
