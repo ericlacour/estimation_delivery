@@ -1,6 +1,9 @@
 /** Mise en forme française des nombres affichés : virgule décimale, espace insécable avant « % ». */
 
+import type { HazardAddition, HazardContributions } from '../forecast/forecast-calculation';
 import {
+  FeedbackAverages,
+  MAX_SPRINTS,
   formatNumber,
   formatSprintCount,
   formatSprintNumber,
@@ -91,4 +94,85 @@ export function feedbackTag(feedbackPerReview: number): string {
 /** Hypothèse du feedback, en entier : bulle de la pastille et PDF, aussi à zéro (E03-REQ-21, 24). */
 export function feedbackHypothesis(feedbackPerReview: number): string {
   return `Feedback : ${formatFeedback(feedbackPerReview)} par sprint review`;
+}
+
+/** « plus de 200 sprints » : un P85 compté dans l'ajout est au plafond (E03-REQ-20). */
+const CAPPED_ADDITION = `plus de ${formatSprints(MAX_SPRINTS)}`;
+
+/** « ajoute 1 sprint », « n'ajoute aucun sprint », ou « porte le P85 à plus de 200 sprints ». */
+function additionVerb(addition: HazardAddition, plural: boolean): string {
+  if (addition.capped) {
+    return `${plural ? 'portent' : 'porte'} le P85 à ${CAPPED_ADDITION}`;
+  }
+  if (addition.sprints <= 0) {
+    return `${plural ? "n'ajoutent" : "n'ajoute"} aucun sprint`;
+  }
+  return `${plural ? 'ajoutent' : 'ajoute'} ${formatSprints(addition.sprints)}`;
+}
+
+/** « +1 », « +0 », ou « plus de 200 sprints » : forme courte de l'encadré du PDF. */
+function additionShort(addition: HazardAddition): string {
+  return addition.capped ? CAPPED_ADDITION : `+${formatNumber(Math.max(0, addition.sprints))}`;
+}
+
+/**
+ * Ce que le run et le feedback ajoutent au P85, en une phrase, à l'écran et dans le PDF
+ * (E03-REQ-14 à 17, 25) : « Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le
+ * feedback ajoute 1 sprint, les deux ensemble ajoutent 3 sprints : le run et le feedback se
+ * renforcent. »
+ */
+export function hazardContributionsText(contributions: HazardContributions): string {
+  const base = formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
+  const parts: string[] = [];
+  if (contributions.run) {
+    parts.push(`le run ${additionVerb(contributions.run, false)}`);
+  }
+  if (contributions.feedback) {
+    parts.push(`le feedback ${additionVerb(contributions.feedback, false)}`);
+  }
+  if (contributions.both) {
+    parts.push(`les deux ensemble ${additionVerb(contributions.both, true)}`);
+  }
+  const sentence = parts.join(', ');
+  const reinforce = contributions.reinforce ? ' : le run et le feedback se renforcent' : '';
+  return (
+    `Sans run ni feedback : P85 ${base}. ` +
+    `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}${reinforce}.`
+  );
+}
+
+/**
+ * Forme courte, pour l'encadré borné du PDF : « Ajouts au P85 (6 sprints sans run ni
+ * feedback) : run +1, feedback +1, les deux +3 ».
+ */
+export function hazardContributionsShortText(contributions: HazardContributions): string {
+  const base = formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
+  const parts: string[] = [];
+  if (contributions.run) {
+    parts.push(`run ${additionShort(contributions.run)}`);
+  }
+  if (contributions.feedback) {
+    parts.push(`feedback ${additionShort(contributions.feedback)}`);
+  }
+  if (contributions.both) {
+    parts.push(`les deux ${additionShort(contributions.both)}`);
+  }
+  return `Ajouts au P85 (${base} sans run ni feedback) : ${parts.join(', ')}`;
+}
+
+/**
+ * Moyennes du feedback par tirage (E03-REQ-18) : « En moyenne par tirage : 2,1 US de feedback,
+ * dont 1,4 dans la cible, soit 10 points de plus. »
+ */
+export function feedbackAveragesText(averages: FeedbackAverages): string {
+  return (
+    `En moyenne par tirage : ${formatNumber(averages.stories)} US de feedback, ` +
+    `dont ${formatNumber(averages.storiesInTarget)} dans la cible, ` +
+    `soit ${formatPoints(roundToTenth(averages.points))} de plus.`
+  );
+}
+
+/** Arrondi au dixième, pour que le pluriel suive le nombre affiché. */
+function roundToTenth(value: number): number {
+  return Math.round(value * 10) / 10;
 }

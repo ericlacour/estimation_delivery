@@ -7,12 +7,14 @@ import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import {
+  feedbackAveragesText,
   feedbackHypothesis,
   feedbackTag,
   formatInteger,
   formatPercent,
   formatPoints,
   formatSprints,
+  hazardContributionsText,
   ignoredInputsParts,
   methodFigures,
   pluralize,
@@ -98,6 +100,24 @@ export class ForecastPanel {
         mc.cappedTrials > 0
           ? `${formatPercent(mc.cappedTrials / result.trials)} des tirages n'ont pas livré la cible en ${MAX_SPRINTS} sprints.`
           : '',
+    };
+  });
+
+  /**
+   * Encart sous la carte Monte Carlo : ce que le run et le feedback ajoutent au P85 de la cible
+   * affichée (E03-REQ-14 à 17), puis les moyennes du feedback (E03-REQ-18). Absent à zéro
+   * (E03-REQ-20).
+   */
+  protected readonly hazards = computed(() => {
+    const result = this.result();
+    const contributions = this.service.hazardContributions();
+    if (!result || !contributions) {
+      return null;
+    }
+    return {
+      contributions: hazardContributionsText(contributions),
+      feedback:
+        contributions.feedback !== null ? feedbackAveragesText(result.monteCarlo.feedback) : null,
     };
   });
 

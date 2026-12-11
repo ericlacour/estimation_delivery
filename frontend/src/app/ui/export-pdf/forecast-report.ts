@@ -6,6 +6,7 @@
 import { ParsedVelocityHistory, ValidatedBacklog } from '../../backlog-import';
 import { PDF_PAGE, PdfMethodCard, ForecastReport, PdfIgnoredInput } from '../../export';
 import {
+  HazardContributions,
   IgnoredInputs,
   TargetComparisonRow,
   TargetSummary,
@@ -25,6 +26,8 @@ import {
   formatPercent,
   formatPoints,
   formatSprints,
+  hazardContributionsShortText,
+  hazardContributionsText,
   ignoredInputsParts,
   methodFigures,
   runHypothesis,
@@ -62,6 +65,8 @@ export interface ForecastReportInput {
   readonly velocity: ParsedVelocityHistory;
   readonly velocityStats: VelocitySummary;
   readonly ignored: IgnoredInputs;
+  /** Ce que le run et le feedback ajoutent au P85, comme l'écran ; `null` à zéro (E03-REQ-25). */
+  readonly contributions: HazardContributions | null;
 }
 
 /** Rapport tout formaté du PDF. */
@@ -125,6 +130,15 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
       // Run et feedback, aussi à zéro (E03-REQ-24).
       { text: runHypothesis(forecast) },
       { text: feedbackHypothesis(forecast.feedbackPerReview) },
+      // Ajouts au P85, comme l'écran ; forme courte quand l'encadré est plein (E03-REQ-25).
+      ...(input.contributions === null
+        ? []
+        : [
+            {
+              text: hazardContributionsText(input.contributions),
+              abbreviated: hazardContributionsShortText(input.contributions),
+            },
+          ]),
       { text: `${trials} tirages · graine ${result.seed}` },
       { text: `Date de la prévision : ${day}` },
     ],

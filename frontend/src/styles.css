@@ -775,6 +775,27 @@ input[type='range']::-moz-range-thumb {
   color: var(--texte-discret);
 }
 
+/* Encart sous la carte Monte Carlo : ce que le run et le feedback ajoutent au P85 (E03). */
+.hazard-note {
+  padding: 6px 12px;
+  border: 1px solid var(--ble);
+  border-left: 3px solid var(--point);
+  border-radius: var(--rounded-md);
+  background: var(--creme);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--texte-teinte);
+}
+
+.hazard-note p {
+  margin: 0;
+}
+
+.hazard-note p + p {
+  margin-top: 2px;
+  color: var(--texte-discret);
+}
+
 .chart-figure {
   flex: 1 0 auto;
   display: flex;
@@ -1639,6 +1660,12 @@ app-histogram-chart {
 
   .method-card {
     padding: 8px 12px 8px 16px;
+  }
+
+  .hazard-note {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    line-height: 1.3;
   }
 
   .chances {

@@ -64,6 +64,15 @@
           </ol>
           <p class="help-missing">Pour voir ces étapes avec vos chiffres : {{ missingText() }}</p>
         }
+        @if (hazards(); as hz) {
+          <div class="help-plus help-hazards" data-testid="help-hazards">
+            <p data-testid="help-run"><b>Run</b> : {{ hz.run }}</p>
+            <p data-testid="help-feedback"><b>Feedback</b> : {{ hz.feedback }}</p>
+            @if (hz.contributions) {
+              <p data-testid="help-contributions">{{ hz.contributions }}</p>
+            }
+          </div>
+        }
       </section>
 
       <section class="help-method help-method-gauss" data-testid="help-gauss">

@@ -38,7 +38,14 @@ function result(overrides: {
     deadline,
     seed: 1,
     trials: 10_000,
-    monteCarlo: { p50, p85, chancesWithinDeadline: 0, distribution, cappedTrials },
+    monteCarlo: {
+      p50,
+      p85,
+      chancesWithinDeadline: 0,
+      distribution,
+      cappedTrials,
+      feedback: { stories: 0, storiesInTarget: 0, points: 0 },
+    },
     gauss: {
       p50,
       p85,

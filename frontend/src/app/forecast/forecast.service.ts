@@ -8,6 +8,9 @@ import {
 import { VelocityStats, computeVelocityStats } from '../engine';
 import { Forecast, ForecastResult } from '../model';
 import {
+  HazardContributions,
+  HazardVariantInputs,
+  HazardVariantOutputs,
   Hazards,
   IgnoredInputs,
   MissingInputs,
@@ -17,13 +20,17 @@ import {
   TargetOption,
   TargetSummary,
   buildComparison,
+  buildHazardContributions,
   buildResult,
   comparisonTargetsWithPoints,
   ignoredInputsFor,
   illustrativeFuturesFor,
   missingInputsFor,
+  hazardVariantInputsFor,
   hazardsOf,
+  sameHazardVariantInputs,
   sameSimulationInputs,
+  simulateHazardVariants,
   simulateTargets,
   simulationInputsFor,
   simulationKey,
@@ -138,6 +145,48 @@ export class ForecastService {
   private readonly simulations: Signal<SimulationOutputs> = computed(() =>
     simulateTargets(this.simulationInputs()),
   );
+
+  /**
+   * Entrées des variantes de la cible affichée (sans aléas, run seul, feedback seul) : vélocités,
+   * graine, réglages et cible affichée. Égales, elles ne relancent aucun tirage (échéance, autre
+   * ligne de la comparaison…).
+   */
+  private readonly hazardVariantInputs: Signal<HazardVariantInputs> = computed(
+    () =>
+      hazardVariantInputsFor(
+        this.velocity().velocities,
+        this.forecast().seed,
+        this.hazards(),
+        this.targetSummary(),
+        this.backlog().userStories.length,
+      ),
+    { equal: sameHazardVariantInputs },
+  );
+
+  /**
+   * Simulations des variantes, avec la graine de la Prévision (E03-REQ-19). Celle qui est
+   * identique à la prévision n'est pas retirée : `hazardContributions` lit la simulation déjà tirée.
+   */
+  private readonly hazardVariants: Signal<HazardVariantOutputs> = computed(() =>
+    simulateHazardVariants(this.hazardVariantInputs()),
+  );
+
+  /**
+   * Sprints que le run et le feedback ajoutent au P85 Monte Carlo de la cible affichée
+   * (E03-REQ-14 à 20) ; `null` sans prévision, ou sans run ni feedback.
+   */
+  readonly hazardContributions: Signal<HazardContributions | null> = computed(() => {
+    if (this.result() === null) {
+      return null;
+    }
+    const hazards = this.hazards();
+    const main = this.simulations().get(
+      simulationKey(
+        simulationTargetFor(this.targetSummary(), this.backlog().userStories.length, hazards),
+      ),
+    );
+    return main ? buildHazardContributions(hazards, this.hazardVariants(), main) : null;
+  });
 
   /** Trois futurs tirés avec la graine de la Prévision, pour l'aide ; `null` sans prévision. */
   readonly illustrativeFutures: Signal<readonly (readonly number[])[] | null> = computed(() => {
