@@ -11,6 +11,8 @@ import {
 import { exportFileName, saveTextFile, serializeForecast } from '../../export';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
+import { ExportPdfDialog } from '../export-pdf/export-pdf-dialog';
+import { PdfExportService } from '../export-pdf/pdf-export.service';
 import { HelpDialog } from '../help-dialog/help-dialog';
 import { ImportJson } from '../import-json/import-json';
 import { PARAMETERS_LABEL } from '../labels';
@@ -18,11 +20,11 @@ import { PARAMETERS_LABEL } from '../labels';
 /**
  * Bandeau : logo OVIA, titre, pastille des paramètres, « Comment ça marche ? »,
  * « Nouvelle prévision » avec sa confirmation (E01-REQ-26, 28, 29), « Importer un JSON » et
- * « Exporter » (E05-REQ-01, 04).
+ * « Exporter » : JSON ou PDF pour la direction de programme (E05-REQ-01, 04, 15, 18).
  */
 @Component({
   selector: 'app-header',
-  imports: [HelpDialog, ImportJson],
+  imports: [ExportPdfDialog, HelpDialog, ImportJson],
   templateUrl: './app-header.html',
   host: { class: 'app-header', '(document:pointerdown)': 'onDocumentPointerDown($event)' },
 })
@@ -38,10 +40,15 @@ export class AppHeader {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly exportJsonItem = viewChild<ElementRef<HTMLButtonElement>>('exportJsonItem');
+  private readonly pdfDialog = viewChild.required(ExportPdfDialog);
+  private readonly pdfExport = inject(PdfExportService);
+
+  /** « PDF » grisé tant que la prévision n'est pas calculée ; « JSON » reste actif (E05-REQ-18). */
+  protected readonly canExportPdf = this.pdfExport.canExport;
 
   protected readonly parametersLabel = PARAMETERS_LABEL;
 
-  /** Menu « Exporter » ouvert : il ne propose que le JSON (le PDF arrive avec la story 5.3). */
+  /** Menu « Exporter » ouvert : JSON, puis PDF. */
   protected readonly exportMenuOpen = signal(false);
 
   protected toggleExportMenu(): void {
@@ -87,6 +94,18 @@ export class AppHeader {
     saveTextFile(this.document, exportFileName(now), text);
     this.closeExportMenu();
     this.exportButton().nativeElement.focus();
+  }
+
+  /**
+   * « PDF » : ouvre la fenêtre « Exporter en PDF » ; le focus reviendra au bouton « Exporter ».
+   * Grisé, l'item reste focalisable mais sans effet (E05-REQ-18).
+   */
+  protected openPdfDialog(): void {
+    if (!this.canExportPdf()) {
+      return;
+    }
+    this.closeExportMenu();
+    this.pdfDialog().open(this.exportButton().nativeElement);
   }
 
   protected askNewForecast(): void {

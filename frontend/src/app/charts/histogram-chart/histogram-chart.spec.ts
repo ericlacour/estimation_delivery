@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Chart } from 'chart.js';
 import { ForecastResult, MAX_SPRINTS } from '../../model';
-import { HistogramChart, toChartData } from './histogram-chart';
+import { HistogramChart, renderHistogramPng, toChartData } from './histogram-chart';
 
 const EXAMPLE_HISTORY = [28, 35, 22, 31, 40, 26, 33, 12, 30, 29];
 
@@ -309,6 +309,78 @@ describe('HistogramChart', () => {
       'Loi de Gauss : 100\u00a0% de chances de finir en 200 sprints',
     );
     fixture.destroy();
+  });
+});
+
+describe('renderHistogramPng', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      return fakeContext(this) as unknown as RenderingContext;
+    } as never);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('rend une image PNG dessinée à 3× sur un canevas détaché, puis libéré (AD-3, AD-12)', () => {
+    const drawn: { width: number; height: number; type: string; attached: boolean }[] = [];
+    const canvases: HTMLCanvasElement[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (
+      this: HTMLCanvasElement,
+      type?: string,
+    ) {
+      canvases.push(this);
+      drawn.push({
+        width: this.width,
+        height: this.height,
+        type: type ?? '',
+        attached: this.isConnected,
+      });
+      return 'data:image/png;base64,AAAA';
+    });
+    const image = renderHistogramPng(
+      document,
+      result({
+        cumulative: sketchCumulative(EXAMPLE_HISTORY, 128),
+        p50: 5,
+        p85: 6,
+        deadline: 5,
+        distribution: [{ sprints: 5, share: 1 }],
+      }),
+      1100,
+      560,
+    );
+    expect(image).toBe('data:image/png;base64,AAAA');
+    expect(drawn).toEqual([{ width: 3300, height: 1680, type: 'image/png', attached: false }]);
+    expect(Chart.getChart(canvases[0])).toBeUndefined();
+  });
+
+  it('signale une image qui n’est pas un PNG, sans garder le graphique', () => {
+    const canvases: HTMLCanvasElement[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      canvases.push(this);
+      return 'data:,';
+    });
+    expect(() =>
+      renderHistogramPng(
+        document,
+        result({
+          cumulative: sketchCumulative(EXAMPLE_HISTORY, 128),
+          p50: 5,
+          p85: 6,
+          deadline: 5,
+          distribution: [{ sprints: 5, share: 1 }],
+        }),
+        1100,
+        560,
+      ),
+    ).toThrow("le graphique n'a pas pu être dessiné");
+    expect(Chart.getChart(canvases[0])).toBeUndefined();
   });
 });
 

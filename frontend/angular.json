@@ -29,7 +29,8 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"]
+            "styles": ["src/styles.css"],
+            "externalDependencies": ["html2canvas", "canvg", "dompurify"]
           },
           "configurations": {
             "production": {

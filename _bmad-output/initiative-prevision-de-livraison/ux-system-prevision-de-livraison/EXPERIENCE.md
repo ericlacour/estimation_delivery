@@ -1,7 +1,7 @@
 ---
 name: Prévision de livraison
 status: final
-updated: "2026-12-08"
+updated: "2026-12-11"
 sources:
   - ../prd-prevision-de-livraison/prd-prevision-de-livraison.md
   - ../arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md
@@ -109,6 +109,8 @@ Une note rappelle que Gauss est calculée sans run, feedback ni équipe (INV-2).
 - Les textes de l'aide lisent les paramètres du modèle dans `model` (AD-6) ; ils ne recopient aucune valeur.
 - La fenêtre tient entière à partir de 1280 × 900 ; en dessous, elle défile.
 - Fermeture par ×, par Échap ou par un clic à côté. Le focus revient au bouton.
+
+**Exporter.** Le bouton ouvre un menu à deux entrées : « JSON — prévision rejouable », puis « PDF — pour la direction de programme ». Tant que la prévision n'est pas calculée, « PDF » est grisé mais garde le focus et dit « Complétez la prévision pour l'exporter en PDF. » ; « JSON » reste actif. « PDF » ouvre la fenêtre « Exporter en PDF » (champ « Équipe et projet », « Enregistrer le PDF », « Annuler »). Le contrat du PDF est dans [PDF pour la direction de programme](../tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md). Un export PDF qui échoue affiche sa raison sous le bandeau, en `alerte-erreur`, jusqu'au prochain export.
 
 **Nouvelle prévision.** Une confirmation demande avant d'effacer : « Effacer la prévision en cours ? Exportez-la en JSON si vous voulez la garder. » Elle propose « Effacer » ou « Annuler ». « Effacer » vide le brouillon local (AD-2) et ramène l'écran à son premier lancement.
 

@@ -108,9 +108,12 @@ test('E05-REQ-01, 04 : le bandeau propose « Importer un JSON » et « Exporter 
   await expect(exportButton).toHaveAttribute('aria-haspopup', 'menu');
   await expect(exportButton).toHaveAttribute('aria-expanded', 'false');
 
-  // Le menu ne propose que le JSON ; Échap le ferme et rend le focus au bouton.
+  // Le menu propose le JSON puis le PDF ; Échap le ferme et rend le focus au bouton.
   await exportButton.click();
-  await expect(page.getByRole('menuitem')).toHaveText(['JSON — prévision rejouable']);
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'JSON — prévision rejouable',
+    'PDF — pour la direction de programme',
+  ]);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(exportButton).toBeFocused();

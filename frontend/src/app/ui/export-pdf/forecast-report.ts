@@ -1,0 +1,240 @@
+/**
+ * Rapport du PDF pour la direction de programme (story 5.3), en fonction pure : `ui` formate tout
+ * (libellés, pourcentages, « plus de 200 sprints ») avec les règles de l'écran, `export` ne fait
+ * que la mise en page. Ni Angular ni DOM : testable sans TestBed.
+ */
+import { ParsedVelocityHistory, ValidatedBacklog } from '../../backlog-import';
+import { PdfMethodCard, ForecastReport, PdfIgnoredInput } from '../../export';
+import {
+  IgnoredInputs,
+  TargetComparisonRow,
+  TargetSummary,
+} from '../../forecast/forecast-calculation';
+import { Forecast, ForecastResult, TRIAL_COUNT, formatSprintCount } from '../../model';
+import {
+  formatInteger,
+  formatNumber,
+  formatPercent,
+  formatPoints,
+  formatSprints,
+  ignoredInputsParts,
+  methodFigures,
+} from '../format';
+import { PRIORITY_HEADERS, priorityLabel, targetLabel } from '../labels';
+
+/** Titre du PDF sans nom d'équipe, et rubrique au-dessus du nom. */
+export const PDF_DEFAULT_TITLE = 'Prévision de livraison';
+
+/** Paramètres du modèle par défaut (INV-5) : aucun n'est modifiable aujourd'hui. */
+export const PDF_DEFAULT_PARAMETERS = 'Paramètres du modèle : par défaut';
+
+/** Statistiques de l'historique, telles que les donne `ForecastService`. */
+export interface VelocitySummary {
+  readonly count: number;
+  readonly mean: number;
+  readonly standardDeviation: number;
+}
+
+/** Ce que l'écran passe au rapport : la Prévision, son Résultat et les saisies lues. */
+export interface ForecastReportInput {
+  /** « Équipe et projet », tel que saisi ; vide, le titre est « Prévision de livraison ». */
+  readonly teamName: string;
+  /** Jour de l'export PDF : date de la prévision dans le PDF, comme le nom du fichier. */
+  readonly date: Date;
+  readonly forecast: Forecast;
+  readonly result: ForecastResult;
+  readonly summary: TargetSummary;
+  readonly comparison: readonly TargetComparisonRow[];
+  readonly backlog: ValidatedBacklog;
+  readonly velocity: ParsedVelocityHistory;
+  readonly velocityStats: VelocitySummary;
+  readonly ignored: IgnoredInputs;
+}
+
+/** Rapport tout formaté du PDF. */
+export function buildForecastReport(input: ForecastReportInput): ForecastReport {
+  const { forecast, result, summary, velocity, velocityStats } = input;
+  const teamName = input.teamName.trim();
+  const target = targetLabel(forecast.target);
+  const deadline = formatSprints(result.deadline);
+  const mc = result.monteCarlo;
+  const gauss = result.gauss;
+  const trials = formatInteger(TRIAL_COUNT);
+  const day = frenchDate(input.date);
+  const storiesAndPoints = `${summary.storyCount} US, ${formatPoints(summary.points)}`;
+  const velocityLines = validVelocityLines(velocity);
+
+  return {
+    rubric: teamName === '' ? null : PDF_DEFAULT_TITLE,
+    title: teamName === '' ? PDF_DEFAULT_TITLE : teamName,
+    detailRubric: `${PDF_DEFAULT_TITLE} · détail`,
+    dateLabel: `Prévision du ${day}`,
+    answer: {
+      chances: formatPercent(mc.chancesWithinDeadline),
+      text: `de chances de livrer ${inSentence(target)} en ${deadline}`,
+    },
+    answerDetail:
+      `${formatPercent(0.85)} de chances en ${formatSprintCount(mc.p85, mc.cappedTrials)}, ` +
+      `${formatPercent(0.5)} en ${formatSprintCount(mc.p50, mc.cappedTrials)} · ` +
+      `${storiesAndPoints} · Monte Carlo, ${trials} tirages`,
+    partialNotice: partialNotice(input.ignored),
+    monteCarlo: methodCard(
+      'Monte Carlo',
+      { p50: mc.p50, p85: mc.p85, p50Capped: mc.cappedTrials, p85Capped: mc.cappedTrials },
+      mc.chancesWithinDeadline,
+      deadline,
+    ),
+    gauss: methodCard(
+      'Loi de Gauss — sans run, feedback ni équipe',
+      gauss,
+      gauss.chancesWithinDeadline,
+      deadline,
+    ),
+    chartTitle: 'Sprints nécessaires — Monte Carlo et Gauss',
+    chartLegend: {
+      monteCarlo: `Monte Carlo : part des ${trials} tirages finis en N sprints`,
+      gauss: 'Loi de Gauss',
+      deadline: 'Échéance ; au-delà, barres estompées',
+    },
+    hypothesesTitle: 'Hypothèses',
+    hypotheses: [
+      `Cible : ${target} · ${storiesAndPoints}`,
+      `Échéance : ${deadline}`,
+      `Historique : ${formatSprints(velocityStats.count)} (${velocity.velocities
+        .map((value) => formatNumber(value))
+        .join(' ; ')}), moyenne ${formatNumber(velocityStats.mean)}`,
+      `${trials} tirages · graine ${result.seed}`,
+      `Date de la prévision : ${day}`,
+    ],
+    defaultParameters: PDF_DEFAULT_PARAMETERS,
+    modifiedParametersTitle: 'Paramètres du modèle modifiés :',
+    // Aucun paramètre n'est modifiable aujourd'hui (INV-4) ; E03 et E04 rempliront cette liste.
+    modifiedParameters: [],
+    comparisonTitle: `Comparaison des cibles — échéance ${deadline}`,
+    comparisonHeaders: [
+      forecast.technique === 'note' ? 'Notes' : 'Cible',
+      'Points',
+      'P85 Monte Carlo',
+      'Chances Monte Carlo',
+      'Chances Gauss',
+    ],
+    comparison: input.comparison.map((row) => ({
+      target: targetLabel(row.target),
+      points: formatPoints(row.points),
+      p85:
+        row.monteCarlo === null
+          ? '—'
+          : formatSprintCount(row.monteCarlo.p85, row.monteCarlo.cappedTrials),
+      monteCarloChances:
+        row.monteCarlo === null ? '—' : formatPercent(row.monteCarlo.chancesWithinDeadline),
+      gaussChances: row.gauss === null ? '—' : formatPercent(row.gauss.chancesWithinDeadline),
+      active: row.active,
+    })),
+    velocityTitle: velocityTitle(velocityStats),
+    velocity: velocity.velocities.map((value) => formatNumber(value)),
+    velocityHeaders: velocityLines.map((line) => `S${line}`),
+    ignoredTitle: 'Saisies ignorées',
+    ignoredHeaders: ['Saisie', 'Raison'],
+    ignored: ignoredInputs(input.backlog, velocity),
+    storiesTitle: `US de la cible ${target} — ${storiesAndPoints}`,
+    storyHeaders: ['N°', 'Titre', 'Points', PRIORITY_HEADERS[forecast.technique]],
+    stories: input.backlog.userStories
+      .filter((story) => summary.storyNumbers.has(story.number))
+      .map((story) => ({
+        number: `US ${story.number}`,
+        title: story.title,
+        points: formatNumber(story.points),
+        priority: priorityLabel(story.priority),
+      })),
+    footer:
+      'Calculé sur le poste du PO avec l’outil Prévision de livraison. Le fichier JSON de la même date permet de rejouer la prévision.',
+    brand: 'OVIA · Pilotage agile',
+  };
+}
+
+/** « 11/12/2026 ». */
+function frenchDate(date: Date): string {
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+/** « Les Must » devient « les Must » dans la phrase ; « Must + Should » reste tel quel. */
+function inSentence(label: string): string {
+  return /^(Les|Le|Tout) /.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+}
+
+/** Carte de méthode : P85 et P50, « plus de 200 » au plafond (INV-1), chances dans l'échéance. */
+function methodCard(
+  name: string,
+  figures: {
+    readonly p50: number;
+    readonly p85: number;
+    readonly p50Capped: number;
+    readonly p85Capped: number;
+  },
+  chances: number,
+  deadline: string,
+): PdfMethodCard {
+  const shown = methodFigures(figures);
+  return {
+    name,
+    p85: shown.p85,
+    p85Label: `${shown.p85Unit} au P85 · P50 : ${shown.p50}`,
+    chances: formatPercent(chances),
+    chancesLabel: `de chances en ${deadline}`,
+  };
+}
+
+/**
+ * Ligne de calcul partiel, comme le bandeau de l'écran (INV-11) : « Calculé sans 2 US
+ * invalides : voir le détail page 2. » ; une partie à zéro est omise.
+ */
+function partialNotice(ignored: IgnoredInputs): string | null {
+  const parts = ignoredInputsParts(ignored);
+  if (parts.length === 0) {
+    return null;
+  }
+  const adjective = ignored.userStories + ignored.sprints > 1 ? 'invalides' : 'invalide';
+  return `Calculé sans ${parts.join(' et ')} ${adjective} : voir le détail page 2.`;
+}
+
+function velocityTitle(stats: VelocitySummary): string {
+  const parts = [formatSprints(stats.count), `moyenne ${formatNumber(stats.mean)}`];
+  if (stats.count >= 2) {
+    parts.push(`écart-type ${formatNumber(stats.standardDeviation)}`);
+  }
+  return `Historique de vélocité — ${parts.join(', ')}`;
+}
+
+/** Numéros de sprint des vélocités valides, tels que saisis : les sprints ignorés sont sautés. */
+function validVelocityLines(velocity: ParsedVelocityHistory): number[] {
+  const invalid = new Set(velocity.errors.map((error) => error.line));
+  const lines: number[] = [];
+  for (let line = 1; line <= velocity.entryCount; line++) {
+    if (!invalid.has(line)) {
+      lines.push(line);
+    }
+  }
+  return lines;
+}
+
+/** Chaque US ou sprint ignoré, avec ses raisons, comme à l'écran (« ; » entre raisons). */
+function ignoredInputs(
+  backlog: ValidatedBacklog,
+  velocity: ParsedVelocityHistory,
+): PdfIgnoredInput[] {
+  const reasons = new Map<number, string[]>();
+  for (const error of backlog.errors) {
+    reasons.set(error.line, [...(reasons.get(error.line) ?? []), error.reason]);
+  }
+  return [
+    ...[...reasons.entries()].map(([number, list]) => ({
+      input: `US ${number}`,
+      reason: `${list.join(' ; ')}.`,
+    })),
+    ...velocity.errors.map((error) => ({
+      input: `Sprint ${error.line}`,
+      reason: `${error.reason}.`,
+    })),
+  ];
+}

@@ -1222,12 +1222,13 @@ app-histogram-chart {
   position: relative;
 }
 
-.export-menu-list {
+/* Le menu et, sous lui, la raison d'une entrée grisée (hors du `role="menu"`). */
+.export-menu-popup {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
   z-index: 20;
-  min-width: 240px;
+  min-width: 300px;
   padding: 6px;
   background: var(--blanc);
   border: 1px solid var(--ble);
@@ -1245,6 +1246,7 @@ app-histogram-chart {
   color: var(--texte-teinte);
   font: inherit;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -1255,6 +1257,27 @@ app-histogram-chart {
 .export-menu-item:hover,
 .export-menu-item:focus-visible {
   background: var(--rose);
+}
+
+/* « PDF » grisé tant que la prévision n'est pas calculée : il garde le focus et dit pourquoi. */
+.export-menu-item[aria-disabled='true'] {
+  color: var(--texte-estompe);
+  cursor: not-allowed;
+}
+
+.export-menu-item[aria-disabled='true'] b {
+  color: var(--texte-estompe);
+}
+
+.export-menu-item[aria-disabled='true']:hover {
+  background: transparent;
+}
+
+.export-menu-reason {
+  margin: 0;
+  padding: 0 12px 6px;
+  font-size: 12px;
+  color: var(--texte-discret);
 }
 
 .import-refusal-row {
@@ -1330,6 +1353,22 @@ app-histogram-chart {
   font-size: 15px;
   color: var(--violine);
   font-weight: 600;
+}
+
+.export-pdf-dialog h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  color: var(--violine);
+}
+
+.export-pdf-dialog .hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--texte-discret);
+}
+
+.export-pdf-dialog .tools {
+  margin-top: 16px;
 }
 
 .help-dialog h2 {

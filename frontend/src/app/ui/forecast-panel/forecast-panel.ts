@@ -3,10 +3,18 @@ import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
 import { ImportJson } from '../import-json/import-json';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
-import { MAX_SPRINTS, TRIAL_COUNT, formatSprintCount, formatSprintNumber } from '../../model';
+import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
-import { formatInteger, formatPercent, formatPoints, formatSprints, pluralize } from '../format';
+import {
+  formatInteger,
+  formatPercent,
+  formatPoints,
+  formatSprints,
+  ignoredInputsParts,
+  methodFigures,
+  pluralize,
+} from '../format';
 
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
 @Component({
@@ -55,14 +63,7 @@ export class ForecastPanel {
 
   /** « Prévision calculée sans 1 US et 2 sprints », ou rien. */
   protected readonly ignoredText = computed(() => {
-    const ignored = this.service.ignoredInputs();
-    const parts: string[] = [];
-    if (ignored.userStories > 0) {
-      parts.push(`${ignored.userStories} US`);
-    }
-    if (ignored.sprints > 0) {
-      parts.push(formatSprints(ignored.sprints));
-    }
+    const parts = ignoredInputsParts(this.service.ignoredInputs());
     return parts.length > 0 ? `Prévision calculée sans ${parts.join(' et ')}` : '';
   });
 
@@ -73,9 +74,12 @@ export class ForecastPanel {
     }
     const mc = result.monteCarlo;
     return {
-      p85: formatSprintNumber(mc.p85, mc.cappedTrials),
-      p50: formatSprintCount(mc.p50, mc.cappedTrials),
-      p85Unit: mc.p85 >= 2 ? 'sprints' : 'sprint',
+      ...methodFigures({
+        p50: mc.p50,
+        p85: mc.p85,
+        p50Capped: mc.cappedTrials,
+        p85Capped: mc.cappedTrials,
+      }),
       chances: formatPercent(mc.chancesWithinDeadline),
       chancesWidth: mc.chancesWithinDeadline * 100,
       deadline: formatSprints(result.deadline),
@@ -94,9 +98,7 @@ export class ForecastPanel {
     }
     const gauss = result.gauss;
     return {
-      p85: formatSprintNumber(gauss.p85, gauss.p85Capped),
-      p50: formatSprintCount(gauss.p50, gauss.p50Capped),
-      p85Unit: gauss.p85 >= 2 ? 'sprints' : 'sprint',
+      ...methodFigures(gauss),
       chances: formatPercent(gauss.chancesWithinDeadline),
       chancesWidth: gauss.chancesWithinDeadline * 100,
       deadline: formatSprints(result.deadline),

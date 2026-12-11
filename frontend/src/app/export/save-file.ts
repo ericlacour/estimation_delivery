@@ -1,14 +1,9 @@
 /**
- * Enregistre un texte sur le poste de l'utilisateur, sans appel réseau (INV-12) : un `Blob`, une
- * URL `blob:` et un lien `download` cliqué ; l'URL est libérée juste après.
+ * Enregistre un fichier sur le poste de l'utilisateur, sans appel réseau (INV-12) : une URL `blob:`
+ * et un lien `download` cliqué ; l'URL est libérée juste après.
  */
-export function saveTextFile(
-  document: Document,
-  name: string,
-  text: string,
-  type = 'application/json',
-): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+export function saveBlob(document: Document, name: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
@@ -21,4 +16,14 @@ export function saveTextFile(
     // Libérée au tour suivant : Firefox lit l'URL après le clic.
     setTimeout(() => URL.revokeObjectURL(url));
   }
+}
+
+/** Enregistre un texte (le JSON de la Prévision) par `saveBlob`. */
+export function saveTextFile(
+  document: Document,
+  name: string,
+  text: string,
+  type = 'application/json',
+): void {
+  saveBlob(document, name, new Blob([text], { type }));
 }
