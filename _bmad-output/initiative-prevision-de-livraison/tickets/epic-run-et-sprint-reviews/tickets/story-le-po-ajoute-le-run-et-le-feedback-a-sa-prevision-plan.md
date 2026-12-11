@@ -3,14 +3,14 @@ title: 'Le PO ajoute le run et le feedback à sa prévision'
 type: feature
 ticket: '1'
 created: '2026-12-11'
-status: in-progress
+status: in-review
 baseline_revision: 'a1716519effaee0f59ab4cfef06d09e11476fb8e'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
