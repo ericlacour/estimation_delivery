@@ -3,7 +3,7 @@ title: "Le PO exporte sa prévision en JSON et la réimporte à l'identique"
 type: feature
 ticket: '1'
 created: '2026-12-10'
-status: built
+status: done
 baseline_revision: 'd8780e698e854686b4236bd8f563492891a76887'
 route: full
 route_source: auto
