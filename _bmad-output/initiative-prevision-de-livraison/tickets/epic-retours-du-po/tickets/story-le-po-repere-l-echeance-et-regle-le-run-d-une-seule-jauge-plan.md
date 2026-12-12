@@ -3,14 +3,14 @@ title: "Le PO repère l'échéance et règle le run d'une seule jauge"
 type: feature
 ticket: '3'
 created: '2026-12-12'
-status: draft
+status: built
 baseline_revision: '7e32a2ed1dc5c472c8176ac6ebe0677d53fa3681'
 route: full
 route_source: auto
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
@@ -63,10 +63,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/charts/histogram-chart/histogram-chart.ts` -- trait de l'échéance à `3 * scale`, étiquette `800 13px` sur un liseré blanc (comme la mention des tirages au-delà) ; exporter les constantes du trait pour le test.
-- [ ] `frontend/src/app/export/forecast-pdf.ts` -- trait de la légende de l'échéance à 1 mm.
-- [ ] `frontend/src/app/ui/velocity-card/velocity-card.ts`, `.html`, `frontend/src/styles.css` -- jauge du run à deux poignées.
-- [ ] Tests Vitest (trait et étiquette) et Playwright (une ligne de la matrice chacune ; `run-feedback.spec.ts` adapté à la jauge ; mise en page).
+- [x] `frontend/src/app/charts/histogram-chart/histogram-chart.ts` -- trait de l'échéance à `3 * scale`, étiquette `800 13px` sur un liseré blanc (comme la mention des tirages au-delà) ; exporter les constantes du trait pour le test.
+- [x] `frontend/src/app/export/forecast-pdf.ts` -- trait de la légende de l'échéance à 1 mm.
+- [x] `frontend/src/app/ui/velocity-card/velocity-card.ts`, `.html`, `frontend/src/styles.css` -- jauge du run à deux poignées.
+- [x] Tests Vitest (trait et étiquette) et Playwright (une ligne de la matrice chacune ; `run-feedback.spec.ts` adapté à la jauge ; mise en page).
 
 **Acceptance Criteria:**
 - E08-REQ-22: WHEN une poignée a le focus et que le PO appuie sur une flèche, the system shall déplacer cette poignée seule de 5 %.
@@ -74,9 +74,24 @@ context:
 
 ## Implementation Notes
 
+- Greffon de l'échéance : `DEADLINE_LINE_WIDTH` (3), `DEADLINE_LABEL_WEIGHT` (800) et `DEADLINE_LABEL_SIZE` (13) exportés ; l'étiquette est tracée en blanc (`strokeText`, 4 px) puis remplie en Violine, décalée de 7 px du trait.
+- Jauge : piste dessinée par `.run-gauge::before` (dégradé Blé / Cavalier entre `--from` et `--to`, parts de la piste alignées sur le centre des poignées de 24 px) ; repère de la limite de Début par `.run-gauge::after` et repère « 30 » en gras Violine. La poignée qui a le focus passe au-dessus de l'autre.
+- En-tête : « Début <span data-testid="run-start-value"> · Fin <span data-testid="run-end-value"> » dans `data-testid="run-value"` : les e2e de E03 qui lisent `run-start-value` et `run-end-value` restent valables.
+- Tests : `histogram-chart.spec.ts` (trait et étiquette de l'image du PDF), `forecast-pdf.spec.ts` (légende à 2,83 pt), `export-pdf.spec.ts` (E08-REQ-18 à l'écran et dans le PDF), `run-feedback.spec.ts` (E08-REQ-19 à 22 ; test E03 adapté : `max` 60, plus de boutons du run). `mise-en-page.spec.ts` couvre déjà l'exemple avec run et feedback réglés, sans changement.
+- Correctifs de revue (passe 1) : poignée au focus au-dessus sur `:focus` ; à valeurs égales, Début au-dessus sous 30 %, Fin à partir de 30 % ; repère des 30 % sans pointeur, sous les entrées ; poignée Firefox à 24 px ; `aria-valuemax="30"` et « le maximum » à 30 %. `setHazards` des e2e attend l'affichage des réglages avant de lire les chiffres (instabilité de E03-REQ-12, 22 et 25).
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Passe 1 (lentille quick) — high 0, medium 2, low 2, false 0, maybe-false 0
+
+| Verdict | Route | Constat | Preuve / action |
+|---|---|---|---|
+| medium | patch | Poignées à la même valeur (0 % / 0 % par défaut) : `#run-end`, après dans le DOM, couvre `#run-start` ; à la souris, Début ne se saisit pas, et `:focus-visible` ne s'applique pas après un clic. | Vérifié dans `styles.css` : `z-index` seulement sur `:focus-visible`. Correctif : `:focus`, et Début au-dessus quand les deux valeurs sont égales et sous 30 %. |
+| medium | patch | Le repère des 30 % (`.run-gauge::after`) est peint au-dessus des poignées et capte le pointeur : Début posée à 30 % ne se saisit plus en son centre. | Vérifié : pseudo-élément positionné, sans `pointer-events: none`. Correctif : `pointer-events: none`, sous les entrées. |
+| low | patch | Firefox : poignée de 18 px, alors que la piste et le repère supposent 24 px ; décalage jusqu'à 3 px. | Vérifié : `::-moz-range-thumb` non redimensionnée dans la jauge. Correctif direct : 24 px dans `.run-gauge`. |
+| low | patch | « Run au départ » annoncé de 0 à 60 % : la limite de 30 % n'est pas dite aux lecteurs d'écran. | Vérifié : `max` 60, pas d'`aria-valuemax`. Correctif direct : `aria-valuemax="30"` et la limite dans le texte de valeur à 30 %. |
 
 ## Design Notes
 

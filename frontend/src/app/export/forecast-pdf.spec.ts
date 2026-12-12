@@ -462,6 +462,22 @@ describe('buildForecastPdf', () => {
     expect(pdfHasImage(buffer, 2)).toBe(false);
   });
 
+  it('trace l’échéance de la légende d’un trait Violine de 1 mm (E08-REQ-18)', async () => {
+    const buffer = await bufferOf(report());
+    let pdf = '';
+    for (const byte of buffer) {
+      pdf += String.fromCharCode(byte);
+    }
+    // Trait vertical Violine : couleur, épaisseur en points (1 mm = 2,83 pt), puis un segment.
+    const strokes = [
+      ...pdf.matchAll(
+        /0\.32 0\.07 0\.15 RG\s+([\d.]+) w\s+([\d.]+) [\d.]+ m\s+([\d.]+) [\d.]+ l\s+S/g,
+      ),
+    ].filter(([, , fromX, toX]) => fromX === toX);
+    expect(strokes).toHaveLength(1);
+    expect(Number(strokes[0][1])).toBeCloseTo(72 / 25.4, 3);
+  });
+
   it('finit chaque page par le pied, sans chevaucher la marque (REQ-12)', async () => {
     const buffer = await bufferOf(report({ stories: stories(45) }));
     const pages = pdfPages(buffer);

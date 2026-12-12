@@ -79,6 +79,67 @@
   <h3 class="hazards-title" data-testid="hazards-title">
     Run et feedback <span class="field-label-note">· Monte Carlo seulement</span>
   </h3>
+  <!-- Jauge du run (E08-REQ-19 à 22) : deux poignées sur une même piste de 0 à 60 %, qui
+       peuvent se croiser ; le clavier natif donne le pas de 5 %. -->
+  @let run = runGauge();
+  <div class="deadline-heading">
+    <span class="field-label" id="run-label">Run</span>
+    <b data-testid="run-value"
+      >Début <span data-testid="run-start-value">{{ run.startText }}</span> · Fin
+      <span data-testid="run-end-value">{{ run.endText }}</span></b
+    >
+  </div>
+  <div
+    class="run-gauge"
+    role="group"
+    aria-labelledby="run-label"
+    data-testid="run-gauge"
+    [class.run-gauge-start-on-top]="run.startOnTop"
+    [class.run-gauge-end-on-top]="run.endOnTop"
+    [style.--from]="run.from"
+    [style.--to]="run.to"
+    [style.--start-limit]="runStartLimit"
+  >
+    <input
+      #runStartInput
+      id="run-start"
+      class="run-handle run-handle-start"
+      type="range"
+      min="0"
+      [max]="runMax"
+      [step]="runStep"
+      [value]="run.startValue"
+      aria-label="Run au départ"
+      [attr.aria-valuemax]="runStartMax"
+      [attr.aria-valuetext]="run.startValueText"
+      aria-describedby="run-end-hint"
+      (input)="onRunStartInput(runStartInput)"
+    />
+    <input
+      #runEndInput
+      id="run-end"
+      class="run-handle run-handle-end"
+      type="range"
+      min="0"
+      [max]="runMax"
+      [step]="runStep"
+      [value]="run.endValue"
+      aria-label="Run en fin de projet"
+      [attr.aria-valuetext]="run.endValueText"
+      aria-describedby="run-end-hint"
+      (input)="onRunEndInput(runEndInput.value)"
+    />
+  </div>
+  <div class="ticks run-ticks" aria-hidden="true">
+    @for (tick of runTicks; track tick.value) {
+      <span [style.left]="tick.left" [class.run-start-limit]="tick.startLimit">{{
+        tick.value
+      }}</span>
+    }
+  </div>
+  <p class="hint hazard-hint" id="run-end-hint">
+    Part de la capacité prise par les correctifs et le support, du départ à la fin du projet.
+  </p>
   @for (slider of hazardSliders(); track slider.id) {
     <div class="deadline-heading">
       <label class="field-label" [for]="slider.id">{{ slider.label }}</label>

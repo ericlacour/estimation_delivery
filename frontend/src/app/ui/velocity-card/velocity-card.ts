@@ -19,11 +19,11 @@ interface Tick {
   readonly left: string;
 }
 
-/** Un curseur du run ou du feedback (E03-REQ-01 à 04), réglé comme l'échéance. */
+/** Un curseur du feedback (E03-REQ-03, 04), réglé comme l'échéance. */
 interface HazardSlider {
   readonly id: string;
   readonly label: string;
-  /** Aide sous le curseur ; le run au départ n'en a pas : il partage celle du run en fin de projet. */
+  /** Aide sous le curseur. */
   readonly hint: string | null;
   /** Id de l'aide qui décrit le curseur (`aria-describedby`). */
   readonly describedBy: string;
@@ -51,7 +51,7 @@ function ticksFor(values: readonly number[], min: number, max: number): Tick[] {
   }));
 }
 
-/** Carte 3 : historique de vélocité, curseur d'échéance, puis run et feedback (E03). */
+/** Carte 3 : historique de vélocité, curseur d'échéance, puis jauge du run et feedback (E03, E08). */
 @Component({
   selector: 'app-velocity-card',
   templateUrl: './velocity-card.html',
@@ -65,9 +65,17 @@ export class VelocityCard {
   protected readonly deadlineMax = DEADLINE_MAX;
   protected readonly ticks = ticksFor([2, 5, 10, 15, 20], DEADLINE_MIN, DEADLINE_MAX);
 
-  // Quatre repères, de 0 au maximum de `model` : 0, 10, 20, 30 % ; 0, 20, 40, 60 % ; 0, 1, 2, 3.
-  private readonly runStartTicks = ticksFor(quarterTicks(RUN_START_MAX), 0, RUN_START_MAX);
-  private readonly runEndTicks = ticksFor(quarterTicks(RUN_END_MAX), 0, RUN_END_MAX);
+  protected readonly runMax = RUN_END_MAX;
+  protected readonly runStep = RUN_STEP;
+  protected readonly runStartMax = RUN_START_MAX;
+  /** Repères de la jauge du run, de 15 en 15 % ; « 30 » marque la limite de Début (E08-REQ-20). */
+  protected readonly runTicks = ticksFor([0, 15, 30, 45, 60], 0, RUN_END_MAX).map((tick) => ({
+    ...tick,
+    startLimit: tick.value === RUN_START_MAX,
+  }));
+  /** Position du repère de la limite de Début sur la piste. */
+  protected readonly runStartLimit = RUN_START_MAX / RUN_END_MAX;
+  // Quatre repères, de 0 au maximum de `model` : 0, 1, 2, 3.
   private readonly feedbackTicks = ticksFor(quarterTicks(FEEDBACK_MAX), 0, FEEDBACK_MAX);
 
   protected readonly history = computed(() => this.service.forecast().velocityHistory);
@@ -98,44 +106,36 @@ export class VelocityCard {
   );
 
   /**
-   * Curseurs du run et du feedback, sous l'échéance (E03-REQ-04). Ce sont des saisies du PO, pas
-   * des paramètres du modèle : « Paramètres par défaut » reste affiché (INV-5).
+   * Jauge du run (E08-REQ-19 à 22) : une piste de 0 à 60 %, deux poignées Début et Fin qui
+   * peuvent se croiser. Ce sont des saisies du PO, pas des paramètres du modèle : « Paramètres
+   * par défaut » reste affiché (INV-5).
    */
+  protected readonly runGauge = computed(() => {
+    const { runStartPercent, runEndPercent } = this.service.forecast();
+    return {
+      startText: formatRunPercent(runStartPercent),
+      endText: formatRunPercent(runEndPercent),
+      startValue: runStartPercent,
+      endValue: runEndPercent,
+      // Début partage la piste de 0 à 60 % : sa borne de 30 % est dite (E08-REQ-20).
+      startValueText:
+        `${formatRunPercent(runStartPercent)} de run au départ` +
+        (runStartPercent >= RUN_START_MAX ? ', le maximum' : ''),
+      // Poignées confondues : celle qui peut encore aller à droite passe dessus, pour rester
+      // saisissable à la souris (Début sous 30 %, Fin au-delà).
+      startOnTop: runStartPercent === runEndPercent && runStartPercent < RUN_START_MAX,
+      endOnTop: runStartPercent === runEndPercent && runStartPercent >= RUN_START_MAX,
+      endValueText: `${formatRunPercent(runEndPercent)} de run en fin de projet`,
+      // Écart rempli entre les deux poignées, qu'elles soient croisées ou non (part de la piste).
+      from: Math.min(runStartPercent, runEndPercent) / RUN_END_MAX,
+      to: Math.max(runStartPercent, runEndPercent) / RUN_END_MAX,
+    };
+  });
+
+  /** Curseur du feedback, sous la jauge du run (E03-REQ-03, 04). */
   protected readonly hazardSliders = computed((): HazardSlider[] => {
-    const { runStartPercent, runEndPercent, feedbackPerReview } = this.service.forecast();
+    const { feedbackPerReview } = this.service.forecast();
     return [
-      {
-        id: 'run-start',
-        label: 'Run au départ',
-        hint: null,
-        describedBy: 'run-end-hint',
-        max: RUN_START_MAX,
-        step: RUN_STEP,
-        value: runStartPercent,
-        text: formatRunPercent(runStartPercent),
-        valueText: `${formatRunPercent(runStartPercent)} de run au départ`,
-        fill: fill(runStartPercent, RUN_START_MAX),
-        lessLabel: `${formatRunPercent(RUN_STEP)} de run au départ en moins`,
-        moreLabel: `${formatRunPercent(RUN_STEP)} de run au départ en plus`,
-        ticks: this.runStartTicks,
-        set: (value) => this.store.setRunStart(value),
-      },
-      {
-        id: 'run-end',
-        label: 'Run en fin de projet',
-        hint: 'Part de la capacité prise par les correctifs et le support, du départ à la fin du projet.',
-        describedBy: 'run-end-hint',
-        max: RUN_END_MAX,
-        step: RUN_STEP,
-        value: runEndPercent,
-        text: formatRunPercent(runEndPercent),
-        valueText: `${formatRunPercent(runEndPercent)} de run en fin de projet`,
-        fill: fill(runEndPercent, RUN_END_MAX),
-        lessLabel: `${formatRunPercent(RUN_STEP)} de run en fin de projet en moins`,
-        moreLabel: `${formatRunPercent(RUN_STEP)} de run en fin de projet en plus`,
-        ticks: this.runEndTicks,
-        set: (value) => this.store.setRunEnd(value),
-      },
       {
         id: 'feedback',
         label: 'US de feedback par sprint review',
@@ -155,7 +155,24 @@ export class VelocityCard {
     ];
   });
 
-  /** Curseur du run ou du feedback : recalcul pendant le glissement. */
+  /**
+   * Poignée Début : elle partage la piste de 0 à 60 % mais ne dépasse pas 30 % (E08-REQ-20).
+   * La valeur de l'entrée est ramenée à 30 avant d'être enregistrée, à la souris comme au
+   * clavier ; `setRunStart` la borne de toute façon.
+   */
+  protected onRunStartInput(input: HTMLInputElement): void {
+    if (Number(input.value) > RUN_START_MAX) {
+      input.value = String(RUN_START_MAX);
+    }
+    this.store.setRunStart(Number(input.value));
+  }
+
+  /** Poignée Fin : recalcul pendant le glissement. */
+  protected onRunEndInput(value: string): void {
+    this.store.setRunEnd(Number(value));
+  }
+
+  /** Curseur du feedback : recalcul pendant le glissement. */
   protected onHazardInput(slider: HazardSlider, value: string): void {
     slider.set(Number(value));
   }
