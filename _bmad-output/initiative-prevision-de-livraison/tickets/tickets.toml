@@ -37,6 +37,15 @@ okrs = ["OKR-4"]
 after = [{ epic = 1, needs = "le moteur pur et les composants de prévision" }]
 
 [[epic]]
+id = 8
+slug = "epic-retours-du-po"
+title = "Retours du PO"
+description = "Le PO priorise en MoSCoW, Prio Jira ou Prio Points, colle des US à 0 point, et lit des chances, une échéance et un run cohérents et lisibles."
+covers = ["CAP-1", "CAP-2", "CAP-3", "CAP-4"]
+okrs = ["OKR-4"]
+after = [{ epic = 3, needs = "la prévision avec run et feedback, et le format v3" }]
+
+[[epic]]
 id = 4
 slug = "epic-evolution-equipe"
 title = "Évolution de l'équipe"
