@@ -132,7 +132,7 @@ test('E05-REQ-01, 02 : l’export enregistre un fichier daté, valide, avec la d
   expect(download.suggestedFilename()).toBe(`prevision-${today()}.json`);
   const file = JSON.parse(await readDownload(download));
   expect(validate(file), JSON.stringify(validate.errors)).toBe(true);
-  expect(file.schemaVersion).toBe(3);
+  expect(file.schemaVersion).toBe(4);
   expect(file.exportedAt).toBe(today());
   expect(file.trials).toBe(10000);
   expect(file.seed).toBe(20261208);
@@ -258,6 +258,8 @@ const INVALID_REASONS: Record<string, string> = {
   'invalide-v2-tirages.json': 'le nombre de tirages doit être 10 000',
   'invalide-v2-date-export.json': "la date de l'export doit être une date AAAA-MM-JJ ou null",
   'invalide-v3-run-hors-bornes.json': 'le run au départ doit valoir de 0 à 30 %, par pas de 5 %',
+  'invalide-v4-cible-jira-inconnue.json': 'cible « upToBlocking » hors de la technique',
+  'invalide-v4-mvp.json': 'technique de priorisation inconnue',
 };
 
 test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé avec sa raison', async ({
@@ -279,7 +281,7 @@ test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé ave
   }
 });
 
-test('E05-REQ-10, INV-10 : un fichier v1 est converti en v3 et accepté', async ({ page }) => {
+test('E05-REQ-10, INV-10 : un fichier v1 est converti en v4 et accepté', async ({ page }) => {
   await importFile(headerImport(page), exampleFile('valide-moscow.json'));
   await expect(backlogRows(page)).toHaveCount(4);
   await expect(page.getByTestId('import-refusal')).toHaveCount(0);
@@ -288,7 +290,7 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v3 et accepté', async 
   await expect(page.getByTestId('deadline-value')).toHaveText('6 sprints');
   const draft = JSON.parse((await readDraft(page))!);
   expect(draft).toMatchObject({
-    schemaVersion: 3,
+    schemaVersion: 4,
     trials: 10000,
     exportedAt: null,
     seed: 20261208,
@@ -297,6 +299,88 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v3 et accepté', async 
     feedbackPerReview: 0,
   });
   expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('E08-REQ-08, INV-8 : une prévision Prio Jira exportée puis réimportée revient à l’identique, en v4', async ({
+  page,
+}) => {
+  await importFile(headerImport(page), exampleFile('valide-v4-jira.json'));
+  await expect(backlogRows(page)).toHaveCount(6);
+  await expect(page.getByRole('button', { name: 'Prio Jira' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('#target-select')).toHaveValue('upToMedium');
+  await expect(page.locator('#us-priority-2')).toHaveValue('Haute');
+  // La priorité inconnue reste, en rouge, avec sa raison (E08-REQ-04, INV-11).
+  await expect(page.locator('#us-priority-6')).toHaveClass(/cell-invalid/);
+  await expect(page.getByTestId('ignored-stories')).toContainText(
+    'US 6 : priorité « Bloquante » non reconnue',
+  );
+  await expect(page.getByTestId('p85')).not.toBeEmpty();
+  const figures = await shownFigures(page);
+
+  const file = JSON.parse(await readDownload(await exportJson(page)));
+  expect(validate(file), JSON.stringify(validate.errors)).toBe(true);
+  const original = JSON.parse(readFileSync(join(EXAMPLES_DIR, 'valide-v4-jira.json'), 'utf8'));
+  expect(file).toEqual({ ...original, exportedAt: today() });
+
+  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
+  await page.getByRole('button', { name: 'Effacer', exact: true }).click();
+  await importFile(headerImport(page), textFile('prevision.json', JSON.stringify(file)));
+  await expect(backlogRows(page)).toHaveCount(6);
+  await expect(page.getByTestId('draft-notice')).toHaveCount(0);
+  expect(await shownFigures(page)).toEqual(figures);
+});
+
+test('E08-REQ-09 à 11, INV-10 : un fichier v3 en MVP s’ouvre en MoSCoW, « Les Must », avec le message', async ({
+  page,
+}) => {
+  await loadExample(page);
+  await importFile(headerImport(page), exampleFile('valide-v3-mvp.json'));
+  await page
+    .locator('app-header')
+    .getByTestId('import-confirm-dialog')
+    .getByRole('button', { name: 'Remplacer' })
+    .click();
+  await expect(backlogRows(page)).toHaveCount(6);
+  await expect(page.getByRole('button', { name: 'MoSCoW' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('#target-select')).toHaveValue('must');
+  await expect(page.locator('#us-priority-1')).toHaveValue('M');
+  await expect(page.locator('#us-priority-4')).toHaveValue('W');
+  await expect(page.locator('#us-priority-6')).toHaveClass(/cell-invalid/);
+  const notice = page.getByTestId('draft-notice');
+  await expect(notice).toHaveText(
+    "Cette prévision était en MVP : elle s'ouvre en MoSCoW, « Oui » devenu Must et « Non » devenu Won't, et la cible « Le MVP » devenue « Les Must ». Les chiffres ne changent pas.",
+  );
+  // Chiffres de l'ancienne cible « Le MVP » (relevés avant la v4, contract-examples.spec.ts).
+  await expect(page.getByTestId('p50')).toHaveText('1 sprint');
+  await expect(page.getByTestId('p85')).toHaveText('2');
+  const draft = JSON.parse((await readDraft(page))!);
+  expect(draft).toMatchObject({ schemaVersion: 4, technique: 'moscow', target: { kind: 'must' } });
+  expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
+
+  // La première saisie efface le message.
+  await page.locator('#deadline').press('ArrowRight');
+  await expect(notice).toHaveCount(0);
+});
+
+test('E08-REQ-07, 12 : un fichier v3 en Note s’ouvre en Prio Points, mêmes notes', async ({
+  page,
+}) => {
+  await importFile(headerImport(page), exampleFile('valide-v3-note.json'));
+  await expect(backlogRows(page)).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Prio Points' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('#us-priority-2')).toHaveValue('20');
+  await expect(page.locator('#note-max')).toHaveValue('30');
+  await expect(page.getByTestId('draft-notice')).toHaveCount(0);
+  await expect(page.getByTestId('p85')).toHaveText('2');
 });
 
 test('E05-REQ-03, INV-12 : export puis import sans aucune requête hors de l’origine', async ({

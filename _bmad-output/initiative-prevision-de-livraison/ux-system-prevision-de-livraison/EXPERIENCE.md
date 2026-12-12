@@ -61,15 +61,15 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 - Une ligne entièrement vide est ignorée sans message.
 - Toutes les sources du backlog passent par le même validateur, qui rend les US valides et les erreurs avec leur numéro de ligne (AD-9).
 
-**Technique de priorisation.** Choix segmenté MoSCoW, MVP ou Note 1 à 100. Changer de technique change la colonne de priorité du tableau et les cibles proposées.
+**Technique de priorisation.** Choix segmenté MoSCoW, Prio Jira ou Prio Points. Changer de technique change la colonne de priorité du tableau et les cibles proposées.
 
 | Technique | Valeur dans le tableau | Cibles proposées |
 |---|---|---|
 | MoSCoW | Must, Should, Could, Won't | Les Must, Must + Should, Must + Should + Could, Tout le backlog |
-| MVP | MVP, Hors MVP | Le MVP, Tout le backlog |
-| Note 1 à 100 | Note entière de 1 à 100 | Les notes de 1 à N (N réglable), Tout le backlog |
+| Prio Jira | Critique, Haute, Moyenne, Faible, Mineure | Critique, Jusqu'à Haute, Jusqu'à Moyenne, Jusqu'à Faible, Tout le backlog |
+| Prio Points | Note entière de 1 à 100 | Les notes de 1 à N (N réglable), Tout le backlog |
 
-**Cible livrée.** Une liste déroulante (une saisie de N pour la technique Note) qui donne aussi les points de chaque cible. Sous la liste : total de points de la cible, nombre d'US et part du backlog. Dans le tableau du backlog, les US de la cible sont en gras.
+**Cible livrée.** Une liste déroulante (une saisie de N pour la technique Prio Points) qui donne aussi les points de chaque cible. Sous la liste : total de points de la cible, nombre d'US et part du backlog. Dans le tableau du backlog, les US de la cible sont en gras.
 
 **Historique de vélocité.** Un champ, une valeur par sprint, du plus ancien au plus récent, séparées par « ; » ou des espaces. La virgule décimale est acceptée. Sous le champ : nombre de sprints, moyenne et écart-type.
 
@@ -171,13 +171,13 @@ Pas de mode vidéoprojecteur : l'écran affiché en 1920 × 1080 sert en revue d
 
 ## Key Flows
 
-### Flow 1 — Annoncer la date du MVP (UJ-1)
+### Flow 1 — Annoncer la date des Must (UJ-1)
 
 Le PO d'une équipe prépare la revue de programme de la semaine suivante.
 
 1. Il ouvre l'outil. Au premier lancement, il copie dans Excel les colonnes Titre, Points et Priorité et les colle dans la zone de collage.
 2. Le tableau apparaît. Une ligne est en rouge : « US 12 : « 8? » n'est pas un nombre de points. » Il corrige la case ; la ligne passe en gras, dans la cible.
-3. Il choisit la technique MVP puis la cible « Le MVP ».
+3. Il choisit la technique MoSCoW puis la cible « Les Must ».
 4. Il colle l'historique de ses dix derniers sprints et règle l'échéance sur 6 sprints.
 5. **Moment clé.** La prévision affiche : Monte Carlo, 6 sprints au P85 et 88 % en 6 sprints ; Gauss, chiffres voisins.
 6. Il ouvre « Comment ça marche ? » pour pouvoir expliquer l'écart, puis exporte le PDF et le JSON (E05) et envoie le PDF à la direction de programme.

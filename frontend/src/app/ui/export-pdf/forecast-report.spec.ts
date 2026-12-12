@@ -305,6 +305,32 @@ describe('buildForecastReport', () => {
     ]);
   });
 
+  it('donne les cinq cibles Prio Jira dans la comparaison, de Critique à tout le backlog (E08-REQ-06)', () => {
+    const example = createExampleForecast();
+    const ranks = ['Critique', 'Haute', 'Moyenne', 'Faible', 'Mineure'];
+    const forecast: Forecast = {
+      ...example,
+      technique: 'jira',
+      userStories: example.userStories.map((story, index) => ({
+        ...story,
+        priority: ranks[index % ranks.length],
+      })),
+      target: { kind: 'upToHigh' },
+    };
+    const report = buildForecastReport(inputFor(forecast));
+    expect(report.comparisonHeaders[0]).toBe('Cible');
+    expect(report.comparison.map((row) => row.target)).toEqual([
+      'Critique',
+      "Jusqu'à Haute",
+      "Jusqu'à Moyenne",
+      "Jusqu'à Faible",
+      'Tout le backlog',
+    ]);
+    expect(report.comparison.filter((row) => row.active).map((row) => row.target)).toEqual([
+      "Jusqu'à Haute",
+    ]);
+  });
+
   it('donne le run et le feedback réglés dans les hypothèses, la ligne affichée égale à la carte (E03-REQ-12, E03-REQ-24, INV-5)', () => {
     const forecast: Forecast = {
       ...createExampleForecast(),

@@ -12,18 +12,11 @@ import {
   RUN_STEP,
   TRIAL_COUNT,
 } from './model-parameters';
-import {
-  DeliveryTarget,
-  DeliveryTargetKind,
-  Forecast,
-  PrioritizationTechnique,
-  RawUserStory,
-  TECHNIQUES,
-} from './forecast';
+import { DeliveryTarget, Forecast, RawUserStory, readMoscowPriority } from './forecast';
 import { TARGET_KINDS } from './targets';
 
 /** Version courante du format Prévision (`contract/forecast.schema.json`). */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** Prévision vide, telle qu'au premier lancement. Clés dans l'ordre du schéma. */
 export function createEmptyForecast(): Forecast {
@@ -42,14 +35,39 @@ export function createEmptyForecast(): Forecast {
 }
 
 /**
- * Prévision lue, ou raison du refus. Un refus pour version plus récente porte aussi cette version
- * (`newerVersion`) : le brouillon est alors gardé au lieu d'être écarté (E05-REQ-12).
+ * Prévision lue, ou raison du refus. Une Prévision convertie depuis la technique MVP porte le
+ * message à afficher (`conversion`, E08-REQ-11). Un refus pour version plus récente porte aussi
+ * cette version (`newerVersion`) : le brouillon est alors gardé au lieu d'être écarté (E05-REQ-12).
  */
 export type ParsedForecast =
-  | { readonly ok: true; readonly forecast: Forecast }
+  | { readonly ok: true; readonly forecast: Forecast; readonly conversion?: string }
   | { readonly ok: false; readonly reason: string; readonly newerVersion?: number };
 
-const TECHNIQUE_VALUES: readonly string[] = TECHNIQUES;
+/** Cibles par technique, selon la version du fichier. */
+type TargetKindsByTechnique = Readonly<Record<string, readonly string[]>>;
+
+/**
+ * Techniques et cibles des versions 1 à 3 (`forecast.schema.v1.json` à `v3`) : MoSCoW, MVP et Note.
+ * La technique MVP n'existe plus en v4 : elle est convertie en MoSCoW à la lecture (E08-REQ-09).
+ */
+const LEGACY_TARGET_KINDS: TargetKindsByTechnique = {
+  moscow: ['must', 'mustShould', 'mustShouldCould', 'all'],
+  mvp: ['mvp', 'all'],
+  note: ['notesUpTo', 'all'],
+};
+
+/** Saisies MVP lues comme « Oui » et comme « Non » (vide compris), celles de l'ébauche. */
+const MVP_YES = /^(oui|o|yes|y|x|1|mvp|vrai|true)$/i;
+const MVP_NO = /^(non|n|no|0|faux|false|-|)$/i;
+
+/** Message de la conversion MVP → MoSCoW (E08-REQ-11), selon la cible du fichier. */
+const MVP_CONVERSION =
+  "Cette prévision était en MVP : elle s'ouvre en MoSCoW, « Oui » devenu Must et « Non » devenu Won't";
+const MVP_CONVERSION_TARGETS: Readonly<Record<string, string>> = {
+  mvp: ', et la cible « Le MVP » devenue « Les Must ».',
+  all: ', avec la même cible « Tout le backlog ».',
+};
+const SAME_FIGURES = ' Les chiffres ne changent pas.';
 /** Clés du format v1 (`contract/forecast.schema.v1.json`), dans l'ordre du schéma. */
 const FORECAST_V1_KEYS = [
   'schemaVersion',
@@ -72,7 +90,10 @@ const FORECAST_V2_KEYS = [
   'velocityHistory',
   'deadline',
 ];
-/** Clés du format v3 (`contract/forecast.schema.json`), dans l'ordre du schéma. */
+/**
+ * Clés des formats v3 (`contract/forecast.schema.v3.json`) et v4 (`contract/forecast.schema.json`),
+ * dans l'ordre du schéma : la v4 n'ajoute aucun champ, elle change les techniques et les cibles.
+ */
 const FORECAST_V3_KEYS = [
   ...FORECAST_V2_KEYS,
   'runStartPercent',
@@ -90,11 +111,23 @@ export type ForecastHazards = Pick<
   'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'
 >;
 
-/** Saisies communes aux versions 1 à 3 : tout sauf la version, les hypothèses de la v2 et la v3. */
+/** Saisies communes aux versions 1 à 4 : tout sauf la version, les hypothèses de la v2 et la v3. */
 type ForecastInputs = Omit<
   Forecast,
   'schemaVersion' | 'exportedAt' | 'trials' | keyof ForecastHazards
 >;
+
+/** Saisies lues, avant la conversion de la technique MVP (versions 1 à 3). */
+type ReadInputs = Omit<ForecastInputs, 'technique' | 'target'> & {
+  readonly technique: string;
+  readonly target: { readonly kind: string; readonly noteMax?: number };
+};
+
+/** Saisies au format courant, avec le message de conversion s'il y en a eu une. */
+interface ConvertedInputs {
+  readonly inputs: ForecastInputs;
+  readonly conversion?: string;
+}
 
 /** Run et feedback d'une Prévision convertie depuis la v1 ou la v2 : à zéro, mêmes chiffres. */
 export const NO_HAZARDS: ForecastHazards = {
@@ -109,9 +142,10 @@ export const NO_HAZARDS: ForecastHazards = {
  * rendent le même verdict sur chaque exemple. Rien n'est corrigé : tout écart est refusé (INV-11).
  *
  * La version est lue avant tout autre champ (INV-9) : un fichier d'une version plus récente est
- * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1 ou v2, validé contre son
- * schéma figé, est converti en v3, run et feedback à zéro (INV-10). La Prévision rendue a ses clés
- * dans l'ordre du schéma.
+ * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1, v2 ou v3, validé contre
+ * son schéma figé, est converti en v4 (INV-10) : run et feedback à zéro avant la v3, technique MVP
+ * convertie en MoSCoW avec un message (E08-REQ-09 à 11). La Prévision rendue a ses clés dans
+ * l'ordre du schéma.
  */
 export function parseForecast(value: unknown): ParsedForecast {
   if (!isRecord(value)) {
@@ -128,10 +162,14 @@ export function parseForecast(value: unknown): ParsedForecast {
     };
   }
   if (version === 1) {
-    const inputs = checkKeys(value, FORECAST_V1_KEYS) ?? parseInputs(value);
-    return inputs.ok ? { ok: true, forecast: upgradeV1(inputs.inputs) } : inputs;
+    const inputs = checkKeys(value, FORECAST_V1_KEYS) ?? parseInputs(value, LEGACY_TARGET_KINDS);
+    if (!inputs.ok) {
+      return inputs;
+    }
+    const converted = convertLegacyTechnique(inputs.inputs);
+    return withConversion(upgradeV1(converted.inputs), converted.conversion);
   }
-  if (version !== 2 && version !== SCHEMA_VERSION) {
+  if (version !== 2 && version !== 3 && version !== SCHEMA_VERSION) {
     return refuse(`version ${JSON.stringify(version)} inconnue`);
   }
   const keysRefusal = checkKeys(value, version === 2 ? FORECAST_V2_KEYS : FORECAST_V3_KEYS);
@@ -145,7 +183,10 @@ export function parseForecast(value: unknown): ParsedForecast {
   if (exportedAt !== null && (typeof exportedAt !== 'string' || !EXPORT_DATE.test(exportedAt))) {
     return refuse("la date de l'export doit être une date AAAA-MM-JJ ou null");
   }
-  const inputs = parseInputs(value);
+  const inputs = parseInputs(
+    value,
+    version === SCHEMA_VERSION ? TARGET_KINDS : LEGACY_TARGET_KINDS,
+  );
   if (!inputs.ok) {
     return inputs;
   }
@@ -153,16 +194,83 @@ export function parseForecast(value: unknown): ParsedForecast {
   if (!hazards.ok) {
     return hazards;
   }
-  return {
-    ok: true,
-    forecast: {
+  const converted = convertLegacyTechnique(inputs.inputs);
+  return withConversion(
+    {
       schemaVersion: SCHEMA_VERSION,
       exportedAt,
       trials: TRIAL_COUNT,
-      ...inputs.inputs,
+      ...converted.inputs,
       ...hazards.hazards,
     },
+    converted.conversion,
+  );
+}
+
+/** Prévision lue, avec le message de conversion seulement s'il y en a un. */
+function withConversion(forecast: Forecast, conversion: string | undefined): ParsedForecast {
+  return conversion === undefined ? { ok: true, forecast } : { ok: true, forecast, conversion };
+}
+
+/**
+ * Conversion de la technique MVP (versions 1 à 3) en MoSCoW (E08-REQ-09, 10) : une priorité lue
+ * « Oui » devient `M`, une priorité lue « Non » (vide compris) devient `W`, sauf dans une US
+ * entièrement vide, gardée vide et toujours ignorée. Une priorité non reconnue est gardée telle
+ * quelle (INV-11). La cible « Le MVP » devient « Les Must ». Les mêmes US sont dans la cible, avec
+ * la même graine : mêmes chiffres (INV-7, INV-10). Les autres techniques passent telles quelles :
+ * Note s'ouvre en Prio Points avec les mêmes notes (E08-REQ-12).
+ */
+function convertLegacyTechnique(inputs: ReadInputs): ConvertedInputs {
+  if (inputs.technique !== 'mvp') {
+    return { inputs: inputs as ForecastInputs };
+  }
+  const targetKind = inputs.target.kind;
+  // US dont la priorité MVP non reconnue, gardée telle quelle, devient valide lue en MoSCoW
+  // (« M » d'un ancien collage MoSCoW) : elles entrent dans la prévision, les chiffres changent.
+  const revived = inputs.userStories
+    .map((story, index) => ({ priority: story.priority.trim(), number: index + 1 }))
+    .filter(({ priority }) => !isMvpReadable(priority) && readMoscowPriority(priority) !== null)
+    .map(({ number }) => number);
+  return {
+    inputs: {
+      ...inputs,
+      technique: 'moscow',
+      userStories: inputs.userStories.map((story) => ({
+        ...story,
+        priority: convertMvpPriority(story),
+      })),
+      target: { kind: targetKind === 'mvp' ? 'must' : 'all' },
+    },
+    conversion:
+      MVP_CONVERSION +
+      MVP_CONVERSION_TARGETS[targetKind] +
+      (revived.length === 0 ? SAME_FIGURES : revivedSentence(revived)),
   };
+}
+
+/** La priorité MVP, sans espaces autour, est-elle lue « Oui » ou « Non » (vide compris) ? */
+function isMvpReadable(priority: string): boolean {
+  return MVP_YES.test(priority) || MVP_NO.test(priority);
+}
+
+/** « Les US 2 et 5 gardent leur priorité telle quelle ; … » : les chiffres peuvent changer. */
+function revivedSentence(numbers: readonly number[]): string {
+  if (numbers.length === 1) {
+    return ` L'US ${numbers[0]} garde sa priorité telle quelle ; lue en MoSCoW, elle la fait entrer dans la prévision : les chiffres peuvent changer.`;
+  }
+  const list = `${numbers.slice(0, -1).join(', ')} et ${numbers.at(-1)}`;
+  return ` Les US ${list} gardent leur priorité telle quelle ; lue en MoSCoW, elle les fait entrer dans la prévision : les chiffres peuvent changer.`;
+}
+
+function convertMvpPriority(story: RawUserStory): string {
+  const priority = story.priority.trim();
+  if (story.title.trim() === '' && story.points.trim() === '' && priority === '') {
+    return story.priority;
+  }
+  if (MVP_YES.test(priority)) {
+    return 'M';
+  }
+  return MVP_NO.test(priority) ? 'W' : story.priority;
 }
 
 /**
@@ -180,7 +288,7 @@ export function parseForecastText(text: string): ParsedForecast {
 }
 
 /**
- * Conversion v1 → v3 (INV-10) : mêmes saisies et même graine, donc mêmes résultats ; 10 000
+ * Conversion v1 → v4 (INV-10) : mêmes saisies et même graine, donc mêmes résultats ; 10 000
  * tirages, comme en v1 ; pas de date d'export ; run et feedback à zéro, comme avant la v3.
  */
 function upgradeV1(inputs: ForecastInputs): Forecast {
@@ -253,20 +361,21 @@ function checkKeys(
 }
 
 /**
- * Contrôle les saisies communes aux versions 1 à 3, clés déjà vérifiées. Rend les saisies
- * recopiées dans l'ordre du schéma.
+ * Contrôle les saisies communes aux versions 1 à 4, clés déjà vérifiées, avec les techniques et les
+ * cibles de la version (`targetKinds`). Rend les saisies recopiées dans l'ordre du schéma.
  */
 function parseInputs(
   value: Record<string, unknown>,
+  targetKinds: TargetKindsByTechnique,
 ):
-  | { readonly ok: true; readonly inputs: ForecastInputs }
+  | { readonly ok: true; readonly inputs: ReadInputs }
   | { readonly ok: false; readonly reason: string } {
   const seed = value['seed'];
   if (!isIntegerBetween(seed, 0, 0xffffffff)) {
     return refuse('la graine doit être un entier de 0 à 4 294 967 295');
   }
   const technique = value['technique'];
-  if (typeof technique !== 'string' || !TECHNIQUE_VALUES.includes(technique)) {
+  if (typeof technique !== 'string' || !Object.hasOwn(targetKinds, technique)) {
     return refuse('technique de priorisation inconnue');
   }
   const stories = value['userStories'];
@@ -283,7 +392,7 @@ function parseInputs(
     }
   }
   const target = value['target'];
-  const targetReason = checkTarget(target, technique as PrioritizationTechnique);
+  const targetReason = checkTarget(target, targetKinds[technique]);
   if (targetReason !== null) {
     return refuse(targetReason);
   }
@@ -300,7 +409,7 @@ function parseInputs(
     ok: true,
     inputs: {
       seed: seed as number,
-      technique: technique as PrioritizationTechnique,
+      technique,
       userStories: (stories as RawUserStory[]).map(({ title, points, priority }) => ({
         title,
         points,
@@ -313,12 +422,12 @@ function parseInputs(
   };
 }
 
-function checkTarget(target: unknown, technique: PrioritizationTechnique): string | null {
+function checkTarget(target: unknown, kinds: readonly string[]): string | null {
   if (!isRecord(target) || Object.keys(target).some((key) => key !== 'kind' && key !== 'noteMax')) {
     return 'cible illisible';
   }
   const kind = target['kind'];
-  if (typeof kind !== 'string' || !TARGET_KINDS[technique].includes(kind as DeliveryTargetKind)) {
+  if (typeof kind !== 'string' || !kinds.includes(kind)) {
     return `cible « ${String(kind)} » hors de la technique`;
   }
   if (kind === 'notesUpTo') {

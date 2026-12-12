@@ -2,6 +2,7 @@ import { COMPARISON_NOTE_MAXES, DEFAULT_NOTE_MAX } from './model-parameters';
 import {
   DeliveryTarget,
   DeliveryTargetKind,
+  JiraPriority,
   MoscowPriority,
   PrioritizationTechnique,
   UserStory,
@@ -12,7 +13,7 @@ export const TARGET_KINDS: Readonly<
   Record<PrioritizationTechnique, readonly DeliveryTargetKind[]>
 > = {
   moscow: ['must', 'mustShould', 'mustShouldCould', 'all'],
-  mvp: ['mvp', 'all'],
+  jira: ['critical', 'upToHigh', 'upToMedium', 'upToLow', 'all'],
   note: ['notesUpTo', 'all'],
 };
 
@@ -20,6 +21,14 @@ const MOSCOW_TARGETS: Partial<Record<DeliveryTargetKind, readonly MoscowPriority
   must: ['M'],
   mustShould: ['M', 'S'],
   mustShouldCould: ['M', 'S', 'C'],
+};
+
+/** Rang Jira le plus bas de chaque cible cumulée : Critique (1) jusqu'à Faible (4). */
+const JIRA_TARGET_RANKS: Partial<Record<DeliveryTargetKind, JiraPriority>> = {
+  critical: 1,
+  upToHigh: 2,
+  upToMedium: 3,
+  upToLow: 4,
 };
 
 /** Première cible de la technique, proposée quand on change de technique. */
@@ -39,8 +48,13 @@ export function isInTarget(story: UserStory, target: DeliveryTarget): boolean {
   switch (target.kind) {
     case 'all':
       return true;
-    case 'mvp':
-      return priority.technique === 'mvp' && priority.value;
+    case 'critical':
+    case 'upToHigh':
+    case 'upToMedium':
+    case 'upToLow':
+      return (
+        priority.technique === 'jira' && priority.value <= (JIRA_TARGET_RANKS[target.kind] ?? 0)
+      );
     case 'notesUpTo':
       return (
         priority.technique === 'note' && priority.value <= (target.noteMax ?? DEFAULT_NOTE_MAX)

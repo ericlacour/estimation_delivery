@@ -187,7 +187,7 @@ describe('ForecastStore et ForecastService', () => {
       });
     });
 
-    it('convertit un brouillon v1 en v3 au démarrage, mêmes saisies et même graine (INV-10)', () => {
+    it('convertit un brouillon v1 en v4 au démarrage, mêmes saisies et même graine (INV-10)', () => {
       const v1 = { ...createExampleForecast(), schemaVersion: 1 } as Record<string, unknown>;
       for (const key of [
         'exportedAt',
@@ -203,10 +203,10 @@ describe('ForecastStore et ForecastService', () => {
       expect(reloaded.service.draftNotice()).toBeNull();
       expect(reloaded.service.forecast()).toEqual(createExampleForecast());
       TestBed.tick();
-      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(3);
+      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(4);
     });
 
-    it('convertit un brouillon v2 en v3, run et feedback à zéro : mêmes chiffres (E03-REQ-23, INV-10)', () => {
+    it('convertit un brouillon v2 en v4, run et feedback à zéro : mêmes chiffres (E03-REQ-23, INV-10)', () => {
       store.loadExample();
       const expected = { result: service.result(), comparison: service.comparison() };
       const v2 = { ...createExampleForecast(), schemaVersion: 2 } as Record<string, unknown>;
@@ -226,7 +226,7 @@ describe('ForecastStore et ForecastService', () => {
       });
       TestBed.tick();
       expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toMatchObject({
-        schemaVersion: 3,
+        schemaVersion: 4,
         runStartPercent: 0,
         runEndPercent: 0,
         feedbackPerReview: 0,
@@ -264,8 +264,33 @@ describe('ForecastStore et ForecastService', () => {
       const reloaded = reload();
       expect(reloaded.service.draftNotice()).toBeNull();
       expect(reloaded.service.forecast()).toEqual(imported.ok && imported.forecast);
-      expect(reloaded.service.forecast().schemaVersion).toBe(3);
+      expect(reloaded.service.forecast().schemaVersion).toBe(4);
       expect(reloaded.service.result()).toEqual(result);
+    });
+
+    it('convertit un brouillon v3 en MVP en MoSCoW, avec le message, jusqu’à la première saisie (E08-REQ-09 à 11)', () => {
+      const text = readFileSync(
+        join(resolve(process.cwd(), '..', 'contract'), 'examples', 'valide-v3-mvp.json'),
+        'utf8',
+      );
+      storage.setItem(DRAFT_KEY, text);
+      const reloaded = reload();
+      expect(reloaded.service.forecast()).toMatchObject({
+        schemaVersion: 4,
+        technique: 'moscow',
+        target: { kind: 'must' },
+      });
+      expect(reloaded.service.draftNotice()).toContain('Cette prévision était en MVP');
+      TestBed.tick();
+      // Le brouillon est réécrit en v4 : le message ne revient pas au rechargement suivant.
+      expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toMatchObject({
+        schemaVersion: 4,
+        technique: 'moscow',
+      });
+      expect(reloaded.service.draftNotice()).toContain('Cette prévision était en MVP');
+      reloaded.store.setDeadline(6);
+      expect(reloaded.service.draftNotice()).toBeNull();
+      expect(reload().service.draftNotice()).toBeNull();
     });
 
     it('écarte un brouillon qui n’est pas du JSON', () => {
@@ -347,7 +372,7 @@ describe('ForecastStore et ForecastService', () => {
       const original = {
         ...createEmptyForecast(),
         ...V1_MOSCOW,
-        schemaVersion: 3,
+        schemaVersion: 4,
         exportedAt: '2026-12-10',
       } as Forecast;
       store.load(original);
@@ -358,6 +383,17 @@ describe('ForecastStore et ForecastService', () => {
       expect(service.forecast()).toEqual({ ...original, exportedAt: null });
       expect(service.result()).toEqual(expected.result);
       expect(service.comparison()).toEqual(expected.comparison);
+    });
+
+    it('affiche le message de conversion d’un import jusqu’à la première saisie (E08-REQ-11)', () => {
+      store.load(createExampleForecast(), 'Converti.');
+      expect(service.draftNotice()).toBe('Converti.');
+      store.setDeadline(createExampleForecast().deadline);
+      expect(service.draftNotice()).toBe('Converti.');
+      store.setDeadline(7);
+      expect(service.draftNotice()).toBeNull();
+      store.load(createExampleForecast());
+      expect(service.draftNotice()).toBeNull();
     });
 
     it('garde le refus d’import jusqu’au prochain changement, sans toucher la Prévision ni le brouillon (E05-REQ-08)', () => {
@@ -439,9 +475,15 @@ describe('ForecastStore et ForecastService', () => {
       'all',
     ]);
     store.setTarget({ kind: 'all' });
-    store.setTechnique('mvp');
-    expect(service.forecast().target).toEqual({ kind: 'mvp' });
-    expect(service.targetOptions().map((option) => option.target.kind)).toEqual(['mvp', 'all']);
+    store.setTechnique('jira');
+    expect(service.forecast().target).toEqual({ kind: 'critical' });
+    expect(service.targetOptions().map((option) => option.target.kind)).toEqual([
+      'critical',
+      'upToHigh',
+      'upToMedium',
+      'upToLow',
+      'all',
+    ]);
     store.setTechnique('note');
     expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
   });
@@ -449,7 +491,7 @@ describe('ForecastStore et ForecastService', () => {
   it('relit les priorités au changement de technique', () => {
     store.replaceBacklogFromPaste(EXAMPLE_MOSCOW);
     expect(service.backlog().errors).toEqual([]);
-    store.setTechnique('mvp');
+    store.setTechnique('jira');
     expect(service.backlog().invalidNumbers.size).toBe(18);
   });
 
@@ -463,7 +505,7 @@ describe('ForecastStore et ForecastService', () => {
   });
 
   it('refuse une cible qui n’est pas celle de la technique', () => {
-    store.setTarget({ kind: 'mvp' });
+    store.setTarget({ kind: 'critical' });
     expect(service.forecast().target).toEqual({ kind: 'must' });
   });
 
@@ -612,10 +654,20 @@ describe('ForecastStore et ForecastService', () => {
       expect(result6.monteCarlo.distribution).toEqual(result5.monteCarlo.distribution);
     });
 
-    it('propose le MVP et tout le backlog en MVP', () => {
-      store.replaceBacklogFromPaste('A;3;oui\nB;5;non');
-      store.setTechnique('mvp');
-      expect(labels()).toEqual(['mvp', 'all']);
+    it('compare les cinq cibles cumulées en Prio Jira, de Critique à tout le backlog (E08-REQ-05, 06)', () => {
+      store.replaceBacklogFromPaste(
+        'A;3;critique\nB;5;HAUTE\nC;8;Moyenne\nD;2;faible\nE;1;Mineure\nF;13;Bloquante',
+      );
+      store.setTechnique('jira');
+      store.setVelocityHistory('6 ; 8 ; 5 ; 7');
+      expect(labels()).toEqual(['critical', 'upToHigh', 'upToMedium', 'upToLow', 'all']);
+      expect(service.comparison()!.map((row) => row.points)).toEqual([3, 8, 16, 18, 19]);
+      expect(service.comparison()![0].active).toBe(true);
+      // La priorité inconnue reste ignorée, avec sa raison (E08-REQ-04).
+      expect(service.backlog().errors).toEqual([
+        { line: 6, field: 'priority', reason: 'priorité « Bloquante » non reconnue' },
+      ]);
+      expect(service.forecast().userStories[5].priority).toBe('Bloquante');
     });
 
     it('propose 1 à 10, 25, 50, N s’il diffère, et tout le backlog en Note', () => {
@@ -688,7 +740,7 @@ describe('ForecastStore et ForecastService', () => {
 
     it('repart à 10 au retour sur les notes sans N choisi', () => {
       store.replaceBacklogFromPaste('A;3;5\nB;5;30\nC;8;80');
-      store.setTechnique('mvp');
+      store.setTechnique('jira');
       store.setTechnique('note');
       expect(service.forecast().target).toEqual({ kind: 'notesUpTo', noteMax: DEFAULT_NOTE_MAX });
     });

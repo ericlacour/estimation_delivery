@@ -44,7 +44,10 @@ export class ForecastStore {
 
   private readonly notice = signal<string | null>(null);
 
-  /** Message sur un brouillon écarté ou gardé au démarrage ; effacé à la première saisie. */
+  /**
+   * Message sur un brouillon écarté ou gardé au démarrage, ou sur une Prévision convertie à la
+   * lecture (MVP → MoSCoW, E08-REQ-11) ; effacé à la première saisie.
+   */
   readonly draftNotice: Signal<string | null> = this.notice.asReadonly();
 
   private readonly saveError = signal<string | null>(null);
@@ -108,11 +111,12 @@ export class ForecastStore {
   /**
    * Remplace toute la Prévision, déjà validée et convertie par `model` (« Effacer », exemple,
    * réimport) : les messages de brouillon écarté et d'import refusé s'effacent, et la mémoire des N
-   * repart de sa cible.
+   * repart de sa cible. `notice` est le message de conversion du fichier réimporté (E08-REQ-11),
+   * affiché jusqu'à la première saisie.
    */
-  load(forecast: Forecast): void {
+  load(forecast: Forecast, notice: string | null = null): void {
     this.keepNewerDraft = false;
-    this.notice.set(null);
+    this.notice.set(notice);
     this.refusal.set(null);
     this.state.set(forecast);
     this.typed.set(rememberedNoteMax(forecast, true));
@@ -298,6 +302,8 @@ export class ForecastStore {
     }
     const parsed = parseForecastText(text);
     if (parsed.ok) {
+      // Brouillon MVP converti en MoSCoW : le message le dit (E08-REQ-11).
+      this.notice.set(parsed.conversion ?? null);
       return parsed.forecast;
     }
     if (parsed.newerVersion !== undefined) {

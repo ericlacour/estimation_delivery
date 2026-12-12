@@ -56,9 +56,9 @@ describe('validateBacklog', () => {
   });
 
   it('relit les mêmes saisies selon la technique', () => {
-    const raw = [us('A', '3', 'M'), us('B', '5', 'oui'), us('C', '8', '42')];
+    const raw = [us('A', '3', 'M'), us('B', '5', 'Haute'), us('C', '8', '42')];
     expect(validateBacklog(raw, 'moscow').invalidNumbers).toEqual(new Set([2, 3]));
-    expect(validateBacklog(raw, 'mvp').invalidNumbers).toEqual(new Set([1, 3]));
+    expect(validateBacklog(raw, 'jira').invalidNumbers).toEqual(new Set([1, 3]));
     expect(validateBacklog(raw, 'note').invalidNumbers).toEqual(new Set([1, 2]));
   });
 });
@@ -73,14 +73,39 @@ describe('parsePriority', () => {
     expect(parsePriority('X', 'moscow')).toBeNull();
   });
 
-  it('lit le MVP comme l’ébauche', () => {
-    for (const yes of ['oui', 'O', 'yes', 'y', 'x', '1', 'MVP', 'vrai', 'true']) {
-      expect(parsePriority(yes, 'mvp')).toEqual({ technique: 'mvp', value: true });
+  it('lit les cinq priorités Jira sans majuscules ni accents (E08-REQ-02, 03)', () => {
+    const read = ['critique', 'HAUTE', 'Moyenne', 'faible', 'Mineure'].map((text) =>
+      parsePriority(text, 'jira'),
+    );
+    expect(read).toEqual([1, 2, 3, 4, 5].map((value) => ({ technique: 'jira', value })));
+    expect(parsePriority('CRITIQUE', 'jira')).toEqual({ technique: 'jira', value: 1 });
+    expect(parsePriority('Crítique', 'jira')).toEqual({ technique: 'jira', value: 1 });
+    expect(parsePriority('MINEURE', 'jira')).toEqual({ technique: 'jira', value: 5 });
+    expect(parsePriority('Faïble', 'jira')).toEqual({ technique: 'jira', value: 4 });
+  });
+
+  it('refuse une autre priorité en Prio Jira, sans la corriger (E08-REQ-04)', () => {
+    for (const refused of ['Bloquante', 'Highest', 'High', 'M', '1', '', 'Haute!', 'Très haute']) {
+      expect(parsePriority(refused, 'jira'), refused).toBeNull();
     }
-    for (const no of ['non', 'n', 'no', '0', 'faux', 'false', '-', '']) {
-      expect(parsePriority(no, 'mvp')).toEqual({ technique: 'mvp', value: false });
-    }
-    expect(parsePriority('peut-être', 'mvp')).toBeNull();
+  });
+
+  it('marque la priorité Jira inconnue avec son numéro et sa raison (E08-REQ-04)', () => {
+    const backlog = validateBacklog(
+      [
+        us('A', '3', 'critique'),
+        us('B', '5', 'HAUTE'),
+        us('C', '8', 'Moyenne'),
+        us('D', '2', 'faible'),
+        us('E', '1', 'Mineure'),
+        us('F', '13', 'Bloquante'),
+      ],
+      'jira',
+    );
+    expect(backlog.userStories.map((story) => story.number)).toEqual([1, 2, 3, 4, 5]);
+    expect(backlog.errors).toEqual([
+      { line: 6, field: 'priority', reason: 'priorité « Bloquante » non reconnue' },
+    ]);
   });
 
   it('accepte une note entière de 1 à 100', () => {

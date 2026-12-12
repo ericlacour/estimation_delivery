@@ -47,7 +47,10 @@
             @if (row.labelPrefix) {
               <span class="comparison-label-prefix">{{ row.labelPrefix }}</span>
             }
-            {{ row.labelCore }}&ngsp;<span class="comparison-points">{{ row.points }}</span>
+            <span [class.comparison-label-up-to]="row.upTo">{{ row.labelCore }}</span>&ngsp;<span
+              class="comparison-points"
+              >{{ row.points }}</span
+            >
           </th>
           @if (row.p85 !== null) {
             <td class="numeric comparison-p85" data-testid="comparison-p85">{{ row.p85 }}</td>

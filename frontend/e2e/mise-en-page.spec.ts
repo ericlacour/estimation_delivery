@@ -16,14 +16,14 @@ const SIZES = [
   { width: 1920, height: 1080 },
 ];
 
-/** Backlog Note de 18 US : la comparaison affiche 1 à 10, 25, 30 (saisi), 50 et Tout le backlog. */
+/** Backlog Prio Points de 18 US : la comparaison affiche 1 à 10, 25, 30 (saisi), 50 et Tout le backlog. */
 const NOTE_BACKLOG = Array.from(
   { length: 18 },
   (_, i) => `US ${i + 1}\t${[3, 5, 8, 13][i % 4]}\t${i * 3 + 1}`,
 ).join('\n');
 
-/** Backlog MVP : la comparaison affiche Le MVP, puis Tout le backlog. */
-const MVP_BACKLOG = 'A;8;oui\nB;13;oui\nC;21;oui\nD;5;non\nE;8;non';
+/** Backlog Prio Jira : la comparaison affiche Critique, jusqu'à Haute, Moyenne, Faible, puis Tout le backlog. */
+const JIRA_BACKLOG = 'A;8;Critique\nB;13;Haute\nC;21;Moyenne\nD;5;Faible\nE;8;Mineure';
 
 const SCENARIOS: { name: string; setUp: (page: Page) => Promise<void>; rows: number }[] = [
   {
@@ -54,19 +54,19 @@ const SCENARIOS: { name: string; setUp: (page: Page) => Promise<void>; rows: num
     },
   },
   {
-    name: 'MVP',
-    rows: 2,
+    name: 'Prio Jira, cinq lignes de comparaison',
+    rows: 5,
     setUp: async (page) => {
-      await page.getByRole('button', { name: 'MVP', exact: true }).click();
-      await pasteBacklog(page, MVP_BACKLOG);
+      await page.getByRole('button', { name: 'Prio Jira', exact: true }).click();
+      await pasteBacklog(page, JIRA_BACKLOG);
       await typeHistory(page, EXAMPLE_HISTORY);
     },
   },
   {
-    name: 'Note, cinq lignes de comparaison',
+    name: 'Prio Points, cinq lignes de comparaison',
     rows: 5,
     setUp: async (page) => {
-      await page.getByRole('button', { name: /^Note/ }).click();
+      await page.getByRole('button', { name: 'Prio Points', exact: true }).click();
       await pasteBacklog(page, NOTE_BACKLOG);
       await typeHistory(page, EXAMPLE_HISTORY);
       const noteMax = page.locator('#note-max');

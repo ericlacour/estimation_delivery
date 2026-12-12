@@ -11,7 +11,7 @@ import {
 import { ForecastStore, UserStoryField } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { parsePriority, pasteToRawUserStories } from '../../backlog-import';
-import { PrioritizationTechnique, Priority, TECHNIQUES } from '../../model';
+import { JIRA_PRIORITY_NAMES, PrioritizationTechnique, Priority, TECHNIQUES } from '../../model';
 import { formatPoints } from '../format';
 import {
   PRIORITY_CHOICES,
@@ -28,7 +28,7 @@ interface BacklogRow {
   readonly points: string;
   /** Priorité telle que saisie. */
   readonly priority: string;
-  /** Valeur choisie dans la liste de priorités (MoSCoW, MVP). */
+  /** Valeur choisie dans la liste de priorités (MoSCoW, Prio Jira). */
   readonly priorityChoice: string;
   /** Choix de la liste, dont la valeur saisie non reconnue, gardée avec « ? » (INV-11). */
   readonly priorityChoices: readonly PriorityChoice[];
@@ -62,7 +62,10 @@ export class BacklogCard {
   protected readonly priorityHeader = computed(() => PRIORITY_HEADERS[this.technique()]);
   protected readonly hasRows = computed(() => this.service.forecast().userStories.length > 0);
 
-  /** Message sur un brouillon écarté au démarrage (E01-REQ-25). */
+  /**
+   * Message sur un brouillon écarté au démarrage (E01-REQ-25) ou sur une Prévision MVP convertie en
+   * MoSCoW (E08-REQ-11) ; effacé à la première saisie.
+   */
   protected readonly draftNotice = this.service.draftNotice;
 
   protected readonly isBlank = this.service.isBlank;
@@ -240,8 +243,8 @@ function choiceValue(priority: Priority): string {
   switch (priority.technique) {
     case 'moscow':
       return priority.value;
-    case 'mvp':
-      return priority.value ? 'oui' : 'non';
+    case 'jira':
+      return JIRA_PRIORITY_NAMES[priority.value - 1];
     case 'note':
       return String(priority.value);
   }

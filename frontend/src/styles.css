@@ -1147,8 +1147,8 @@ app-histogram-chart {
 /*
  * Comparaison étroite : chaque ligne tient sur une seule ligne, pour que la colonne de la
  * prévision tienne entière sans défiler. La mini-barre et « Les notes de » (la colonne
- * s'intitule déjà « Notes ») disparaissent de l'écran ; le préfixe reste lu par les lecteurs
- * d'écran.
+ * s'intitule déjà « Notes ») disparaissent de l'écran ; « Jusqu'à » des cibles Prio Jira devient
+ * une flèche (« → Haute »). Le préfixe reste lu par les lecteurs d'écran, pas la flèche.
  */
 @container (max-width: 440px) {
   .mini-bar {
@@ -1163,6 +1163,10 @@ app-histogram-chart {
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+
+  .comparison-label-up-to::before {
+    content: '\2192\00a0' / '';
   }
 }
 

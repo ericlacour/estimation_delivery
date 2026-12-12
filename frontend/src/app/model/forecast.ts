@@ -1,11 +1,14 @@
 /**
- * Types de la Prévision (format v3, `contract/forecast.schema.json`) et du Résultat.
+ * Types de la Prévision (format v4, `contract/forecast.schema.json`) et du Résultat.
  */
 
-/** Technique de priorisation du backlog. */
-export type PrioritizationTechnique = 'moscow' | 'mvp' | 'note';
+/**
+ * Technique de priorisation du backlog : MoSCoW, Prio Jira (`jira`) ou Prio Points (`note`, notes
+ * de 1 à 100). Prio Points garde l'identifiant `note` des versions 1 à 3 : seul son libellé change.
+ */
+export type PrioritizationTechnique = 'moscow' | 'jira' | 'note';
 
-export const TECHNIQUES: readonly PrioritizationTechnique[] = ['moscow', 'mvp', 'note'];
+export const TECHNIQUES: readonly PrioritizationTechnique[] = ['moscow', 'jira', 'note'];
 
 /**
  * US telle que saisie : la Prévision garde les saisies brutes pour ne rien corriger
@@ -19,10 +22,35 @@ export interface RawUserStory {
 
 export type MoscowPriority = 'M' | 'S' | 'C' | 'W';
 
-/** Priorité lue selon la technique : lettre MoSCoW, appartenance au MVP ou note. */
+/**
+ * Lecture MoSCoW d'une priorité déjà nettoyée de ses espaces : son initiale, sans tenir compte de
+ * la casse ; `null` si elle n'est pas reconnue. Seule règle MoSCoW, lue par le validateur et par la
+ * conversion des anciens fichiers MVP.
+ */
+export function readMoscowPriority(text: string): MoscowPriority | null {
+  const initial = text.charAt(0).toUpperCase();
+  return initial !== '' && 'MSCW'.includes(initial) ? (initial as MoscowPriority) : null;
+}
+
+/** Rang d'une priorité Jira, de 1 (Critique) à 5 (Mineure). */
+export type JiraPriority = 1 | 2 | 3 | 4 | 5;
+
+/**
+ * Priorités Jira, de la plus haute à la plus basse : le rang est la position plus un. La saisie se
+ * lit sans majuscules ni accents ; la liste déroulante écrit ces libellés tels quels.
+ */
+export const JIRA_PRIORITY_NAMES: readonly string[] = [
+  'Critique',
+  'Haute',
+  'Moyenne',
+  'Faible',
+  'Mineure',
+];
+
+/** Priorité lue selon la technique : lettre MoSCoW, rang Jira ou note. */
 export type Priority =
   | { readonly technique: 'moscow'; readonly value: MoscowPriority }
-  | { readonly technique: 'mvp'; readonly value: boolean }
+  | { readonly technique: 'jira'; readonly value: JiraPriority }
   | { readonly technique: 'note'; readonly value: number };
 
 /** US validée, prête pour le calcul. */
@@ -35,7 +63,15 @@ export interface UserStory {
 }
 
 export type DeliveryTargetKind =
-  'must' | 'mustShould' | 'mustShouldCould' | 'mvp' | 'notesUpTo' | 'all';
+  | 'must'
+  | 'mustShould'
+  | 'mustShouldCould'
+  | 'critical'
+  | 'upToHigh'
+  | 'upToMedium'
+  | 'upToLow'
+  | 'notesUpTo'
+  | 'all';
 
 /** Cible livrée ; `noteMax` (1 à 100) n'existe que pour `notesUpTo`. */
 export interface DeliveryTarget {
@@ -43,9 +79,9 @@ export interface DeliveryTarget {
   readonly noteMax?: number;
 }
 
-/** Prévision en cours, au format v3. */
+/** Prévision en cours, au format v4. */
 export interface Forecast {
-  readonly schemaVersion: 3;
+  readonly schemaVersion: 4;
   /**
    * Date locale de l'export (AAAA-MM-JJ) ; `null` dans la Prévision vide et dans un brouillon jamais
    * importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export.

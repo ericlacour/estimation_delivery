@@ -193,7 +193,7 @@ test('E03-REQ-24 : les hypothèses du PDF donnent le run et le feedback', async 
   expect(summary).toContain('Loi de Gauss - sans run, feedback ni équipe 6 sprints au P85');
 });
 
-test('E03-REQ-22 : le JSON v3 exporté puis réimporté redonne les mêmes réglages et les mêmes chiffres', async ({
+test('E03-REQ-22 : le JSON exporté puis réimporté redonne les mêmes réglages et les mêmes chiffres', async ({
   page,
 }) => {
   await loadExample(page);
@@ -207,7 +207,7 @@ test('E03-REQ-22 : le JSON v3 exporté puis réimporté redonne les mêmes régl
   const download = await downloadPromise;
   const text = readFileSync(await download.path(), 'utf8');
   expect(JSON.parse(text)).toMatchObject({
-    schemaVersion: 3,
+    schemaVersion: 4,
     runStartPercent: 10,
     runEndPercent: 30,
     feedbackPerReview: 1,
@@ -229,7 +229,7 @@ test('E03-REQ-22 : le JSON v3 exporté puis réimporté redonne les mêmes régl
   expect(await shownFigures(page)).toEqual(figures);
 });
 
-test('E03-REQ-23, INV-10 : un brouillon v2 revient en v3, run et feedback à zéro, mêmes chiffres', async ({
+test('E03-REQ-23, INV-10 : un brouillon v2 revient en v4, run et feedback à zéro, mêmes chiffres', async ({
   page,
 }) => {
   await loadExample(page);
@@ -253,7 +253,7 @@ test('E03-REQ-23, INV-10 : un brouillon v2 revient en v3, run et feedback à zé
   await expect
     .poll(async () => JSON.parse((await readDraft(page))!))
     .toMatchObject({
-      schemaVersion: 3,
+      schemaVersion: 4,
       runStartPercent: 0,
       runEndPercent: 0,
       feedbackPerReview: 0,
