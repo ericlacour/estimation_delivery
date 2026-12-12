@@ -3,15 +3,15 @@ title: "Les chances s'accordent au P85, et une US peut valoir 0 point"
 type: feature
 ticket: '2'
 created: '2026-12-12'
-status: draft
+status: in-progress
 baseline_revision: '92a6edd74b4667d4065825015e6fec289cecfd04'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
-review_loop_iteration: 0
+review: quick
+review_source: pinned
+lenses_ran: [quick]
+review_loop_iteration: 1
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md
@@ -61,11 +61,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/display-format.ts`, `ui/format.ts` -- `formatChances` ; tests de la matrice (84,96 %, 29 %, < 1 %, > 99 %, 0, 1).
-- [ ] Appels de chances listés au Code Map -- passer à `formatChances`.
+- [ ] `frontend/src/app/model/display-format.ts`, `ui/format.ts` -- `formatChances(share, p85BeyondDeadline = false)` ; tests de la matrice (84,96 %, 29 %, < 1 %, > 99 %, 0, 1) et du plafond à 84 % (0,85 et 0,8500 avec P85 au-delà de l'échéance).
+- [ ] Appels de chances listés au Code Map -- passer à `formatChances`, avec `p85 > deadline` de la même méthode partout où le P85 est connu (cartes Monte Carlo et Gauss, lignes Monte Carlo de la comparaison, PDF, aide, texte du graphique).
 - [ ] `frontend/src/app/backlog-import/backlog-validator.ts` -- 0 accepté, négatif refusé avec sa raison ; specs mises à jour.
 - [ ] `frontend/src/app/forecast/forecast-calculation.ts`, `ui/labels.ts` -- message de la cible sans points.
-- [ ] Specs Vitest et Playwright -- une ligne de test par ligne de la matrice, dont la prévision du PO à l'écran (Playwright) et dans le PDF (Vitest).
+- [ ] Specs Vitest et Playwright -- une ligne de test par ligne de la matrice, dont la prévision du PO à l'écran (Playwright) et dans le PDF (Vitest) ; un test Vitest de la règle sur un décompte Monte Carlo réel de 8 500 tirages sur 10 000 dans l'échéance (P85 = échéance + 1, « 84 % ») ; aucune assertion de E08-REQ-14 sous condition (`if (p85 > deadline)`) : les données du test doivent fixer le cas.
 
 **Acceptance Criteria:**
 - E08-REQ-14: IF le P85 (Monte Carlo ou Gauss) dépasse l'échéance, THEN le pourcentage affiché des chances de la même méthode shall être inférieur à 85 %.
@@ -73,13 +73,34 @@ context:
 
 ## Implementation Notes
 
+- `formatChances` est dans `model/display-format.ts` et réexporté par `ui/format.ts` ; tous les appels du Code Map y sont passés, y compris `help-dialog.ts:159` (chance qu'une US de feedback entre dans la cible) : 12/18 s'y affiche désormais « 66 % » au lieu de « 67 % ».
+- Effets attendus de l'entier inférieur sur les e2e existants : l'exemple Must + Should à 6 sprints passe de « 99 % » à « 98 % » (Monte Carlo), et l'aide du feedback de « 67 % » à « 66 % ».
+- Les raisons de points refusés « 0 » des e2e existants (`prevision.spec.ts`, `export-pdf.spec.ts`) ont été remplacées par des points négatifs, pour garder ce qu'ils vérifient.
+- Le texte de la cible sans points est testé dans un nouveau `ui/labels.spec.ts` : le lint interdit à `forecast` d'importer `ui`.
+- Prévision du PO : Gauss donne 84,96 % en 6 sprints, P85 7 sprints, affiché « 84 % » (Vitest pour le PDF, Playwright pour l'écran).
+- Flakiness préexistante, constatée aussi sur `baseline_revision` : `run-feedback.spec.ts` (tests des lignes 122, 196 et 306) lit les chiffres avant que les curseurs du run et du feedback aient fini de recalculer ; un écart transitoire de `mise-en-page.spec.ts` (1160 × 630, run et feedback) sous charge, non reproduit ensuite.
+
 ## Plan Change Log
+
+- **Boucle 1 (2026-12-12) :** constat de la revue : avec exactement 8 500 tirages sur 10 000 dans l'échéance, Monte Carlo affiche « 85 % » et un P85 à l'échéance + 1 (E08-REQ-14 violé). Amendé : Design Notes (plafond lié au P85, arrondi au milliardième), tâches 1, 2 et 5. État évité : une fonction d'affichage seule, aveugle au P85 ; un test E08-REQ-14 gardé par un `if`. KEEP : tout le reste de la passe 1 (patch cité en Design Notes).
 
 ## Review Triage Log
 
+### Passe 1 (lentille quick) — high 0, medium 2, low 1, false 1, maybe-false 0
+
+| Verdict | Route | Constat | Preuve / action |
+|---|---|---|---|
+| medium | bad_plan | Monte Carlo : 8 500 tirages sur 10 000 dans l'échéance → « 85 % » avec un P85 à l'échéance + 1. | Vérifié : `percentileFromCounts` rend le sprint où `seen > ⌊0,85 × N⌋`. Plan amendé (plafond lié au P85), boucle 1. |
+| medium | bad_plan | Les tests E08-REQ-14 de l'écran et du PDF n'affirment Monte Carlo que sous `if (p85 > deadline)` ; le cas des 8 500 tirages n'est testé nulle part. | Vérifié dans `prevision.spec.ts` et `forecast-report.spec.ts`. Même racine : intégré à la tâche 5 amendée. |
+| low | bad_plan | Arrondi au millionième : une part Gauss dans [0,8499995 ; 0,85) s'affiche « 85 % » avec un P85 au-delà. | Vérifié (`gauss.ts`, `firstReaching` à ≥ 0,85). Arrondi au milliardième intégré au replan. |
+| false | — | `help-dialog.ts:159` : la part des US passerait à l'entier inférieur, contre la section Never. | Le texte l'affiche comme la chance qu'une US de feedback entre dans la cible (« entre dans la cible avec X de chances ») : c'est un pourcentage de chances, couvert par E08-REQ-13. |
+
 ## Design Notes
 
-- **Arrondi :** `Math.floor(Math.round(share * 1e6) / 1e4)`. L'arrondi au millionième efface l'erreur binaire (0,29 × 100 = 28,999…) avant l'entier inférieur ; les parts Monte Carlo sont des multiples de 1/10 000, donc toujours exactes. Une part Gauss à moins de 5·10⁻⁷ sous 0,85 s'afficherait « 85 % » : écart négligeable, accepté.
+- **Arrondi :** `Math.floor(Math.round(share * 1e9) / 1e7)`. L'arrondi au milliardième efface l'erreur binaire (0,29 × 100 = 28,999…, écart de l'ordre de 1e-14) avant l'entier inférieur ; les parts Monte Carlo sont des multiples de 1/10 000, donc toujours exactes.
+- **Plafond lié au P85 (E08-REQ-14) :** `formatChances(share, p85BeyondDeadline)` rend au plus « 84 % » quand le P85 de la même méthode dépasse l'échéance. Monte Carlo lit son P85 au rang ⌊0,85 × N⌋ au sens strict (`engine/monte-carlo.ts`, `percentileFromCounts`) : 8 500 tirages sur 10 000 dans l'échéance donnent 0,85 tout rond mais un P85 à l'échéance + 1. Seul l'affichage sait concilier les deux sans toucher au moteur. Gauss lit son P85 avec ≥ 0,85, donc la ligne Gauss de la comparaison, sans P85, reste juste avec l'arrondi seul.
+- **Aide, part de feedback (`help-dialog.ts:159`) :** c'est la chance qu'une US de feedback entre dans la cible ; elle reste en `formatChances` (sans plafond).
+- **KEEP (passe 1) :** le diff de la passe 1 est bon hors des points ci-dessus : `/tmp/claude-0/s/057006932011/scratchpad/diff-8-2-passe1-code.patch`. Le réappliquer (`git apply`) avant d'amender ; garder la lecture des points, `targetHasStories`, les textes, `labels.spec.ts` et les e2e.
 - **Une fonction à part, pas `formatPercent` changé :** la décision du PO vise les chances ; la part des points du backlog (« 70 % ») ne doit pas devenir « 69 % ».
 - **Points :** `0` et `0,0` acceptés ; `^[-−]\s?\d+(?:[.,]\d+)?$` (tiret ou signe moins) donne « « -1 » : les points ne peuvent pas être négatifs ». « -0 » vaut 0 et est accepté.
 - **Cible sans points :** `MissingInputs` garde `target` et ajoute `targetHasStories` (`summary.storyCount > 0`). Texte : « la cible ne compte que des US à 0 point : choisissez une cible qui a des points ». La cible vide garde sa phrase.
