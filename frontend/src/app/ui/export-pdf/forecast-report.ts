@@ -23,6 +23,7 @@ import {
   feedbackHypothesis,
   formatInteger,
   formatNumber,
+  formatChances,
   formatPercent,
   formatPoints,
   formatSprints,
@@ -88,7 +89,7 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
     detailRubric: `${PDF_DEFAULT_TITLE} · détail`,
     dateLabel: `Prévision du ${day}`,
     answer: {
-      chances: formatPercent(mc.chancesWithinDeadline),
+      chances: formatChances(mc.chancesWithinDeadline, mc.p85 > result.deadline),
       text: `de chances de livrer ${inSentence(target)} en ${deadline}`,
     },
     answerDetail:
@@ -100,13 +101,13 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
       'Monte Carlo',
       { p50: mc.p50, p85: mc.p85, p50Capped: mc.cappedTrials, p85Capped: mc.cappedTrials },
       mc.chancesWithinDeadline,
-      deadline,
+      result.deadline,
     ),
     gauss: methodCard(
       'Loi de Gauss — sans run, feedback ni équipe',
       gauss,
       gauss.chancesWithinDeadline,
-      deadline,
+      result.deadline,
     ),
     chartTitle: 'Sprints nécessaires — Monte Carlo et Gauss',
     chartLegend: {
@@ -163,8 +164,13 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
           ? '—'
           : formatSprintCount(row.monteCarlo.p85, row.monteCarlo.cappedTrials),
       monteCarloChances:
-        row.monteCarlo === null ? '—' : formatPercent(row.monteCarlo.chancesWithinDeadline),
-      gaussChances: row.gauss === null ? '—' : formatPercent(row.gauss.chancesWithinDeadline),
+        row.monteCarlo === null
+          ? '—'
+          : formatChances(
+              row.monteCarlo.chancesWithinDeadline,
+              row.monteCarlo.p85 > result.deadline,
+            ),
+      gaussChances: row.gauss === null ? '—' : formatChances(row.gauss.chancesWithinDeadline),
       active: row.active,
     })),
     velocityTitle: velocityTitle(velocityStats),
@@ -221,15 +227,16 @@ function methodCard(
     readonly p85Capped: number;
   },
   chances: number,
-  deadline: string,
+  deadline: number,
 ): PdfMethodCard {
   const shown = methodFigures(figures);
   return {
     name,
     p85: shown.p85,
     p85Label: `${shown.p85Unit} au P85 · P50 : ${shown.p50}`,
-    chances: formatPercent(chances),
-    chancesLabel: `de chances en ${deadline}`,
+    // Au plus « 84 % » quand le P85 de la méthode dépasse l'échéance (E08-REQ-14).
+    chances: formatChances(chances, figures.p85 > deadline),
+    chancesLabel: `de chances en ${formatSprints(deadline)}`,
   };
 }
 

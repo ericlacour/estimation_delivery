@@ -20,6 +20,8 @@ export interface ValidatedBacklog {
 }
 
 const POSITIVE_DECIMAL = /^\d+(?:[.,]\d+)?$/;
+/** Nombre précédé d'un tiret ou du signe moins « − » : des points négatifs (E08-REQ-16). */
+const NEGATIVE_DECIMAL = /^[-−]\s?\d+(?:[.,]\d+)?$/;
 const INTEGER = /^\d+$/;
 
 /** Priorités Jira sans majuscules ni accents, de la plus haute à la plus basse. */
@@ -78,14 +80,16 @@ function parsePoints(text: string): number | string {
   if (text === '') {
     return 'les points sont vides';
   }
-  if (!POSITIVE_DECIMAL.test(text)) {
-    return `« ${text} » n'est pas un nombre de points`;
+  if (POSITIVE_DECIMAL.test(text)) {
+    // Une US à 0 point est valide : elle ne coûte rien mais compte comme une US (E08-REQ-15).
+    return Number(text.replace(',', '.'));
   }
-  const value = Number(text.replace(',', '.'));
-  if (value <= 0) {
-    return `« ${text} » : les points doivent être supérieurs à zéro`;
+  if (NEGATIVE_DECIMAL.test(text)) {
+    // « -0 » vaut 0 : il est accepté comme 0.
+    const magnitude = Number(text.replace(/^[-−]\s?/, '').replace(',', '.'));
+    return magnitude === 0 ? 0 : `« ${text} » : les points ne peuvent pas être négatifs`;
   }
-  return value;
+  return `« ${text} » n'est pas un nombre de points`;
 }
 
 /** Lit la priorité selon la technique ; `null` si elle n'est pas reconnue. */

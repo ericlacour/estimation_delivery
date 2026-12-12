@@ -29,6 +29,30 @@ export function formatPercent(share: number): string {
 }
 
 /**
+ * Chances de 0 à 1, en pourcentage entier arrondi à l'entier inférieur : « 84 % » pour 84,96 %
+ * (E08-REQ-13). L'arrondi au milliardième efface d'abord l'erreur binaire (0,29 × 100 = 28,999…).
+ * Mêmes cas limites que `formatPercent` : « < 1 % » et « > 99 % ».
+ *
+ * `p85BeyondDeadline` : le P85 de la même méthode dépasse l'échéance. Les chances s'affichent
+ * alors au plus « 84 % » (E08-REQ-14) : Monte Carlo lit son P85 au rang ⌊0,85 × N⌋ au sens strict,
+ * si bien que 8 500 tirages sur 10 000 dans l'échéance donnent 0,85 tout rond et un P85 à
+ * l'échéance + 1.
+ */
+export function formatChances(share: number, p85BeyondDeadline = false): string {
+  const percent = Math.floor(Math.round(share * 1e9) / 1e7);
+  if (p85BeyondDeadline && percent >= 85) {
+    return `84${NBSP}%`;
+  }
+  if (share > 0.99 && share < 1) {
+    return `>${NBSP}99${NBSP}%`;
+  }
+  if (share > 0 && share < 0.01) {
+    return `<${NBSP}1${NBSP}%`;
+  }
+  return `${percent}${NBSP}%`;
+}
+
+/**
  * Petite part de 0 à 1, au dixième de pourcent : « 0,4 % ». Une part non nulle qui s'arrondirait
  * à zéro s'affiche « < 0,1 % ».
  */

@@ -21,3 +21,6 @@
 - source_plan: `_bmad-output/initiative-prevision-de-livraison/tickets/epic-run-et-sprint-reviews/tickets/story-le-po-voit-ce-que-le-run-et-le-feedback-ajoutent-plan.md`
   summary: Mettre à jour le tableau de vérification du ticket de la story 3.2 (E03-REQ-17) avec la phrase « ils se renforcent », choisie par le PO le 2026-12-12.
   evidence: Le ticket nomme encore « le run et le feedback se renforcent » ; rétablie, cette phrase fait défiler la prévision de 11 px à 1160 × 630 (e2e/mise-en-page.spec.ts). Le plan figé est déjà à jour.
+- source_plan: `_bmad-output/initiative-prevision-de-livraison/tickets/epic-retours-du-po/tickets/story-les-chances-s-accordent-au-p85-et-une-us-peut-valoir-0-point-plan.md`
+  summary: Le test Playwright E03-REQ-25 (`frontend/e2e/run-feedback.spec.ts:306`, et ceux des lignes 122 et 196) échoue par intermittence sous charge.
+  evidence: Il lit les chiffres avant que les curseurs du run et du feedback aient fini de recalculer ; échecs vus pendant les stories 8.1 et 8.2, y compris sur `baseline_revision` sans leurs changements, et passages sur relance ciblée. Correctif : attendre la fin du recalcul avant de lire.

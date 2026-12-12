@@ -1,6 +1,6 @@
 import { parseVelocityHistory, validateBacklog } from '../backlog-import';
-import { MonteCarloOutput } from '../engine';
-import { MAX_SPRINTS, NO_HAZARDS, createExampleForecast } from '../model';
+import { MonteCarloOutput, percentileFromCounts } from '../engine';
+import { MAX_SPRINTS, NO_HAZARDS, createExampleForecast, formatChances } from '../model';
 import {
   Hazards,
   buildComparison,
@@ -88,6 +88,45 @@ describe('forecast-calculation', () => {
     expect(result.gauss.p85).toBe(6);
     expect(Math.round(result.gauss.chancesWithinDeadline * 100)).toBe(81);
     expect(result.gauss.cumulative).toHaveLength(MAX_SPRINTS + 1);
+  });
+
+  it('accorde les chances Monte Carlo au P85 sur un décompte réel de tirages (E08-REQ-13, 14)', () => {
+    /** 10 000 tirages : `within` finis en 5 ou 6 sprints, le reste en 7. */
+    const outputFor = (within: number): MonteCarloOutput => {
+      const sprintCounts = new Array<number>(MAX_SPRINTS + 1).fill(0);
+      sprintCounts[5] = 4000;
+      sprintCounts[6] = within - 4000;
+      sprintCounts[7] = 10000 - within;
+      return {
+        trials: 10000,
+        sprintCounts,
+        p50: percentileFromCounts(sprintCounts, 10000, 0.5),
+        p85: percentileFromCounts(sprintCounts, 10000, 0.85),
+        cappedTrials: 0,
+        feedbackStories: 0,
+        feedbackStoriesInTarget: 0,
+        feedbackPoints: 0,
+      };
+    };
+    const shown = (within: number) => {
+      const { monteCarlo, deadline } = buildResult({
+        output: outputFor(within),
+        velocities: [10, 12, 15],
+        targetPoints: 79,
+        deadline: 6,
+        seed: 1,
+      });
+      return {
+        p85: monteCarlo.p85,
+        chances: monteCarlo.chancesWithinDeadline,
+        text: formatChances(monteCarlo.chancesWithinDeadline, monteCarlo.p85 > deadline),
+      };
+    };
+    // 8 500 tirages sur 10 000 : 0,85 tout rond, mais un P85 à l'échéance + 1, donc « 84 % ».
+    expect(shown(8500)).toEqual({ p85: 7, chances: 0.85, text: '84\u00a0%' });
+    expect(shown(8496)).toEqual({ p85: 7, chances: 0.8496, text: '84\u00a0%' });
+    // 8 501 tirages : le P85 tombe à l'échéance, « 85 % » est juste.
+    expect(shown(8501)).toEqual({ p85: 6, chances: 0.8501, text: '85\u00a0%' });
   });
 
   it('compare les cibles MoSCoW de l’exemple, la cible affichée active', () => {

@@ -82,7 +82,10 @@ export interface TargetComparisonRow {
 /** Ce qui manque pour calculer. */
 export interface MissingInputs {
   readonly backlog: boolean;
+  /** La cible n'a aucun point : vide, ou seulement des US à 0 point. */
   readonly target: boolean;
+  /** La cible compte des US, toutes à 0 point : distincte de la cible vide (E08-REQ-17). */
+  readonly targetHasStories: boolean;
   readonly velocity: boolean;
 }
 
@@ -184,6 +187,7 @@ export function missingInputsFor(
   return {
     backlog: backlog.userStories.length === 0,
     target: summary.points <= 0,
+    targetHasStories: summary.storyCount > 0,
     velocity: velocity.velocities.length < MIN_VELOCITY_SPRINTS,
   };
 }

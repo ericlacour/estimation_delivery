@@ -14,7 +14,12 @@ export const PARAMETERS_LABEL = 'Paramètres par défaut';
 
 /** Ce qui manque pour calculer, en une phrase. */
 export function missingInputsText(
-  missing: { readonly backlog: boolean; readonly target: boolean; readonly velocity: boolean },
+  missing: {
+    readonly backlog: boolean;
+    readonly target: boolean;
+    readonly targetHasStories: boolean;
+    readonly velocity: boolean;
+  },
   hasRawStories: boolean,
 ): string {
   const parts: string[] = [];
@@ -22,6 +27,9 @@ export function missingInputsText(
     parts.push('corrigez les US en rouge pour les inclure');
   } else if (missing.backlog) {
     parts.push('collez votre backlog depuis Excel');
+  } else if (missing.target && missing.targetHasStories) {
+    // Seulement des US à 0 point : rien à livrer, donc ni P50, ni P85, ni chances (INV-1).
+    parts.push('la cible ne compte que des US à 0 point : choisissez une cible qui a des points');
   } else if (missing.target) {
     parts.push('choisissez une cible qui contient des US');
   }

@@ -216,7 +216,7 @@ test('E05-REQ-23, 24, INV-11 : calcul partiel signalé en page 1, saisies ignor�
 }) => {
   await pasteBacklog(
     page,
-    [EXAMPLE_MOSCOW, 'Ligne cassée\tabc\tS', 'Rapport annuel\t0\tS'].join('\n'),
+    [EXAMPLE_MOSCOW, 'Ligne cassée\tabc\tS', 'Rapport annuel\t-2\tS'].join('\n'),
   );
   await page.locator('#target-select').selectOption('mustShould');
   await typeHistory(page, EXAMPLE_HISTORY);
@@ -229,7 +229,7 @@ test('E05-REQ-23, 24, INV-11 : calcul partiel signalé en page 1, saisies ignor�
   expect(pages[0]).toContain(`${ANSWER}`);
   expect(pages[0]).toContain('Calculé sans 2 US invalides : voir le détail page 2.');
   expect(pages[1]).toContain(
-    "Saisies ignorées Saisie Raison US 19 « abc » n'est pas un nombre de points. US 20 « 0 » : les points doivent être supérieurs à zéro.",
+    "Saisies ignorées Saisie Raison US 19 « abc » n'est pas un nombre de points. US 20 « -2 » : les points ne peuvent pas être négatifs.",
   );
 });
 

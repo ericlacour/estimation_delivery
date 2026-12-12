@@ -343,7 +343,7 @@ test('E03-REQ-26 : l’aide explique le run et le feedback avec les réglages en
   await expect(help.getByTestId('help-feedback')).toContainText(
     'ici 1 US de feedback en moyenne après chaque sprint review',
   );
-  await expect(help.getByTestId('help-feedback')).toContainText(/avec 67\s% de chances/);
+  await expect(help.getByTestId('help-feedback')).toContainText(/avec 66\s% de chances/);
   await expect(help.getByTestId('help-feedback')).toContainText('En moyenne par tirage');
   await expect(help.getByTestId('help-contributions')).toHaveText(await textOf(additions(page)));
   await expect(help.getByTestId('help-why')).toContainText(
