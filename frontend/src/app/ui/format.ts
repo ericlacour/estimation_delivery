@@ -12,7 +12,7 @@ import {
 } from '../model';
 
 // Règles partagées avec les graphiques, écrites une seule fois dans `model`.
-export { formatNumber, formatPercent, formatSprints, pluralize } from '../model';
+export { formatChances, formatNumber, formatPercent, formatSprints, pluralize } from '../model';
 
 const NBSP = '\u00a0';
 

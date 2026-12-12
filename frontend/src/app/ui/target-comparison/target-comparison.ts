@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DeliveryTarget, formatSprintNumber } from '../../model';
-import { formatPercent, formatPoints, formatSprints } from '../format';
+import { formatChances, formatPoints, formatSprints } from '../format';
 import { targetLabel } from '../labels';
 
 /** Ligne affichée de la comparaison. */
@@ -44,8 +44,9 @@ export class TargetComparison {
     () => `Chances de tenir ${formatSprints(this.service.forecast().deadline)}, par cible`,
   );
 
-  protected readonly rows = computed<ComparisonRow[]>(() =>
-    (this.service.comparison() ?? []).map((row) => {
+  protected readonly rows = computed<ComparisonRow[]>(() => {
+    const deadline = this.service.forecast().deadline;
+    return (this.service.comparison() ?? []).map((row) => {
       const mc = row.monteCarlo;
       return {
         key: `${row.target.kind}-${row.target.noteMax ?? ''}`,
@@ -54,12 +55,12 @@ export class TargetComparison {
         points: formatPoints(row.points),
         active: row.active,
         p85: mc === null ? null : formatSprintNumber(mc.p85, mc.cappedTrials),
-        chances: mc === null ? null : formatPercent(mc.chancesWithinDeadline),
+        chances: mc === null ? null : formatChances(mc.chancesWithinDeadline, mc.p85 > deadline),
         chancesWidth: mc === null ? 0 : mc.chancesWithinDeadline * 100,
-        gaussChances: row.gauss === null ? null : formatPercent(row.gauss.chancesWithinDeadline),
+        gaussChances: row.gauss === null ? null : formatChances(row.gauss.chancesWithinDeadline),
       };
-    }),
-  );
+    });
+  });
 
   protected choose(target: DeliveryTarget): void {
     this.store.setTarget(target);

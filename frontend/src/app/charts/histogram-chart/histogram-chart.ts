@@ -25,7 +25,7 @@ import {
 import {
   ForecastResult,
   formatFinePercent,
-  formatPercent,
+  formatChances,
   MAX_SPRINTS,
   formatSprintCount,
   formatSprintNumber,
@@ -103,9 +103,9 @@ export class HistogramChart {
     const { monteCarlo, gauss, deadline } = this.result();
     return (
       `Monte Carlo : P50 ${formatSprintCount(monteCarlo.p50, monteCarlo.cappedTrials)}, P85 ${formatSprintCount(monteCarlo.p85, monteCarlo.cappedTrials)}, ` +
-      `${formatPercent(monteCarlo.chancesWithinDeadline)} de chances en ${formatSprints(deadline)}. ` +
+      `${formatChances(monteCarlo.chancesWithinDeadline, monteCarlo.p85 > deadline)} de chances en ${formatSprints(deadline)}. ` +
       `Loi de Gauss : P50 ${formatSprintCount(gauss.p50, gauss.p50Capped)}, P85 ${formatSprintCount(gauss.p85, gauss.p85Capped)}, ` +
-      `${formatPercent(gauss.chancesWithinDeadline)} de chances.` +
+      `${formatChances(gauss.chancesWithinDeadline, gauss.p85 > deadline)} de chances.` +
       (this.data().beyondAxis ? ` ${this.data().beyondAxis}.` : '')
     );
   });

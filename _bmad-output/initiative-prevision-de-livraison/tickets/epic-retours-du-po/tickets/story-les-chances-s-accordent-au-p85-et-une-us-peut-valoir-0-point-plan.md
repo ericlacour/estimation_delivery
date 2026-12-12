@@ -3,7 +3,7 @@ title: "Les chances s'accordent au P85, et une US peut valoir 0 point"
 type: feature
 ticket: '2'
 created: '2026-12-12'
-status: in-progress
+status: built
 baseline_revision: '92a6edd74b4667d4065825015e6fec289cecfd04'
 route: full
 route_source: auto
@@ -61,11 +61,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/display-format.ts`, `ui/format.ts` -- `formatChances(share, p85BeyondDeadline = false)` ; tests de la matrice (84,96 %, 29 %, < 1 %, > 99 %, 0, 1) et du plafond à 84 % (0,85 et 0,8500 avec P85 au-delà de l'échéance).
-- [ ] Appels de chances listés au Code Map -- passer à `formatChances`, avec `p85 > deadline` de la même méthode partout où le P85 est connu (cartes Monte Carlo et Gauss, lignes Monte Carlo de la comparaison, PDF, aide, texte du graphique).
-- [ ] `frontend/src/app/backlog-import/backlog-validator.ts` -- 0 accepté, négatif refusé avec sa raison ; specs mises à jour.
-- [ ] `frontend/src/app/forecast/forecast-calculation.ts`, `ui/labels.ts` -- message de la cible sans points.
-- [ ] Specs Vitest et Playwright -- une ligne de test par ligne de la matrice, dont la prévision du PO à l'écran (Playwright) et dans le PDF (Vitest) ; un test Vitest de la règle sur un décompte Monte Carlo réel de 8 500 tirages sur 10 000 dans l'échéance (P85 = échéance + 1, « 84 % ») ; aucune assertion de E08-REQ-14 sous condition (`if (p85 > deadline)`) : les données du test doivent fixer le cas.
+- [x] `frontend/src/app/model/display-format.ts`, `ui/format.ts` -- `formatChances(share, p85BeyondDeadline = false)` ; tests de la matrice (84,96 %, 29 %, < 1 %, > 99 %, 0, 1) et du plafond à 84 % (0,85 et 0,8500 avec P85 au-delà de l'échéance).
+- [x] Appels de chances listés au Code Map -- passer à `formatChances`, avec `p85 > deadline` de la même méthode partout où le P85 est connu (cartes Monte Carlo et Gauss, lignes Monte Carlo de la comparaison, PDF, aide, texte du graphique).
+- [x] `frontend/src/app/backlog-import/backlog-validator.ts` -- 0 accepté, négatif refusé avec sa raison ; specs mises à jour.
+- [x] `frontend/src/app/forecast/forecast-calculation.ts`, `ui/labels.ts` -- message de la cible sans points.
+- [x] Specs Vitest et Playwright -- une ligne de test par ligne de la matrice, dont la prévision du PO à l'écran (Playwright) et dans le PDF (Vitest) ; un test Vitest de la règle sur un décompte Monte Carlo réel de 8 500 tirages sur 10 000 dans l'échéance (P85 = échéance + 1, « 84 % ») ; aucune assertion de E08-REQ-14 sous condition (`if (p85 > deadline)`) : les données du test doivent fixer le cas.
 
 **Acceptance Criteria:**
 - E08-REQ-14: IF le P85 (Monte Carlo ou Gauss) dépasse l'échéance, THEN le pourcentage affiché des chances de la même méthode shall être inférieur à 85 %.
@@ -94,6 +94,12 @@ context:
 | medium | bad_plan | Les tests E08-REQ-14 de l'écran et du PDF n'affirment Monte Carlo que sous `if (p85 > deadline)` ; le cas des 8 500 tirages n'est testé nulle part. | Vérifié dans `prevision.spec.ts` et `forecast-report.spec.ts`. Même racine : intégré à la tâche 5 amendée. |
 | low | bad_plan | Arrondi au millionième : une part Gauss dans [0,8499995 ; 0,85) s'affiche « 85 % » avec un P85 au-delà. | Vérifié (`gauss.ts`, `firstReaching` à ≥ 0,85). Arrondi au milliardième intégré au replan. |
 | false | — | `help-dialog.ts:159` : la part des US passerait à l'entier inférieur, contre la section Never. | Le texte l'affiche comme la chance qu'une US de feedback entre dans la cible (« entre dans la cible avec X de chances ») : c'est un pourcentage de chances, couvert par E08-REQ-13. |
+
+### Passe 2 (lentille quick, après la boucle 1) — high 0, medium 0, low 1, false 0, maybe-false 0
+
+| Verdict | Route | Constat | Preuve / action |
+|---|---|---|---|
+| low | rejeté | Ligne Gauss de la comparaison (écran et PDF) sans indicateur de P85 : une part dans [0,8499999995 ; 0,85) s'y affiche « 85 % » alors que la carte Gauss dit « 84 % ». | Vérifié : `buildComparison` ne garde pas `gauss.p85`. Fenêtre de 5·10⁻¹⁰ : improbable en usage ; le correctif ajoute un champ au type de la comparaison et deux appels. Rejeté selon la règle des constats `low` improbables. |
 
 ## Design Notes
 

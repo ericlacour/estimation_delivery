@@ -28,15 +28,41 @@ describe('validateBacklog', () => {
     expect([...result.invalidNumbers]).toEqual([2]);
   });
 
-  it('refuse des points nuls, négatifs ou vides', () => {
+  it('accepte une US à 0 point, comptée comme une US (E08-REQ-15)', () => {
+    const { userStories, errors } = validateBacklog(
+      [us('Revue', '0', 'M'), us('Démo', '0,0', 'M'), us('Zéro signé', '-0', 'M')],
+      'moscow',
+    );
+    expect(errors).toEqual([]);
+    expect(userStories.map((story) => [story.title, story.points])).toEqual([
+      ['Revue', 0],
+      ['Démo', 0],
+      ['Zéro signé', 0],
+    ]);
+  });
+
+  it('refuse des points négatifs avec leur raison, et l’US est ignorée (E08-REQ-16, INV-11)', () => {
+    const { userStories, errors, invalidNumbers } = validateBacklog(
+      [us('Bug', '-1', 'M'), us('Dette', '−2,5', 'M'), us('Ok', '3', 'M')],
+      'moscow',
+    );
+    expect(errors).toEqual([
+      { line: 1, field: 'points', reason: '« -1 » : les points ne peuvent pas être négatifs' },
+      { line: 2, field: 'points', reason: '« −2,5 » : les points ne peuvent pas être négatifs' },
+    ]);
+    expect([...invalidNumbers]).toEqual([1, 2]);
+    expect(userStories.map((story) => story.title)).toEqual(['Ok']);
+  });
+
+  it('refuse des points vides ou qui ne sont pas un nombre', () => {
     const { errors } = validateBacklog(
-      [us('A', '0', 'M'), us('B', '-3', 'M'), us('C', '', 'M')],
+      [us('A', '', 'M'), us('B', '--1', 'M'), us('C', '+2', 'M')],
       'moscow',
     );
     expect(errors.map((error) => error.reason)).toEqual([
-      '« 0 » : les points doivent être supérieurs à zéro',
-      "« -3 » n'est pas un nombre de points",
       'les points sont vides',
+      "« --1 » n'est pas un nombre de points",
+      "« +2 » n'est pas un nombre de points",
     ]);
   });
 

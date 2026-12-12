@@ -4,6 +4,7 @@ import {
   EXAMPLE_MOSCOW,
   backlogRows,
   pasteBacklog,
+  pasteMore,
   setDeadline,
   textOf,
   typeHistory,
@@ -203,11 +204,12 @@ test('E01-REQ-18, 19, 22 : prévision de l’exemple, chiffres connus', async ({
   const card = page.getByTestId('monte-carlo');
   await expect(page.getByTestId('p85')).toHaveText('6');
   await expect(page.getByTestId('p50')).toHaveText('5 sprints');
-  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('99 %');
+  // 98,x % : les chances s'arrondissent à l'entier inférieur (E08-REQ-13).
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('98 %');
   await expect.poll(() => textOf(card)).toContain('de chances en 6 sprints');
   const label = await page.getByTestId('histogram').getAttribute('aria-label');
   expect(label?.replace(/\s+/g, ' ')).toBe(
-    'Monte Carlo : P50 5 sprints, P85 6 sprints, 99 % de chances en 6 sprints. ' +
+    'Monte Carlo : P50 5 sprints, P85 6 sprints, 98 % de chances en 6 sprints. ' +
       'Loi de Gauss : P50 5 sprints, P85 6 sprints, > 99 % de chances.',
   );
   await expect(page.locator('.partial-banner')).toHaveCount(0);
@@ -228,7 +230,7 @@ test('E01-REQ-16, 23 : curseur d’échéance, boutons et flèches, recalcul imm
 
   await page.locator('#deadline').press('ArrowRight');
   await expect(value).toHaveText('6 sprints');
-  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('99 %');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('98 %');
 
   await page.locator('#deadline').press('End');
   await expect(value).toHaveText('20 sprints');
@@ -249,7 +251,7 @@ test('E01-REQ-23 : changement de cible recalculé tout de suite', async ({ page 
 });
 
 test('INV-11 : backlog entièrement invalide, la prévision dit quoi corriger', async ({ page }) => {
-  await pasteBacklog(page, 'Login;0;M\nExport;5;Z');
+  await pasteBacklog(page, 'Login;-1;M\nExport;5;Z');
   await typeHistory(page, '10;12;11');
   await expect(backlogRows(page)).toHaveCount(2);
   await expect(page.getByTestId('empty-state')).toContainText(
@@ -320,4 +322,52 @@ test('E02-REQ-09, 11, 12, INV-1 : la loi de Gauss à côté de Monte Carlo', asy
   await setDeadline(page, 6);
   await expect.poll(() => textOf(page.getByTestId('gauss-chances'))).toBe('> 99 %');
   await expect(page.getByTestId('gauss-p85')).toHaveText('6');
+});
+
+/** Backlog de la prévision du PO du 2026-12-11 : les Must à 79 points, dont une US à 0 point. */
+const PO_BACKLOG = [
+  ...[21, 13, 13, 8, 8, 8, 5, 3].map((points, index) => `Must ${index + 1};${points};M`),
+  'Revue;0;M',
+  'Évolution;13;S',
+].join('\n');
+const PO_HISTORY = '10 ; 12 ; 15 ; 16 ; 15 ; 18 ; 17 ; 12 ; 15 ; 13 ; 15 ; 12';
+
+test('E08-REQ-13, 14 : les chances s’accordent au P85 dans la prévision du PO', async ({
+  page,
+}) => {
+  await pasteBacklog(page, PO_BACKLOG);
+  await page.locator('#target-select').selectOption('must');
+  await typeHistory(page, PO_HISTORY);
+  await setDeadline(page, 6);
+  await expect.poll(() => textOf(page.getByTestId('target-summary'))).toContain('79 points');
+  // Gauss : 84,96 % de chances en 6 sprints s'affiche « 84 % », avec un P85 à 7 sprints.
+  await expect(page.getByTestId('gauss-p85')).toHaveText('7');
+  await expect.poll(() => textOf(page.getByTestId('gauss-chances'))).toBe('84 %');
+  const label = (await page.getByTestId('histogram').getAttribute('aria-label'))!;
+  expect(label.replace(/\s+/g, ' ')).toContain('P85 7 sprints, 84 % de chances.');
+  // Monte Carlo : 8 790 tirages sur 10 000 dans l'échéance, P85 à 6 sprints, « 87 % ».
+  await expect(page.getByTestId('p85')).toHaveText('6');
+  await expect.poll(() => textOf(page.getByTestId('chances'))).toBe('87 %');
+  expect(label.replace(/\s+/g, ' ')).toContain('P85 6 sprints, 87 % de chances en 6 sprints.');
+});
+
+test('E08-REQ-17, INV-1 : une cible qui ne compte que des US à 0 point n’a pas de prévision', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'Revue;0;M\nDémo;0;M\nExport;5;S');
+  await typeHistory(page, '10;12;11');
+  const empty = page.getByTestId('empty-state');
+  await expect(empty).toContainText(
+    'La cible ne compte que des US à 0 point : choisissez une cible qui a des points.',
+  );
+  await expect(empty).not.toContainText('choisissez une cible qui contient des US');
+  await expect(page.getByTestId('p85')).toHaveCount(0);
+  await expect(page.getByTestId('chances')).toHaveCount(0);
+  await expect(page.getByTestId('gauss-chances')).toHaveCount(0);
+
+  // Une cible vide garde sa phrase.
+  await pasteMore(page, 'Export;5;S', 'Remplacer le backlog');
+  await expect(page.getByTestId('empty-state')).toContainText(
+    'Choisissez une cible qui contient des US.',
+  );
 });

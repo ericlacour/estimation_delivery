@@ -436,7 +436,12 @@ describe('ForecastStore et ForecastService', () => {
   it('commence vide, avec la graine par défaut, sans résultat', () => {
     expect(service.forecast().seed).toBe(DEFAULT_SEED);
     expect(service.result()).toBeNull();
-    expect(service.missingInputs()).toEqual({ backlog: true, target: true, velocity: true });
+    expect(service.missingInputs()).toEqual({
+      backlog: true,
+      target: true,
+      targetHasStories: false,
+      velocity: true,
+    });
   });
 
   it('calcule la prévision de l’exemple, Must + Should, échéance 6', () => {
@@ -534,7 +539,44 @@ describe('ForecastStore et ForecastService', () => {
     store.replaceBacklogFromPaste('A;3;S');
     store.setVelocityHistory('10;10;10');
     expect(service.missingInputs().target).toBe(true);
+    expect(service.missingInputs().targetHasStories).toBe(false);
     expect(service.result()).toBeNull();
+  });
+
+  it('compte une US à 0 point dans la cible et dans son nombre d’US (E08-REQ-15)', () => {
+    store.replaceBacklogFromPaste('Revue;0;M\nLogin;5;M\nExport;3;S');
+    store.setVelocityHistory('10;10;10');
+    expect(service.backlog().errors).toEqual([]);
+    expect(service.targetSummary().storyCount).toBe(2);
+    expect(service.targetSummary().points).toBe(5);
+    expect(service.result()!.targetPoints).toBe(5);
+  });
+
+  it('ignore une US à points négatifs, en disant pourquoi (E08-REQ-16, INV-11)', () => {
+    store.replaceBacklogFromPaste('Login;5;M\nBug;-1;M');
+    store.setVelocityHistory('10;10;10');
+    expect(service.backlog().errors).toEqual([
+      { line: 2, field: 'points', reason: '« -1 » : les points ne peuvent pas être négatifs' },
+    ]);
+    expect(service.ignoredInputs().userStories).toBe(1);
+    expect(service.result()!.targetPoints).toBe(5);
+  });
+
+  it('ne calcule pas une cible qui ne compte que des US à 0 point, avec son message (E08-REQ-17, INV-1)', () => {
+    store.replaceBacklogFromPaste('Revue;0;M\nDémo;0;M\nExport;3;S');
+    store.setVelocityHistory('10;10;10');
+    expect(service.missingInputs()).toEqual({
+      backlog: false,
+      target: true,
+      targetHasStories: true,
+      velocity: false,
+    });
+    expect(service.result()).toBeNull();
+    // Une fois une cible à points choisie, la ligne des Must ne donne ni P85 ni chances (INV-1).
+    store.setTarget({ kind: 'mustShould' });
+    expect(service.result()!.targetPoints).toBe(3);
+    const must = service.comparison()!.find((row) => row.target.kind === 'must')!;
+    expect([must.points, must.storyCount, must.monteCarlo, must.gauss]).toEqual([0, 2, null, null]);
   });
 
   describe('édition du backlog', () => {

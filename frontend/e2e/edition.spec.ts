@@ -187,3 +187,39 @@ test('INV-11 : un premier collage sans US reste visible dans la zone', async ({ 
   await expect(page.locator('#backlog-paste')).toHaveValue('Titre;Points;Priorité');
   await expect(page.getByRole('button', { name: 'Créer le tableau' })).toBeDisabled();
 });
+
+test('E08-REQ-15, 16, INV-11 : une US à 0 point est valide, des points négatifs passent en rouge', async ({
+  page,
+}) => {
+  await pasteBacklog(page, 'Login;3;M\nRevue;0;M\nBug;-1;M');
+  await typeHistory(page, '10;10;10');
+  // L'US à 0 point compte dans la cible et dans son nombre d'US.
+  await expect.poll(() => summary(page)).toContain('3 points');
+  await expect.poll(() => summary(page)).toContain('2 US');
+  await expect(page.locator('#us-points-2')).not.toHaveClass(/cell-invalid/);
+  await expect(page.locator('tr[data-us="2"]')).toHaveClass(/in-target/);
+
+  // Les points négatifs : case rouge, raison donnée, US ignorée, jamais corrigée.
+  const negative = page.locator('#us-points-3');
+  await expect(negative).toHaveClass(/cell-invalid/);
+  await expect(negative).toHaveValue('-1');
+  await expect(page.getByTestId('ignored-stories')).toContainText(
+    'US 3 : « -1 » : les points ne peuvent pas être négatifs.',
+  );
+  await expect(page.getByTestId('partial-banner')).toContainText('Prévision calculée sans 1 US');
+
+  // Le signe moins « − » est refusé de même.
+  await negative.fill('−2');
+  await negative.press('Tab');
+  await expect(negative).toHaveClass(/cell-invalid/);
+  await expect(page.getByTestId('ignored-stories')).toContainText(
+    'US 3 : « −2 » : les points ne peuvent pas être négatifs.',
+  );
+
+  // Un 0 saisi dans une case est accepté.
+  await negative.fill('0');
+  await negative.press('Tab');
+  await expect(negative).not.toHaveClass(/cell-invalid/);
+  await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
+  await expect.poll(() => summary(page)).toContain('3 US');
+});

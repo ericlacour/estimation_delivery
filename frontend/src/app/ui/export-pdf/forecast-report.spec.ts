@@ -173,6 +173,43 @@ describe('buildForecastReport', () => {
     expect(report.ignored).toEqual([]);
   });
 
+  it('accorde les chances au P85 dans la prévision du PO du 2026-12-11 (E08-REQ-13, 14, 15)', () => {
+    const forecast: Forecast = {
+      ...createExampleForecast(),
+      userStories: [
+        ...[21, 13, 13, 8, 8, 8, 5, 3].map((points, index) => ({
+          title: `Must ${index + 1}`,
+          points: String(points),
+          priority: 'M',
+        })),
+        { title: 'Revue', points: '0', priority: 'M' },
+        { title: 'Should', points: '13', priority: 'S' },
+      ],
+      target: { kind: 'must' },
+      velocityHistory: '10 ; 12 ; 15 ; 16 ; 15 ; 18 ; 17 ; 12 ; 15 ; 13 ; 15 ; 12',
+      deadline: 6,
+    };
+    const input = inputFor(forecast);
+    // L'US à 0 point compte dans la cible : 9 US, 79 points.
+    expect([input.summary.storyCount, input.summary.points]).toEqual([9, 79]);
+    // Gauss : 84,96 % de chances en 6 sprints, P85 à 7 sprints.
+    expect(input.result.gauss.chancesWithinDeadline).toBeGreaterThan(0.849);
+    expect(input.result.gauss.chancesWithinDeadline).toBeLessThan(0.85);
+    expect(input.result.gauss.p85).toBe(7);
+    const report = buildForecastReport(input);
+    expect(report.gauss.chances).toBe(`84${NBSP}%`);
+    expect(report.gauss.p85).toBe('7');
+    expect(report.answerDetail).toContain('9 US, 79 points');
+    const must = report.comparison.find((row) => row.active)!;
+    expect(must.gaussChances).toBe(`84${NBSP}%`);
+    // Monte Carlo : 8 790 tirages sur 10 000 dans l'échéance, P85 à 6 sprints, « 87 % ».
+    expect(input.result.monteCarlo.p85).toBe(6);
+    expect(input.result.monteCarlo.chancesWithinDeadline).toBe(0.879);
+    expect(report.monteCarlo.chances).toBe(`87${NBSP}%`);
+    expect(report.answer.chances).toBe(`87${NBSP}%`);
+    expect(must.monteCarloChances).toBe(report.monteCarlo.chances);
+  });
+
   it('ne garde que les US de la cible, dans l’ordre du backlog (E05-REQ-25)', () => {
     const report = buildForecastReport(inputFor(createExampleForecast()));
     expect(report.storyHeaders).toEqual(['N°', 'Titre', 'Points', 'Priorité']);

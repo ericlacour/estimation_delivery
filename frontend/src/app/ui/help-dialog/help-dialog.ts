@@ -14,6 +14,7 @@ import {
   formatFeedback,
   formatInteger,
   formatNumber,
+  formatChances,
   formatPercent,
   formatPoints,
   formatRunPercent,
@@ -98,7 +99,10 @@ export class HelpDialog {
     return {
       history: `${formatSprints(stats.count)}, ${formatPoints(stats.mean)} en moyenne`,
       target: formatPoints(result.targetPoints),
-      chances: formatPercent(result.monteCarlo.chancesWithinDeadline),
+      chances: formatChances(
+        result.monteCarlo.chancesWithinDeadline,
+        result.monteCarlo.p85 > result.deadline,
+      ),
       deadline: formatSprints(result.deadline),
       p50: formatSprintCount(result.monteCarlo.p50, result.monteCarlo.cappedTrials),
       p85: formatSprintCount(result.monteCarlo.p85, result.monteCarlo.cappedTrials),
@@ -118,8 +122,11 @@ export class HelpDialog {
       mean: formatPoints(gauss.mean),
       standardDeviation: formatNumber(gauss.standardDeviation),
       deadline: formatSprints(result.deadline),
-      chances: formatPercent(gauss.chancesWithinDeadline),
-      monteCarloChances: formatPercent(result.monteCarlo.chancesWithinDeadline),
+      chances: formatChances(gauss.chancesWithinDeadline, gauss.p85 > result.deadline),
+      monteCarloChances: formatChances(
+        result.monteCarlo.chancesWithinDeadline,
+        result.monteCarlo.p85 > result.deadline,
+      ),
       p50: formatSprintCount(gauss.p50, gauss.p50Capped),
       p85: formatSprintCount(gauss.p85, gauss.p85Capped),
       bell: drawBell(result),
@@ -156,7 +163,7 @@ export class HelpDialog {
       const inTarget =
         share === null
           ? ''
-          : ` Chacune entre dans la cible avec ${formatPercent(share)} de chances, la part des US du backlog qui y sont.`;
+          : ` Chacune entre dans la cible avec ${formatChances(share)} de chances, la part des US du backlog qui y sont.`;
       const averages = result ? ` ${feedbackAveragesText(result.monteCarlo.feedback)}` : '';
       feedback =
         `ici ${formatFeedback(feedbackPerReview)} de feedback en moyenne après chaque sprint ` +
@@ -251,7 +258,7 @@ function listWithOr(items: readonly string[]): string {
  * le moteur le rend exactement nul quand toutes les vélocités sont égales, même décimales.
  */
 function drawBell(result: ForecastResult): Bell | null {
-  const { mean, standardDeviation, chancesWithinDeadline } = result.gauss;
+  const { mean, standardDeviation, chancesWithinDeadline, p85 } = result.gauss;
   const sprints = result.deadline;
   const center = sprints * mean;
   const spread = standardDeviation * Math.sqrt(sprints);
@@ -282,17 +289,17 @@ function drawBell(result: ForecastResult): Bell | null {
     meanX: x(center),
     meanLabel: `moyenne × ${sprints} = ${formatPoints(Math.round(center))}`,
     chancesX: Math.min(BELL_WIDTH - 24, targetX + (BELL_WIDTH - targetX) / 2),
-    chances: formatPercent(chancesWithinDeadline),
+    chances: formatChances(chancesWithinDeadline, p85 > result.deadline),
   };
 }
 
 /** Texte de remplacement de la courbe en cloche, chiffré (AD-3). */
 function bellText(result: ForecastResult): string {
-  const { mean, chancesWithinDeadline } = result.gauss;
+  const { mean, chancesWithinDeadline, p85 } = result.gauss;
   const sprints = formatSprints(result.deadline);
   return (
     `Courbe en cloche des points livrés en ${sprints}, centrée sur ` +
     `${formatPoints(Math.round(result.deadline * mean))} ; la part au-delà de la cible ` +
-    `(${formatPoints(result.targetPoints)}) vaut ${formatPercent(chancesWithinDeadline)}.`
+    `(${formatPoints(result.targetPoints)}) vaut ${formatChances(chancesWithinDeadline, p85 > result.deadline)}.`
   );
 }

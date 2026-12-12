@@ -11,6 +11,7 @@ import {
   feedbackHypothesis,
   feedbackTag,
   formatInteger,
+  formatChances,
   formatPercent,
   formatPoints,
   formatSprints,
@@ -93,7 +94,7 @@ export class ForecastPanel {
         p50Capped: mc.cappedTrials,
         p85Capped: mc.cappedTrials,
       }),
-      chances: formatPercent(mc.chancesWithinDeadline),
+      chances: formatChances(mc.chancesWithinDeadline, mc.p85 > result.deadline),
       chancesWidth: mc.chancesWithinDeadline * 100,
       deadline: formatSprints(result.deadline),
       capped:
@@ -130,7 +131,7 @@ export class ForecastPanel {
     const gauss = result.gauss;
     return {
       ...methodFigures(gauss),
-      chances: formatPercent(gauss.chancesWithinDeadline),
+      chances: formatChances(gauss.chancesWithinDeadline, gauss.p85 > result.deadline),
       chancesWidth: gauss.chancesWithinDeadline * 100,
       deadline: formatSprints(result.deadline),
     };
