@@ -54,7 +54,7 @@ Hypothèses et exports
 - **E03-REQ-24 — PDF :** Les hypothèses du PDF doivent donner le run au départ, le run en fin de projet et le feedback.
 
 Performance
-- **E03-REQ-27 (OKR-5) — Temps de réponse :** La CI doit échouer si le meilleur de cinq calculs, avec run, feedback et comparaison des cibles, dépasse 500 ms.
+- **E03-REQ-27 (OKR-5) — Temps de réponse :** La CI doit échouer si le meilleur de cinq calculs dépasse 500 ms avec un run de 20 → 40 % et un feedback de 2. Elle doit échouer s'il dépasse 1 500 ms avec le run et le feedback au maximum (décision du PO du 2026-12-11). Chaque calcul porte sur la technique Note et cinq cibles, run, feedback et comparaison des cibles compris.
 
 ## Invariants & Boundaries
 
@@ -78,7 +78,8 @@ Performance
 | E03-REQ-22 | Export JSON, « Nouvelle prévision », réimport | `schemaVersion` 3 ; mêmes réglages, P50, P85, chances | Playwright |
 | E03-REQ-22 | JSON v3 avec run au départ à 35 % | Fichier refusé, raison affichée, prévision inchangée | Vitest + exemple invalide dans `contract/examples/` |
 | E03-REQ-23 | `contract/examples/valide-v2-export.json`, brouillon v2 | Converti en v3, run et feedback à 0, mêmes chiffres | Vitest + Playwright |
-| E03-REQ-27 | Meilleur de cinq calculs, run et feedback au maximum | ≤ 500 ms | Vitest (perf) |
+| E03-REQ-27 | Meilleur de cinq calculs, Note, run 20 → 40 % et feedback 2 | ≤ 500 ms | Vitest (perf) |
+| E03-REQ-27 | Meilleur de cinq calculs, Note, run et feedback au maximum | ≤ 1 500 ms | Vitest (perf) |
 
 Verify: Avec `npm run preview`, charger l'exemple, régler 10 % de run au départ, 30 % en fin de projet et 1 US de feedback : le P85 Monte Carlo augmente, Gauss ne bouge pas, la comparaison suit ; un JSON exporté puis réimporté redonne les mêmes chiffres.
 
