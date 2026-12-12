@@ -96,3 +96,5 @@ Les lignes E01 à E07 reprennent l'Epic map du PRD, dans son ordre de livraison.
 - Open question: OQ-4 Mise en page du PDF — E05, avec Sally, avant E05.
 - Open question: OQ-5 Correspondance des priorités Jira — E06, avant E06.
 - Open question: OQ-6 Valeur de E03 et E04 face à la marge de sécurité habituelle — le PO, avant E03 puis avant E04.
+- Decision: 2026-12-12 — epic E08 « Retours du PO » ajouté après les retours du PO sur E03 (chances et P85, US à 0 point, Prio Jira et Prio Points à la place de MVP et Note, échéance visible, jauge unique du run). Il passe avant E04, E06 et E07. Choix du PO.
+- Source conflict: le PRD cite les techniques MoSCoW, MVP et note ; E08 les remplace par MoSCoW, Prio Jira et Prio Points (décision du PO du 2026-12-12). Mise à jour du PRD à faire par John (`bmad-agent-pm`).

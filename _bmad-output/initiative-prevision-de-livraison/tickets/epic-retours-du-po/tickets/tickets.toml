@@ -1,0 +1,49 @@
+# Stories de E08, dans l'ordre de construction. S1 puis S2 dans le même couloir (validation du backlog) ; S3 en parallèle (graphique et carte vélocité).
+
+[[entry]]
+id = 1
+type = "story"
+title = "Le PO priorise en Prio Jira ou en Prio Points"
+description = "Le PO choisit MoSCoW, Prio Jira ou Prio Points ; Prio Jira donne cinq cibles cumulées, comparées à l'écran et dans le PDF. Les anciens fichiers en MVP s'ouvrent en MoSCoW, ceux en Note en Prio Points."
+verify = "Avec `npm run preview`, coller un backlog en Prio Jira : cinq cibles cumulées s'affichent et se comparent ; un JSON v3 en MVP s'ouvre en MoSCoW avec les mêmes chiffres et un message."
+covers = ["E08-REQ-01", "E08-REQ-02", "E08-REQ-03", "E08-REQ-04", "E08-REQ-05", "E08-REQ-06", "E08-REQ-07", "E08-REQ-08", "E08-REQ-09", "E08-REQ-10", "E08-REQ-11", "E08-REQ-12"]
+okrs = ["OKR-4"]
+invariants = ["INV-6", "INV-7", "INV-8", "INV-9", "INV-10", "INV-11"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "contract/forecast.schema.json", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#component-patterns", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-5, AD-9)", "contract — contract/forecast.schema.json"]
+after = ["epic-run-et-sprint-reviews"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Les chances s'accordent au P85, et une US peut valoir 0 point"
+description = "Les chances de tenir l'échéance s'arrondissent vers le bas, à l'écran et dans le PDF : un P85 au-delà de l'échéance ne va plus avec « 85 % ». Le PO colle des US à 0 point sans rejet."
+verify = "Sur la prévision du PO du 2026-12-11 (les Must, 79 points), Gauss affiche 84 % en 6 sprints et un P85 de 7 ; une US à 0 point est acceptée, une US à −1 point est marquée en rouge."
+covers = ["E08-REQ-13", "E08-REQ-14", "E08-REQ-15", "E08-REQ-16", "E08-REQ-17"]
+okrs = []
+invariants = ["INV-1", "INV-11"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#component-patterns"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Le PO repère l'échéance et règle le run d'une seule jauge"
+description = "Le trait de l'échéance ressort sur le graphique de l'écran et du PDF. Une seule jauge, avec deux poignées Début et Fin, règle le run au départ et en fin de projet."
+verify = "Avec `npm run preview`, charger l'exemple : le trait de l'échéance se voit nettement ; régler Début à 10 % et Fin à 30 % sur la jauge, au clavier : le P85 Monte Carlo change comme avec les deux curseurs d'avant."
+covers = ["E08-REQ-18", "E08-REQ-19", "E08-REQ-20", "E08-REQ-21", "E08-REQ-22"]
+okrs = []
+invariants = ["INV-1"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "docs/charte-graphique-ovia.md"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md#accessibility-floor", "design — docs/charte-graphique-ovia.md", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-3)"]
+after = ["epic-run-et-sprint-reviews"]
+hitl = false
+risk = "low"
+refine = true

@@ -1070,13 +1070,15 @@ describe('ForecastStore et ForecastService', () => {
 
     // Décision du PO du 2026-12-11 : 500 ms dans un cas réaliste où les cibles finissent, 1 500 ms
     // curseurs au maximum, où presque tous les tirages vont jusqu'au plafond de 200 sprints.
+    // Chaque test lance cinq calculs : son délai couvre les cinq au seuil, plus une marge, au-delà
+    // des 5 s de Vitest par défaut. C'est le meilleur des cinq qui est comparé au seuil.
     it('calcule en moins de 500 ms le meilleur de cinq calculs, run 20 → 40 % et feedback 2, technique Note et cinq cibles, ajouts compris (E03-REQ-27)', () => {
       expect(bestOfFiveWithHazards(20, 40, 2)).toBeLessThanOrEqual(500);
-    });
+    }, 10_000);
 
     it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum, technique Note et cinq cibles, ajouts compris (E03-REQ-27)', () => {
       expect(bestOfFiveWithHazards(30, 60, 3)).toBeLessThanOrEqual(1500);
-    });
+    }, 15_000);
   });
 
   describe('loi de Gauss', () => {
