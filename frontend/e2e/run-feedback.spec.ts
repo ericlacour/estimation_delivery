@@ -12,7 +12,7 @@ import {
   textOf,
 } from './helpers';
 
-/** Les trois curseurs de l'epic E03, sous l'échéance. */
+/** Les deux poignées de la jauge du run (E08) et le curseur du feedback (E03), sous l'échéance. */
 const SLIDERS = ['run-start', 'run-end', 'feedback'] as const;
 
 function slider(page: Page, id: (typeof SLIDERS)[number]): Locator {
@@ -45,6 +45,10 @@ async function setHazards(page: Page): Promise<void> {
   await setSlider(page, 'run-start', 10, 5);
   await setSlider(page, 'run-end', 30, 5);
   await setSlider(page, 'feedback', 1, 0.5);
+  // La valeur de l'entrée change dès la touche, l'écran au rendu suivant : attendre le rendu,
+  // qui écrit les réglages et la prévision ensemble, avant de lire les chiffres.
+  await expect(page.getByTestId('run-value')).toHaveText(/^Début 10\s% · Fin 30\s%$/);
+  await expect(sliderValue(page, 'feedback')).toHaveText('1 US');
 }
 
 async function hypotheses(page: Page): Promise<string[]> {
@@ -63,7 +67,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('E03-REQ-01 à 04 : trois curseurs sous l’échéance, à zéro, réglables au clavier et restitués au rechargement', async ({
+test('E03-REQ-01 à 04 : jauge du run et curseur du feedback sous l’échéance, à zéro, réglables au clavier et restitués au rechargement', async ({
   page,
 }) => {
   await expect(page.getByTestId('hazards-title')).toHaveText(
@@ -72,7 +76,8 @@ test('E03-REQ-01 à 04 : trois curseurs sous l’échéance, à zéro, réglable
   await expect(sliderValue(page, 'run-start')).toHaveText('0 %');
   await expect(sliderValue(page, 'run-end')).toHaveText('0 %');
   await expect(sliderValue(page, 'feedback')).toHaveText('0 US');
-  await expect(slider(page, 'run-start')).toHaveAttribute('max', '30');
+  // Les deux poignées partagent la piste de 0 à 60 % ; Début est bornée à 30 % (E08-REQ-20).
+  await expect(slider(page, 'run-start')).toHaveAttribute('max', '60');
   await expect(slider(page, 'run-end')).toHaveAttribute('max', '60');
   await expect(slider(page, 'feedback')).toHaveAttribute('max', '3');
   await expect(slider(page, 'feedback')).toHaveAttribute('step', '0.5');
@@ -106,9 +111,6 @@ test('E03-REQ-01 à 04 : trois curseurs sous l’échéance, à zéro, réglable
   await expect(sliderValue(page, 'feedback')).toHaveText('1,5 US');
   await card.getByRole('button', { name: '0,5 US de feedback en moins' }).click();
   await expect(sliderValue(page, 'feedback')).toHaveText('1 US');
-  await expect(
-    card.getByRole('button', { name: '5\u00a0% de run au départ en moins' }),
-  ).toBeEnabled();
 
   const before = await shownFigures(page);
   await page.reload();
@@ -364,4 +366,157 @@ test('Axe du graphique coupé au 99e percentile, avec la part des tirages au-del
     'aria-label',
     /\. 0,2\s% des tirages au-delà de 13 sprints\.$/,
   );
+});
+
+/** Centre de la poignée d'une valeur, sur la piste de 0 à 60 % (poignée de 24 px). */
+async function handlePoint(
+  page: Page,
+  id: 'run-start' | 'run-end',
+  value: number,
+): Promise<{ x: number; y: number }> {
+  await slider(page, id).scrollIntoViewIfNeeded();
+  const box = (await slider(page, id).boundingBox())!;
+  return { x: box.x + 12 + ((box.width - 24) * value) / 60, y: box.y + box.height / 2 };
+}
+
+test('E08-REQ-19 : une seule jauge du run, deux poignées, sans boutons − et +', async ({
+  page,
+}) => {
+  const card = page.locator('app-velocity-card');
+  const gauge = page.getByTestId('run-gauge');
+  await expect(gauge.getByRole('slider')).toHaveCount(2);
+  await expect(gauge.getByRole('slider', { name: 'Run au départ' })).toHaveAttribute('min', '0');
+  await expect(gauge.getByRole('slider', { name: 'Run en fin de projet' })).toHaveAttribute(
+    'max',
+    '60',
+  );
+  await expect(card.getByRole('button', { name: /de run/ })).toHaveCount(0);
+  await expect(page.getByTestId('run-value')).toHaveText(/^Début 0\s% · Fin 0\s%$/);
+  // Les deux poignées sur la même piste.
+  const start = (await slider(page, 'run-start').boundingBox())!;
+  const end = (await slider(page, 'run-end').boundingBox())!;
+  expect(end).toEqual(start);
+});
+
+test('E08-REQ-19 : Début 10 %, Fin 30 % donnent le même P85 qu’avec les deux curseurs de E03', async ({
+  page,
+}) => {
+  await loadExample(page);
+  await setSlider(page, 'run-start', 10, 5);
+  await setSlider(page, 'run-end', 30, 5);
+  await expect(page.getByTestId('run-value')).toHaveText(/^Début 10\s% · Fin 30\s%$/);
+  // P85 de l'exemple avec le run 10 % → 30 % des curseurs de E03 : mêmes réglages, même calcul.
+  await expect(page.getByTestId('p85')).toHaveText('7');
+  await expect
+    .poll(async () => JSON.parse((await readDraft(page))!))
+    .toMatchObject({ runStartPercent: 10, runEndPercent: 30 });
+});
+
+test('E08-REQ-20 : Début reste à 30 % au clavier comme à la souris, à l’écran et dans la Prévision', async ({
+  page,
+}) => {
+  await loadExample(page);
+  await setSlider(page, 'run-start', 30, 5);
+  const start = slider(page, 'run-start');
+  await start.press('ArrowRight');
+  await start.press('End');
+  await expect(start).toHaveValue('30');
+  await expect(sliderValue(page, 'run-start')).toHaveText(/^30\s%$/);
+
+  // À la souris : la poignée tirée jusqu'au bout de la piste, par-delà Fin, s'arrête à 30 %.
+  await setSlider(page, 'run-start', 0, 5);
+  await setSlider(page, 'run-end', 45, 5);
+  const from = await handlePoint(page, 'run-start', 0);
+  const to = await handlePoint(page, 'run-start', 60);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+  await expect(start).toHaveValue('30');
+  await expect(sliderValue(page, 'run-start')).toHaveText(/^30\s%$/);
+  await expect(slider(page, 'run-end')).toHaveValue('45');
+  // Début à 30 %, saisie en son centre malgré le repère de la limite, puis ramenée à 20 %.
+  const limit = await handlePoint(page, 'run-start', 30);
+  const back = await handlePoint(page, 'run-start', 20);
+  await page.mouse.move(limit.x, limit.y);
+  await page.mouse.down();
+  await page.mouse.move(back.x, back.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(start).toHaveValue('20');
+  await setSlider(page, 'run-start', 30, 5);
+  await expect
+    .poll(async () => JSON.parse((await readDraft(page))!))
+    .toMatchObject({ runStartPercent: 30, runEndPercent: 45 });
+});
+
+test('E08-REQ-21 : les poignées se croisent, Début 20 % et Fin 10 %, run qui baisse', async ({
+  page,
+}) => {
+  await loadExample(page);
+  await setSlider(page, 'run-end', 10, 5);
+  // Début tirée à la souris par-dessus Fin, jusqu'à 20 %.
+  const from = await handlePoint(page, 'run-start', 0);
+  const to = await handlePoint(page, 'run-start', 20);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(slider(page, 'run-start')).toHaveValue('20');
+  await expect(slider(page, 'run-end')).toHaveValue('10');
+  await expect(page.getByTestId('run-value')).toHaveText(/^Début 20\s% · Fin 10\s%$/);
+  expect(await hypotheses(page)).toContain('Run 20 % → 10 %');
+  await expect
+    .poll(async () => JSON.parse((await readDraft(page))!))
+    .toMatchObject({ runStartPercent: 20, runEndPercent: 10 });
+});
+
+test('E08-REQ-22 : chaque poignée se règle seule au clavier, par pas de 5 %, sous son nom', async ({
+  page,
+}) => {
+  await loadExample(page);
+  const start = page.getByRole('slider', { name: 'Run au départ' });
+  const end = page.getByRole('slider', { name: 'Run en fin de projet' });
+  await start.focus();
+  await start.press('ArrowRight');
+  await expect(start).toHaveValue('5');
+  await expect(end).toHaveValue('0');
+  await start.press('ArrowUp');
+  await expect(start).toHaveValue('10');
+  await start.press('ArrowLeft');
+  await expect(start).toHaveValue('5');
+  await expect(start).toHaveAttribute('aria-valuetext', /^5\s% de run au départ$/);
+  await expect(start).toHaveAttribute('aria-valuemax', '30');
+  for (let i = 0; i < 5; i++) {
+    await start.press('ArrowRight');
+  }
+  await expect(start).toHaveValue('30');
+  await expect(start).toHaveAttribute('aria-valuetext', /^30\s% de run au départ, le maximum$/);
+  for (let i = 0; i < 5; i++) {
+    await start.press('ArrowLeft');
+  }
+  await expect(start).toHaveValue('5');
+
+  await end.focus();
+  await end.press('ArrowRight');
+  await expect(end).toHaveValue('5');
+  await expect(start).toHaveValue('5');
+  await end.press('ArrowRight');
+  await expect(end).toHaveValue('10');
+  await expect(end).toHaveAttribute('aria-valuetext', /^10\s% de run en fin de projet$/);
+  await expect(page.getByTestId('run-value')).toHaveText(/^Début 5\s% · Fin 10\s%$/);
+});
+
+test('E08-REQ-21 : à 0 % / 0 %, Début se saisit à la souris par-dessus Fin', async ({ page }) => {
+  await loadExample(page);
+  await expect(slider(page, 'run-start')).toHaveValue('0');
+  await expect(slider(page, 'run-end')).toHaveValue('0');
+  const from = await handlePoint(page, 'run-start', 0);
+  const to = await handlePoint(page, 'run-start', 15);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(slider(page, 'run-start')).toHaveValue('15');
+  await expect(slider(page, 'run-end')).toHaveValue('0');
+  await expect(page.getByTestId('run-value')).toHaveText(/^Début 15\s% · Fin 0\s%$/);
 });

@@ -611,9 +611,10 @@ function drawChart(
     doc.line(lx, legendY + 0.1, lx + 4.5, legendY + 0.1);
     doc.setLineDashPattern([], 0);
   });
+  // Trait de 1 mm, comme le trait épaissi du graphique (E08-REQ-18).
   item(report.chartLegend.deadline, (lx) => {
     doc.setDrawColor(VIOLINE);
-    doc.setLineWidth(0.5);
+    doc.setLineWidth(1);
     doc.line(lx + 2, legendY - 1.5, lx + 2, legendY + 1.7);
   });
 }

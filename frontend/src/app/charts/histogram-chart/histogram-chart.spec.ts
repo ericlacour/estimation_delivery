@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Chart } from 'chart.js';
 import { ForecastResult, MAX_SPRINTS } from '../../model';
-import { HistogramChart, renderHistogramPng, toChartData } from './histogram-chart';
+import {
+  DEADLINE_LABEL_SIZE,
+  DEADLINE_LABEL_WEIGHT,
+  DEADLINE_LINE_WIDTH,
+  HistogramChart,
+  renderHistogramPng,
+  toChartData,
+} from './histogram-chart';
 
 const EXAMPLE_HISTORY = [28, 35, 22, 31, 40, 26, 33, 12, 30, 29];
 
@@ -478,6 +485,42 @@ describe('renderHistogramPng', () => {
     ).toBe(true);
   });
 
+  it('trace l’échéance d’un trait épais et l’étiquette en gras sur un liseré blanc (E08-REQ-18)', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
+      'data:image/png;base64,AAAA',
+    );
+    drawnStrokes.length = 0;
+    drawnTexts.length = 0;
+    renderHistogramPng(
+      document,
+      result({
+        cumulative: sketchCumulative(EXAMPLE_HISTORY, 128),
+        p50: 5,
+        p85: 6,
+        deadline: 5,
+        distribution: [{ sprints: 5, share: 1 }],
+      }),
+      1100,
+      560,
+    );
+    // Image du PDF : textes à l'échelle 1,6 ; trait de 3 px à l'échelle 1, deux fois l'ancien.
+    expect(DEADLINE_LINE_WIDTH).toBe(3);
+    const deadlineStrokes = drawnStrokes.filter((stroke) => stroke.strokeStyle === '#511227');
+    expect(deadlineStrokes).toEqual([
+      { lineWidth: DEADLINE_LINE_WIDTH * 1.6, strokeStyle: '#511227' },
+    ]);
+    const label = drawnTexts.filter((text) => text.text === 'Échéance : 5 sprints');
+    const font = `${DEADLINE_LABEL_WEIGHT} ${DEADLINE_LABEL_SIZE * 1.6}px`;
+    expect(DEADLINE_LABEL_WEIGHT).toBeGreaterThanOrEqual(800);
+    expect(label.map(({ kind, style }) => ({ kind, style }))).toEqual([
+      { kind: 'stroke', style: '#FFFFFF' },
+      { kind: 'fill', style: '#511227' },
+    ]);
+    for (const text of label) {
+      expect(String(text.font).startsWith(font)).toBe(true);
+    }
+  });
+
   it('signale une image qui n’est pas un PNG, sans garder le graphique', () => {
     const canvases: HTMLCanvasElement[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (
@@ -519,12 +562,46 @@ interface TooltipCallbacksStub {
 /** Textes écrits par `fillText` sur les contextes factices. */
 const filledTexts: string[] = [];
 
+/** Dessins relevés sur les contextes factices, avec l'état du contexte à ce moment. */
+interface DrawnStroke {
+  readonly lineWidth: unknown;
+  readonly strokeStyle: unknown;
+}
+interface DrawnText {
+  readonly kind: 'fill' | 'stroke';
+  readonly text: string;
+  readonly font: unknown;
+  readonly style: unknown;
+  readonly lineWidth: unknown;
+}
+const drawnStrokes: DrawnStroke[] = [];
+const drawnTexts: DrawnText[] = [];
+
 /** Contexte 2D factice : toute méthode est une fonction vide, `measureText` rend une largeur nulle. */
 function fakeContext(canvas: HTMLCanvasElement): object {
   const store: Record<string | symbol, unknown> = {
     canvas,
     fillText: (text: string) => {
       filledTexts.push(text);
+      drawnTexts.push({
+        kind: 'fill',
+        text,
+        font: store['font'],
+        style: store['fillStyle'],
+        lineWidth: store['lineWidth'],
+      });
+    },
+    strokeText: (text: string) => {
+      drawnTexts.push({
+        kind: 'stroke',
+        text,
+        font: store['font'],
+        style: store['strokeStyle'],
+        lineWidth: store['lineWidth'],
+      });
+    },
+    stroke: () => {
+      drawnStrokes.push({ lineWidth: store['lineWidth'], strokeStyle: store['strokeStyle'] });
     },
   };
   return new Proxy(store, {

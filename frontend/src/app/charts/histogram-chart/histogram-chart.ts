@@ -59,6 +59,11 @@ const FONT_FAMILY = 'Aptos, "Aptos Display", Arial, Helvetica, sans-serif';
 const MIN_PIXEL_RATIO = 3;
 /** Textes de l'image du PDF : lisibles une fois l'image réduite à 165 mm de large. */
 const PDF_FONT_SCALE = 1.6;
+/** Trait de l'échéance, en px à l'échelle 1 (E08-REQ-18 : 1,5 → 3). */
+export const DEADLINE_LINE_WIDTH = 3;
+/** Étiquette de l'échéance : graisse et taille en px à l'échelle 1 (E08-REQ-18). */
+export const DEADLINE_LABEL_WEIGHT = 800;
+export const DEADLINE_LABEL_SIZE = 13;
 
 export interface ChartData {
   /** Étiquettes de l'axe : le nombre de sprints, ou « plus de 200 » au plafond. */
@@ -320,16 +325,24 @@ function deadlinePlugin(initial: ChartData, scale = 1): Plugin<HistogramType> {
       const ctx = chart.ctx;
       ctx.save();
       ctx.strokeStyle = VIOLINE;
-      ctx.lineWidth = 1.5 * scale;
+      ctx.lineWidth = DEADLINE_LINE_WIDTH * scale;
       ctx.beginPath();
       ctx.moveTo(lineX, area.top - 14 * scale);
       ctx.lineTo(lineX, area.bottom);
       ctx.stroke();
-      ctx.fillStyle = VIOLINE;
-      ctx.font = `700 ${12 * scale}px ${FONT_FAMILY}`;
+      // Étiquette en gras sur un liseré blanc, comme la mention des tirages au-delà : elle se
+      // détache des barres et de la courbe, à l'écran comme dans le PDF.
+      const labelX = onLeft ? lineX - 7 * scale : lineX + 7 * scale;
+      const labelY = area.top - 8 * scale;
+      ctx.font = `${DEADLINE_LABEL_WEIGHT} ${DEADLINE_LABEL_SIZE * scale}px ${FONT_FAMILY}`;
       ctx.textAlign = onLeft ? 'right' : 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, onLeft ? lineX - 6 * scale : lineX + 6 * scale, area.top - 8 * scale);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4 * scale;
+      ctx.strokeStyle = WHITE;
+      ctx.strokeText(label, labelX, labelY);
+      ctx.fillStyle = VIOLINE;
+      ctx.fillText(label, labelX, labelY);
       // Mention des tirages au-delà de l'axe, en haut à droite du tracé, sur un liseré blanc
       // qui la détache des barres et de la courbe : dessinée dans le canevas, donc dans le PDF.
       if (data.beyondAxis) {

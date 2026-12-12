@@ -346,3 +346,47 @@ test('E08-REQ-06 (OKR-4) : en Prio Jira, le PDF compare les cinq cibles, de Crit
   ).toBe(true);
   expect([...positions].sort((a, b) => a - b)).toEqual(positions);
 });
+
+test('E08-REQ-18 : l’échéance est tracée d’un trait épais et étiquetée en gras, à l’écran et dans le PDF', async ({
+  page,
+}) => {
+  // Relève l'épaisseur des traits Violine et la police des textes dessinés dans les canevas.
+  await page.addInitScript(() => {
+    const drawn: { strokes: number[]; labels: string[] } = { strokes: [], labels: [] };
+    (window as unknown as { deadlineDrawing: typeof drawn }).deadlineDrawing = drawn;
+    const proto = CanvasRenderingContext2D.prototype;
+    const stroke = proto.stroke;
+    proto.stroke = function (this: CanvasRenderingContext2D, ...args: []) {
+      if (String(this.strokeStyle).toLowerCase() === '#511227') {
+        drawn.strokes.push(this.lineWidth);
+      }
+      return stroke.apply(this, args);
+    };
+    const fillText = proto.fillText;
+    proto.fillText = function (this: CanvasRenderingContext2D, text: string, x: number, y: number) {
+      if (text.startsWith('Échéance')) {
+        drawn.labels.push(this.font);
+      }
+      return fillText.call(this, text, x, y);
+    };
+  });
+  await page.reload();
+  await loadExample(page);
+  const drawing = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { deadlineDrawing: { strokes: number[]; labels: string[] } })
+          .deadlineDrawing,
+    );
+  // Écran : trait de 3 px (1,5 avant), étiquette en 800.
+  await expect.poll(async () => (await drawing()).strokes).toContain(3);
+  expect((await drawing()).labels.at(-1)).toMatch(/^800 13px /);
+
+  // PDF : image dessinée à l'échelle 1,6, et trait de 1 mm dans la légende.
+  await openPdfDialog(page);
+  const bytes = await downloadBytes(await savePdf(page, 'Équipe Atlas'));
+  expect((await drawing()).strokes.map((width) => Math.round(width * 10) / 10)).toContain(4.8);
+  expect((await drawing()).labels.at(-1)).toMatch(/^800 20\.8px /);
+  const pdf = bytes.toString('latin1');
+  expect(pdf).toMatch(/0\.32 0\.07 0\.15 RG\s+2\.83\d* w\s/);
+});
