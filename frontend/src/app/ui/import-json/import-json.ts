@@ -4,6 +4,12 @@ import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { Forecast } from '../../model';
 
+/** Prévision lue, en attente de « Remplacer », avec son message de conversion. */
+interface PendingImport {
+  readonly forecast: Forecast;
+  readonly conversion: string | null;
+}
+
 /** Numéro de l'instance, pour des identifiants uniques (bandeau et encart du premier lancement). */
 let nextInstance = 0;
 
@@ -28,7 +34,7 @@ export class ImportJson {
   protected readonly textId = `import-confirm-text-${++nextInstance}`;
 
   /** Prévision lue, en attente de « Remplacer ». */
-  private pending: Forecast | null = null;
+  private pending: PendingImport | null = null;
 
   protected async onFileChosen(input: HTMLInputElement): Promise<void> {
     const file = input.files?.[0];
@@ -49,18 +55,20 @@ export class ImportJson {
       this.store.refuseImport(parsed.reason);
       return;
     }
+    // Un fichier MVP converti en MoSCoW s'ouvre avec le message qui le dit (E08-REQ-11).
+    const conversion = parsed.conversion ?? null;
     if (this.service.isBlank()) {
-      this.store.load(parsed.forecast);
+      this.store.load(parsed.forecast, conversion);
       return;
     }
-    this.pending = parsed.forecast;
+    this.pending = { forecast: parsed.forecast, conversion };
     this.confirmDialog().nativeElement.showModal();
   }
 
   /** « Remplacer » : la Prévision du fichier remplace la prévision en cours. */
   protected replace(): void {
     if (this.pending) {
-      this.store.load(this.pending);
+      this.store.load(this.pending.forecast, this.pending.conversion);
     }
     this.confirmDialog().nativeElement.close();
   }

@@ -18,10 +18,11 @@
     }
   </div>
 
+  @if (draftNotice(); as notice) {
+    <div class="alert" role="alert" data-testid="draft-notice">{{ notice }}</div>
+  }
+
   @if (!hasRows()) {
-    @if (draftNotice(); as notice) {
-      <div class="alert" role="alert" data-testid="draft-notice">{{ notice }}</div>
-    }
     <div class="paste-zone">
       <label class="field-label field-label-first" for="backlog-paste"
         >Collez votre backlog depuis Excel</label
@@ -118,7 +119,7 @@
                     [value]="row.priority"
                     [class.cell-invalid]="row.invalidFields.has('priority')"
                     [attr.aria-invalid]="row.invalidFields.has('priority') ? true : null"
-                    [attr.aria-label]="'Note de l\'US ' + row.number"
+                    [attr.aria-label]="'Prio Points de l\'US ' + row.number"
                     (change)="onCellChange(i, 'priority', noteInput.value)"
                   />
                 } @else {

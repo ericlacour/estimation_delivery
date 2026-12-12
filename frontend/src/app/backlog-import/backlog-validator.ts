@@ -1,12 +1,14 @@
 import {
   InputError,
-  MoscowPriority,
+  JIRA_PRIORITY_NAMES,
+  JiraPriority,
   NOTE_MAX,
   NOTE_MIN,
   PrioritizationTechnique,
   Priority,
   RawUserStory,
   UserStory,
+  readMoscowPriority,
 } from '../model';
 
 /** Backlog validé : US retenues pour le calcul et erreurs, chacune avec son numéro d'US. */
@@ -18,9 +20,10 @@ export interface ValidatedBacklog {
 }
 
 const POSITIVE_DECIMAL = /^\d+(?:[.,]\d+)?$/;
-const MVP_YES = /^(oui|o|yes|y|x|1|mvp|vrai|true)$/i;
-const MVP_NO = /^(non|n|no|0|faux|false|-|)$/i;
 const INTEGER = /^\d+$/;
+
+/** Priorités Jira sans majuscules ni accents, de la plus haute à la plus basse. */
+const JIRA_KEYS = JIRA_PRIORITY_NAMES.map(normalizeJira);
 
 /**
  * Validateur commun à toutes les sources de backlog (AD-9) : lit chaque US brute selon la
@@ -89,16 +92,14 @@ function parsePoints(text: string): number | string {
 export function parsePriority(text: string, technique: PrioritizationTechnique): Priority | null {
   switch (technique) {
     case 'moscow': {
-      const initial = text.charAt(0).toUpperCase();
-      return initial !== '' && 'MSCW'.includes(initial)
-        ? { technique, value: initial as MoscowPriority }
-        : null;
+      const value = readMoscowPriority(text);
+      return value === null ? null : { technique, value };
     }
-    case 'mvp':
-      if (MVP_YES.test(text)) {
-        return { technique, value: true };
-      }
-      return MVP_NO.test(text) ? { technique, value: false } : null;
+    case 'jira': {
+      // E08-REQ-03 : ni majuscules ni accents ; une autre priorité n'est pas reconnue (E08-REQ-04).
+      const rank = JIRA_KEYS.indexOf(normalizeJira(text)) + 1;
+      return rank > 0 ? { technique, value: rank as JiraPriority } : null;
+    }
     case 'note': {
       const value = Number(text);
       return INTEGER.test(text) && value >= NOTE_MIN && value <= NOTE_MAX
@@ -106,4 +107,12 @@ export function parsePriority(text: string, technique: PrioritizationTechnique):
         : null;
     }
   }
+}
+
+/** Priorité Jira sans majuscules ni accents (décomposition NFD, signes diacritiques retirés). */
+function normalizeJira(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
 }

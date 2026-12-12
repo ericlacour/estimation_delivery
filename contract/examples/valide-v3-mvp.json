@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 3,
+  "exportedAt": "2026-12-11",
+  "trials": 10000,
+  "seed": 20261208,
+  "technique": "mvp",
+  "userStories": [
+    { "title": "Connexion SSO", "points": "8", "priority": "oui" },
+    { "title": "Calcul P50 / P85", "points": "13", "priority": "Oui" },
+    { "title": "Saisie de la vélocité", "points": "5", "priority": "x" },
+    { "title": "Export PDF du rapport", "points": "8", "priority": "non" },
+    { "title": "Mode sombre", "points": "3", "priority": "" },
+    { "title": "Application mobile", "points": "21", "priority": "peut-être" }
+  ],
+  "target": { "kind": "mvp" },
+  "velocityHistory": "28 ; 35 ; 22 ; 31",
+  "deadline": 5,
+  "runStartPercent": 10,
+  "runEndPercent": 30,
+  "feedbackPerReview": 1.5
+}

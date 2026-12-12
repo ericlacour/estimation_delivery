@@ -1,5 +1,6 @@
 import {
   DeliveryTarget,
+  JIRA_PRIORITY_NAMES,
   MIN_VELOCITY_SPRINTS,
   NOTE_MAX,
   NOTE_MIN,
@@ -34,20 +35,20 @@ export function missingInputsText(
 /** Textes d'interface liés aux techniques et aux cibles. */
 export const TECHNIQUE_LABELS: Readonly<Record<PrioritizationTechnique, string>> = {
   moscow: 'MoSCoW',
-  mvp: 'MVP',
-  note: `Note ${NOTE_MIN} à ${NOTE_MAX}`,
+  jira: 'Prio Jira',
+  note: 'Prio Points',
 };
 
 export const PRIORITY_FORMATS: Readonly<Record<PrioritizationTechnique, string>> = {
   moscow: 'M, S, C ou W',
-  mvp: 'oui ou non',
+  jira: JIRA_PRIORITY_NAMES.slice(0, -1).join(', ') + ' ou ' + JIRA_PRIORITY_NAMES.at(-1),
   note: `une note entière de ${NOTE_MIN} à ${NOTE_MAX}`,
 };
 
 export const PRIORITY_HEADERS: Readonly<Record<PrioritizationTechnique, string>> = {
   moscow: 'Priorité',
-  mvp: 'MVP',
-  note: 'Note',
+  jira: 'Prio Jira',
+  note: 'Prio Points',
 };
 
 const MOSCOW_LABELS = { M: 'Must', S: 'Should', C: 'Could', W: "Won't" } as const;
@@ -58,21 +59,21 @@ export interface PriorityChoice {
   readonly label: string;
 }
 
-/** Listes de priorités du tableau éditable ; la technique Note se saisit dans un champ. */
-export const PRIORITY_CHOICES: Readonly<Record<'moscow' | 'mvp', readonly PriorityChoice[]>> = {
+/**
+ * Listes de priorités du tableau éditable ; Prio Points se saisit dans un champ. Prio Jira écrit
+ * son libellé (« Critique », « Haute »…) dans la Prévision.
+ */
+export const PRIORITY_CHOICES: Readonly<Record<'moscow' | 'jira', readonly PriorityChoice[]>> = {
   moscow: (['M', 'S', 'C', 'W'] as const).map((value) => ({ value, label: MOSCOW_LABELS[value] })),
-  mvp: [
-    { value: 'oui', label: 'MVP' },
-    { value: 'non', label: 'Hors MVP' },
-  ],
+  jira: JIRA_PRIORITY_NAMES.map((name) => ({ value: name, label: name })),
 };
 
 export function priorityLabel(priority: Priority): string {
   switch (priority.technique) {
     case 'moscow':
       return MOSCOW_LABELS[priority.value];
-    case 'mvp':
-      return priority.value ? 'MVP' : 'Hors MVP';
+    case 'jira':
+      return JIRA_PRIORITY_NAMES[priority.value - 1];
     case 'note':
       return String(priority.value);
   }
@@ -86,8 +87,14 @@ export function targetLabel(target: DeliveryTarget): string {
       return 'Must + Should';
     case 'mustShouldCould':
       return 'Must + Should + Could';
-    case 'mvp':
-      return 'Le MVP';
+    case 'critical':
+      return 'Critique';
+    case 'upToHigh':
+      return "Jusqu'à Haute";
+    case 'upToMedium':
+      return "Jusqu'à Moyenne";
+    case 'upToLow':
+      return "Jusqu'à Faible";
     case 'notesUpTo':
       return `Les notes de 1 à ${target.noteMax}`;
     case 'all':

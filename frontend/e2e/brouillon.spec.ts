@@ -114,7 +114,7 @@ test('E01-REQ-25 : la prévision revient identique au rechargement', async ({ pa
     chances: await textOf(page.getByTestId('chances')),
   };
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), DRAFT_KEY);
-  expect(saved.schemaVersion).toBe(3);
+  expect(saved.schemaVersion).toBe(4);
   expect(saved.userStories[0].points).toBe('13');
 
   await page.reload();
@@ -160,7 +160,7 @@ test('E05-REQ-12, 13 : un brouillon plus récent est gardé, puis remplacé à l
   await expect(notice).toHaveCount(0);
   await expect.poll(() => readDraft(page)).not.toBe(NEWER_DRAFT);
   const saved = JSON.parse((await readDraft(page))!);
-  expect(saved).toMatchObject({ schemaVersion: 3, velocityHistory: '20;22;24' });
+  expect(saved).toMatchObject({ schemaVersion: 4, velocityHistory: '20;22;24' });
   await page.reload();
   await expect(page.locator('#velocity-history')).toHaveValue('20;22;24');
   await expect(notice).toHaveCount(0);
@@ -193,7 +193,7 @@ test('E05-REQ-11, INV-10 : un brouillon v1 revient converti, avec les chiffres d
   await expect(page.locator('#velocity-history')).toHaveValue('28 ; 35 ; 22 ; abc ; 31');
   await expect(page.getByTestId('p85')).not.toBeEmpty();
   const fromDraft = await shownFigures(page);
-  await expect.poll(async () => JSON.parse((await readDraft(page))!).schemaVersion).toBe(3);
+  await expect.poll(async () => JSON.parse((await readDraft(page))!).schemaVersion).toBe(4);
 
   await erase(page);
   const chooserPromise = page.waitForEvent('filechooser');
@@ -206,6 +206,43 @@ test('E05-REQ-11, INV-10 : un brouillon v1 revient converti, avec les chiffres d
     buffer: Buffer.from(text, 'utf8'),
   });
   await expect(backlogRows(page)).toHaveCount(4);
+  expect(await shownFigures(page)).toEqual(fromDraft);
+});
+
+test('E08-REQ-09 à 11 : un brouillon v3 en MVP revient en MoSCoW, avec le message et les chiffres de son import', async ({
+  page,
+}) => {
+  const name = 'valide-v3-mvp.json';
+  const text = readFileSync(join(EXAMPLES_DIR, name), 'utf8');
+  await reloadWithDraft(page, text);
+  await expect(backlogRows(page)).toHaveCount(6);
+  const notice = page.getByTestId('draft-notice');
+  await expect(notice).toContainText('Cette prévision était en MVP');
+  await expect(page.getByRole('button', { name: 'MoSCoW' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('#target-select')).toHaveValue('must');
+  await expect(page.getByTestId('p85')).toHaveText('2');
+  const fromDraft = await shownFigures(page);
+  await expect
+    .poll(async () => JSON.parse((await readDraft(page))!))
+    .toMatchObject({ schemaVersion: 4, technique: 'moscow', target: { kind: 'must' } });
+
+  // Le brouillon réécrit en v4 ne redonne pas le message.
+  await page.reload();
+  await expect(backlogRows(page)).toHaveCount(6);
+  await expect(notice).toHaveCount(0);
+  expect(await shownFigures(page)).toEqual(fromDraft);
+
+  await erase(page);
+  const chooserPromise = page.waitForEvent('filechooser');
+  await page.locator('app-header').getByRole('button', { name: 'Importer un JSON' }).click();
+  await (
+    await chooserPromise
+  ).setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text, 'utf8') });
+  await expect(backlogRows(page)).toHaveCount(6);
+  await expect(notice).toContainText('Cette prévision était en MVP');
   expect(await shownFigures(page)).toEqual(fromDraft);
 });
 
@@ -305,7 +342,7 @@ test('E01-REQ-25 : le rechargement restitue la technique Note et un N personnali
 }) => {
   await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
   await typeHistory(page, '10;10;10');
-  await page.getByRole('button', { name: /^Note/ }).click();
+  await page.getByRole('button', { name: 'Prio Points', exact: true }).click();
   await page.locator('#note-max').fill('37');
   await page.locator('#note-max').press('Tab');
   await expect(comparisonRows(page)).toHaveCount(5);

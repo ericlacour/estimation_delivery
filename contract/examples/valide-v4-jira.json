@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 4,
+  "exportedAt": "2026-12-12",
+  "trials": 10000,
+  "seed": 20261212,
+  "technique": "jira",
+  "userStories": [
+    { "title": "Connexion SSO", "points": "8", "priority": "Critique" },
+    { "title": "Calcul P50 / P85", "points": "13", "priority": "HAUTE" },
+    { "title": "Saisie de la vélocité", "points": "5", "priority": "Moyenne" },
+    { "title": "Export PDF du rapport", "points": "8", "priority": "faible" },
+    { "title": "Mode sombre", "points": "3", "priority": "Mineure" },
+    { "title": "Application mobile", "points": "21", "priority": "Bloquante" }
+  ],
+  "target": { "kind": "upToMedium" },
+  "velocityHistory": "28 ; 35 ; 22 ; 31",
+  "deadline": 5,
+  "runStartPercent": 0,
+  "runEndPercent": 0,
+  "feedbackPerReview": 0
+}

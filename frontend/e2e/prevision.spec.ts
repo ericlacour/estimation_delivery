@@ -93,7 +93,7 @@ test('E01-REQ-04 : pluriel et partie nulle omise', async ({ page }) => {
 });
 
 test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', async ({ page }) => {
-  await pasteBacklog(page, 'Login;3;M\nExport;5;oui\nThèmes;8;42');
+  await pasteBacklog(page, 'Login;3;M\nExport;5;Haute\nThèmes;8;42');
   const select = page.locator('#target-select');
   await expect(select.locator('option')).toHaveText([
     /^\s*Les Must/,
@@ -101,19 +101,33 @@ test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', 
     /^\s*Must \+ Should \+ Could/,
     /^\s*Tout le backlog/,
   ]);
-  await expect(page.getByTestId('ignored-stories')).toContainText('US 2 : priorité « oui »');
+  await expect(page.getByTestId('ignored-stories')).toContainText('US 2 : priorité « Haute »');
 
-  await page.getByRole('button', { name: 'MVP', exact: true }).click();
-  await expect(select.locator('option')).toHaveText([/^\s*Le MVP/, /^\s*Tout le backlog/]);
+  // E08-REQ-01 : trois techniques, ni MVP ni Note.
+  await expect(page.locator('.segmented button')).toHaveText([
+    'MoSCoW',
+    'Prio Jira',
+    'Prio Points',
+  ]);
+  await page.getByRole('button', { name: 'Prio Jira', exact: true }).click();
+  await expect(select.locator('option')).toHaveText([
+    /^\s*Critique/,
+    /^\s*Jusqu'à Haute/,
+    /^\s*Jusqu'à Moyenne/,
+    /^\s*Jusqu'à Faible/,
+    /^\s*Tout le backlog/,
+  ]);
   await expect(page.getByTestId('ignored-stories')).toContainText('US 1 : priorité « M »');
+  await expect(page.locator('tr[data-us="2"]')).toHaveClass(/out-of-target/);
+  await select.selectOption('upToHigh');
   await expect(page.locator('tr[data-us="2"]')).toHaveClass(/in-target/);
 
-  await page.getByRole('button', { name: 'Note 1 à 100' }).click();
+  await page.getByRole('button', { name: 'Prio Points' }).click();
   await expect(select.locator('option')).toHaveText([
     /^\s*Les notes de 1 à 10/,
     /^\s*Tout le backlog/,
   ]);
-  await expect(page.getByTestId('ignored-stories')).toContainText('US 2 : priorité « oui »');
+  await expect(page.getByTestId('ignored-stories')).toContainText('US 2 : priorité « Haute »');
   const noteMax = page.locator('#note-max');
   await noteMax.fill('50');
   await noteMax.press('Tab');
@@ -128,7 +142,7 @@ test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', 
   // L'erreur sur N ne survit pas à un changement de technique ; le dernier N valide revient
   // (E02-REQ-21, décision du PO du 2026-12-10).
   await page.getByRole('button', { name: 'MoSCoW' }).click();
-  await page.getByRole('button', { name: 'Note 1 à 100' }).click();
+  await page.getByRole('button', { name: 'Prio Points' }).click();
   await expect(page.locator('#note-max')).toHaveValue('50');
   await expect(page.locator('#note-max-error')).toHaveCount(0);
 });

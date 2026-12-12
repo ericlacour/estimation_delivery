@@ -3,14 +3,14 @@ title: 'Le PO priorise en Prio Jira ou en Prio Points'
 type: feature
 ticket: '1'
 created: '2026-12-12'
-status: draft
+status: built
 baseline_revision: 'ba5e28eeba6ad8325b9312392046e90d24d14f4a'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
@@ -72,14 +72,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/forecast.ts`, `targets.ts` -- technique `jira` à la place de `mvp` ; `JiraPriority` ; cibles `critical`, `upToHigh`, `upToMedium`, `upToLow`, `all` ; `schemaVersion: 4`.
-- [ ] `frontend/src/app/backlog-import/backlog-validator.ts` -- lecture Jira sans casse ni accents (NFD), cinq libellés français.
-- [ ] `contract/forecast.schema.v3.json` (copie figée de l'actuel), `contract/forecast.schema.json` (v4), `contract/adr-format-v4-prio-jira.md`, exemples `valide-v3-mvp.json`, `valide-v3-note.json`, `valide-v4-jira.json`, `invalide-v4-cible-jira-inconnue.json`, `invalide-v4-mvp.json` -- contrat v4.
-- [ ] `frontend/src/app/model/forecast-format.ts` -- validation par version (v1–v3 : moscow/mvp/note ; v4 : moscow/jira/note), conversion MVP → MoSCoW, message de conversion dans `ParsedForecast`.
-- [ ] `frontend/src/app/forecast/forecast-store.ts`, `ui/import-json/import-json.ts` -- afficher le message après import ou lecture du brouillon.
-- [ ] `frontend/src/app/ui/labels.ts`, `ui/backlog-card/*` -- libellés « Prio Jira », « Prio Points », choix Jira, cibles Jira.
-- [ ] Specs Vitest et Playwright listées au Code Map -- adapter MVP → Jira, ajouter chaque ligne de la matrice, comparer les chiffres des exemples v1, v2, v3 avant et après (risque élevé).
-- [ ] `_bmad-output/.../arch-spine-prevision-de-livraison.md` -- rien à changer (la règle AD-5 reste vraie) ; vérifier seulement.
+- [x] `frontend/src/app/model/forecast.ts`, `targets.ts` -- technique `jira` à la place de `mvp` ; `JiraPriority` ; cibles `critical`, `upToHigh`, `upToMedium`, `upToLow`, `all` ; `schemaVersion: 4`.
+- [x] `frontend/src/app/backlog-import/backlog-validator.ts` -- lecture Jira sans casse ni accents (NFD), cinq libellés français.
+- [x] `contract/forecast.schema.v3.json` (copie figée de l'actuel), `contract/forecast.schema.json` (v4), `contract/adr-format-v4-prio-jira.md`, exemples `valide-v3-mvp.json`, `valide-v3-note.json`, `valide-v4-jira.json`, `invalide-v4-cible-jira-inconnue.json`, `invalide-v4-mvp.json` -- contrat v4.
+- [x] `frontend/src/app/model/forecast-format.ts` -- validation par version (v1–v3 : moscow/mvp/note ; v4 : moscow/jira/note), conversion MVP → MoSCoW, message de conversion dans `ParsedForecast`.
+- [x] `frontend/src/app/forecast/forecast-store.ts`, `ui/import-json/import-json.ts` -- afficher le message après import ou lecture du brouillon.
+- [x] `frontend/src/app/ui/labels.ts`, `ui/backlog-card/*` -- libellés « Prio Jira », « Prio Points », choix Jira, cibles Jira.
+- [x] Specs Vitest et Playwright listées au Code Map -- adapter MVP → Jira, ajouter chaque ligne de la matrice, comparer les chiffres des exemples v1, v2, v3 avant et après (risque élevé).
+- [x] `_bmad-output/.../arch-spine-prevision-de-livraison.md` -- rien à changer (la règle AD-5 reste vraie) ; vérifier seulement.
 
 **Acceptance Criteria:**
 - E08-REQ-06 (OKR-4): WHEN le PO choisit Prio Jira, la comparaison de l'écran et celle du PDF shall montrer cinq lignes, dans l'ordre Critique → Tout le backlog.
@@ -88,9 +88,22 @@ context:
 
 ## Implementation Notes
 
+- **Chiffres avant/après :** relevés avant toute modification sur `valide-moscow.json`, `valide-note.json`, `valide-v2-*.json`, `valide-v3-run-feedback.json` et les nouveaux `valide-v3-mvp.json`, `valide-v3-note.json`, puis figés dans `frontend/src/app/forecast/contract-examples.spec.ts` (P50, P85, chances Monte Carlo et Gauss, chaque ligne de la comparaison). Après la v4, tout est identique ; le MVP converti donne à « Les Must » les chiffres de l'ancien « Le MVP », et « Tout le backlog » ne change pas.
+- **Message de conversion :** l'alerte `draft-notice` de la carte Backlog était affichée seulement backlog vide ; elle l'est désormais aussi au-dessus du tableau, sinon le message d'un MVP converti (backlog non vide) ne se voyait pas. Cible `all` d'un ancien MVP : le message dit « avec la même cible « Tout le backlog » ».
+- **Comparaison étroite :** en 1160 × 630, les libellés « Jusqu'à … » passaient sur deux lignes et la colonne de la prévision défilait (32 px, `e2e/mise-en-page.spec.ts`). Comme « Les notes de », le préfixe « Jusqu'à » est masqué à l'écran quand la comparaison est étroite (lu par les lecteurs d'écran) et remplacé par une flèche « → Haute » ; le PDF et la liste des cibles gardent « Jusqu'à Haute ».
+- **Libellés :** en-tête de la colonne de priorité « Prio Jira » / « Prio Points », libellé lu « Prio Points de l'US k » ; l'en-tête « Notes » de la comparaison est gardé. README mis à jour (techniques).
+- **AD-5 :** vérifié, rien à changer dans l'architecture.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Passe 1 (lentille quick) — high 0, medium 1, low 1, false 0, maybe-false 0
+
+| Verdict | Route | Constat | Preuve / action |
+|---|---|---|---|
+| medium | patch | `forecast-format.ts`, `convertMvpPriority` : une priorité MVP non reconnue qui commence par M, S, C ou W (par exemple « M » resté d'un collage MoSCoW puis d'un passage en MVP, ce que la relecture des priorités au changement de technique rend courant) devient valide en MoSCoW ; les chiffres changent alors que le message dit « Les chiffres ne changent pas ». | Vérifié : `parsePriority` MoSCoW ne lit que l'initiale ; le changement de technique garde les saisies brutes. La limite était acceptée au plan, mais le message ment dans ce cas. Correctif : le message nomme ces US et ne promet plus des chiffres identiques ; ADR et spec mis à jour. |
+| low | patch | `ux-system-.../EXPERIENCE.md` décrit encore MVP et « Note 1 à 100 » (choix segmenté, tableau des cibles, parcours 1). | Vérifié aux lignes citées. Les agents des stories suivantes chargent ce fichier en contexte : il contredirait E08-REQ-01. Correctif : remplacer par Prio Jira et Prio Points. |
 
 ## Design Notes
 

@@ -1,18 +1,22 @@
-import { comparisonTargetsFor } from './targets';
+import { UserStory } from './forecast';
+import { comparisonTargetsFor, isInTarget } from './targets';
 
 describe('comparisonTargetsFor', () => {
   const noteMaxes = (targets: ReturnType<typeof comparisonTargetsFor>) =>
     targets.map((target) => (target.kind === 'all' ? 'all' : target.noteMax));
 
-  it('donne les cibles MoSCoW et MVP, sans N', () => {
+  it('donne les cibles MoSCoW et Prio Jira, sans N (E08-REQ-05, 06)', () => {
     expect(comparisonTargetsFor('moscow', { kind: 'must' }, 30)).toEqual([
       { kind: 'must' },
       { kind: 'mustShould' },
       { kind: 'mustShouldCould' },
       { kind: 'all' },
     ]);
-    expect(comparisonTargetsFor('mvp', { kind: 'mvp' })).toEqual([
-      { kind: 'mvp' },
+    expect(comparisonTargetsFor('jira', { kind: 'upToHigh' }, 30)).toEqual([
+      { kind: 'critical' },
+      { kind: 'upToHigh' },
+      { kind: 'upToMedium' },
+      { kind: 'upToLow' },
       { kind: 'all' },
     ]);
   });
@@ -61,5 +65,31 @@ describe('comparisonTargetsFor', () => {
     expect(noteMaxes(comparisonTargetsFor('note', { kind: 'notesUpTo', noteMax: 30 }, 30))).toEqual(
       [10, 25, 30, 50, 'all'],
     );
+  });
+});
+
+describe('isInTarget en Prio Jira', () => {
+  const story = (value: 1 | 2 | 3 | 4 | 5): UserStory => ({
+    number: value,
+    title: `US ${value}`,
+    points: 1,
+    priority: { technique: 'jira', value },
+  });
+  const stories = ([1, 2, 3, 4, 5] as const).map(story);
+  const ranksIn = (kind: 'critical' | 'upToHigh' | 'upToMedium' | 'upToLow' | 'all') =>
+    stories.filter((us) => isInTarget(us, { kind })).map((us) => us.number);
+
+  it('cumule les priorités jusqu’au rang de la cible (E08-REQ-05)', () => {
+    expect(ranksIn('critical')).toEqual([1]);
+    expect(ranksIn('upToHigh')).toEqual([1, 2]);
+    expect(ranksIn('upToMedium')).toEqual([1, 2, 3]);
+    expect(ranksIn('upToLow')).toEqual([1, 2, 3, 4]);
+    expect(ranksIn('all')).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('ne met pas une US MoSCoW dans une cible Jira', () => {
+    const moscow: UserStory = { ...stories[0], priority: { technique: 'moscow', value: 'M' } };
+    expect(isInTarget(moscow, { kind: 'critical' })).toBe(false);
+    expect(isInTarget(stories[0], { kind: 'must' })).toBe(false);
   });
 });

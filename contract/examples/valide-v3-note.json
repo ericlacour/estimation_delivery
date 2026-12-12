@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 3,
+  "exportedAt": "2026-12-11",
+  "trials": 10000,
+  "seed": 7,
+  "technique": "note",
+  "userStories": [
+    { "title": "Connexion SSO", "points": "8", "priority": "5" },
+    { "title": "Calcul P50 / P85", "points": "13", "priority": "20" },
+    { "title": "Export PDF du rapport", "points": "8", "priority": "40" },
+    { "title": "Application mobile", "points": "21", "priority": "95" }
+  ],
+  "target": { "kind": "notesUpTo", "noteMax": 30 },
+  "velocityHistory": "20 25 18 22",
+  "deadline": 6,
+  "runStartPercent": 5,
+  "runEndPercent": 20,
+  "feedbackPerReview": 1
+}

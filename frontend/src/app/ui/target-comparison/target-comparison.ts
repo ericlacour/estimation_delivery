@@ -9,9 +9,14 @@ import { targetLabel } from '../labels';
 interface ComparisonRow {
   readonly key: string;
   readonly target: DeliveryTarget;
-  /** Début du libellé, masqué à l'écran quand la comparaison est étroite (« Les notes de »). */
+  /**
+   * Début du libellé, masqué à l'écran quand la comparaison est étroite (« Les notes de »,
+   * « Jusqu'à »).
+   */
   readonly labelPrefix: string;
   readonly labelCore: string;
+  /** Cible Jira cumulée : « Jusqu'à » masqué devient une flèche quand la comparaison est étroite. */
+  readonly upTo: boolean;
   readonly points: string;
   readonly active: boolean;
   /** P85 et chances, ou `null` pour une cible sans US. */
@@ -70,14 +75,23 @@ export class TargetComparison {
 }
 
 const NOTE_PREFIX = 'Les notes de ';
+const UP_TO_PREFIX = "Jusqu'à ";
 
 /**
- * Sépare « Les notes de » du reste du libellé : la colonne s'intitule déjà « Notes », et le
- * préfixe masqué à l'écran garde la ligne sur une seule ligne quand la colonne est étroite. Il
- * reste lu par les lecteurs d'écran.
+ * Sépare « Les notes de » ou « Jusqu'à » du reste du libellé : la colonne s'intitule déjà
+ * « Notes », et « Jusqu'à » devient une flèche (« → Haute », après « Critique »). Le préfixe
+ * masqué à l'écran garde la ligne sur une seule ligne quand la colonne est étroite ; il reste lu
+ * par les lecteurs d'écran.
  */
-function splitLabel(label: string): { labelPrefix: string; labelCore: string } {
-  return label.startsWith(NOTE_PREFIX)
-    ? { labelPrefix: NOTE_PREFIX, labelCore: label.slice(NOTE_PREFIX.length) }
-    : { labelPrefix: '', labelCore: label };
+function splitLabel(label: string): { labelPrefix: string; labelCore: string; upTo: boolean } {
+  for (const prefix of [NOTE_PREFIX, UP_TO_PREFIX]) {
+    if (label.startsWith(prefix)) {
+      return {
+        labelPrefix: prefix,
+        labelCore: label.slice(prefix.length),
+        upTo: prefix === UP_TO_PREFIX,
+      };
+    }
+  }
+  return { labelPrefix: '', labelCore: label, upTo: false };
 }

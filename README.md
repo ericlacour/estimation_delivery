@@ -2,7 +2,7 @@
 
 Création d'une application permettant d'estimer et de simuler le nombre de sprint ou le délai pour livrer un module ou une fonctionnalité
 On utilise la méthode de Monte Carlo ou la Loi de Gauss sur la vélocité des sprints passés
-On peut viser tout le backlog ou seulement une partie : les Must, le MVP, les US les mieux notées. 
+On peut viser tout le backlog ou seulement une partie : les Must, les priorités Jira les plus hautes, les US les mieux notées. 
 Tant que tout est stable, les deux méthodes disent la même chose. 
 Dès qu'arrivent les demandes issues des sprint reviews et le run, seule la simulation Monte Carlo en tient compte.
 
@@ -71,8 +71,8 @@ Run en fin de projet en %
 
 On peut calculer à partir d'une des trois méthodes
 MoSCoW : on vise les Must, les Must + Should, les Must + Should + Could, ou tout le backlog.
-MVP : on vise le MVP ou tout le backlog.
-Note de 1 à 100 : on vise une plage, par exemple les notes 1 à 10. Tu choisis aussi le sens : est-ce la note 1 ou la note 100 qui passe en premier ?
+Prio Jira : on vise les Critique, puis jusqu'à Haute, Moyenne ou Faible, ou tout le backlog (Critique, Haute, Moyenne, Faible, Mineure, sans tenir compte des majuscules ni des accents). Un ancien fichier en MVP s'ouvre en MoSCoW : « Oui » devient Must, « Non » devient Won't.
+Prio Points (note de 1 à 100) : on vise une plage, par exemple les notes 1 à 10. Tu choisis aussi le sens : est-ce la note 1 ou la note 100 qui passe en premier ?
 
 On prend en compte l'équipe dans l'estimation
 Les réglages pour l'équipe

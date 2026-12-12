@@ -318,3 +318,31 @@ test('E05-REQ-26, INV-11 : un enregistrement qui échoue deux fois est signalé,
   await expect(page.getByTestId('chances')).toHaveText('83 %');
   expect(await page.evaluate((key) => localStorage.getItem(key), DRAFT_KEY)).toBe(draft);
 });
+
+test('E08-REQ-06 (OKR-4) : en Prio Jira, le PDF compare les cinq cibles, de Critique à tout le backlog', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Prio Jira', exact: true }).click();
+  await pasteBacklog(
+    page,
+    'Connexion SSO;8;Critique\nCalcul P50;13;Haute\nExport PDF;8;Moyenne\nMode sombre;3;Faible\nThèmes;5;Mineure',
+  );
+  await typeHistory(page, EXAMPLE_HISTORY);
+  await expect(page.locator('.comparison-table tbody tr')).toHaveCount(5);
+
+  await openPdfDialog(page);
+  const { pages } = await readPdf(await savePdf(page, 'Équipe Atlas'));
+  const detail = pages.slice(1).join(' ');
+  const positions = [
+    'Critique 8 points',
+    "Jusqu'à Haute 21 points",
+    "Jusqu'à Moyenne 29 points",
+    "Jusqu'à Faible 32 points",
+    'Tout le backlog 37 points',
+  ].map((line) => detail.indexOf(line));
+  expect(
+    positions.every((position) => position >= 0),
+    detail,
+  ).toBe(true);
+  expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+});

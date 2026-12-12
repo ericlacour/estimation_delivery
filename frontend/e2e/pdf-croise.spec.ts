@@ -130,7 +130,7 @@ test('REQ-14, REQ-15 : l’écran garde la ligne du N saisi, la comparaison du P
 }) => {
   await pasteBacklog(page, 'A;3;5\nB;5;7\nC;8;30\nD;5;80');
   await typeHistory(page, '10;10;10');
-  await page.getByRole('button', { name: /^Note/ }).click();
+  await page.getByRole('button', { name: 'Prio Points', exact: true }).click();
   const noteMax = page.locator('#note-max');
   await noteMax.fill('7');
   await noteMax.press('Tab');
@@ -163,7 +163,7 @@ test('E05-REQ-13 : un brouillon plus récent gardé est remplacé par un import 
   await expect(backlogRows(page)).toHaveCount(4);
   await expect(notice).toHaveCount(0);
   await expect.poll(() => readDraft(page)).not.toBe(NEWER_DRAFT);
-  expect(JSON.parse((await readDraft(page))!)).toMatchObject({ schemaVersion: 3 });
+  expect(JSON.parse((await readDraft(page))!)).toMatchObject({ schemaVersion: 4 });
 });
 
 test('INV-9 : un import refusé laisse le brouillon plus récent intact, octet pour octet', async ({

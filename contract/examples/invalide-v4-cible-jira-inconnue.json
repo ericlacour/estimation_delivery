@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 4,
+  "exportedAt": "2026-12-12",
+  "trials": 10000,
+  "seed": 20261212,
+  "technique": "jira",
+  "userStories": [{ "title": "Connexion SSO", "points": "8", "priority": "Critique" }],
+  "target": { "kind": "upToBlocking" },
+  "velocityHistory": "28 ; 35 ; 22",
+  "deadline": 5,
+  "runStartPercent": 0,
+  "runEndPercent": 0,
+  "feedbackPerReview": 0
+}
