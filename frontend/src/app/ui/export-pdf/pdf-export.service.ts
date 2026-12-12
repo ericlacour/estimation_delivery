@@ -90,6 +90,7 @@ export class PdfExportService {
         velocity: this.service.velocity(),
         velocityStats: this.service.velocityStats(),
         ignored: this.service.ignoredInputs(),
+        contributions: this.service.hazardContributions(),
       });
       const chart = renderHistogramPng(
         this.document,

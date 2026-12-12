@@ -24,6 +24,7 @@ import {
 } from 'chart.js';
 import {
   ForecastResult,
+  formatFinePercent,
   formatPercent,
   MAX_SPRINTS,
   formatSprintCount,
@@ -52,6 +53,7 @@ const VIOLINE = '#511227';
 const GRID = '#EFE5D6';
 const TEXT_DISCREET = '#6B5A5F';
 const TEXT_TINTED = '#4A3A3F';
+const WHITE = '#FFFFFF';
 const FONT_FAMILY = 'Aptos, "Aptos Display", Arial, Helvetica, sans-serif';
 /** Résolution minimale du dessin (AD-3). */
 const MIN_PIXEL_RATIO = 3;
@@ -74,6 +76,11 @@ export interface ChartData {
   readonly cappedTrials: number;
   /** Probabilité Gauss 1 − F(plafond) de ne pas avoir livré au plafond. */
   readonly gaussBeyondCap: number;
+  /**
+   * Mention des tirages finis au-delà de l'axe, coupé au 99e percentile : « 0,4 % des tirages
+   * au-delà de 12 sprints » ; `null` si aucun tirage ne le dépasse.
+   */
+  readonly beyondAxis: string | null;
 }
 
 /**
@@ -98,7 +105,8 @@ export class HistogramChart {
       `Monte Carlo : P50 ${formatSprintCount(monteCarlo.p50, monteCarlo.cappedTrials)}, P85 ${formatSprintCount(monteCarlo.p85, monteCarlo.cappedTrials)}, ` +
       `${formatPercent(monteCarlo.chancesWithinDeadline)} de chances en ${formatSprints(deadline)}. ` +
       `Loi de Gauss : P50 ${formatSprintCount(gauss.p50, gauss.p50Capped)}, P85 ${formatSprintCount(gauss.p85, gauss.p85Capped)}, ` +
-      `${formatPercent(gauss.chancesWithinDeadline)} de chances.`
+      `${formatPercent(gauss.chancesWithinDeadline)} de chances.` +
+      (this.data().beyondAxis ? ` ${this.data().beyondAxis}.` : '')
     );
   });
 
@@ -290,7 +298,10 @@ export function renderHistogramPng(
 /** Données de l'échéance en cours, lues par le greffon à chaque dessin. */
 const deadlineOf = new WeakMap<Chart, ChartData>();
 
-/** Trait vertical Violine après la barre de l'échéance, avec son étiquette. */
+/**
+ * Trait vertical Violine après la barre de l'échéance, avec son étiquette ; mention des tirages
+ * au-delà de l'axe.
+ */
 function deadlinePlugin(initial: ChartData, scale = 1): Plugin<HistogramType> {
   return {
     id: 'deadlineMarker',
@@ -319,6 +330,19 @@ function deadlinePlugin(initial: ChartData, scale = 1): Plugin<HistogramType> {
       ctx.textAlign = onLeft ? 'right' : 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, onLeft ? lineX - 6 * scale : lineX + 6 * scale, area.top - 8 * scale);
+      // Mention des tirages au-delà de l'axe, en haut à droite du tracé, sur un liseré blanc
+      // qui la détache des barres et de la courbe : dessinée dans le canevas, donc dans le PDF.
+      if (data.beyondAxis) {
+        ctx.font = `${11 * scale}px ${FONT_FAMILY}`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 4 * scale;
+        ctx.strokeStyle = WHITE;
+        ctx.strokeText(data.beyondAxis, area.right, area.top + 2 * scale);
+        ctx.fillStyle = TEXT_DISCREET;
+        ctx.fillText(data.beyondAxis, area.right, area.top + 2 * scale);
+      }
       ctx.restore();
     },
   };
@@ -328,16 +352,26 @@ function deadlinePlugin(initial: ChartData, scale = 1): Plugin<HistogramType> {
 const GAUSS_AXIS_LEVEL = 0.99;
 
 /**
+ * Percentile des tirages Monte Carlo où s'arrête l'axe (décision du PO du 2026-12-11) : de rares
+ * tirages très longs, avec du feedback, ne tassent plus la partie utile du graphique.
+ */
+const MONTE_CARLO_AXIS_PERCENTILE = 0.99;
+
+/**
  * Axe des sprints : du plus petit nombre tiré (ou de l'échéance, ou du P50 Gauss) moins un,
- * jusqu'au plus grand nombre tiré, à l'échéance, ou au premier n où F(n) ≥ 0,99 (à défaut le
- * plafond), plus un sprint de marge ; jamais au-delà du plafond. La barre du
- * plafond s'étiquette « plus de 200 » quand des tirages s'y sont arrêtés.
+ * jusqu'au 99e percentile des tirages, à l'échéance, ou au premier n où F(n) ≥ 0,99 (à défaut
+ * le plafond), plus un sprint de marge ; jamais au-delà du plafond. Les tirages finis plus loin
+ * sont dits par une mention. La barre du plafond s'étiquette « plus de 200 » quand des tirages
+ * s'y sont arrêtés.
  */
 export function toChartData(result: ForecastResult): ChartData {
   const distribution = result.monteCarlo.distribution;
   const deadline = result.deadline;
   const first = distribution.length > 0 ? distribution[0].sprints : deadline;
-  const last = distribution.length > 0 ? distribution[distribution.length - 1].sprints : deadline;
+  const last =
+    distribution.length > 0
+      ? percentileOf(distribution, result.trials, MONTE_CARLO_AXIS_PERCENTILE)
+      : deadline;
   const { gauss } = result;
   const cap = gauss.cumulative.length - 1;
   const low = Math.max(1, Math.min(first, deadline, gauss.p50) - 1);
@@ -353,6 +387,9 @@ export function toChartData(result: ForecastResult): ChartData {
   // barre Monte Carlo du plafond compte les tirages arrêtés.
   const gaussShare = (n: number) =>
     n === cap ? 1 - gauss.cumulative[cap - 1] : gauss.cumulative[n] - gauss.cumulative[n - 1];
+  const beyond = distribution
+    .filter((bin) => bin.sprints > high)
+    .reduce((sum, bin) => sum + bin.share, 0);
   for (let n = low; n <= high; n++) {
     labels.push(formatSprintNumber(n, cappedTrials));
     sprints.push(n);
@@ -370,7 +407,31 @@ export function toChartData(result: ForecastResult): ChartData {
     deadline,
     cappedTrials,
     gaussBeyondCap: gauss.beyondCap,
+    beyondAxis:
+      beyond > 0
+        ? `${formatFinePercent(beyond)} des tirages au-delà de ${formatSprints(high)}`
+        : null,
   };
+}
+
+/**
+ * Valeur de rang ⌊p × N⌋ (bornée à N − 1) des tirages triés, lue sur la distribution, comme les
+ * P50 et P85 du moteur : chaque part vaut un nombre entier de tirages sur N.
+ */
+function percentileOf(
+  distribution: ForecastResult['monteCarlo']['distribution'],
+  trials: number,
+  p: number,
+): number {
+  const rank = Math.min(trials - 1, Math.floor(p * trials));
+  let seen = 0;
+  for (const bin of distribution) {
+    seen += Math.round(bin.share * trials);
+    if (seen > rank) {
+      return bin.sprints;
+    }
+  }
+  return distribution[distribution.length - 1].sprints;
 }
 
 /** Premier n où F(n) ≥ 0,99 ; à défaut le plafond, pour ne jamais couper la courbe. */

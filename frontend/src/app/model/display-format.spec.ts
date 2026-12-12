@@ -1,4 +1,5 @@
 import {
+  formatFinePercent,
   formatPercent,
   formatSprintCount,
   formatSprintNumber,
@@ -14,6 +15,13 @@ describe('règles d’affichage', () => {
     expect(formatPercent(0.004)).toBe('< 1 %');
     expect(formatPercent(1)).toBe('100 %');
     expect(formatPercent(0)).toBe('0 %');
+  });
+
+  it('donne une petite part au dixième de pourcent, « < 0,1 % » si elle s’arrondit à zéro', () => {
+    expect(formatFinePercent(0.004)).toBe('0,4\u00a0%');
+    expect(formatFinePercent(0.0022)).toBe('0,2\u00a0%');
+    expect(formatFinePercent(0.0004)).toBe('<\u00a00,1\u00a0%');
+    expect(formatFinePercent(0)).toBe('0\u00a0%');
   });
 
   it('accorde « sprint » au pluriel à partir de 2', () => {

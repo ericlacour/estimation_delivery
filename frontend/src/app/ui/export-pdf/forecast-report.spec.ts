@@ -1,10 +1,13 @@
 import { parseVelocityHistory, validateBacklog } from '../../backlog-import';
 import {
   buildComparison,
+  buildHazardContributions,
   buildResult,
   comparisonTargetsWithPoints,
+  hazardVariantInputsFor,
   hazardsOf,
   ignoredInputsFor,
+  simulateHazardVariants,
   simulateTargets,
   simulationInputsFor,
   simulationKey,
@@ -13,6 +16,11 @@ import {
 } from '../../forecast/forecast-calculation';
 import { PDF_PAGE } from '../../export';
 import { Forecast, MAX_SPRINTS, createExampleForecast } from '../../model';
+import {
+  feedbackAveragesText,
+  hazardContributionsShortText,
+  hazardContributionsText,
+} from '../format';
 import { ForecastReportInput, PDF_FOOTER, buildForecastReport } from './forecast-report';
 
 const NBSP = '\u00a0';
@@ -48,8 +56,11 @@ function inputFor(
       ),
     ),
   );
+  const main = outputs.get(
+    simulationKey(simulationTargetFor(summary, backlogStoryCount, hazards)),
+  )!;
   const result = buildResult({
-    output: outputs.get(simulationKey(simulationTargetFor(summary, backlogStoryCount, hazards)))!,
+    output: main,
     velocities: velocity.velocities,
     targetPoints: summary.points,
     deadline: forecast.deadline,
@@ -78,6 +89,19 @@ function inputFor(
       standardDeviation: result.gauss.standardDeviation,
     },
     ignored: ignoredInputsFor(backlog, velocity),
+    contributions: buildHazardContributions(
+      hazards,
+      simulateHazardVariants(
+        hazardVariantInputsFor(
+          velocity.velocities,
+          forecast.seed,
+          hazards,
+          summary,
+          backlogStoryCount,
+        ),
+      ),
+      main,
+    ),
   };
 }
 
@@ -303,5 +327,86 @@ describe('buildForecastReport', () => {
     expect(Number(report.monteCarlo.p85)).toBeGreaterThan(6);
     // Gauss sans run ni feedback (INV-2).
     expect(report.gauss.chances).toBe(`81${NBSP}%`);
+  });
+
+  it('donne dans les hypothèses ce que le run et le feedback ajoutent, comme l’écran, avec une forme courte (E03-REQ-25)', () => {
+    const forecast: Forecast = {
+      ...createExampleForecast(),
+      runStartPercent: 10,
+      runEndPercent: 30,
+      feedbackPerReview: 1,
+    };
+    const input = inputFor(forecast);
+    const report = buildForecastReport(input);
+    const line = report.hypotheses.find((hypothesis) => hypothesis.text.startsWith('Sans run'))!;
+    expect(line).toEqual({
+      text:
+        'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, ' +
+        'les deux ensemble 3 sprints : ils se renforcent.',
+      abbreviated:
+        'Ajouts au P85 (6 sprints sans run ni feedback) : run +1, feedback +1, les deux +3',
+    });
+    expect(line.text).toBe(hazardContributionsText(input.contributions!));
+    // À zéro, aucune ligne d'ajout (E03-REQ-20).
+    const atZero = buildForecastReport(inputFor(createExampleForecast()));
+    expect(atZero.hypotheses.some((hypothesis) => hypothesis.text.startsWith('Sans run'))).toBe(
+      false,
+    );
+  });
+});
+
+describe('textes des ajouts du run et du feedback (E03-REQ-14 à 18, 20)', () => {
+  const base = { baseP85: 6, baseCappedTrials: 0, reinforce: false };
+
+  it('donne l’ajout du run seul, sans feedback ni « les deux »', () => {
+    const text = hazardContributionsText({
+      ...base,
+      run: { sprints: 2, capped: false },
+      feedback: null,
+      both: null,
+    });
+    expect(text).toBe('Sans run ni feedback : P85 6 sprints. Le run ajoute 2 sprints.');
+  });
+
+  it('dit « aucun sprint » pour un ajout nul et ne parle de renforcement que s’il y en a un', () => {
+    const text = hazardContributionsText({
+      ...base,
+      run: { sprints: 0, capped: false },
+      feedback: { sprints: 1, capped: false },
+      both: { sprints: 1, capped: false },
+    });
+    expect(text).toBe(
+      "Sans run ni feedback : P85 6 sprints. Le run n'ajoute aucun sprint, le feedback ajoute " +
+        '1 sprint, les deux ensemble 1 sprint.',
+    );
+  });
+
+  it('dit « plus de 200 sprints » au lieu d’un ajout au plafond', () => {
+    const contributions = {
+      ...base,
+      run: { sprints: 1, capped: false },
+      feedback: { sprints: MAX_SPRINTS - 6, capped: true },
+      both: { sprints: MAX_SPRINTS - 6, capped: true },
+    };
+    expect(hazardContributionsText(contributions)).toBe(
+      'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback porte le P85 ' +
+        `à plus de ${MAX_SPRINTS} sprints, les deux ensemble portent le P85 à plus de ${MAX_SPRINTS} sprints.`,
+    );
+    expect(hazardContributionsShortText(contributions)).toBe(
+      `Ajouts au P85 (6 sprints sans run ni feedback) : run +1, feedback plus de ${MAX_SPRINTS} sprints, les deux plus de ${MAX_SPRINTS} sprints`,
+    );
+    expect(
+      hazardContributionsText({
+        ...contributions,
+        baseP85: MAX_SPRINTS,
+        baseCappedTrials: 9000,
+      }),
+    ).toMatch(new RegExp(`^Sans run ni feedback : P85 plus de ${MAX_SPRINTS} sprints\\.`));
+  });
+
+  it('donne les moyennes du feedback par tirage', () => {
+    expect(feedbackAveragesText({ stories: 2.0912, storiesInTarget: 1.4, points: 9.96 })).toBe(
+      'En moyenne par tirage : 2,1 US de feedback, 1,4 dans la cible, +10 points.',
+    );
   });
 });

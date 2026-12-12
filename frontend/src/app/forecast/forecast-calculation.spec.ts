@@ -1,11 +1,18 @@
 import { parseVelocityHistory, validateBacklog } from '../backlog-import';
+import { MonteCarloOutput } from '../engine';
 import { MAX_SPRINTS, NO_HAZARDS, createExampleForecast } from '../model';
 import {
   Hazards,
   buildComparison,
+  buildHazardContributions,
   buildResult,
   comparisonTargetsWithPoints,
+  hazardVariantInputsFor,
+  hazardVariantsOf,
+  hazardsKey,
+  sameHazardVariantInputs,
   sameSimulationInputs,
+  simulateHazardVariants,
   simulateTargets,
   simulationInputsFor,
   simulationKey,
@@ -27,8 +34,9 @@ function exampleInputs(hazards: Hazards = NO_HAZARDS) {
     [...targets, summary].map((target) => simulationTargetFor(target, stories.length, hazards)),
   );
   const outputs = simulateTargets(inputs);
+  const main = outputs.get(simulationKey(simulationTargetFor(summary, stories.length, hazards)))!;
   const result = buildResult({
-    output: outputs.get(simulationKey(simulationTargetFor(summary, stories.length, hazards)))!,
+    output: main,
     velocities,
     targetPoints: summary.points,
     deadline: forecast.deadline,
@@ -43,7 +51,29 @@ function exampleInputs(hazards: Hazards = NO_HAZARDS) {
     hazards,
     outputs,
   });
-  return { forecast, stories, velocities, targets, summary, inputs, outputs, result, rows };
+  const variantInputs = hazardVariantInputsFor(
+    velocities,
+    forecast.seed,
+    hazards,
+    summary,
+    stories.length,
+  );
+  const variants = simulateHazardVariants(variantInputs);
+  const contributions = buildHazardContributions(hazards, variants, main);
+  return {
+    forecast,
+    stories,
+    velocities,
+    targets,
+    summary,
+    inputs,
+    outputs,
+    result,
+    rows,
+    variantInputs,
+    variants,
+    contributions,
+  };
 }
 
 describe('forecast-calculation', () => {
@@ -198,6 +228,175 @@ describe('forecast-calculation', () => {
       const second = exampleInputs(hazards);
       expect(second.result).toEqual(first.result);
       expect(second.rows).toEqual(first.rows);
+    });
+  });
+
+  describe('ce que le run et le feedback ajoutent (story 3.2)', () => {
+    const both = { runStartPercent: 10, runEndPercent: 30, feedbackPerReview: 1 };
+
+    it('donne le P85 sans aléas et ce qu’ajoutent le run, le feedback et les deux, sur l’exemple (E03-REQ-14 à 17)', () => {
+      const { contributions, variants, result } = exampleInputs(both);
+      expect(contributions).toEqual({
+        baseP85: 6,
+        baseCappedTrials: 0,
+        run: { sprints: 1, capped: false },
+        feedback: { sprints: 1, capped: false },
+        both: { sprints: 3, capped: false },
+        reinforce: true,
+      });
+      // Les deux ensemble : la simulation de la prévision, pas une variante de plus.
+      expect(result.monteCarlo.p85 - contributions!.baseP85).toBe(contributions!.both!.sprints);
+      expect([...variants.keys()]).toEqual(['0|0|0', '10|30|0', '0|0|1']);
+    });
+
+    it('tire les variantes avec la graine de la Prévision : mêmes ajouts au chiffre près (E03-REQ-19)', () => {
+      const first = exampleInputs(both);
+      const second = exampleInputs(both);
+      expect(second.contributions).toEqual(first.contributions);
+      expect(second.variants).toEqual(first.variants);
+      // Sans aléas : la simulation de la prévision à zéro, mêmes tirages.
+      const atZero = exampleInputs(NO_HAZARDS);
+      expect(first.variants.get(hazardsKey(NO_HAZARDS))).toEqual(
+        atZero.outputs.get(simulationKey(simulationTargetFor(atZero.summary, 18, NO_HAZARDS))),
+      );
+      // Run seul et feedback seul : les simulations de la prévision ainsi réglée.
+      const runOnly = exampleInputs({ ...both, feedbackPerReview: 0 });
+      expect(first.contributions!.run!.sprints).toBe(runOnly.result.monteCarlo.p85 - 6);
+      const feedbackOnly = exampleInputs({ ...NO_HAZARDS, feedbackPerReview: 1 });
+      expect(first.contributions!.feedback!.sprints).toBe(feedbackOnly.result.monteCarlo.p85 - 6);
+    });
+
+    it('avec le run seul, donne son ajout sans retirer la simulation de la prévision (E03-REQ-14)', () => {
+      const runOnly = { ...both, feedbackPerReview: 0 };
+      const { contributions, variants } = exampleInputs(runOnly);
+      expect(contributions).toEqual({
+        baseP85: 6,
+        baseCappedTrials: 0,
+        run: { sprints: 1, capped: false },
+        feedback: null,
+        both: null,
+        reinforce: false,
+      });
+      expect([...variants.keys()]).toEqual([hazardsKey(NO_HAZARDS)]);
+      expect(hazardVariantsOf({ ...NO_HAZARDS, feedbackPerReview: 2 })).toEqual([NO_HAZARDS]);
+    });
+
+    it('ne tire aucune variante et ne donne aucun ajout sans run ni feedback (E03-REQ-20)', () => {
+      const { contributions, variants } = exampleInputs(NO_HAZARDS);
+      expect(contributions).toBeNull();
+      expect(variants.size).toBe(0);
+    });
+
+    it('ne relance les variantes que si les vélocités, la graine, les réglages ou la cible changent', () => {
+      const a = hazardVariantInputsFor([20, 30, 25], 1, both, { points: 40, storyCount: 4 }, 10);
+      const same = hazardVariantInputsFor(
+        [20, 30, 25],
+        1,
+        { ...both },
+        { points: 40, storyCount: 4 },
+        10,
+      );
+      expect(sameHazardVariantInputs(a, same)).toBe(true);
+      for (const other of [
+        hazardVariantInputsFor([20, 30, 26], 1, both, { points: 40, storyCount: 4 }, 10),
+        hazardVariantInputsFor([20, 30, 25], 2, both, { points: 40, storyCount: 4 }, 10),
+        hazardVariantInputsFor(
+          [20, 30, 25],
+          1,
+          { ...both, feedbackPerReview: 1.5 },
+          { points: 40, storyCount: 4 },
+          10,
+        ),
+        hazardVariantInputsFor([20, 30, 25], 1, both, { points: 41, storyCount: 4 }, 10),
+        hazardVariantInputsFor([20, 30, 25], 1, both, { points: 40, storyCount: 5 }, 10),
+        hazardVariantInputsFor([20, 30, 25], 1, both, { points: 40, storyCount: 4 }, 11),
+      ]) {
+        expect(sameHazardVariantInputs(a, other)).toBe(false);
+      }
+    });
+
+    /** Simulation réduite à son P85 et à ses tirages arrêtés au plafond. */
+    function output(p85: number, cappedTrials = 0): MonteCarloOutput {
+      return {
+        trials: 10_000,
+        sprintCounts: [],
+        p50: p85,
+        p85,
+        cappedTrials,
+        feedbackStories: 0,
+        feedbackStoriesInTarget: 0,
+        feedbackPoints: 0,
+      };
+    }
+
+    function contributionsOf(
+      base: MonteCarloOutput,
+      run: MonteCarloOutput,
+      feedback: MonteCarloOutput,
+      main: MonteCarloOutput,
+    ) {
+      const variants = new Map([
+        [hazardsKey(NO_HAZARDS), base],
+        [hazardsKey({ ...both, feedbackPerReview: 0 }), run],
+        [hazardsKey({ ...both, runStartPercent: 0, runEndPercent: 0 }), feedback],
+      ]);
+      return buildHazardContributions(both, variants, main)!;
+    }
+
+    it('dit que le run et le feedback se renforcent seulement si l’ajout des deux dépasse la somme (E03-REQ-17)', () => {
+      expect(contributionsOf(output(6), output(7), output(8), output(10)).reinforce).toBe(true);
+      expect(contributionsOf(output(6), output(7), output(8), output(9)).reinforce).toBe(false);
+      expect(contributionsOf(output(6), output(7), output(8), output(8)).reinforce).toBe(false);
+      // Run −1, feedback +1, les deux +1 : le texte dit 0 + 1 = 1, pas de renforcement.
+      expect(contributionsOf(output(6), output(5), output(7), output(7)).reinforce).toBe(false);
+      // Run −1, feedback +1, les deux +2 : 0 + 1 < 2, renforcement.
+      expect(contributionsOf(output(6), output(5), output(7), output(8)).reinforce).toBe(true);
+    });
+
+    it('marque au plafond un ajout dont un P85 dépasse 200 sprints, sans renforcement (E03-REQ-20)', () => {
+      const capped = contributionsOf(
+        output(6),
+        output(7),
+        output(MAX_SPRINTS, 2000),
+        output(MAX_SPRINTS, 3000),
+      );
+      expect(capped.run).toEqual({ sprints: 1, capped: false });
+      expect(capped.feedback!.capped).toBe(true);
+      expect(capped.both!.capped).toBe(true);
+      expect(capped.reinforce).toBe(false);
+      // Un P85 sans aléas au plafond rend chaque ajout indicible.
+      const baseCapped = contributionsOf(
+        output(MAX_SPRINTS, 9000),
+        output(MAX_SPRINTS, 9500),
+        output(MAX_SPRINTS, 9500),
+        output(MAX_SPRINTS, 9900),
+      );
+      expect([
+        baseCapped.run!.capped,
+        baseCapped.feedback!.capped,
+        baseCapped.both!.capped,
+      ]).toEqual([true, true, true]);
+      // Au plafond sans tirage arrêté, 200 sprints se comptent.
+      expect(contributionsOf(output(6), output(7), output(8), output(MAX_SPRINTS)).both).toEqual({
+        sprints: MAX_SPRINTS - 6,
+        capped: false,
+      });
+    });
+
+    it('donne les moyennes du feedback par tirage dans le Résultat, nulles sans feedback (E03-REQ-18)', () => {
+      const { result, outputs, summary } = exampleInputs(both);
+      const main = outputs.get(simulationKey(simulationTargetFor(summary, 18, both)))!;
+      expect(main.feedbackStories).toBeGreaterThan(0);
+      expect(result.monteCarlo.feedback).toEqual({
+        stories: main.feedbackStories / 10_000,
+        storiesInTarget: main.feedbackStoriesInTarget / 10_000,
+        points: main.feedbackPoints / 10_000,
+      });
+      expect(exampleInputs(NO_HAZARDS).result.monteCarlo.feedback).toEqual({
+        stories: 0,
+        storiesInTarget: 0,
+        points: 0,
+      });
     });
   });
 });

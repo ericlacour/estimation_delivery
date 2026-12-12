@@ -57,6 +57,16 @@
           }
         </div>
         <app-target-comparison />
+        @if (hazards(); as hz) {
+          <p class="hazard-note" data-testid="hazard-contributions">
+            <span data-testid="hazard-additions">{{ hz.contributions }}</span>
+            @if (hz.feedback) {
+              &ngsp;<span class="hazard-averages" data-testid="feedback-averages">{{
+                hz.feedback
+              }}</span>
+            }
+          </p>
+        }
       </div>
       <figure class="chart-figure">
         <app-histogram-chart [result]="r" />

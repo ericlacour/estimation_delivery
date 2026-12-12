@@ -38,7 +38,14 @@ function result(overrides: {
     deadline,
     seed: 1,
     trials: 10_000,
-    monteCarlo: { p50, p85, chancesWithinDeadline: 0, distribution, cappedTrials },
+    monteCarlo: {
+      p50,
+      p85,
+      chancesWithinDeadline: 0,
+      distribution,
+      cappedTrials,
+      feedback: { stories: 0, storiesInTarget: 0, points: 0 },
+    },
     gauss: {
       p50,
       p85,
@@ -169,6 +176,92 @@ describe('toChartData', () => {
       }),
     );
     expect(data.labels[data.labels.length - 1]).toBe(String(MAX_SPRINTS));
+  });
+});
+
+describe('toChartData : axe coupé au 99e percentile des tirages (décision du PO du 2026-12-11)', () => {
+  /** Exemple, run 10 % → 30 % et feedback 1 : de rares tirages vont jusqu'à 21 sprints. */
+  const WITH_FEEDBACK = [
+    { sprints: 4, share: 0.0001 },
+    { sprints: 5, share: 0.0387 },
+    { sprints: 6, share: 0.2158 },
+    { sprints: 7, share: 0.2948 },
+    { sprints: 8, share: 0.2209 },
+    { sprints: 9, share: 0.124 },
+    { sprints: 10, share: 0.0637 },
+    { sprints: 11, share: 0.0257 },
+    { sprints: 12, share: 0.0109 },
+    { sprints: 13, share: 0.0032 },
+    { sprints: 14, share: 0.0013 },
+    { sprints: 15, share: 0.0004 },
+    { sprints: 16, share: 0.0001 },
+    { sprints: 17, share: 0.0003 },
+    { sprints: 21, share: 0.0001 },
+  ];
+  const cumulative = sketchCumulative(EXAMPLE_HISTORY, 128);
+
+  it('arrête l’axe un sprint après le 99e percentile et dit la part des tirages au-delà', () => {
+    const data = toChartData(
+      result({ cumulative, p50: 7, p85: 9, deadline: 5, distribution: WITH_FEEDBACK }),
+    );
+    // 99e percentile : 12 sprints (98,4 % des tirages en 11, 99,5 % en 12).
+    expect(data.labels.at(-1)).toBe('13');
+    expect(data.beyondAxis).toBe('0,2\u00a0% des tirages au-delà de 13 sprints');
+  });
+
+  it('couvre toujours l’échéance et la courbe de Gauss', () => {
+    const late = toChartData(
+      result({ cumulative, p50: 7, p85: 9, deadline: 15, distribution: WITH_FEEDBACK }),
+    );
+    expect(late.labels.at(-1)).toBe('16');
+    expect(late.beyondAxis).toBe('<\u00a00,1\u00a0% des tirages au-delà de 16 sprints');
+    // Gauss plus large que les tirages : la courbe garde sa queue droite.
+    const wide = sketchCumulative(EXAMPLE_HISTORY, 400);
+    const end = firstReaching(wide, 0.99);
+    expect(end).toBeGreaterThan(14);
+    const data = toChartData(
+      result({ cumulative: wide, p50: 7, p85: 9, deadline: 5, distribution: WITH_FEEDBACK }),
+    );
+    expect(data.labels.at(-1)).toBe(String(end + 1));
+  });
+
+  it('ne dit rien quand aucun tirage ne dépasse l’axe', () => {
+    const data = toChartData(
+      result({
+        cumulative,
+        p50: 6,
+        p85: 7,
+        deadline: 5,
+        distribution: [
+          { sprints: 5, share: 0.21 },
+          { sprints: 6, share: 0.58 },
+          { sprints: 7, share: 0.19 },
+          { sprints: 8, share: 0.0192 },
+          { sprints: 9, share: 0.0008 },
+        ],
+      }),
+    );
+    expect(data.labels.at(-1)).toBe('9');
+    expect(data.beyondAxis).toBeNull();
+  });
+
+  it('dit « < 0,1 % » pour un seul tirage au-delà', () => {
+    const data = toChartData(
+      result({
+        cumulative,
+        p50: 5,
+        p85: 6,
+        deadline: 5,
+        distribution: [
+          { sprints: 5, share: 0.5 },
+          { sprints: 6, share: 0.4999 },
+          { sprints: 30, share: 0.0001 },
+        ],
+      }),
+    );
+    expect(data.beyondAxis).toBe(
+      `<\u00a00,1\u00a0% des tirages au-delà de ${data.labels.at(-1)} sprints`,
+    );
   });
 });
 
@@ -358,6 +451,33 @@ describe('renderHistogramPng', () => {
     expect(Chart.getChart(canvases[0])).toBeUndefined();
   });
 
+  it('écrit la mention des tirages au-delà de l’axe dans l’image du PDF', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
+      'data:image/png;base64,AAAA',
+    );
+    filledTexts.length = 0;
+    renderHistogramPng(
+      document,
+      result({
+        cumulative: sketchCumulative(EXAMPLE_HISTORY, 128),
+        p50: 5,
+        p85: 6,
+        deadline: 5,
+        distribution: [
+          { sprints: 5, share: 0.6 },
+          { sprints: 6, share: 0.395 },
+          { sprints: 40, share: 0.005 },
+        ],
+      }),
+      1100,
+      560,
+    );
+    expect(filledTexts).toContain('Échéance : 5 sprints');
+    expect(
+      filledTexts.some((text) => /^0,5\u00a0% des tirages au-delà de \d+ sprints$/.test(text)),
+    ).toBe(true);
+  });
+
   it('signale une image qui n’est pas un PNG, sans garder le graphique', () => {
     const canvases: HTMLCanvasElement[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (
@@ -396,9 +516,17 @@ interface TooltipCallbacksStub {
   label: (item: TooltipItemStub) => string;
 }
 
+/** Textes écrits par `fillText` sur les contextes factices. */
+const filledTexts: string[] = [];
+
 /** Contexte 2D factice : toute méthode est une fonction vide, `measureText` rend une largeur nulle. */
 function fakeContext(canvas: HTMLCanvasElement): object {
-  const store: Record<string | symbol, unknown> = { canvas };
+  const store: Record<string | symbol, unknown> = {
+    canvas,
+    fillText: (text: string) => {
+      filledTexts.push(text);
+    },
+  };
   return new Proxy(store, {
     get(target, property) {
       if (property in target) {

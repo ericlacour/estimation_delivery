@@ -7,6 +7,7 @@ import {
   DEFAULT_SEED,
   ILLUSTRATIVE_FUTURES,
   Forecast,
+  MAX_SPRINTS,
   TRIAL_COUNT,
   createEmptyForecast,
   createExampleForecast,
@@ -975,6 +976,69 @@ describe('ForecastStore et ForecastService', () => {
       expect(service['simulations']()).not.toBe(withFeedback);
     });
 
+    it('donne ce que le run et le feedback ajoutent au P85 de la cible affichée, avec la graine de la Prévision (E03-REQ-14 à 17, 19)', () => {
+      store.loadExample();
+      expect(service.hazardContributions()).toBeNull();
+      store.setRunStart(10);
+      store.setRunEnd(30);
+      store.setFeedback(1);
+      const contributions = service.hazardContributions()!;
+      expect(contributions).toEqual({
+        baseP85: 6,
+        baseCappedTrials: 0,
+        run: { sprints: 1, capped: false },
+        feedback: { sprints: 1, capped: false },
+        both: { sprints: 3, capped: false },
+        reinforce: true,
+      });
+      expect(contributions.baseP85 + contributions.both!.sprints).toBe(
+        service.result()!.monteCarlo.p85,
+      );
+      // Mêmes saisies après un rechargement : mêmes ajouts au chiffre près.
+      TestBed.tick();
+      const again = reload();
+      expect(again.service.hazardContributions()).toEqual(contributions);
+    });
+
+    it('ne retire pas les variantes quand seules l’échéance ou la ligne choisie changent', () => {
+      store.loadExample();
+      store.setRunStart(10);
+      store.setFeedback(1);
+      service.hazardContributions();
+      const variants = service['hazardVariants']();
+      store.setDeadline(8);
+      service.hazardContributions();
+      expect(service['hazardVariants']()).toBe(variants);
+      store.setTarget({ kind: 'all' });
+      service.hazardContributions();
+      expect(service['hazardVariants']()).not.toBe(variants);
+    });
+
+    it('donne seulement l’ajout du run quand seul le run est réglé, sans ajout à zéro (E03-REQ-14, 20)', () => {
+      store.loadExample();
+      store.setRunEnd(30);
+      const contributions = service.hazardContributions()!;
+      expect(contributions.run).not.toBeNull();
+      expect(contributions.feedback).toBeNull();
+      expect(contributions.both).toBeNull();
+      store.setRunEnd(0);
+      expect(service.hazardContributions()).toBeNull();
+    });
+
+    it('marque au plafond l’ajout d’un feedback qui empêche de livrer (E03-REQ-20)', () => {
+      store.replaceBacklogFromPaste(['A;10;M', 'B;10;M', 'C;10;M', 'D;10;M'].join('\n'));
+      store.setTarget({ kind: 'all' });
+      store.setVelocityHistory('10; 12; 8');
+      store.setFeedback(3);
+      const contributions = service.hazardContributions()!;
+      expect(contributions.baseCappedTrials).toBe(0);
+      expect(contributions.feedback).toEqual({
+        sprints: MAX_SPRINTS - contributions.baseP85,
+        capped: true,
+      });
+      expect(service.result()!.monteCarlo.cappedTrials).toBeGreaterThan(0);
+    });
+
     /**
      * Meilleur de cinq calculs de la technique Note (cinq cibles comparées), avec le run et le
      * feedback donnés : un historique différent à chaque calcul relance les tirages.
@@ -993,7 +1057,10 @@ describe('ForecastStore et ForecastService', () => {
         const start = performance.now();
         const rows = service.comparison()!;
         const result = service.result()!;
+        // Ajouts au P85 compris : trois variantes de la cible affichée (story 3.2).
+        const contributions = service.hazardContributions()!;
         durations.push(performance.now() - start);
+        expect(contributions.both).not.toBeNull();
         expect(rows).toHaveLength(5);
         expect(rows.every((row) => row.monteCarlo !== null && row.gauss !== null)).toBe(true);
         expect(result.monteCarlo.p85).toBeGreaterThan(0);
@@ -1003,11 +1070,11 @@ describe('ForecastStore et ForecastService', () => {
 
     // Décision du PO du 2026-12-11 : 500 ms dans un cas réaliste où les cibles finissent, 1 500 ms
     // curseurs au maximum, où presque tous les tirages vont jusqu'au plafond de 200 sprints.
-    it('calcule en moins de 500 ms le meilleur de cinq calculs, run 20 → 40 % et feedback 2, technique Note et cinq cibles (E03-REQ-27)', () => {
+    it('calcule en moins de 500 ms le meilleur de cinq calculs, run 20 → 40 % et feedback 2, technique Note et cinq cibles, ajouts compris (E03-REQ-27)', () => {
       expect(bestOfFiveWithHazards(20, 40, 2)).toBeLessThanOrEqual(500);
     });
 
-    it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum, technique Note et cinq cibles (E03-REQ-27)', () => {
+    it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum, technique Note et cinq cibles, ajouts compris (E03-REQ-27)', () => {
       expect(bestOfFiveWithHazards(30, 60, 3)).toBeLessThanOrEqual(1500);
     });
   });

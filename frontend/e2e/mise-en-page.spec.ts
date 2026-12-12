@@ -34,6 +34,26 @@ const SCENARIOS: { name: string; setUp: (page: Page) => Promise<void>; rows: num
     },
   },
   {
+    // Encart des ajouts du run et du feedback sous la carte Monte Carlo (story 3.2).
+    name: 'exemple MoSCoW, run et feedback réglés',
+    rows: 4,
+    setUp: async (page) => {
+      await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+      for (const [id, presses] of [
+        ['run-start', 2],
+        ['run-end', 6],
+        ['feedback', 2],
+      ] as const) {
+        const slider = page.locator(`#${id}`);
+        await slider.focus();
+        for (let i = 0; i < presses; i++) {
+          await slider.press('ArrowRight');
+        }
+      }
+      await expect(page.getByTestId('feedback-averages')).toBeVisible();
+    },
+  },
+  {
     name: 'MVP',
     rows: 2,
     setUp: async (page) => {

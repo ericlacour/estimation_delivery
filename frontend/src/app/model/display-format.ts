@@ -28,6 +28,17 @@ export function formatPercent(share: number): string {
   return `${Math.round(share * 100)}${NBSP}%`;
 }
 
+/**
+ * Petite part de 0 à 1, au dixième de pourcent : « 0,4 % ». Une part non nulle qui s'arrondirait
+ * à zéro s'affiche « < 0,1 % ».
+ */
+export function formatFinePercent(share: number): string {
+  if (share > 0 && share < 0.0005) {
+    return `<${NBSP}0,1${NBSP}%`;
+  }
+  return `${formatNumber(share * 100)}${NBSP}%`;
+}
+
 /** « 1 sprint », « 2 sprints » : pluriel à partir de 2, comme en français. */
 export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
   return `${formatNumber(count)} ${count >= 2 ? plural : singular}`;

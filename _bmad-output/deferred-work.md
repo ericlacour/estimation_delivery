@@ -18,3 +18,6 @@
 - source_plan: `_bmad-output/initiative-prevision-de-livraison/tickets/epic-run-et-sprint-reviews/tickets/story-le-po-ajoute-le-run-et-le-feedback-a-sa-prevision-plan.md`
   summary: Mettre à jour E03-REQ-27 dans l'epic « Run et sprint reviews » et dans la story 3.1 avec les deux seuils décidés par le PO (500 ms avec run 20 → 40 % et feedback 2, 1 500 ms curseurs au maximum).
   evidence: L'epic (ligne 72) et la story disent encore 500 ms sans exception, alors que la CI applique les deux seuils depuis la décision du PO du 2026-12-11 ; le build ne modifie pas les tickets.
+- source_plan: `_bmad-output/initiative-prevision-de-livraison/tickets/epic-run-et-sprint-reviews/tickets/story-le-po-voit-ce-que-le-run-et-le-feedback-ajoutent-plan.md`
+  summary: Mettre à jour le tableau de vérification du ticket de la story 3.2 (E03-REQ-17) avec la phrase « ils se renforcent », choisie par le PO le 2026-12-12.
+  evidence: Le ticket nomme encore « le run et le feedback se renforcent » ; rétablie, cette phrase fait défiler la prévision de 11 px à 1160 × 630 (e2e/mise-en-page.spec.ts). Le plan figé est déjà à jour.
