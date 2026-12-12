@@ -342,7 +342,7 @@ describe('buildForecastReport', () => {
     expect(line).toEqual({
       text:
         'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, ' +
-        'les deux ensemble 3 sprints : le run et le feedback se renforcent.',
+        'les deux ensemble 3 sprints : ils se renforcent.',
       abbreviated:
         'Ajouts au P85 (6 sprints sans run ni feedback) : run +1, feedback +1, les deux +3',
     });

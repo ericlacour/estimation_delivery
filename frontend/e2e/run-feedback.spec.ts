@@ -273,7 +273,7 @@ test('E03-REQ-14 à 18 : l’encart donne le P85 sans aléas, ce que le run, le 
   await setHazards(page);
   await expect(additions(page)).toHaveText(
     'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, ' +
-      'les deux ensemble 3 sprints : le run et le feedback se renforcent.',
+      'les deux ensemble 3 sprints : ils se renforcent.',
   );
   await expect(page.getByTestId('feedback-averages')).toHaveText(
     /^En moyenne par tirage : \d+(,\d)? US de feedback, \d+(,\d)? dans la cible, \+\d+(,\d)? points\.$/,

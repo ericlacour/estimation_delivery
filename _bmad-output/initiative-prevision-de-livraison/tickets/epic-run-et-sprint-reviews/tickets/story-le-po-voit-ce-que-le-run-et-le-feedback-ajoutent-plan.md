@@ -3,7 +3,7 @@ title: 'Le PO voit ce que le run et le feedback ajoutent'
 type: feature
 ticket: '2'
 created: '2026-12-11'
-status: in-review
+status: built
 baseline_revision: 'a39637f48beabeae8ea3a18002a5b25eac513862'
 route: full
 route_source: auto
@@ -46,7 +46,7 @@ context:
 |----|----------|--------------|---------------------------|----------------|
 | E03-REQ-14 à 16 | Exemple, run 10 % → 30 %, feedback 1 | Écran | P85 sans run ni feedback, sprints ajoutés par le run seul, par le feedback seul, par les deux | — |
 | E03-REQ-14 | Run seul réglé | Écran | P85 sans aléas et ajout du run ; ni ajout du feedback ni ajout des deux | — |
-| E03-REQ-17 | Ajout des deux > somme des ajouts seuls | Calcul | Phrase « le run et le feedback se renforcent » | Égal ou inférieur : pas de phrase |
+| E03-REQ-17 | Ajout des deux > somme des ajouts seuls | Calcul | Phrase « ils se renforcent » (décision du PO du 2026-12-12 : la phrase longue fait défiler la prévision à 1160 × 630) | Égal ou inférieur : pas de phrase |
 | E03-REQ-18 | Feedback 1 | Écran | Moyennes par tirage : US de feedback, US dans la cible, points ajoutés | — |
 | E03-REQ-19 | Mêmes saisies, deux calculs | Calcul | Mêmes ajouts au chiffre près, graine de la Prévision | — |
 | E03-REQ-20 | Run et feedback à 0 | Écran | Aucun ajout, aucun encart | — |
@@ -106,7 +106,7 @@ context:
 |---|------|---------|---------|----------|-------|
 | 1 | quick | `reinforce` compare les ajouts bruts, le texte affiche ≤ 0 comme « aucun sprint » | medium | Les variantes tirent des suites différentes : un ajout de −1 est possible ; run −1, feedback +1, les deux +1 donnent « ils se renforcent » sous 0 + 1 = 1 | patch |
 | 2 | quick | `gap: 4px 8px` sous 700 px de haut s'applique aussi sans encart | low | `.forecast-top` change pour toute prévision, contrairement à E03-REQ-20 « comme à la fin de la story 3.1 » ; correction directe du sélecteur | patch |
-| 3 | quick | « ils se renforcent » au lieu de la phrase figée « le run et le feedback se renforcent » | low | La matrice figée (E03-REQ-17) et le ticket nomment la phrase longue ; le changement n'est que dans le Plan Change Log | patch |
+| 3 | quick | « ils se renforcent » au lieu de la phrase figée « le run et le feedback se renforcent » | low | La matrice figée nommait la phrase longue ; rétablie, elle fait défiler la prévision de 11 px à 1160 × 630. Le PO a choisi « ils se renforcent » le 2026-12-12 et la matrice est mise à jour | patch (code ramené à « ils se renforcent ») |
 | 4 | quick | Les variantes sont toutes retirées à chaque cran de curseur, même « sans aléas » | low | Réel, mais la variante sans aléas finit vite (≈ 6 sprints) et les deux seuils E03-REQ-27 passent ; la corriger demande une mémoïsation par variante | reject |
 | 5 | quick | L'aide à zéro dit le run « réglé … sous l'échéance », réglé il suit l'avancement de la cible | low | « sous l'échéance » décrit la place des curseurs mais se lit comme une règle de calcul ; reformulation directe | patch |
 | 6 | quick | Le test e2e du PDF ne vérifie pas la forme abrégée dans un encadré plein | low | La forme courte est testée en unitaire (`forecast-report.spec.ts`) et le repli abrégé est le mécanisme existant du PDF ; un e2e de plus dépasse une correction directe | reject |
