@@ -3,14 +3,14 @@ title: 'Le PO voit ce que le run et le feedback ajoutent'
 type: feature
 ticket: '2'
 created: '2026-12-11'
-status: in-progress
+status: in-review
 baseline_revision: 'a39637f48beabeae8ea3a18002a5b25eac513862'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
@@ -76,13 +76,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/app/model/forecast.ts`, `forecast/forecast-calculation.ts` + spec -- moyennes du feedback dans le Résultat ; fonction des ajouts -- E03-REQ-14 à 20.
-- [ ] `frontend/src/app/forecast/forecast.service.ts` + spec -- signal des ajouts ; tests de même graine, de plafond, et perf aux deux seuils, ajouts compris -- E03-REQ-19, 27.
-- [ ] `frontend/src/app/ui/format.ts`, `ui/forecast-panel/*` -- encart des ajouts et des moyennes -- E03-REQ-14 à 18, 20.
-- [ ] `frontend/src/app/ui/export-pdf/forecast-report.ts`, `ui/export-pdf/pdf-export.service.ts` + spec -- ajouts dans les hypothèses du PDF -- E03-REQ-25.
-- [ ] `frontend/src/app/ui/help-dialog/*` -- explication du run et du feedback -- E03-REQ-26.
-- [ ] `frontend/src/app/charts/histogram-chart/histogram-chart.ts` + spec -- axe au 99e percentile et mention.
-- [ ] `frontend/e2e/run-feedback.spec.ts` (et specs de mise en page touchées) -- ajouts à l'écran et dans le PDF, run seul, zéro, aide, axe coupé.
+- [x] `frontend/src/app/model/forecast.ts`, `forecast/forecast-calculation.ts` + spec -- moyennes du feedback dans le Résultat ; fonction des ajouts -- E03-REQ-14 à 20.
+- [x] `frontend/src/app/forecast/forecast.service.ts` + spec -- signal des ajouts ; tests de même graine, de plafond, et perf aux deux seuils, ajouts compris -- E03-REQ-19, 27.
+- [x] `frontend/src/app/ui/format.ts`, `ui/forecast-panel/*` -- encart des ajouts et des moyennes -- E03-REQ-14 à 18, 20.
+- [x] `frontend/src/app/ui/export-pdf/forecast-report.ts`, `ui/export-pdf/pdf-export.service.ts` + spec -- ajouts dans les hypothèses du PDF -- E03-REQ-25.
+- [x] `frontend/src/app/ui/help-dialog/*` -- explication du run et du feedback -- E03-REQ-26.
+- [x] `frontend/src/app/charts/histogram-chart/histogram-chart.ts` + spec -- axe au 99e percentile et mention.
+- [x] `frontend/e2e/run-feedback.spec.ts` (et specs de mise en page touchées) -- ajouts à l'écran et dans le PDF, run seul, zéro, aide, axe coupé.
 
 **Acceptance Criteria:**
 - INV-2: WHEN le PO règle le run ou le feedback, the system shall laisser Gauss et ses chiffres inchangés.
@@ -90,7 +90,15 @@ context:
 
 ## Implementation Notes
 
+- Calcul : `hazardVariantsOf`, `simulateHazardVariants`, `buildHazardContributions` (pures, `forecast-calculation.ts`) ; le service mémoïse les variantes sur vélocités, graine, réglages et cible affichée (`sameHazardVariantInputs`) et lit la simulation principale pour la variante qui lui est identique (run seul sans feedback, feedback seul sans run). Le Résultat porte `monteCarlo.feedback` (moyennes par tirage).
+- Plafond : un ajout dont un des deux P85 comptés est au plafond (tirages arrêtés) est marqué `capped` ; le texte dit « porte le P85 à plus de 200 sprints », sans phrase de renforcement.
+- Texte (`ui/format.ts`, partagé par l'écran, l'aide et le PDF) : « Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, les deux ensemble 3 sprints : ils se renforcent. » puis « En moyenne par tirage : 6,6 US de feedback, 4,4 dans la cible, +31,8 points. » Forme courte du PDF : « Ajouts au P85 (6 sprints sans run ni feedback) : run +1, feedback +1, les deux +3 ».
+- Axe : 99e percentile lu sur la distribution du Résultat (même rang ⌊p × N⌋ que le moteur), mention dessinée en haut à droite du tracé (donc dans le PNG du PDF) et ajoutée au texte de remplacement ; part au dixième de pourcent (`formatFinePercent`, « < 0,1 % » pour une part non nulle qui s'arrondit à zéro).
+- Performance mesurée, ajouts compris : environ 55 ms par calcul (run 20 → 40 %, feedback 2) et 350 ms curseurs au maximum, technique Note, cinq cibles.
+
 ## Plan Change Log
+
+- 2026-12-11 — Encart : sous la seule carte Monte Carlo (≈ 320 px de large), il prenait cinq à sept lignes et faisait déborder la prévision de 33 à 80 px de 1160 × 630 à 1280 × 720 (spec de mise en page). Il passe sous les cartes de méthode et la comparaison, sur toute la largeur, au filet Point Monte Carlo, en un paragraphe ; sous 700 px de haut, il se resserre et le titre « La prévision » n'est plus que lu par les lecteurs d'écran (`:has(.hazard-note)`). Texte raccourci pour tenir en deux lignes à 1160 px : verbe « ajoute » sous-entendu, « ils se renforcent » (texte indicatif des Design Notes) au lieu de « le run et le feedback se renforcent ». KEEP : mêmes chiffres, une ou deux phrases, absent à zéro.
 
 ## Review Triage Log
 

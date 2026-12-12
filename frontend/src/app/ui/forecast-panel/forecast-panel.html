@@ -34,14 +34,6 @@
               <p class="capped-note">{{ mc.capped }}</p>
             }
           </div>
-          @if (hazards(); as hz) {
-            <div class="hazard-note" data-testid="hazard-contributions">
-              <p data-testid="hazard-additions">{{ hz.contributions }}</p>
-              @if (hz.feedback) {
-                <p data-testid="feedback-averages">{{ hz.feedback }}</p>
-              }
-            </div>
-          }
           @if (gauss(); as ga) {
             <div class="method-card method-gauss" data-testid="gauss">
               <p class="method-name">
@@ -65,6 +57,16 @@
           }
         </div>
         <app-target-comparison />
+        @if (hazards(); as hz) {
+          <p class="hazard-note" data-testid="hazard-contributions">
+            <span data-testid="hazard-additions">{{ hz.contributions }}</span>
+            @if (hz.feedback) {
+              &ngsp;<span class="hazard-averages" data-testid="feedback-averages">{{
+                hz.feedback
+              }}</span>
+            }
+          </p>
+        }
       </div>
       <figure class="chart-figure">
         <app-histogram-chart [result]="r" />

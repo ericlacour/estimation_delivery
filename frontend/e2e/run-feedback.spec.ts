@@ -272,21 +272,23 @@ test('E03-REQ-14 à 18 : l’encart donne le P85 sans aléas, ce que le run, le 
   await expect(page.getByTestId('hazard-contributions')).toHaveCount(0);
   await setHazards(page);
   await expect(additions(page)).toHaveText(
-    'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback ajoute 1 sprint, ' +
-      'les deux ensemble ajoutent 3 sprints : le run et le feedback se renforcent.',
+    'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, ' +
+      'les deux ensemble 3 sprints : ils se renforcent.',
   );
   await expect(page.getByTestId('feedback-averages')).toHaveText(
-    /^En moyenne par tirage : \d+(,\d)? US de feedback, dont \d+(,\d)? dans la cible, soit \d+(,\d)? points de plus\.$/,
+    /^En moyenne par tirage : \d+(,\d)? US de feedback, \d+(,\d)? dans la cible, \+\d+(,\d)? points\.$/,
   );
   // P85 sans aléas + ajout des deux = P85 de la carte.
   await expect(page.getByTestId('p85')).toHaveText('9');
 
-  // Sous la carte Monte Carlo, au-dessus de la carte Gauss.
-  const mcBox = (await page.getByTestId('monte-carlo').boundingBox())!;
+  // Sous les cartes de méthode et la comparaison, au-dessus du graphique.
   const noteBox = (await page.getByTestId('hazard-contributions').boundingBox())!;
-  const gaussBox = (await page.getByTestId('gauss').boundingBox())!;
-  expect(noteBox.y).toBeGreaterThanOrEqual(mcBox.y + mcBox.height);
-  expect(gaussBox.y).toBeGreaterThanOrEqual(noteBox.y + noteBox.height);
+  for (const testId of ['monte-carlo', 'gauss']) {
+    const box = (await page.getByTestId(testId).boundingBox())!;
+    expect(noteBox.y).toBeGreaterThanOrEqual(box.y + box.height);
+  }
+  const chartBox = (await page.getByTestId('histogram').boundingBox())!;
+  expect(chartBox.y).toBeGreaterThanOrEqual(noteBox.y + noteBox.height);
 });
 
 test('E03-REQ-14, 20 : run seul, son ajout seulement ; à zéro, aucun encart', async ({ page }) => {

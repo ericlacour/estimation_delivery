@@ -341,8 +341,8 @@ describe('buildForecastReport', () => {
     const line = report.hypotheses.find((hypothesis) => hypothesis.text.startsWith('Sans run'))!;
     expect(line).toEqual({
       text:
-        'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback ajoute ' +
-        '1 sprint, les deux ensemble ajoutent 3 sprints : le run et le feedback se renforcent.',
+        'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, ' +
+        'les deux ensemble 3 sprints : ils se renforcent.',
       abbreviated:
         'Ajouts au P85 (6 sprints sans run ni feedback) : run +1, feedback +1, les deux +3',
     });
@@ -377,7 +377,7 @@ describe('textes des ajouts du run et du feedback (E03-REQ-14 à 18, 20)', () =>
     });
     expect(text).toBe(
       "Sans run ni feedback : P85 6 sprints. Le run n'ajoute aucun sprint, le feedback ajoute " +
-        '1 sprint, les deux ensemble ajoutent 1 sprint.',
+        '1 sprint, les deux ensemble 1 sprint.',
     );
   });
 
@@ -406,7 +406,7 @@ describe('textes des ajouts du run et du feedback (E03-REQ-14 à 18, 20)', () =>
 
   it('donne les moyennes du feedback par tirage', () => {
     expect(feedbackAveragesText({ stories: 2.0912, storiesInTarget: 1.4, points: 9.96 })).toBe(
-      'En moyenne par tirage : 2,1 US de feedback, dont 1,4 dans la cible, soit 10 points de plus.',
+      'En moyenne par tirage : 2,1 US de feedback, 1,4 dans la cible, +10 points.',
     );
   });
 });
