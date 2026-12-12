@@ -53,7 +53,7 @@ Ce que le run et le feedback ajoutent (décision du PO du 2026-12-11, option B)
 - **E03-REQ-14 — Ajout du run :** SI un run est réglé, ALORS l'écran doit afficher les sprints que le run seul ajoute au P85 Monte Carlo de la cible affichée.
 - **E03-REQ-15 — Ajout du feedback :** SI un feedback est réglé, ALORS l'écran doit afficher les sprints que le feedback seul ajoute au P85 Monte Carlo de la cible affichée.
 - **E03-REQ-16 — Ajout des deux :** SI un run et un feedback sont réglés, ALORS l'écran doit afficher les sprints qu'ils ajoutent ensemble au P85 Monte Carlo de la cible affichée.
-- **E03-REQ-17 — Renforcement :** SI l'ajout des deux dépasse la somme des ajouts seuls, ALORS l'écran doit dire que le run et le feedback se renforcent.
+- **E03-REQ-17 — Renforcement :** SI l'ajout des deux dépasse la somme des ajouts seuls, ALORS l'écran doit dire « ils se renforcent ».
 - **E03-REQ-18 — Points du feedback :** SI un feedback est réglé, ALORS l'écran doit afficher le nombre moyen d'US de feedback par tirage, celles classées dans la cible, et leurs points.
 - **E03-REQ-19 — Même graine :** Le moteur doit calculer les P85 sans aléas, avec le run seul et avec le feedback seul, avec la graine de la Prévision.
 - **E03-REQ-20 — Sans aléas :** SI le run et le feedback sont à zéro, ALORS l'écran ne doit afficher aucun ajout.
@@ -69,7 +69,7 @@ Aide
 - **E03-REQ-26 — Aide :** QUAND le PO ouvre « Comment ça marche ? », l'aide doit expliquer le run et le feedback avec les réglages de la prévision en cours.
 
 Vérification
-- **E03-REQ-27 (OKR-5) — Temps de réponse :** La CI doit échouer si le meilleur de cinq calculs, avec run, feedback, comparaison et ajouts, dépasse 500 ms.
+- **E03-REQ-27 (OKR-5) — Temps de réponse :** La CI doit échouer si le meilleur de cinq calculs dépasse 500 ms avec un run de 20 → 40 % et un feedback de 2. Elle doit échouer s'il dépasse 1 500 ms avec le run et le feedback au maximum. Chaque calcul porte sur la technique Note et cinq cibles, run, feedback, comparaison et ajouts compris.
 - **E03-REQ-28 — Écart avec Gauss :** Avec le backlog d'exemple, un run ou un feedback réglé, la CI doit échouer si le P85 Monte Carlo n'augmente pas.
 
 ## Story Coverage Matrix
@@ -106,6 +106,9 @@ Vérification
 - Decision: 2026-12-11 — run et feedback à 0 par défaut, comme l'ébauche : l'exemple et les brouillons existants gardent leurs chiffres. Choix du PO.
 - Decision: 2026-12-11 — pas de PRD d'epic ni de passage par Winston : l'ébauche fixe les règles du calcul, AD-1 le tirage de Poisson, AGENTS.md la règle de `schemaVersion`. Une seule montée de version (v3) porte run et feedback ensemble.
 - Decision: 2026-12-11 — découpe en deux stories dans un seul couloir de code (S1 puis S2) : toutes deux touchent `engine`, `forecast` et `ui`.
+- Decision: 2026-12-11 — E03-REQ-27 a deux seuils : 500 ms dans un cas réaliste (run 20 → 40 %, feedback 2), 1 500 ms curseurs au maximum, où le feedback ajoute plus de points que l'équipe n'en livre et presque tous les tirages vont jusqu'au plafond de 200 sprints. Le cas extrême relève du palier Passable d'OKR-5 (≤ 2 s). Choix du PO.
+- Decision: 2026-12-12 — E03-REQ-17 : la phrase de renforcement est « ils se renforcent », à l'écran, dans le PDF et dans l'aide. « le run et le feedback se renforcent » faisait défiler la prévision de 11 px à 1160 × 630. Choix du PO.
+- Decision: 2026-12-11 — l'axe des sprints du graphique, à l'écran et dans le PDF, s'arrête au 99e percentile des tirages Monte Carlo (échéance et courbe de Gauss toujours couvertes), avec la part des tirages au-delà. Choix du PO, livré par la story 3.2.
 - Assumption: les règles de calcul sont celles de l'ébauche (`docs/ebauche/prevision-de-livraison.html`, fonction `simulate`) : run interpolé sur les points de la cible initiale, feedback tiré après chaque sprint non final, part de la cible comptée en nombre d'US.
 - Assumption: la comparaison des cibles calcule chaque ligne avec le run et le feedback (E03-REQ-12), comme la cible affichée, pour que la ligne de la cible et sa carte gardent les mêmes chiffres.
 - Assumption: le run et le feedback sont des saisies du PO, pas des paramètres du modèle : régler un curseur ne déclenche pas INV-5. Le point reporté de la story du PDF (paramètres modifiés qui débordent de l'encadré) reste sans objet dans E03.
