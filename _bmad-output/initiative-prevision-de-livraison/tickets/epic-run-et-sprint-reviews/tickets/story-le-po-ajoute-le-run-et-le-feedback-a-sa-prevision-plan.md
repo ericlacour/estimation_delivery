@@ -3,7 +3,7 @@ title: 'Le PO ajoute le run et le feedback à sa prévision'
 type: feature
 ticket: '1'
 created: '2026-12-11'
-status: built
+status: done
 baseline_revision: 'a1716519effaee0f59ab4cfef06d09e11476fb8e'
 route: full
 route_source: auto
