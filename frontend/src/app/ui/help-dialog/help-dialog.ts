@@ -146,7 +146,7 @@ export class HelpDialog {
           `${formatRunPercent(runStartPercent)} au départ, ${formatRunPercent(runEndPercent)} en fin de projet, ` +
           `selon l'avancement de la cible ; ${runRule}`
         : `à chaque sprint, une part de la vélocité peut partir en correctifs et en support, ` +
-          `réglée au départ et en fin de projet sous l'échéance ; ${runRule} Ici, aucun run n'est réglé.`;
+          `réglée au départ et en fin de projet, et qui suit l'avancement de la cible ; ${runRule} Ici, aucun run n'est réglé.`;
     const sizes = `${listWithOr(FEEDBACK_SIZES.map((size) => formatNumber(size)))} points`;
     const draw = `leur nombre est tiré au hasard (loi de Poisson), et chacune fait ${sizes}`;
     const share =

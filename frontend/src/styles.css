@@ -1652,6 +1652,11 @@ app-histogram-chart {
   }
 
   .forecast-top {
+    gap: 8px;
+  }
+
+  /* Avec l'encart du run et du feedback seulement : écart resserré au-dessus de l'encart. */
+  .forecast-card:has(.hazard-note) .forecast-top {
     gap: 4px 8px;
   }
 

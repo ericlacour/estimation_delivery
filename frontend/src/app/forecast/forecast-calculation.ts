@@ -532,7 +532,9 @@ export function buildHazardContributions(
       !both.capped &&
       !runAddition.capped &&
       !feedbackAddition.capped &&
-      both.sprints > runAddition.sprints + feedbackAddition.sprints,
+      // Ajouts comparés tels que le texte les dit : un ajout négatif se dit « aucun sprint ».
+      Math.max(0, both.sprints) >
+        Math.max(0, runAddition.sprints) + Math.max(0, feedbackAddition.sprints),
   };
 }
 

@@ -128,7 +128,7 @@ function additionShort(addition: HazardAddition): string {
 /**
  * Ce que le run et le feedback ajoutent au P85, à l'écran et dans le PDF (E03-REQ-14 à 17, 25) :
  * « Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, les deux
- * ensemble 3 sprints : ils se renforcent. »
+ * ensemble 3 sprints : le run et le feedback se renforcent. »
  */
 export function hazardContributionsText(contributions: HazardContributions): string {
   const base = formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
@@ -145,7 +145,7 @@ export function hazardContributionsText(contributions: HazardContributions): str
   add('le feedback', contributions.feedback, false);
   add('les deux ensemble', contributions.both, true);
   const sentence = parts.join(', ');
-  const reinforce = contributions.reinforce ? ' : ils se renforcent' : '';
+  const reinforce = contributions.reinforce ? ' : le run et le feedback se renforcent' : '';
   return (
     `Sans run ni feedback : P85 ${base}. ` +
     `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}${reinforce}.`

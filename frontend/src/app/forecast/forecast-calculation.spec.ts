@@ -347,6 +347,10 @@ describe('forecast-calculation', () => {
       expect(contributionsOf(output(6), output(7), output(8), output(10)).reinforce).toBe(true);
       expect(contributionsOf(output(6), output(7), output(8), output(9)).reinforce).toBe(false);
       expect(contributionsOf(output(6), output(7), output(8), output(8)).reinforce).toBe(false);
+      // Run −1, feedback +1, les deux +1 : le texte dit 0 + 1 = 1, pas de renforcement.
+      expect(contributionsOf(output(6), output(5), output(7), output(7)).reinforce).toBe(false);
+      // Run −1, feedback +1, les deux +2 : 0 + 1 < 2, renforcement.
+      expect(contributionsOf(output(6), output(5), output(7), output(8)).reinforce).toBe(true);
     });
 
     it('marque au plafond un ajout dont un P85 dépasse 200 sprints, sans renforcement (E03-REQ-20)', () => {
