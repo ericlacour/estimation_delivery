@@ -186,7 +186,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
     <span class="pill">Lecteurs : équipe de réalisation, direction de programme</span>
   </div>
   <div class="kpis">
-    <div class="kpi"><div class="v">7</div><div class="k">epics, de E01 à E07</div></div>
+    <div class="kpi"><div class="v">8</div><div class="k">epics, de E01 à E08</div></div>
     <div class="kpi"><div class="v">5</div><div class="k">indicateurs (OKR) à trois niveaux</div></div>
     <div class="kpi"><div class="v">12</div><div class="k">règles absolues pour tous les epics</div></div>
     <div class="kpi"><div class="v">6</div><div class="k">décisions reportées, chacune avec son responsable</div></div>
@@ -195,7 +195,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
 
 <section id="probleme" aria-labelledby="h-probleme">
   <h2 id="h-probleme">Le problème et les utilisateurs</h2>
-  <p class="intro">Le scrum master et le PO doivent répondre à deux questions : « quand aura-t-on le MVP ? » et « avec cette échéance, que peut-on promettre : les Must seuls, ou Must + Should ? ».</p>
+  <p class="intro">Le scrum master et le PO doivent répondre à deux questions : « quand aura-t-on les Must ? » et « avec cette échéance, que peut-on promettre : les Must seuls, ou Must + Should ? ».</p>
   <div class="grid2 vs">
     <div class="card">
       <h3><span class="tag before">Aujourd'hui</span> Deux fichiers Excel</h3>
@@ -274,7 +274,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
       <div class="band b"><small>Bon</small>60 %</div>
       <div class="band e"><small>Excellent</small>90 %</div>
     </div>
-    <div class="how"><span>Mesure : le PO le déclare en revue de programme.</span><span>Epics : E01, E02, E03, E04</span></div>
+    <div class="how"><span>Mesure : le PO le déclare en revue de programme.</span><span>Epics : E01, E02, E03, E04, E08</span></div>
   </div>
 
   <div class="card okr">
@@ -289,7 +289,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
     <div class="how"><span>Mesure : test automatisé dans la CI, à chaque livraison.</span><span>Epic : E01</span></div>
   </div>
 
-  <p class="muted">Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour atteindre plus vite un nombre de cibles qui permet de juger.</p>
+  <p class="muted">Chaque cible annoncée compte pour une (Must, Must + Should, jusqu'à Haute…), pour atteindre plus vite un nombre de cibles qui permet de juger.</p>
   <div class="counter">
     <h3>Contre-mesures</h3>
     <ul class="clean">
@@ -303,7 +303,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
   <h2 id="h-perimetre">Périmètre</h2>
   <div class="grid3 scope">
     <div class="card now"><h3>Dans cette livraison</h3><ul class="clean">
-      <li>Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, MVP ou note), cible, historique de vélocité, échéance.</li>
+      <li>Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, Prio Jira ou Prio Points), cible, historique de vélocité, échéance.</li>
       <li>Simulation Monte Carlo et loi de Gauss, côte à côte.</li>
       <li>Run (début et fin de projet) et US de feedback des sprint reviews, dans Monte Carlo.</li>
       <li>Évolution de l'équipe (arrivées, départs, goulot, montée en compétence), dans Monte Carlo.</li>
@@ -358,9 +358,9 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
     <thead><tr><th>Notion</th><th>Ce que c'est</th><th>Où elle vit</th></tr></thead>
     <tbody>
       <tr><td><b>Prévision</b></td><td>L'ensemble des saisies, des réglages et de la graine aléatoire. On l'exporte et on la réimporte.</td><td>Navigateur, fichier JSON</td></tr>
-      <tr><td><b>US</b></td><td>Titre, points, priorité.</td><td>Prévision</td></tr>
-      <tr><td><b>Technique de priorisation</b></td><td>MoSCoW, MVP ou note de 1 à 100.</td><td>Prévision</td></tr>
-      <tr><td><b>Cible livrée</b></td><td>Les US qu'on veut livrer : par exemple Must + Should, le MVP, ou les notes 1 à 10.</td><td>Prévision</td></tr>
+      <tr><td><b>US</b></td><td>Titre, points (0 ou plus), priorité.</td><td>Prévision</td></tr>
+      <tr><td><b>Technique de priorisation</b></td><td>MoSCoW, Prio Jira (Critique, Haute, Moyenne, Faible, Mineure) ou Prio Points (note de 1 à 100, l'ancienne « Note »). MVP est retiré : un ancien fichier en MVP s'ouvre en MoSCoW (« Oui » → Must, « Non » → Won't).</td><td>Prévision</td></tr>
+      <tr><td><b>Cible livrée</b></td><td>Les US qu'on veut livrer : par exemple Must + Should, jusqu'à Haute en Prio Jira, ou les notes 1 à 10 en Prio Points. En MoSCoW et en Prio Jira, les cibles sont cumulées.</td><td>Prévision</td></tr>
       <tr><td><b>Historique de vélocité</b></td><td>Points livrés par sprint, au moins trois sprints.</td><td>Prévision</td></tr>
       <tr><td><b>Échéance</b></td><td>Nombre de sprints disponibles.</td><td>Prévision</td></tr>
       <tr><td><b>Aléas</b></td><td>Le run (début et fin de projet) et les US de feedback des sprint reviews.</td><td>Prévision</td></tr>
@@ -416,7 +416,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
   <h2 id="h-parcours">Parcours</h2>
   <p class="intro">Les quatre enchaînements complets, avec l'epic qui porte chaque étape.</p>
   <div class="jtabs" role="tablist" aria-label="Parcours">
-    <button role="tab" id="t1" aria-controls="j1" aria-selected="true">UJ-1 · Annoncer la date du MVP</button>
+    <button role="tab" id="t1" aria-controls="j1" aria-selected="true">UJ-1 · Annoncer la date des Must</button>
     <button role="tab" id="t2" aria-controls="j2" aria-selected="false">UJ-2 · Arbitrer le périmètre</button>
     <button role="tab" id="t3" aria-controls="j3" aria-selected="false">UJ-3 · Revue trimestrielle</button>
     <button role="tab" id="t4" aria-controls="j4" aria-selected="false">UJ-4 · Affiner en cours de projet</button>
@@ -425,7 +425,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
     <p class="who">Le PO d'une équipe prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.</p>
     <ol class="steps">
       <li><span>Coller le backlog depuis Excel, ou importer un fichier CSV ou un export Jira</span><span class="chips"><a class="chip" href="#E01">E01</a><a class="chip" href="#E06">E06</a></span></li>
-      <li><span>Choisir la technique de priorisation et la cible livrée (le MVP)</span><span class="chips"><a class="chip" href="#E01">E01</a></span></li>
+      <li><span>Choisir la technique de priorisation et la cible livrée (par exemple les Must)</span><span class="chips"><a class="chip" href="#E01">E01</a></span></li>
       <li><span>Saisir l'historique de vélocité et l'échéance</span><span class="chips"><a class="chip" href="#E01">E01</a></span></li>
       <li><span>Ajouter le run et les US de feedback attendues</span><span class="chips"><a class="chip" href="#E03">E03</a></span></li>
       <li><span>Indiquer un changement d'équipe s'il y en a un</span><span class="chips"><a class="chip" href="#E04">E04</a></span></li>
@@ -462,15 +462,16 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
 
 <section id="epics" aria-labelledby="h-epics">
   <h2 id="h-epics">Epics et ordre de livraison</h2>
-  <p class="intro">E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. Le PO est le moins sûr de E03 et E04 (OQ-6).</p>
+  <p class="intro">E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. E08 reprend les retours du PO du 2026-12-12 sur l'outil livré et passe avant E04, E06 et E07. Le PO est le moins sûr de E03 et E04 (OQ-6).</p>
   <div class="order" aria-label="Ordre de livraison">
     <a class="first" href="#E01"><span class="n">1er</span><span class="e">E01</span><span class="t">Première prévision</span></a>
     <a href="#E05"><span class="n">2e</span><span class="e">E05</span><span class="t">Exporter et réimporter</span></a>
     <a class="doubt" href="#E03"><span class="n">3e</span><span class="e">E03</span><span class="t">Run et sprint reviews</span></a>
     <a href="#E02"><span class="n">4e</span><span class="e">E02</span><span class="t">Comparaison avec Gauss</span></a>
-    <a class="doubt" href="#E04"><span class="n">5e</span><span class="e">E04</span><span class="t">Évolution de l'équipe</span></a>
-    <a href="#E06"><span class="n">6e</span><span class="e">E06</span><span class="t">Importer CSV et Jira</span></a>
-    <a href="#E07"><span class="n">7e</span><span class="e">E07</span><span class="t">Affiner en cours de projet</span></a>
+    <a href="#E08"><span class="n">5e</span><span class="e">E08</span><span class="t">Retours du PO</span></a>
+    <a class="doubt" href="#E04"><span class="n">6e</span><span class="e">E04</span><span class="t">Évolution de l'équipe</span></a>
+    <a href="#E06"><span class="n">7e</span><span class="e">E06</span><span class="t">Importer CSV et Jira</span></a>
+    <a href="#E07"><span class="n">8e</span><span class="e">E07</span><span class="t">Affiner en cours de projet</span></a>
   </div>
   <div class="epics">
     <article class="card epic" id="E01">
@@ -515,6 +516,16 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
         <dt>Dépend de</dt><dd>E01</dd>
       </dl>
     </article>
+    <article class="card epic" id="E08">
+      <div class="eh"><span class="badge">E08</span><h3>Retours du PO</h3></div>
+      <dl>
+        <dt>Capacités</dt><dd>CAP-1, CAP-2, CAP-3, CAP-4</dd>
+        <dt>Livre</dt><dd>Les retours du PO du 2026-12-12, après E03 : priorisation en MoSCoW, Prio Jira ou Prio Points (MVP retiré), US à 0 point, chances arrondies vers le bas pour s'accorder au P85, échéance plus visible sur le graphique, une seule jauge pour le run.</dd>
+        <dt>Vérifiable</dt><dd>Un backlog collé en Prio Jira donne cinq cibles cumulées, comparées à l'écran et dans le PDF ; un ancien JSON en MVP s'ouvre en MoSCoW avec les mêmes P50, P85 et probabilités.</dd>
+        <dt>OKR</dt><dd>OKR-4</dd>
+        <dt>Dépend de</dt><dd>E03 ; passe avant E04, E06 et E07 (choix du PO du 2026-12-12).</dd>
+      </dl>
+    </article>
     <article class="card epic doubt" id="E04">
       <div class="eh"><span class="badge">E04</span><h3>Évolution de l'équipe</h3><span class="warn">à confirmer · OQ-6</span></div>
       <dl>
@@ -534,7 +545,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
         <dt>OKR</dt><dd>OKR-3</dd>
         <dt>Dépend de</dt><dd>E01</dd>
       </dl>
-      <div class="saved"><b>Noté pour cet epic</b>La priorité Jira n'est ni MoSCoW ni une note : il faut une correspondance.</div>
+      <div class="saved"><b>Noté pour cet epic</b>Prio Jira est une technique à part depuis le 2026-12-12 (E08) : l'import reprend les priorités Jira telles quelles ; une correspondance avec MoSCoW reste à trancher (OQ-5).</div>
     </article>
     <article class="card epic" id="E07">
       <div class="eh"><span class="badge">E07</span><h3>Affiner une prévision en cours de projet</h3></div>
@@ -556,10 +567,10 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
   <div class="tbl"><table>
     <thead><tr><th>ID</th><th>Capacité</th><th>Epics</th><th>OKR</th></tr></thead>
     <tbody>
-      <tr><td class="id">CAP-1</td><td><b>Backlog et cible livrée</b></td><td>E01, E06</td><td>OKR-3, OKR-4</td></tr>
-      <tr><td class="id">CAP-2</td><td><b>Simulation Monte Carlo</b></td><td>E01, E03, E04</td><td>OKR-1, OKR-2, OKR-5</td></tr>
-      <tr><td class="id">CAP-3</td><td><b>Référence Gauss</b></td><td>E02</td><td>OKR-4</td></tr>
-      <tr><td class="id">CAP-4</td><td><b>Aléas (run et feedback)</b></td><td>E03</td><td>OKR-1, OKR-2, OKR-4</td></tr>
+      <tr><td class="id">CAP-1</td><td><b>Backlog et cible livrée</b></td><td>E01, E06, E08</td><td>OKR-3, OKR-4</td></tr>
+      <tr><td class="id">CAP-2</td><td><b>Simulation Monte Carlo</b></td><td>E01, E03, E04, E08</td><td>OKR-1, OKR-2, OKR-5</td></tr>
+      <tr><td class="id">CAP-3</td><td><b>Référence Gauss</b></td><td>E02, E08</td><td>OKR-4</td></tr>
+      <tr><td class="id">CAP-4</td><td><b>Aléas (run et feedback)</b></td><td>E03, E08</td><td>OKR-1, OKR-2, OKR-4</td></tr>
       <tr><td class="id">CAP-5</td><td><b>Évolution de l'équipe</b></td><td>E04</td><td>OKR-1, OKR-2, OKR-4</td></tr>
       <tr><td class="id">CAP-6</td><td><b>Export, réimport et traçabilité</b></td><td>E05</td><td>OKR-1, OKR-3</td></tr>
       <tr><td class="id">CAP-7</td><td><b>Suivi en cours de projet</b></td><td>E07</td><td>OKR-2, OKR-3</td></tr>
@@ -577,7 +588,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
       <tr><td class="id">OQ-2</td><td><b>Hébergement.</b> Où et comment le site est hébergé (Render, comme planning-poker ?).</td><td>Winston (architecte)</td><td>Avant la première mise en service</td></tr>
       <tr><td class="id">OQ-3</td><td><b>Format JSON.</b> Structure et numéro de version du fichier JSON, et versions antérieures à convertir (<a href="#INV-9">INV-9</a>).</td><td>E05, avec l'architecte</td><td>Avant E05</td></tr>
       <tr><td class="id">OQ-4</td><td><b>Mise en page du PDF.</b> Ce que le PDF montre, et comment, selon la charte OVIA.</td><td>E05, avec Sally (UX)</td><td>Avant E05</td></tr>
-      <tr><td class="id">OQ-5</td><td><b>Priorité Jira.</b> Correspondance entre la priorité Jira et MoSCoW, MVP ou note.</td><td>E06</td><td>Avant E06</td></tr>
+      <tr><td class="id">OQ-5</td><td><b>Priorité Jira.</b> Prio Jira est une technique à part depuis le 2026-12-12 (E08). Faut-il en plus une correspondance entre la priorité Jira et MoSCoW ou Prio Points, à l'import d'un export Jira ?</td><td>E06</td><td>Avant E06</td></tr>
       <tr><td class="id">OQ-6</td><td><b>Valeur de E03 et E04.</b> Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ?</td><td>Le PO</td><td>Avant E03, puis avant E04</td></tr>
     </tbody>
   </table></div>

@@ -2,11 +2,11 @@
 title: "PRD — Prévision de livraison"
 template: prd
 label: "Initiative PRD"
-version: 1.6.0
+version: 1.7.0
 status: final
 created: "2026-12-08"
-updated: "2026-12-08"
-sources: [README.md, docs/ebauche/prevision-de-livraison.html, docs/charte-graphique-ovia.md, AGENTS.md]
+updated: "2026-12-13"
+sources: [README.md, docs/ebauche/prevision-de-livraison.html, docs/charte-graphique-ovia.md, AGENTS.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-retours-du-po/epic-retours-du-po.md]
 ---
 
 # PRD — Prévision de livraison
@@ -27,9 +27,9 @@ sources: [README.md, docs/ebauche/prevision-de-livraison.html, docs/charte-graph
 
 Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, agents de code). Il s'appuie sur le [README](../../../README.md), l'[ébauche HTML](../../../docs/ebauche/prevision-de-livraison.html) et la [charte OVIA](../../../docs/charte-graphique-ovia.md).
 
-**Le problème.** Le scrum master et le PO doivent répondre à deux questions : « quand aura-t-on le MVP ? » et « avec cette échéance, que peut-on promettre : les Must seuls, ou Must + Should ? ». Aujourd'hui, ils y répondent avec deux fichiers Excel qui divisent le reste à faire par la vélocité moyenne. Ce calcul ignore le run (correctifs, support) et les nouvelles US issues des sprint reviews. Il donne une date unique, sans probabilité.
+**Le problème.** Le scrum master et le PO doivent répondre à deux questions : « quand aura-t-on les Must ? » et « avec cette échéance, que peut-on promettre : les Must seuls, ou Must + Should ? ». Aujourd'hui, ils y répondent avec deux fichiers Excel qui divisent le reste à faire par la vélocité moyenne. Ce calcul ignore le run (correctifs, support) et les nouvelles US issues des sprint reviews. Il donne une date unique, sans probabilité.
 
-**Ce que c'est.** Un outil web autonome, comme planning-poker. À partir de l'historique de vélocité et d'un backlog priorisé (MoSCoW, MVP ou note), il donne le nombre de sprints pour livrer une cible, avec sa probabilité, par simulation Monte Carlo, comparée à la loi de Gauss.
+**Ce que c'est.** Un outil web autonome, comme planning-poker. À partir de l'historique de vélocité et d'un backlog priorisé (MoSCoW, Prio Jira ou Prio Points), il donne le nombre de sprints pour livrer une cible, avec sa probabilité, par simulation Monte Carlo, comparée à la loi de Gauss.
 
 **Pour qui.**
 - **Scrum masters et PO** : ils saisissent les données, règlent les hypothèses et lisent la prévision pour décider de la date annoncée ou du périmètre promis. Deux scrum masters peuvent utiliser l'outil en même temps, chacun pour son équipe et dans son navigateur ; ils ne partagent rien.
@@ -51,10 +51,10 @@ Le PO et la direction de programme jugent la livraison. Le programme compte troi
 | ID | Mesure | Aujourd'hui | Passable | Bon | Excellent | Comment et quand on mesure | Epics |
 |---|---|---|---|---|---|---|---|
 | **OKR-3 — Remplacement de l'Excel** | Part des prévisions présentées en revue de programme qui viennent de l'outil, pour chaque équipe qui l'utilise | 0 % (deux fichiers Excel) | 50 % pour chaque équipe (Excel encore en parallèle) | 100 % pour chaque équipe | 100 % pour chaque équipe, fichiers Excel retirés | La direction de programme compte les prévisions présentées, équipe par équipe, à chaque revue trimestrielle (l'outil ne collecte aucune donnée d'usage) | E01, E05 |
-| **OKR-4 — Arbitrage par simulation** | Part des arbitrages de périmètre où au moins deux cibles ou deux scénarios ont été comparés | 0 % (une seule date, sans scénario) | 30 % | 60 % | 90 % | Le PO le déclare en revue de programme | E01, E02, E03, E04 |
+| **OKR-4 — Arbitrage par simulation** | Part des arbitrages de périmètre où au moins deux cibles ou deux scénarios ont été comparés | 0 % (une seule date, sans scénario) | 30 % | 60 % | 90 % | Le PO le déclare en revue de programme | E01, E02, E03, E04, E08 |
 | **OKR-5 — Réponse immédiate** | Temps entre un changement de réglage et l'affichage de la prévision (10 000 tirages), sur un poste de travail standard | ~ instantané dans l'ébauche | ≤ 2 s | ≤ 500 ms | ≤ 200 ms | Test automatisé dans la CI, à chaque livraison | E01 |
 
-Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour atteindre plus vite un nombre de cibles qui permet de juger.
+Chaque cible annoncée compte pour une (Must, Must + Should, jusqu'à Haute…), pour atteindre plus vite un nombre de cibles qui permet de juger.
 
 **Contre-mesures**
 - Pessimisme excessif, qui fausse OKR-1 : la part des cibles livrées avant le P50 reste entre 35 % et 65 %. Un P85 trop large tient toujours, mais n'aide personne.
@@ -63,7 +63,7 @@ Chaque cible annoncée compte pour une (MVP, Must, Must + Should…), pour attei
 ## Scope and non-goals
 
 **Dans cette livraison**
-- Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, MVP ou note), cible, historique de vélocité, échéance.
+- Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, Prio Jira ou Prio Points), cible, historique de vélocité, échéance.
 - Simulation Monte Carlo et loi de Gauss, côte à côte.
 - Run (début et fin de projet) et US de feedback des sprint reviews, dans Monte Carlo.
 - Évolution de l'équipe (arrivées, départs, goulot, montée en compétence), dans Monte Carlo.
@@ -101,9 +101,9 @@ Règles tenues ou non, héritées par tous les epics.
 | Notion | Ce que c'est | Où elle vit |
 |---|---|---|
 | **Prévision** | L'ensemble des saisies, des réglages et de la graine aléatoire. On l'exporte et on la réimporte. | Navigateur, fichier JSON |
-| **US** | Titre, points, priorité. | Prévision |
-| **Technique de priorisation** | MoSCoW, MVP ou note de 1 à 100. | Prévision |
-| **Cible livrée** | Les US qu'on veut livrer : par exemple Must + Should, le MVP, ou les notes 1 à 10. | Prévision |
+| **US** | Titre, points (0 ou plus), priorité. | Prévision |
+| **Technique de priorisation** | MoSCoW, Prio Jira (Critique, Haute, Moyenne, Faible, Mineure) ou Prio Points (note de 1 à 100, l'ancienne « Note »). MVP est retiré : un ancien fichier en MVP s'ouvre en MoSCoW (« Oui » → Must, « Non » → Won't). | Prévision |
+| **Cible livrée** | Les US qu'on veut livrer : par exemple Must + Should, jusqu'à Haute en Prio Jira, ou les notes 1 à 10 en Prio Points. En MoSCoW et en Prio Jira, les cibles sont cumulées. | Prévision |
 | **Historique de vélocité** | Points livrés par sprint, au moins trois sprints. | Prévision |
 | **Échéance** | Nombre de sprints disponibles. | Prévision |
 | **Aléas** | Le run (début et fin de projet) et les US de feedback des sprint reviews. | Prévision |
@@ -136,12 +136,12 @@ flowchart LR
 
 ## Journeys
 
-**UJ-1 — Annoncer la date du MVP.** Le PO d'une équipe prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.
+**UJ-1 — Annoncer la date des Must.** Le PO d'une équipe prépare une revue de programme. Il en repart avec un PDF à envoyer à la direction de programme.
 
 | Étape | Epic |
 |---|---|
 | Coller le backlog depuis Excel, ou importer un fichier CSV ou un export Jira | E01, E06 |
-| Choisir la technique de priorisation et la cible livrée (le MVP) | E01 |
+| Choisir la technique de priorisation et la cible livrée (par exemple les Must) | E01 |
 | Saisir l'historique de vélocité et l'échéance | E01 |
 | Ajouter le run et les US de feedback attendues | E03 |
 | Indiquer un changement d'équipe s'il y en a un | E04 |
@@ -177,17 +177,17 @@ flowchart LR
 
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
-| CAP-1 | **Backlog et cible livrée** | E01, E06 | OKR-3, OKR-4 |
-| CAP-2 | **Simulation Monte Carlo** | E01, E03, E04 | OKR-1, OKR-2, OKR-5 |
-| CAP-3 | **Référence Gauss** | E02 | OKR-4 |
-| CAP-4 | **Aléas (run et feedback)** | E03 | OKR-1, OKR-2, OKR-4 |
+| CAP-1 | **Backlog et cible livrée** | E01, E06, E08 | OKR-3, OKR-4 |
+| CAP-2 | **Simulation Monte Carlo** | E01, E03, E04, E08 | OKR-1, OKR-2, OKR-5 |
+| CAP-3 | **Référence Gauss** | E02, E08 | OKR-4 |
+| CAP-4 | **Aléas (run et feedback)** | E03, E08 | OKR-1, OKR-2, OKR-4 |
 | CAP-5 | **Évolution de l'équipe** | E04 | OKR-1, OKR-2, OKR-4 |
 | CAP-6 | **Export, réimport et traçabilité** | E05 | OKR-1, OKR-3 |
 | CAP-7 | **Suivi en cours de projet** | E07 | OKR-2, OKR-3 |
 
 ## Epic map
 
-Ordre de livraison : E01, E05, E03, E02, E04, E06, E07. E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. Les epics dont le PO est le moins sûr sont E03 et E04 (OQ-6).
+Ordre de livraison : E01, E05, E03, E02, E08, E04, E06, E07. E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. E08 reprend les retours du PO du 2026-12-12 sur l'outil livré et passe avant E04, E06 et E07. Les epics dont le PO est le moins sûr sont E03 et E04 (OQ-6).
 
 ### E01: Première prévision
 - CAP-1, CAP-2. Le PO colle son backlog depuis Excel, choisit la technique de priorisation et la cible livrée, saisit vélocité et échéance.
@@ -226,7 +226,7 @@ Saved for this epic:
 - Fait bouger OKR-3. Dépend de E01.
 
 Saved for this epic:
-- La priorité Jira n'est ni MoSCoW ni une note : il faut une correspondance.
+- Prio Jira est une technique à part depuis le 2026-12-12 (E08) : l'import reprend les priorités Jira telles quelles ; une correspondance avec MoSCoW reste à trancher (OQ-5).
 
 ### E07: Affiner une prévision en cours de projet
 - CAP-7. À partir d'un JSON réimporté, marquer les US réalisées, ajouter la vélocité des sprints finis, relancer et comparer à la prévision initiale.
@@ -236,6 +236,11 @@ Saved for this epic:
 Saved for this epic:
 - L'historique de vélocité garde tous les sprints, anciens et nouveaux.
 
+### E08: Retours du PO
+- CAP-1, CAP-2, CAP-3, CAP-4. Les retours du PO du 2026-12-12, après E03 : priorisation en MoSCoW, Prio Jira ou Prio Points (MVP retiré), US à 0 point, chances arrondies vers le bas pour s'accorder au P85, échéance plus visible sur le graphique, une seule jauge pour le run.
+- Vérifiable : un backlog collé en Prio Jira donne cinq cibles cumulées, comparées à l'écran et dans le PDF ; un ancien JSON en MVP s'ouvre en MoSCoW avec les mêmes P50, P85 et probabilités.
+- Fait bouger OKR-4. Dépend de E03 ; passe avant E04, E06 et E07 (choix du PO du 2026-12-12).
+
 ## Deferred decisions and risks
 
 | ID | Décision ou question | Qui tranche | Pour quand |
@@ -244,7 +249,7 @@ Saved for this epic:
 | **OQ-2 — Hébergement** | Où et comment le site est hébergé (Render, comme planning-poker ?). | Winston (architecte) | Avant la première mise en service |
 | **OQ-3 — Format JSON** | Structure et numéro de version du fichier JSON, et versions antérieures à convertir (INV-9). | E05, avec l'architecte | Avant E05 |
 | **OQ-4 — Mise en page du PDF** | Ce que le PDF montre, et comment, selon la charte OVIA. | E05, avec Sally (UX) | Avant E05 |
-| **OQ-5 — Priorité Jira** | Correspondance entre la priorité Jira et MoSCoW, MVP ou note. | E06 | Avant E06 |
+| **OQ-5 — Priorité Jira** | Prio Jira est une technique à part depuis le 2026-12-12 (E08). Faut-il en plus une correspondance entre la priorité Jira et MoSCoW ou Prio Points, à l'import d'un export Jira ? | E06 | Avant E06 |
 | **OQ-6 — Valeur de E03 et E04** | Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ? | Le PO | Avant E03, puis avant E04 |
 
 **Risques**
