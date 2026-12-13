@@ -9,6 +9,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 companions: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md]
 after: [epic-run-et-sprint-reviews]
 refined: true
+status: done
 risk: high
 ---
 
@@ -105,7 +106,11 @@ Graphique et run
 - Decision: 2026-12-12 — une seule jauge du run, poignées Début et Fin, qui peuvent se croiser (run qui baisse, comme aujourd'hui). Choix du PO.
 - Decision: 2026-12-12 — découpe en trois stories : S1 (techniques, la plus risquée : format v4), puis S2 (même couloir : validation du backlog), S3 en parallèle (graphique et carte vélocité). Pas de passage par Sally : DESIGN.md et la charte suffisent. Choix du PO.
 - Decision: 2026-12-12 — cet epic passe avant les epics E04, E06 et E07. Choix du PO.
-- Source conflict: le PRD (Shared nouns and seams, « Technique de priorisation », UJ-1 « Annoncer la date du MVP ») et E01-REQ-09 à 11 citent MVP et Note ; le PO les remplace par Prio Jira et Prio Points le 2026-12-12. Mise à jour du PRD à faire par John (`bmad-agent-pm`). Résolu le 2026-12-13 : PRD 1.7.0 (PR #32) et E01-REQ-09 à 12 réécrites.
-- Source conflict: E01-REQ-03 refuse les points non positifs ; E08-REQ-15 accepte 0 point (décision du PO du 2026-12-12). Résolu le 2026-12-13 : E01-REQ-03 réécrite (points négatifs seulement).
+- Source conflict: le PRD (Shared nouns and seams, « Technique de priorisation », UJ-1 « Annoncer la date du MVP ») et E01-REQ-09 à 11 citent MVP et Note ; le PO les remplace par Prio Jira et Prio Points le 2026-12-12. Mise à jour du PRD à faire par John (`bmad-agent-pm`).
+- Source conflict: E01-REQ-03 refuse les points non positifs ; E08-REQ-15 accepte 0 point (décision du PO du 2026-12-12).
 - Assumption: une US à 0 point compte comme une US dans la part de la cible qui sert au feedback (E03).
 - Assumption: une cible à 0 point affiche un message comme une cible vide, sans prévision.
+- Decision: 2026-12-13 — trait de l'échéance validé sur l'écran par le PO (E08-REQ-18).
+- Decision: 2026-12-13 — Source conflict sur le PRD résolu : le PRD 1.7.0 (PR #32) cite MoSCoW, Prio Jira et Prio Points, les US à 0 point et E08 dans l'Epic map.
+- Decision: 2026-12-13 — Source conflicts sur E01 résolus : E01-REQ-03 (points négatifs seulement), 09, 11 et 12 (MoSCoW, Prio Jira, Prio Points) réécrites (PR #34).
+- Decision: 2026-12-13 — epic clos à la demande du PO, sans rétrospective. Stories 8.1, 8.2 et 8.3 fusionnées (PR #29, #30, #31), CI verte ; Done when vérifié par leurs tests et par la validation du PO.
