@@ -1199,6 +1199,13 @@ describe('ForecastStore et ForecastService', () => {
       expect(bestOfFiveWithHazards(30, 60, 3, ONE_MORE_DEVELOPER)).toBeLessThanOrEqual(1500);
       expect(service.forecast().team).toMatchObject(ONE_MORE_DEVELOPER);
     }, 15_000);
+
+    // Cas le plus lent de l'équipe : plus aucun testeur, capacité au plancher de 5 %, presque tous
+    // les tirages vont jusqu'au plafond de 200 sprints, avec un tirage de plus par sprint.
+    it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum et plus aucun testeur, technique Note et cinq cibles, ajouts compris (E04-REQ-20)', () => {
+      expect(bestOfFiveWithHazards(30, 60, 3, { testersAfter: 0 })).toBeLessThanOrEqual(1500);
+      expect(service.forecast().team).toMatchObject({ testersBefore: 1, testersAfter: 0 });
+    }, 15_000);
   });
 
   describe('composition de l’équipe (E04)', () => {

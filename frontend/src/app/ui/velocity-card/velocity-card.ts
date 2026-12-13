@@ -100,13 +100,16 @@ const BOTTLENECK_OPTIONS: readonly { readonly value: string; readonly label: str
   { value: 'developers', label: 'Les développeurs : les testeurs avaient de la marge' },
 ];
 
+/** Nombre décimal écrit simplement : chiffres, puis une partie décimale après « , » ou « . ». */
+const PLAIN_DECIMAL = /^\d+(?:[.,]\d+)?$/;
+
 /**
- * Effectif saisi : un nombre, virgule décimale acceptée ; `NaN` pour un champ vide, que
- * `teamFieldError` refuse comme tout ce qui n'est pas un entier.
+ * Effectif saisi : un nombre décimal simple (« 2,5 » est lu, puis refusé comme non entier) ; `NaN`
+ * pour tout autre texte (vide, « 0x5 », « 1e1 », « +5 », « 1,000,0 »), que `teamFieldError` refuse.
  */
 function readTeamCount(text: string): number {
   const trimmed = text.trim();
-  return trimmed === '' ? Number.NaN : Number(trimmed.replace(',', '.'));
+  return PLAIN_DECIMAL.test(trimmed) ? Number(trimmed.replace(',', '.')) : Number.NaN;
 }
 
 /**
@@ -288,12 +291,16 @@ export class VelocityCard {
    * Effectif : enregistré s'il est valide, quand on quitte le champ ; sinon gardé tel que tapé,
    * en rouge avec sa raison, et Monte Carlo garde la dernière équipe valide (E04-REQ-02).
    */
-  protected onTeamCountChange(field: TeamCountField, text: string): void {
+  protected onTeamCountChange(field: TeamCountField, input: HTMLInputElement): void {
+    const text = input.value;
     const value = readTeamCount(text);
     if (teamFieldError(field, value) !== null) {
       this.teamDrafts.set({ ...this.teamDrafts(), [field]: text });
       return;
     }
+    // Le champ montre la valeur enregistrée (« 04 » devient « 4 ») : `[value]` ne le réécrit pas
+    // quand la valeur enregistrée ne change pas.
+    input.value = String(value);
     const others = { ...this.teamDrafts() };
     delete others[field];
     this.teamDrafts.set(others);

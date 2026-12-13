@@ -165,6 +165,17 @@ test('E04-REQ-02 : une saisie hors bornes est montrée en rouge avec sa raison, 
   await expect(teamInput(page, 'developersBefore')).not.toHaveAttribute('aria-invalid');
   await expect(teamError(page, 'testersBefore')).toBeVisible();
 
+  // Un nombre écrit autrement qu'en décimal simple est refusé, pas lu par `Number`.
+  await typeTeam(page, 'developersAfter', '0x5');
+  await expect(teamError(page, 'developersAfter')).toHaveText(
+    'Les développeurs à venir doivent être un nombre entier de 0 à 30.',
+  );
+  expect(await shownFigures(page)).toEqual(withTeam);
+  // Une saisie valide égale à la valeur enregistrée revient écrite comme elle (« 04 » → « 4 »).
+  await typeTeam(page, 'developersAfter', ' 05');
+  await expect(teamError(page, 'developersAfter')).toHaveCount(0);
+  await expect(teamInput(page, 'developersAfter')).toHaveValue('5');
+
   // « Nouvelle prévision » oublie les saisies refusées.
   await erase(page);
   for (const field of FIELDS) {

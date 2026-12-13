@@ -3,7 +3,7 @@ title: "Le PO indique un changement d'équipe et la prévision en tient compte"
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: in-review
+status: built
 baseline_revision: 'f5d80d7a8255bf8157a7184778d10186427e6a40'
 route: full
 route_source: auto
@@ -100,10 +100,20 @@ context:
 - `simulationInputsFor` et `hazardVariantInputsFor` prennent l'équipe en dernier paramètre, `null` par défaut : les specs de `ui/export-pdf/*` restent inchangées.
 - `valide-v4-jira.json` : chiffres relevés sur le code d'avant la story, gardés dans `contract-examples.spec.ts`.
 - Mesure sur le build de production (Chromium) : Prio Points, 40 US, run 30 → 60 %, feedback 3, +1 dév : environ 215 ms par recalcul.
+- Correctifs de la revue : effectifs lus en décimal simple (`PLAIN_DECIMAL`), champ réécrit à la valeur enregistrée après une saisie valide ; test de perf « plus aucun testeur », run et feedback au maximum (mesuré 523 ms, seuil 1 500).
 
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (lentille quick) — high 0, medium 1, low 1, false 0, maybe-false 0.
+
+| Verdict | Route | Constat | Preuve / action |
+|---|---|---|---|
+| medium | patch | Les effectifs lus par `Number()` acceptent « 0x5 », « 1e1 », « +5 » ; une saisie valide égale à la valeur enregistrée (« 04 », « 4,0 ») reste affichée telle quelle | Vrai : `readTeamCount` (`velocity-card.ts`) et `[value]` inchangé, donc le champ montre « 0x4 » sans rouge pendant que Monte Carlo prend 4 (INV-11). Patch : lecture décimale stricte, champ réécrit à la valeur enregistrée, contrôle Playwright. |
+| low | patch | Le cas le plus lent (plus aucun testeur, capacité au plancher, tirages jusqu'à 200 sprints) n'est pas chronométré par la CI | Vrai, mais sous les seuils : mesuré à 523 ms run et feedback au maximum (seuil 1 500), 426 ms dans le cas réaliste (seuil 500). Patch : un test de perf de plus, au maximum, ≤ 1 500 ms. |
+
+Hors constat : au premier passage complet, `mise-en-page.spec.ts` (1160 × 630, run et feedback réglés) a débordé de 11 px une fois ; seul, 84 passages sur 84, puis 143 sur 143 en suite complète. Les styles ajoutés ne visent que le bloc de l'équipe.
 
 ## Design Notes
 

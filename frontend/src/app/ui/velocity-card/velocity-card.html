@@ -171,7 +171,7 @@
             [class.field-invalid]="state.error !== null"
             [attr.aria-invalid]="state.error !== null ? true : null"
             [attr.aria-describedby]="state.error !== null ? 'team-' + input.field + '-error' : null"
-            (change)="onTeamCountChange(input.field, teamInput.value)"
+            (change)="onTeamCountChange(input.field, teamInput)"
           />
           @if (state.error !== null) {
             <p
