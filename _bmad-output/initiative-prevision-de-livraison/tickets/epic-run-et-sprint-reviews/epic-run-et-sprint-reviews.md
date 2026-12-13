@@ -7,7 +7,7 @@ okrs: [OKR-1, OKR-2, OKR-4, OKR-5]
 invariants: [INV-1, INV-2, INV-3, INV-4, INV-6, INV-7, INV-8, INV-10]
 sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livraison/prd-prevision-de-livraison.md]
 companions: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md]
-after: [epic-premiere-prevision]
+after: [epic-premiere-prevision, epic-export-reimport]
 refined: true
 status: done
 risk: medium
@@ -116,3 +116,4 @@ Vérification
 - Assumption: l'emplacement et le texte des ajouts (sous la carte Monte Carlo, une phrase) se décident à la construction de S2 selon EXPERIENCE.md ; pas de passage par Sally.
 - Decision: 2026-12-11 — stories 1 et 2 approuvées par le PO, avec les précisions ajoutées au détail (réglages gardés au rechargement, JSON hors bornes refusé, chiffres inchangés à zéro ; P85 sans aléas affiché, plafond de 200 sprints). Story 1 à risque élevé, story 2 à risque moyen.
 - Decision: 2026-12-12 — epic clos à la demande du PO, sans rétrospective. Stories 3.1 et 3.2 fusionnées (PR #25 et #26). Done when vérifié sur le code fusionné : Monte Carlo s'écarte de Gauss avec run ou feedback (tests de forecast-calculation et e2e run-feedback), seuils exp(-λ) précalculés comparés à Math.exp (model-parameters.spec), ajouts au P85 à l'écran (e2e E03-REQ-14 à 18), aller-retour JSON v3 et ouverture d'un JSON v2 à zéro (e2e E03-REQ-23).
+- Decision: 2026-12-13 — dépendance à epic-export-reimport (E05) déclarée au niveau de l'epic : la story 3.1 l'attendait déjà (format JSON v2 converti en v3, PDF). Rangement du board, sans effet sur le livré.
