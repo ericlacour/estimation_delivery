@@ -44,7 +44,7 @@ Le PO d'une équipe remplace le calcul de l'Excel par une prévision Monte Carlo
 Saisie du backlog
 - **E01-REQ-01 — Collage depuis Excel :** QUAND le PO colle des lignes séparées par tabulations ou « ; », l'outil doit créer une US par ligne, avec titre, points et priorité.
 - **E01-REQ-02 — Ligne d'en-tête :** SI la première ligne collée porte des points non numériques, ALORS l'outil doit l'ignorer sans message.
-- **E01-REQ-03 — Ligne invalide :** SI une US a des points non positifs ou une priorité non reconnue, ALORS l'outil doit marquer la case en rouge avec le numéro de l'US et la raison.
+- **E01-REQ-03 — Ligne invalide :** SI une US a des points négatifs ou une priorité non reconnue, ALORS l'outil doit marquer la case en rouge avec le numéro de l'US et la raison.
 - **E01-REQ-04 — Calcul partiel annoncé :** SI des US ou des sprints sont ignorés, ALORS la colonne de prévision doit annoncer leur nombre au-dessus du résultat.
 - **E01-REQ-05 — Tableau éditable :** QUAND le PO quitte une case modifiée du tableau, l'outil doit recalculer la prévision avec la nouvelle valeur.
 - **E01-REQ-06 — Ajout d'une US :** QUAND le PO clique « + Ajouter une US », l'outil doit ajouter une ligne vide en bas et y placer le curseur.
@@ -52,10 +52,10 @@ Saisie du backlog
 - **E01-REQ-08 — Collage en plus ou à la place :** QUAND le PO colle de nouvelles lignes, l'outil doit les ajouter à la fin ou remplacer le backlog, selon son choix.
 
 Technique et cible
-- **E01-REQ-09 — Technique de priorisation :** QUAND le PO choisit MoSCoW, MVP ou Note 1 à 100, l'outil doit proposer les cibles de cette technique.
+- **E01-REQ-09 — Technique de priorisation :** QUAND le PO choisit MoSCoW, Prio Jira ou Prio Points, l'outil doit proposer les cibles de cette technique.
 - **E01-REQ-10 — Cible MoSCoW :** L'outil doit proposer les Must, Must + Should, Must + Should + Could et tout le backlog.
-- **E01-REQ-11 — Cible MVP :** L'outil doit proposer le MVP et tout le backlog.
-- **E01-REQ-12 — Cible Note :** L'outil doit proposer les notes de 1 à N, avec N réglable de 1 à 100, et tout le backlog.
+- **E01-REQ-11 — Cible Prio Jira :** L'outil doit proposer cinq cibles cumulées : Critique, jusqu'à Haute, jusqu'à Moyenne, jusqu'à Faible et tout le backlog.
+- **E01-REQ-12 — Cible Prio Points :** L'outil doit proposer les notes de 1 à N, avec N réglable de 1 à 100, et tout le backlog.
 - **E01-REQ-13 — Résumé de la cible :** QUAND le PO choisit une cible, l'outil doit afficher son total de points, son nombre d'US et sa part du backlog.
 
 Vélocité et échéance
@@ -131,3 +131,4 @@ Mise en service
 - Decision: 2026-12-09 — E01-REQ-31 réécrite selon le livré (action A5 de la [rétrospective](epic-premiere-prevision-retrospective.md)) : Render construit le site lui-même, après le passage de la CI de `main`, et seulement quand la fusion modifie `frontend/`. Vérifié par la PR 11 (redéployée seule) et la PR 9 (hors `frontend/`, non redéployée). La story 1.3, terminée, n'est pas modifiée.
 - Parked: OKR-1 et OKR-2 — mesurables seulement avec l'export JSON ; propriétaire epic-export-reimport (E05).
 - Decision: 2026-12-09 — epic clos à la demande du PO. Contrôle de clôture : les trois stories sont terminées, `trace` est propre (32 exigences couvertes), et les six critères « Done when » sont tenus d'après le verdict « accepté avec réserves » de la [rétrospective](epic-premiere-prevision-retrospective.md). Les actions A1 à A6 sont faites. Restent hors de cet epic : la construction de l'image OpenShift en CI (reste de A7) et l'étiquette « plus de 200 » de l'histogramme, toutes deux dans `_bmad-output/deferred-work.md` ; D1 (E06), D2 (E05), D3 (repris par E02-REQ-18 à 22) et D4 (découpage du service `forecast`, encore à décider).
+- Decision: 2026-12-13 — E01-REQ-03, 09, 11 et 12 réécrites selon les décisions du PO du 2026-12-12, livrées par [E08 « Retours du PO »](../epic-retours-du-po/epic-retours-du-po.md) et reprises dans le PRD 1.7.0 : une US peut valoir 0 point (E08-REQ-15) ; MoSCoW, Prio Jira et Prio Points remplacent MVP et Note (E08-REQ-01, 05, 07) ; un ancien fichier en MVP s'ouvre en MoSCoW (E08-REQ-09 à 11). Identifiants gardés. Les stories 1.1 et 1.2, terminées, ne sont pas modifiées.
