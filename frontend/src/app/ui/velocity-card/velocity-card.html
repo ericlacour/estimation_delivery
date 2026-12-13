@@ -141,50 +141,117 @@
     Part de la capacité prise par les correctifs et le support, du départ à la fin du projet.
   </p>
   @for (slider of hazardSliders(); track slider.id) {
-    <div class="deadline-heading">
-      <label class="field-label" [for]="slider.id">{{ slider.label }}</label>
-      <b [attr.data-testid]="slider.id + '-value'">{{ slider.text }}</b>
-    </div>
-    <div class="deadline-row">
-      <button
-        type="button"
-        class="step-button"
-        [attr.aria-label]="slider.lessLabel"
-        [disabled]="slider.value <= 0"
-        (click)="stepHazard(slider, -1)"
-      >
-        −
-      </button>
-      <input
-        #hazardInput
-        type="range"
-        min="0"
-        [id]="slider.id"
-        [step]="slider.step"
-        [max]="slider.max"
-        [value]="slider.value"
-        [attr.aria-valuetext]="slider.valueText"
-        [attr.aria-describedby]="slider.describedBy"
-        [style.--fill]="slider.fill"
-        (input)="onHazardInput(slider, hazardInput.value)"
-      />
-      <button
-        type="button"
-        class="step-button"
-        [attr.aria-label]="slider.moreLabel"
-        [disabled]="slider.value >= slider.max"
-        (click)="stepHazard(slider, 1)"
-      >
-        +
-      </button>
-    </div>
-    <div class="ticks" aria-hidden="true">
-      @for (tick of slider.ticks; track tick.value) {
-        <span [style.left]="tick.left">{{ tick.value }}</span>
+    <ng-container *ngTemplateOutlet="sliderTemplate; context: { $implicit: slider }" />
+  }
+
+  <h3 class="hazards-title" id="team-title" data-testid="team-title">
+    Composition de l'équipe <span class="field-label-note">· Monte Carlo seulement</span>
+  </h3>
+  <!-- Quatre effectifs (E04-REQ-01, 02) : un texte refusé reste dans le champ, en rouge avec sa
+       raison, et Monte Carlo garde la dernière équipe valide. -->
+  @let teamStates = teamInputs();
+  <div class="team-grid" role="group" aria-labelledby="team-title" data-testid="team-grid">
+    <span aria-hidden="true"></span>
+    <span class="team-heading" aria-hidden="true">Développeurs</span>
+    <span class="team-heading" aria-hidden="true">Testeurs</span>
+    @for (row of teamRows; track row.label) {
+      <span class="team-row-label" aria-hidden="true">{{ row.label }}</span>
+      @for (input of row.inputs; track input.field) {
+        @let state = teamStates[input.field];
+        <div class="team-cell">
+          <input
+            #teamInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [id]="'team-' + input.field"
+            [attr.data-testid]="'team-' + input.field"
+            [attr.aria-label]="input.label"
+            [value]="state.text"
+            [class.field-invalid]="state.error !== null"
+            [attr.aria-invalid]="state.error !== null ? true : null"
+            [attr.aria-describedby]="state.error !== null ? 'team-' + input.field + '-error' : null"
+            (change)="onTeamCountChange(input.field, teamInput.value)"
+          />
+          @if (state.error !== null) {
+            <p
+              class="field-error"
+              role="alert"
+              [id]="'team-' + input.field + '-error'"
+              [attr.data-testid]="'team-' + input.field + '-error'"
+            >
+              {{ state.error }}
+            </p>
+          }
+        </div>
       }
-    </div>
-    @if (slider.hint !== null) {
-      <p class="hint hazard-hint" [id]="slider.id + '-hint'">{{ slider.hint }}</p>
     }
+  </div>
+  <label class="field-label" for="team-bottleneck">Qui était le goulot ?</label>
+  <select
+    #bottleneckSelect
+    id="team-bottleneck"
+    (change)="onBottleneckChange(bottleneckSelect.value)"
+  >
+    @for (option of bottleneckOptions; track option.value) {
+      <option [value]="option.value" [selected]="option.value === team().bottleneck">
+        {{ option.label }}
+      </option>
+    }
+  </select>
+  <ng-container *ngTemplateOutlet="sliderTemplate; context: { $implicit: teamSprintSlider() }" />
+  @if (withoutTesters()) {
+    <p class="hint team-warning" data-testid="team-without-testers">
+      Sans testeur, la capacité s'effondre : les développeurs devront tester eux-mêmes.
+    </p>
   }
 </section>
+
+<!-- Curseur réglé comme l'échéance : glissement, boutons − et +, flèches du clavier. -->
+<ng-template #sliderTemplate let-slider>
+  <div class="deadline-heading">
+    <label class="field-label" [for]="slider.id">{{ slider.label }}</label>
+    <b [attr.data-testid]="slider.id + '-value'">{{ slider.text }}</b>
+  </div>
+  <div class="deadline-row">
+    <button
+      type="button"
+      class="step-button"
+      [attr.aria-label]="slider.lessLabel"
+      [disabled]="slider.value <= slider.min"
+      (click)="stepHazard(slider, -1)"
+    >
+      −
+    </button>
+    <input
+      #hazardInput
+      type="range"
+      [id]="slider.id"
+      [min]="slider.min"
+      [step]="slider.step"
+      [max]="slider.max"
+      [value]="slider.value"
+      [attr.aria-valuetext]="slider.valueText"
+      [attr.aria-describedby]="slider.describedBy"
+      [style.--fill]="slider.fill"
+      (input)="onHazardInput(slider, hazardInput.value)"
+    />
+    <button
+      type="button"
+      class="step-button"
+      [attr.aria-label]="slider.moreLabel"
+      [disabled]="slider.value >= slider.max"
+      (click)="stepHazard(slider, 1)"
+    >
+      +
+    </button>
+  </div>
+  <div class="ticks" aria-hidden="true">
+    @for (tick of slider.ticks; track tick.value) {
+      <span [style.left]="tick.left">{{ tick.value }}</span>
+    }
+  </div>
+  @if (slider.hint !== null) {
+    <p class="hint hazard-hint" [id]="slider.id + '-hint'">{{ slider.hint }}</p>
+  }
+</ng-template>

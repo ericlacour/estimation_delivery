@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import {
@@ -10,6 +11,12 @@ import {
   RUN_END_MAX,
   RUN_START_MAX,
   RUN_STEP,
+  TEAM_CHANGE_SPRINT_MAX,
+  TEAM_CHANGE_SPRINT_MIN,
+  TeamComposition,
+  TeamCountField,
+  isBottleneck,
+  teamFieldError,
 } from '../../model';
 import { formatFeedback, formatNumber, formatRunPercent, formatSprints, spellOut } from '../format';
 
@@ -19,7 +26,10 @@ interface Tick {
   readonly left: string;
 }
 
-/** Un curseur du feedback (E03-REQ-03, 04), réglé comme l'échéance. */
+/**
+ * Un curseur réglé comme l'échéance : le feedback (E03-REQ-03, 04) et le sprint du changement
+ * d'équipe (E04-REQ-04).
+ */
 interface HazardSlider {
   readonly id: string;
   readonly label: string;
@@ -27,6 +37,7 @@ interface HazardSlider {
   readonly hint: string | null;
   /** Id de l'aide qui décrit le curseur (`aria-describedby`). */
   readonly describedBy: string;
+  readonly min: number;
   readonly max: number;
   readonly step: number;
   readonly value: number;
@@ -51,10 +62,61 @@ function ticksFor(values: readonly number[], min: number, max: number): Tick[] {
   }));
 }
 
-/** Carte 3 : historique de vélocité, curseur d'échéance, puis jauge du run et feedback (E03, E08). */
+/** Un champ d'effectif de l'équipe (E04-REQ-01, 02). */
+interface TeamCountInput {
+  readonly field: TeamCountField;
+  /** Libellé complet, lu par un lecteur d'écran. */
+  readonly label: string;
+}
+
+/** Une ligne de la grille de l'équipe : pendant l'historique, puis à venir. */
+interface TeamRow {
+  readonly label: string;
+  readonly inputs: readonly TeamCountInput[];
+}
+
+/** Grille 2 × 2 des effectifs, dans l'ordre de lecture. */
+const TEAM_ROWS: readonly TeamRow[] = [
+  {
+    label: "Pendant l'historique",
+    inputs: [
+      { field: 'developersBefore', label: "Développeurs pendant l'historique" },
+      { field: 'testersBefore', label: "Testeurs pendant l'historique" },
+    ],
+  },
+  {
+    label: 'À venir',
+    inputs: [
+      { field: 'developersAfter', label: 'Développeurs à venir' },
+      { field: 'testersAfter', label: 'Testeurs à venir' },
+    ],
+  },
+];
+
+/** Goulot de l'historique, avec son explication (E04-REQ-03), comme l'ébauche. */
+const BOTTLENECK_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: 'balanced', label: "Équilibré : aucun rôle n'attendait l'autre" },
+  { value: 'testers', label: "Les testeurs : des US attendaient d'être testées" },
+  { value: 'developers', label: 'Les développeurs : les testeurs avaient de la marge' },
+];
+
+/**
+ * Effectif saisi : un nombre, virgule décimale acceptée ; `NaN` pour un champ vide, que
+ * `teamFieldError` refuse comme tout ce qui n'est pas un entier.
+ */
+function readTeamCount(text: string): number {
+  const trimmed = text.trim();
+  return trimmed === '' ? Number.NaN : Number(trimmed.replace(',', '.'));
+}
+
+/**
+ * Carte 3 : historique de vélocité, curseur d'échéance, jauge du run et feedback (E03, E08), puis
+ * composition de l'équipe (E04).
+ */
 @Component({
   selector: 'app-velocity-card',
   templateUrl: './velocity-card.html',
+  imports: [NgTemplateOutlet],
 })
 export class VelocityCard {
   private readonly service = inject(ForecastService);
@@ -141,12 +203,13 @@ export class VelocityCard {
         label: 'US de feedback par sprint review',
         hint: 'Nouvelles US en moyenne par sprint review.',
         describedBy: 'feedback-hint',
+        min: 0,
         max: FEEDBACK_MAX,
         step: FEEDBACK_STEP,
         value: feedbackPerReview,
         text: formatFeedback(feedbackPerReview),
         valueText: `${formatFeedback(feedbackPerReview)} de feedback par sprint review`,
-        fill: fill(feedbackPerReview, FEEDBACK_MAX),
+        fill: fill(feedbackPerReview, 0, FEEDBACK_MAX),
         lessLabel: `${formatNumber(FEEDBACK_STEP)} US de feedback en moins`,
         moreLabel: `${formatNumber(FEEDBACK_STEP)} US de feedback en plus`,
         ticks: this.feedbackTicks,
@@ -154,6 +217,94 @@ export class VelocityCard {
       },
     ];
   });
+
+  protected readonly teamRows = TEAM_ROWS;
+  protected readonly bottleneckOptions = BOTTLENECK_OPTIONS;
+  private readonly teamSprintTicks = ticksFor(
+    [1, 3, 6, 9, 12],
+    TEAM_CHANGE_SPRINT_MIN,
+    TEAM_CHANGE_SPRINT_MAX,
+  );
+
+  /** Équipe enregistrée : la dernière équipe valide, celle de Monte Carlo. */
+  protected readonly team = computed(() => this.service.forecast().team);
+
+  /**
+   * Effectifs refusés, gardés tels que tapés jusqu'à leur correction (E04-REQ-02, INV-11) ; oubliés
+   * quand une Prévision entière est chargée (« Effacer », exemple, réimport).
+   */
+  private readonly teamDrafts = linkedSignal<number, Partial<Record<TeamCountField, string>>>({
+    source: () => this.service.loads(),
+    computation: () => ({}),
+  });
+
+  /** Texte et raison du refus de chaque champ d'effectif. */
+  protected readonly teamInputs = computed(() => {
+    const team = this.team();
+    const drafts = this.teamDrafts();
+    const states = {} as Record<TeamCountField, { text: string; error: string | null }>;
+    for (const row of TEAM_ROWS) {
+      for (const { field } of row.inputs) {
+        const draft = drafts[field];
+        const reason = draft === undefined ? null : teamFieldError(field, readTeamCount(draft));
+        states[field] = {
+          text: draft ?? String(team[field]),
+          error: reason === null ? null : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
+        };
+      }
+    }
+    return states;
+  });
+
+  /** L'équipe avait des testeurs et n'en a plus (E04-REQ-12). */
+  protected readonly withoutTesters = computed(() => {
+    const { testersBefore, testersAfter } = this.team();
+    return testersBefore > 0 && testersAfter === 0;
+  });
+
+  /** Curseur du sprint du changement, de 1 à 12, réglé comme l'échéance (E04-REQ-04). */
+  protected readonly teamSprintSlider = computed((): HazardSlider => {
+    const { changeSprint } = this.team();
+    return {
+      id: 'team-change-sprint',
+      label: 'Nouvelle équipe à partir du sprint n°',
+      hint: 'Le sprint 1 est le premier sprint à venir.',
+      describedBy: 'team-change-sprint-hint',
+      min: TEAM_CHANGE_SPRINT_MIN,
+      max: TEAM_CHANGE_SPRINT_MAX,
+      step: 1,
+      value: changeSprint,
+      text: String(changeSprint),
+      valueText: `Nouvelle équipe à partir du sprint ${changeSprint}`,
+      fill: fill(changeSprint, TEAM_CHANGE_SPRINT_MIN, TEAM_CHANGE_SPRINT_MAX),
+      lessLabel: 'Changement un sprint plus tôt',
+      moreLabel: 'Changement un sprint plus tard',
+      ticks: this.teamSprintTicks,
+      set: (value) => this.store.setTeam({ changeSprint: value }),
+    };
+  });
+
+  /**
+   * Effectif : enregistré s'il est valide, quand on quitte le champ ; sinon gardé tel que tapé,
+   * en rouge avec sa raison, et Monte Carlo garde la dernière équipe valide (E04-REQ-02).
+   */
+  protected onTeamCountChange(field: TeamCountField, text: string): void {
+    const value = readTeamCount(text);
+    if (teamFieldError(field, value) !== null) {
+      this.teamDrafts.set({ ...this.teamDrafts(), [field]: text });
+      return;
+    }
+    const others = { ...this.teamDrafts() };
+    delete others[field];
+    this.teamDrafts.set(others);
+    this.store.setTeam({ [field]: value } as Partial<TeamComposition>);
+  }
+
+  protected onBottleneckChange(value: string): void {
+    if (isBottleneck(value)) {
+      this.store.setTeam({ bottleneck: value });
+    }
+  }
 
   /**
    * Poignée Début : elle partage la piste de 0 à 60 % mais ne dépasse pas 30 % (E08-REQ-20).
@@ -196,7 +347,7 @@ export class VelocityCard {
   }
 }
 
-/** Part remplie de la piste d'un curseur qui part de 0. */
-function fill(value: number, max: number): string {
-  return `${(value / max) * 100}%`;
+/** Part remplie de la piste d'un curseur de `min` à `max`. */
+function fill(value: number, min: number, max: number): string {
+  return `${((value - min) / (max - min)) * 100}%`;
 }

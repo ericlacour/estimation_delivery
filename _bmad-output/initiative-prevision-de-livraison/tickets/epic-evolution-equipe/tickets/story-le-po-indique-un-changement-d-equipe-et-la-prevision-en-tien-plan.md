@@ -81,11 +81,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `model/*`, `contract/*` + specs -- paramètres, type, format v5, conversion, exemples, ADR -- socle commun.
-- [ ] `engine/team-capacity.ts`, `engine/monte-carlo.ts`, `engine/index.ts` + specs -- capacités et tirage d'incertitude -- E04-REQ-05, 07 à 11, 13, 14.
-- [ ] `forecast/forecast-calculation.ts`, `forecast.service.ts`, `forecast-store.ts` + specs -- câblage, clés, mutation ; tests E04-REQ-05, 14, 15, 16 et perf E04-REQ-20 (deux seuils, en réutilisant `bestOfFiveWithHazards` avec un paramètre d'équipe).
-- [ ] `ui/velocity-card/*`, `styles.css` si besoin -- bloc de l'équipe, erreurs, message sans testeur.
-- [ ] `frontend/e2e/equipe.spec.ts` (nouveau) + e2e existants qui lisent `schemaVersion` 4 -- premier lancement, saisies hors bornes, P85 qui baisse et Gauss fixe, comparaison = carte, aller-retour JSON v5, brouillon v4 converti, rechargement.
+- [x] `model/*`, `contract/*` + specs -- paramètres, type, format v5, conversion, exemples, ADR -- socle commun.
+- [x] `engine/team-capacity.ts`, `engine/monte-carlo.ts`, `engine/index.ts` + specs -- capacités et tirage d'incertitude -- E04-REQ-05, 07 à 11, 13, 14.
+- [x] `forecast/forecast-calculation.ts`, `forecast.service.ts`, `forecast-store.ts` + specs -- câblage, clés, mutation ; tests E04-REQ-05, 14, 15, 16 et perf E04-REQ-20 (deux seuils, en réutilisant `bestOfFiveWithHazards` avec un paramètre d'équipe).
+- [x] `ui/velocity-card/*`, `styles.css` si besoin -- bloc de l'équipe, erreurs, message sans testeur.
+- [x] `frontend/e2e/equipe.spec.ts` (nouveau) + e2e existants qui lisent `schemaVersion` 4 -- premier lancement, saisies hors bornes, P85 qui baisse et Gauss fixe, comparaison = carte, aller-retour JSON v5, brouillon v4 converti, rechargement.
 
 **Acceptance Criteria:**
 - E04-REQ-05: WHILE l'équipe à venir égale celle de l'historique, the system shall rendre exactement les chiffres Monte Carlo d'avant cette story, quels que soient le goulot et le sprint.
@@ -93,6 +93,13 @@ context:
 - E04-REQ-02: IF le PO saisit une valeur hors bornes, THEN the system shall garder la prévision de la dernière équipe valide.
 
 ## Implementation Notes
+
+- `teamChangeOf` (`forecast-calculation.ts`) ramène une équipe inchangée à `null` avant la clé des tirages : changer le goulot ou le sprint d'une équipe inchangée ne relance aucun tirage (E04-REQ-05).
+- Le moteur reçoit `MonteCarloTeam` (capacités de `teamCapacities`, sprint du changement, incertitudes) ; `teamCapacityAt` donne la capacité d'un sprint sans incertitude, pour les tests.
+- Les effectifs sont des champs texte (`inputmode="numeric"`) : un champ `number` effacerait « 2,5 » au lieu de le montrer en rouge. Les saisies refusées sont gardées dans le composant ; `ForecastStore.loads` (compteur de `load`) les fait oublier à « Effacer », à l'exemple et au réimport.
+- `simulationInputsFor` et `hazardVariantInputsFor` prennent l'équipe en dernier paramètre, `null` par défaut : les specs de `ui/export-pdf/*` restent inchangées.
+- `valide-v4-jira.json` : chiffres relevés sur le code d'avant la story, gardés dans `contract-examples.spec.ts`.
+- Mesure sur le build de production (Chromium) : Prio Points, 40 US, run 30 → 60 %, feedback 3, +1 dév : environ 215 ms par recalcul.
 
 ## Plan Change Log
 

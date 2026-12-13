@@ -47,6 +47,37 @@ export interface MonteCarloFeedback {
   readonly sizes: readonly number[];
 }
 
+/**
+ * Changement d'équipe d'une simulation (E04-REQ-07 à 14) : à partir du sprint du changement, la
+ * vélocité tirée est multipliée par la capacité du sprint et par un facteur d'incertitude tiré.
+ */
+export interface MonteCarloTeam {
+  /** Premier sprint de la nouvelle équipe, à partir de 1 ; avant lui, capacité 1 sans tirage. */
+  readonly changeSprint: number;
+  /**
+   * Capacités de la nouvelle équipe (`teamCapacities`) : une par sprint depuis le changement, la
+   * dernière valant pour tous les sprints suivants.
+   */
+  readonly capacities: readonly number[];
+  /** Nombre de sprints, à partir du changement compris, tirés avec l'incertitude « tôt ». */
+  readonly earlySprints: number;
+  /** Incertitude relative : facteur tiré entre 1 − u et 1 + u, « tôt » puis ensuite. */
+  readonly uncertaintyEarly: number;
+  readonly uncertaintyLate: number;
+}
+
+/**
+ * Capacité, sans incertitude, du sprint `sprint` (à partir de 1) : 1 sans changement d'équipe ou
+ * avant le sprint du changement (E04-REQ-09).
+ */
+export function teamCapacityAt(team: MonteCarloTeam | null, sprint: number): number {
+  if (team === null || sprint < team.changeSprint) {
+    return 1;
+  }
+  const { capacities } = team;
+  return capacities[Math.min(sprint - team.changeSprint, capacities.length - 1)];
+}
+
 /** Entrée d'une simulation : tout est fourni par l'appelant, le moteur n'a aucune valeur par défaut. */
 export interface MonteCarloInput {
   /** Vélocités valides de l'historique, toutes strictement positives. */
@@ -62,6 +93,8 @@ export interface MonteCarloInput {
   readonly run: MonteCarloRun;
   /** Feedback ; avec un seuil de 1 (λ = 0), aucun tirage de plus. */
   readonly feedback: MonteCarloFeedback;
+  /** Changement d'équipe ; `null` pour une équipe inchangée, sans aucun tirage de plus. */
+  readonly team: MonteCarloTeam | null;
 }
 
 export interface MonteCarloOutput {
@@ -83,20 +116,22 @@ export interface MonteCarloOutput {
 }
 
 /**
- * Simulation Monte Carlo, règles de la fonction `simulate` de l'ébauche, sans effet d'équipe :
- * chaque tirage ajoute des vélocités tirées au hasard dans l'historique, moins la part de run,
- * jusqu'à atteindre les points de la cible, agrandie par les US de feedback, ou jusqu'au plafond
- * de sprints. L'échéance n'y entre pas : ses chances se lisent ensuite sur les décomptes par
- * `chancesWithin`, sans refaire les tirages (R15).
+ * Simulation Monte Carlo, règles de la fonction `simulate` de l'ébauche : chaque tirage ajoute des
+ * vélocités tirées au hasard dans l'historique, multipliées par la capacité de l'équipe, moins la
+ * part de run, jusqu'à atteindre les points de la cible, agrandie par les US de feedback, ou
+ * jusqu'au plafond de sprints. L'échéance n'y entre pas : ses chances se lisent ensuite sur les
+ * décomptes par `chancesWithin`, sans refaire les tirages (R15).
  *
- * Ordre des tirages d'un sprint : facteur de run (si un run est réglé), indice de vélocité ; puis,
- * si la cible n'est pas livrée et λ > 0 : un tirage pour la loi de Poisson (`drawPoisson`), et un
- * tirage par US de feedback, qui la classe dans la cible et, si elle y entre, choisit sa taille.
- * Sans run ni feedback, seuls les indices de vélocité sont tirés : mêmes chiffres qu'avant le run
- * et le feedback (E03-REQ-13).
+ * Ordre des tirages d'un sprint : facteur de run (si un run est réglé), facteur d'équipe (si
+ * l'équipe change et que le sprint du changement est atteint), indice de vélocité ; puis, si la
+ * cible n'est pas livrée et λ > 0 : un tirage pour la loi de Poisson (`drawPoisson`), et un tirage
+ * par US de feedback, qui la classe dans la cible et, si elle y entre, choisit sa taille. Sans run,
+ * feedback ni changement d'équipe, seuls les indices de vélocité sont tirés : mêmes chiffres
+ * qu'avant le run, le feedback et l'équipe (E03-REQ-13, E04-REQ-05). Le sprint livre
+ * `vélocité × facteur d'équipe × (1 − run)` (E04-REQ-14).
  */
 export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
-  const { velocities, targetPoints, trials, maxSprints, seed, run, feedback } = input;
+  const { velocities, targetPoints, trials, maxSprints, seed, run, feedback, team } = input;
   if (velocities.length === 0) {
     throw new Error('simulateMonteCarlo : historique de vélocité vide');
   }
@@ -125,6 +160,17 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
   let feedbackStories = 0;
   let feedbackStoriesInTarget = 0;
   let feedbackPoints = 0;
+  const withTeam = team !== null;
+  if (withTeam && team.capacities.length === 0) {
+    throw new Error('simulateMonteCarlo : capacités de l’équipe vides');
+  }
+  const teamCapacities = Float64Array.from(withTeam ? team.capacities : [1]);
+  const lastCapacity = teamCapacities.length - 1;
+  // Sprint déjà fait (`sprints`) à partir duquel le facteur d'équipe s'applique.
+  const teamFrom = withTeam ? team.changeSprint - 1 : maxSprints;
+  const teamEarlySprints = withTeam ? team.earlySprints : 0;
+  const uncertaintyEarly = withTeam ? team.uncertaintyEarly : 0;
+  const uncertaintyLate = withTeam ? team.uncertaintyLate : 0;
 
   // Générateur de `createSeededRandom`, son état gardé ici : sans fermeture, la boucle est deux
   // fois plus rapide quand le run et le feedback empêchent de livrer (OKR-5). Chaque tirage :
@@ -146,8 +192,21 @@ export function simulateMonteCarlo(input: MonteCarloInput): MonteCarloOutput {
         const share = (runStart + runSlope * progress) * factor;
         runShare = share < runCap ? share : runCap;
       }
+      let teamFactor = 1;
+      if (sprints >= teamFrom) {
+        // Rang du sprint dans la nouvelle équipe : 0 pour le sprint du changement.
+        const rank = sprints - teamFrom;
+        state = (state + STATE_INCREMENT) >>> 0;
+        const spread = (2 * mulberry32(state)) / TWO_POW_32 - 1;
+        teamFactor =
+          teamCapacities[rank < lastCapacity ? rank : lastCapacity] *
+          (1 + spread * (rank < teamEarlySprints ? uncertaintyEarly : uncertaintyLate));
+      }
       state = (state + STATE_INCREMENT) >>> 0;
-      const velocity = velocityValues[Math.floor((mulberry32(state) * count) / TWO_POW_32)];
+      let velocity = velocityValues[Math.floor((mulberry32(state) * count) / TWO_POW_32)];
+      if (withTeam) {
+        velocity *= teamFactor;
+      }
       done += withRun ? velocity * (1 - runShare) : velocity;
       sprints++;
       if (withFeedback && done < threshold) {

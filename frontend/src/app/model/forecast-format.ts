@@ -10,13 +10,40 @@ import {
   RUN_END_MAX,
   RUN_START_MAX,
   RUN_STEP,
+  TEAM_CHANGE_SPRINT_MAX,
+  TEAM_CHANGE_SPRINT_MIN,
+  TEAM_DEVELOPERS_BEFORE_MIN,
+  TEAM_DEVELOPERS_MAX,
+  TEAM_TESTERS_MAX,
   TRIAL_COUNT,
 } from './model-parameters';
-import { DeliveryTarget, Forecast, RawUserStory, readMoscowPriority } from './forecast';
+import {
+  BOTTLENECKS,
+  Bottleneck,
+  DeliveryTarget,
+  Forecast,
+  RawUserStory,
+  TeamComposition,
+  readMoscowPriority,
+} from './forecast';
 import { TARGET_KINDS } from './targets';
 
 /** Version courante du format Prévision (`contract/forecast.schema.json`). */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
+
+/**
+ * Équipe par défaut (E04-REQ-06), seule définition : 4 développeurs et 1 testeur, avant et après,
+ * goulot équilibré, sprint 1. Équipe inchangée : Monte Carlo ne tire rien de plus (E04-REQ-05).
+ * C'est aussi l'équipe d'une Prévision convertie depuis les versions 1 à 4 (E04-REQ-23).
+ */
+export const DEFAULT_TEAM: TeamComposition = {
+  developersBefore: 4,
+  testersBefore: 1,
+  developersAfter: 4,
+  testersAfter: 1,
+  bottleneck: 'balanced',
+  changeSprint: 1,
+};
 
 /** Prévision vide, telle qu'au premier lancement. Clés dans l'ordre du schéma. */
 export function createEmptyForecast(): Forecast {
@@ -31,6 +58,7 @@ export function createEmptyForecast(): Forecast {
     velocityHistory: '',
     deadline: DEFAULT_DEADLINE,
     ...NO_HAZARDS,
+    team: DEFAULT_TEAM,
   };
 }
 
@@ -91,7 +119,7 @@ const FORECAST_V2_KEYS = [
   'deadline',
 ];
 /**
- * Clés des formats v3 (`contract/forecast.schema.v3.json`) et v4 (`contract/forecast.schema.json`),
+ * Clés des formats v3 (`contract/forecast.schema.v3.json`) et v4 (`contract/forecast.schema.v4.json`),
  * dans l'ordre du schéma : la v4 n'ajoute aucun champ, elle change les techniques et les cibles.
  */
 const FORECAST_V3_KEYS = [
@@ -99,6 +127,17 @@ const FORECAST_V3_KEYS = [
   'runStartPercent',
   'runEndPercent',
   'feedbackPerReview',
+];
+/** Clés du format v5 (`contract/forecast.schema.json`), dans l'ordre du schéma : l'équipe en plus. */
+const FORECAST_V5_KEYS = [...FORECAST_V3_KEYS, 'team'];
+/** Clés de l'équipe, dans l'ordre du schéma. */
+const TEAM_KEYS: readonly (keyof TeamComposition)[] = [
+  'developersBefore',
+  'testersBefore',
+  'developersAfter',
+  'testersAfter',
+  'bottleneck',
+  'changeSprint',
 ];
 const STORY_KEYS = ['title', 'points', 'priority'];
 const EXPORT_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -111,10 +150,10 @@ export type ForecastHazards = Pick<
   'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'
 >;
 
-/** Saisies communes aux versions 1 à 4 : tout sauf la version, les hypothèses de la v2 et la v3. */
+/** Saisies communes aux versions 1 à 5 : tout sauf la version, les hypothèses de la v2, la v3 et la v5. */
 type ForecastInputs = Omit<
   Forecast,
-  'schemaVersion' | 'exportedAt' | 'trials' | keyof ForecastHazards
+  'schemaVersion' | 'exportedAt' | 'trials' | keyof ForecastHazards | 'team'
 >;
 
 /** Saisies lues, avant la conversion de la technique MVP (versions 1 à 3). */
@@ -142,10 +181,10 @@ export const NO_HAZARDS: ForecastHazards = {
  * rendent le même verdict sur chaque exemple. Rien n'est corrigé : tout écart est refusé (INV-11).
  *
  * La version est lue avant tout autre champ (INV-9) : un fichier d'une version plus récente est
- * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1, v2 ou v3, validé contre
- * son schéma figé, est converti en v4 (INV-10) : run et feedback à zéro avant la v3, technique MVP
- * convertie en MoSCoW avec un message (E08-REQ-09 à 11). La Prévision rendue a ses clés dans
- * l'ordre du schéma.
+ * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1 à v4, validé contre son
+ * schéma figé, est converti en v5 (INV-10) : run et feedback à zéro avant la v3, technique MVP
+ * convertie en MoSCoW avec un message (E08-REQ-09 à 11), équipe par défaut avant la v5
+ * (E04-REQ-23). La Prévision rendue a ses clés dans l'ordre du schéma.
  */
 export function parseForecast(value: unknown): ParsedForecast {
   if (!isRecord(value)) {
@@ -169,10 +208,17 @@ export function parseForecast(value: unknown): ParsedForecast {
     const converted = convertLegacyTechnique(inputs.inputs);
     return withConversion(upgradeV1(converted.inputs), converted.conversion);
   }
-  if (version !== 2 && version !== 3 && version !== SCHEMA_VERSION) {
+  if (version !== 2 && version !== 3 && version !== 4 && version !== SCHEMA_VERSION) {
     return refuse(`version ${JSON.stringify(version)} inconnue`);
   }
-  const keysRefusal = checkKeys(value, version === 2 ? FORECAST_V2_KEYS : FORECAST_V3_KEYS);
+  const keysRefusal = checkKeys(
+    value,
+    version === 2
+      ? FORECAST_V2_KEYS
+      : version === SCHEMA_VERSION
+        ? FORECAST_V5_KEYS
+        : FORECAST_V3_KEYS,
+  );
   if (keysRefusal !== null) {
     return keysRefusal;
   }
@@ -183,16 +229,19 @@ export function parseForecast(value: unknown): ParsedForecast {
   if (exportedAt !== null && (typeof exportedAt !== 'string' || !EXPORT_DATE.test(exportedAt))) {
     return refuse("la date de l'export doit être une date AAAA-MM-JJ ou null");
   }
-  const inputs = parseInputs(
-    value,
-    version === SCHEMA_VERSION ? TARGET_KINDS : LEGACY_TARGET_KINDS,
-  );
+  // Prio Jira et ses cibles depuis la v4 ; MoSCoW, MVP et Note avant.
+  const inputs = parseInputs(value, version >= 4 ? TARGET_KINDS : LEGACY_TARGET_KINDS);
   if (!inputs.ok) {
     return inputs;
   }
   const hazards = version === 2 ? { ok: true as const, hazards: NO_HAZARDS } : parseHazards(value);
   if (!hazards.ok) {
     return hazards;
+  }
+  // Avant la v5, l'équipe par défaut : inchangée, mêmes chiffres (E04-REQ-23, INV-10).
+  const team = version === SCHEMA_VERSION ? parseTeam(value['team']) : DEFAULT_TEAM_READ;
+  if (!team.ok) {
+    return team;
   }
   const converted = convertLegacyTechnique(inputs.inputs);
   return withConversion(
@@ -202,9 +251,97 @@ export function parseForecast(value: unknown): ParsedForecast {
       trials: TRIAL_COUNT,
       ...converted.inputs,
       ...hazards.hazards,
+      team: team.team,
     },
     converted.conversion,
   );
+}
+
+const DEFAULT_TEAM_READ = { ok: true as const, team: DEFAULT_TEAM };
+
+/** Champ numérique de l'équipe : un effectif ou le sprint du changement. */
+export type TeamCountField = Exclude<keyof TeamComposition, 'bottleneck'>;
+
+/** Bornes et libellé de chaque champ numérique de l'équipe (E04-REQ-02, 04). */
+const TEAM_COUNT_RULES: Readonly<
+  Record<TeamCountField, { readonly min: number; readonly max: number; readonly label: string }>
+> = {
+  developersBefore: {
+    min: TEAM_DEVELOPERS_BEFORE_MIN,
+    max: TEAM_DEVELOPERS_MAX,
+    label: "les développeurs pendant l'historique",
+  },
+  testersBefore: { min: 0, max: TEAM_TESTERS_MAX, label: "les testeurs pendant l'historique" },
+  developersAfter: { min: 0, max: TEAM_DEVELOPERS_MAX, label: 'les développeurs à venir' },
+  testersAfter: { min: 0, max: TEAM_TESTERS_MAX, label: 'les testeurs à venir' },
+  changeSprint: {
+    min: TEAM_CHANGE_SPRINT_MIN,
+    max: TEAM_CHANGE_SPRINT_MAX,
+    label: 'le sprint du changement',
+  },
+};
+
+/**
+ * Raison du refus d'une valeur d'un champ numérique de l'équipe, ou `null` si elle est valide :
+ * un entier dans les bornes du champ. Seule règle, lue par l'import et par l'écran (E04-REQ-02, 24).
+ */
+export function teamFieldError(field: TeamCountField, value: unknown): string | null {
+  const { min, max, label } = TEAM_COUNT_RULES[field];
+  if (isIntegerBetween(value, min, max)) {
+    return null;
+  }
+  const verb = field === 'changeSprint' ? 'doit être' : 'doivent être';
+  return `${label} ${verb} un nombre entier de ${min} à ${max}`;
+}
+
+/** Le goulot est-il l'un des trois proposés ? */
+export function isBottleneck(value: unknown): value is Bottleneck {
+  return typeof value === 'string' && (BOTTLENECKS as readonly string[]).includes(value);
+}
+
+/**
+ * Contrôle l'équipe de la v5 : une valeur hors bornes, un goulot inconnu ou un champ en trop refuse
+ * tout le fichier, avec sa raison (E04-REQ-24, INV-9). Rend l'équipe, clés dans l'ordre du schéma.
+ */
+function parseTeam(
+  value: unknown,
+):
+  | { readonly ok: true; readonly team: TeamComposition }
+  | { readonly ok: false; readonly reason: string } {
+  if (!isRecord(value)) {
+    return refuse("l'équipe doit être un objet");
+  }
+  const extra = Object.keys(value).find((key) => !(TEAM_KEYS as readonly string[]).includes(key));
+  if (extra !== undefined) {
+    return refuse(`champ « team.${extra} » inconnu`);
+  }
+  const missing = TEAM_KEYS.find((key) => !(key in value));
+  if (missing !== undefined) {
+    return refuse(`champ « team.${missing} » manquant`);
+  }
+  for (const field of TEAM_KEYS) {
+    if (field !== 'bottleneck') {
+      const reason = teamFieldError(field, value[field]);
+      if (reason !== null) {
+        return refuse(reason);
+      }
+    }
+  }
+  const bottleneck = value['bottleneck'];
+  if (!isBottleneck(bottleneck)) {
+    return refuse(`goulot « ${String(bottleneck)} » inconnu`);
+  }
+  return {
+    ok: true,
+    team: {
+      developersBefore: value['developersBefore'] as number,
+      testersBefore: value['testersBefore'] as number,
+      developersAfter: value['developersAfter'] as number,
+      testersAfter: value['testersAfter'] as number,
+      bottleneck,
+      changeSprint: value['changeSprint'] as number,
+    },
+  };
 }
 
 /** Prévision lue, avec le message de conversion seulement s'il y en a un. */
@@ -288,8 +425,9 @@ export function parseForecastText(text: string): ParsedForecast {
 }
 
 /**
- * Conversion v1 → v4 (INV-10) : mêmes saisies et même graine, donc mêmes résultats ; 10 000
- * tirages, comme en v1 ; pas de date d'export ; run et feedback à zéro, comme avant la v3.
+ * Conversion v1 → v5 (INV-10) : mêmes saisies et même graine, donc mêmes résultats ; 10 000
+ * tirages, comme en v1 ; pas de date d'export ; run et feedback à zéro, comme avant la v3 ;
+ * équipe par défaut, inchangée, comme avant la v5.
  */
 function upgradeV1(inputs: ForecastInputs): Forecast {
   return {
@@ -298,6 +436,7 @@ function upgradeV1(inputs: ForecastInputs): Forecast {
     trials: TRIAL_COUNT,
     ...inputs,
     ...NO_HAZARDS,
+    team: DEFAULT_TEAM,
   };
 }
 
@@ -361,7 +500,7 @@ function checkKeys(
 }
 
 /**
- * Contrôle les saisies communes aux versions 1 à 4, clés déjà vérifiées, avec les techniques et les
+ * Contrôle les saisies communes aux versions 1 à 5, clés déjà vérifiées, avec les techniques et les
  * cibles de la version (`targetKinds`). Rend les saisies recopiées dans l'ordre du schéma.
  */
 function parseInputs(

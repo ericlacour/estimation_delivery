@@ -6,10 +6,12 @@
 import { ParsedVelocityHistory, ValidatedBacklog } from '../backlog-import';
 import {
   MonteCarloOutput,
+  MonteCarloTeam,
   chancesWithin,
   computeGauss,
   sampleFutures,
   simulateMonteCarlo,
+  teamCapacities,
 } from '../engine';
 import {
   DeliveryTarget,
@@ -26,7 +28,15 @@ import {
   RUN_VARIATION_MIN,
   SprintShare,
   TARGET_KINDS,
+  TEAM_CAPACITY_FLOOR,
+  TEAM_EARLY_SPRINTS,
+  TEAM_MENTORING,
+  TEAM_RAMP,
+  TEAM_SLACK,
+  TEAM_UNCERTAINTY_EARLY,
+  TEAM_UNCERTAINTY_LATE,
   TRIAL_COUNT,
+  TeamComposition,
   UserStory,
   comparisonTargetsFor,
   isBeyondCap,
@@ -105,6 +115,59 @@ export function hazardsOf(source: Hazards): Hazards {
 }
 
 /**
+ * Changement d'équipe que Monte Carlo prend en compte : l'équipe saisie, ou `null` si l'équipe à
+ * venir égale celle de l'historique. Le goulot et le sprint ne comptent alors pas : aucun tirage
+ * de plus, mêmes chiffres, et aucun tirage à refaire quand ils changent (E04-REQ-05). Gauss ne
+ * le lit jamais (INV-2).
+ */
+export function teamChangeOf(team: TeamComposition): TeamComposition | null {
+  return team.developersAfter === team.developersBefore && team.testersAfter === team.testersBefore
+    ? null
+    : team;
+}
+
+/** Même changement d'équipe (ou aucun des deux) : aucun tirage à refaire. */
+export function sameTeamChange(a: TeamComposition | null, b: TeamComposition | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  return (
+    a.developersBefore === b.developersBefore &&
+    a.testersBefore === b.testersBefore &&
+    a.developersAfter === b.developersAfter &&
+    a.testersAfter === b.testersAfter &&
+    a.bottleneck === b.bottleneck &&
+    a.changeSprint === b.changeSprint
+  );
+}
+
+/**
+ * Changement d'équipe pour le moteur : capacités de `teamCapacities` avec les paramètres de
+ * `model` (rampe, accompagnement, réserve, plancher, incertitude ; INV-4) ; `null` sans changement.
+ */
+function monteCarloTeamFor(team: TeamComposition | null): MonteCarloTeam | null {
+  if (team === null) {
+    return null;
+  }
+  const capacities = teamCapacities(team, {
+    ramp: TEAM_RAMP,
+    mentoring: TEAM_MENTORING,
+    slack: TEAM_SLACK,
+    floor: TEAM_CAPACITY_FLOOR,
+  });
+  if (capacities === null) {
+    return null;
+  }
+  return {
+    changeSprint: team.changeSprint,
+    capacities,
+    earlySprints: TEAM_EARLY_SPRINTS,
+    uncertaintyEarly: TEAM_UNCERTAINTY_EARLY,
+    uncertaintyLate: TEAM_UNCERTAINTY_LATE,
+  };
+}
+
+/**
  * Une simulation à faire : les points de la cible et la part des US valides dans la cible, qui
  * classe les US de feedback (E03-REQ-09). La part vaut 0 sans feedback : elle ne change alors
  * rien, et deux cibles de mêmes points partagent leur simulation, comme avant l'epic E03.
@@ -119,6 +182,8 @@ export interface SimulationInputs {
   readonly velocities: readonly number[];
   readonly seed: number;
   readonly hazards: Hazards;
+  /** Changement d'équipe (`teamChangeOf`) ; `null` pour une équipe inchangée (E04-REQ-05). */
+  readonly team: TeamComposition | null;
   /** Simulations distinctes à faire, triées par points puis par part. */
   readonly targets: readonly SimulationTarget[];
 }
@@ -211,12 +276,16 @@ export function comparisonTargetsWithPoints(
   );
 }
 
-/** Entrées des simulations : une simulation par cible distincte (points et part) non vide. */
+/**
+ * Entrées des simulations : une simulation par cible distincte (points et part) non vide, avec le
+ * changement d'équipe (`teamChangeOf`), le même pour toutes les cibles (E04-REQ-16).
+ */
 export function simulationInputsFor(
   velocities: readonly number[],
   seed: number,
   hazards: Hazards,
   targets: readonly SimulationTarget[],
+  team: TeamComposition | null = null,
 ): SimulationInputs {
   const distinct = new Map<string, SimulationTarget>();
   for (const target of targets) {
@@ -228,6 +297,7 @@ export function simulationInputsFor(
     velocities,
     seed,
     hazards: hazardsOf(hazards),
+    team,
     targets: [...distinct.values()].sort(
       (a, b) => a.points - b.points || a.feedbackShare - b.feedbackShare,
     ),
@@ -241,6 +311,7 @@ export function sameSimulationInputs(a: SimulationInputs, b: SimulationInputs): 
     a.hazards.runStartPercent === b.hazards.runStartPercent &&
     a.hazards.runEndPercent === b.hazards.runEndPercent &&
     a.hazards.feedbackPerReview === b.hazards.feedbackPerReview &&
+    sameTeamChange(a.team, b.team) &&
     sameNumbers(a.velocities, b.velocities) &&
     a.targets.length === b.targets.length &&
     a.targets.every((target, i) => simulationKey(target) === simulationKey(b.targets[i]))
@@ -248,13 +319,15 @@ export function sameSimulationInputs(a: SimulationInputs, b: SimulationInputs): 
 }
 
 /**
- * Une simulation de 10 000 tirages par cible distincte, avec la graine de la Prévision, le run et
- * le feedback : la cible affichée et sa ligne de la comparaison partagent la même.
+ * Une simulation de 10 000 tirages par cible distincte, avec la graine de la Prévision, le run, le
+ * feedback et le changement d'équipe : la cible affichée et sa ligne de la comparaison partagent
+ * la même (E04-REQ-16).
  */
 export function simulateTargets({
   velocities,
   seed,
   hazards,
+  team,
   targets,
 }: SimulationInputs): SimulationOutputs {
   const outputs = new Map<string, MonteCarloOutput>();
@@ -269,6 +342,7 @@ export function simulateTargets({
     cap: RUN_CAP,
   };
   const threshold = poissonThreshold(hazards.feedbackPerReview);
+  const monteCarloTeam = monteCarloTeamFor(team);
   for (const target of targets) {
     outputs.set(
       simulationKey(target),
@@ -285,6 +359,7 @@ export function simulateTargets({
           targetShare: target.feedbackShare,
           sizes: FEEDBACK_SIZES,
         },
+        team: monteCarloTeam,
       }),
     );
   }
@@ -395,6 +470,11 @@ export interface HazardVariantInputs {
   readonly seed: number;
   /** Run et feedback de la prévision. */
   readonly hazards: Hazards;
+  /**
+   * Changement d'équipe de la prévision, gardé par chaque variante : « ensemble » reste la
+   * simulation de la prévision (la story 4.2 ajoutera la ligne « équipe »).
+   */
+  readonly team: TeamComposition | null;
   /** Cible affichée : ses points et sa part de feedback, calculée pour chaque variante. */
   readonly points: number;
   readonly storyCount: number;
@@ -444,11 +524,13 @@ export function hazardVariantInputsFor(
   hazards: Hazards,
   target: { readonly points: number; readonly storyCount: number },
   backlogStoryCount: number,
+  team: TeamComposition | null = null,
 ): HazardVariantInputs {
   return {
     velocities,
     seed,
     hazards: hazardsOf(hazards),
+    team,
     points: target.points,
     storyCount: target.storyCount,
     backlogStoryCount,
@@ -460,6 +542,7 @@ export function sameHazardVariantInputs(a: HazardVariantInputs, b: HazardVariant
   return (
     a.seed === b.seed &&
     hazardsKey(a.hazards) === hazardsKey(b.hazards) &&
+    sameTeamChange(a.team, b.team) &&
     a.points === b.points &&
     a.storyCount === b.storyCount &&
     a.backlogStoryCount === b.backlogStoryCount &&
@@ -469,7 +552,8 @@ export function sameHazardVariantInputs(a: HazardVariantInputs, b: HazardVariant
 
 /**
  * Une simulation de 10 000 tirages par variante de la cible affichée, avec la graine de la
- * Prévision (E03-REQ-19) ; aucune pour une cible vide ou un historique trop court.
+ * Prévision (E03-REQ-19) et son changement d'équipe ; aucune pour une cible vide ou un historique
+ * trop court.
  */
 export function simulateHazardVariants(inputs: HazardVariantInputs): HazardVariantOutputs {
   const outputs = new Map<string, MonteCarloOutput>();
@@ -482,6 +566,7 @@ export function simulateHazardVariants(inputs: HazardVariantInputs): HazardVaria
       velocities: inputs.velocities,
       seed: inputs.seed,
       hazards: variant,
+      team: inputs.team,
       targets: [target],
     }).get(simulationKey(target));
     if (output) {

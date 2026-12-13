@@ -1,6 +1,12 @@
 import { parseVelocityHistory, validateBacklog } from '../backlog-import';
 import { MonteCarloOutput, percentileFromCounts } from '../engine';
-import { MAX_SPRINTS, NO_HAZARDS, createExampleForecast, formatChances } from '../model';
+import {
+  DEFAULT_TEAM,
+  MAX_SPRINTS,
+  NO_HAZARDS,
+  createExampleForecast,
+  formatChances,
+} from '../model';
 import {
   Hazards,
   buildComparison,
@@ -12,12 +18,14 @@ import {
   hazardsKey,
   sameHazardVariantInputs,
   sameSimulationInputs,
+  sameTeamChange,
   simulateHazardVariants,
   simulateTargets,
   simulationInputsFor,
   simulationKey,
   simulationTargetFor,
   summarizeTarget,
+  teamChangeOf,
 } from './forecast-calculation';
 
 /** Saisies validées de l'exemple intégré : MoSCoW, Must + Should, échéance 5. */
@@ -190,6 +198,37 @@ describe('forecast-calculation', () => {
     expect(
       sameSimulationInputs(a, simulationInputsFor([10, 12, 11], 7, withRun, totals([3, 8]))),
     ).toBe(false);
+  });
+
+  it('ne compte pas l’équipe inchangée, quels que soient le goulot et le sprint ; compte tout changement (E04-REQ-05)', () => {
+    expect(teamChangeOf(DEFAULT_TEAM)).toBeNull();
+    expect(teamChangeOf({ ...DEFAULT_TEAM, bottleneck: 'testers', changeSprint: 9 })).toBeNull();
+    const plusOne = { ...DEFAULT_TEAM, developersAfter: 5 };
+    expect(teamChangeOf(plusOne)).toBe(plusOne);
+    expect(sameTeamChange(null, null)).toBe(true);
+    expect(sameTeamChange(plusOne, null)).toBe(false);
+    expect(sameTeamChange(plusOne, { ...plusOne })).toBe(true);
+    expect(sameTeamChange(plusOne, { ...plusOne, changeSprint: 2 })).toBe(false);
+    expect(sameTeamChange(plusOne, { ...plusOne, bottleneck: 'developers' })).toBe(false);
+    const totals = [{ points: 8, feedbackShare: 0 }];
+    const a = simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, totals, plusOne);
+    expect(a.team).toBe(plusOne);
+    expect(sameSimulationInputs(a, simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, totals))).toBe(
+      false,
+    );
+    expect(
+      sameSimulationInputs(
+        a,
+        simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, totals, { ...plusOne }),
+      ),
+    ).toBe(true);
+    // Mêmes points, mêmes tirages jusqu'au sprint du changement, puis le dév de plus avance la cible.
+    const outputs = (team: typeof plusOne | null) =>
+      simulateTargets(
+        simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, [{ points: 60, feedbackShare: 0 }], team),
+      ).get('60|0')!;
+    expect(outputs(plusOne).p85).toBeLessThanOrEqual(outputs(null).p85);
+    expect(outputs(plusOne).sprintCounts).not.toEqual(outputs(null).sprintCounts);
   });
 
   it('ignore la part de feedback quand le feedback est nul, la garde sinon', () => {

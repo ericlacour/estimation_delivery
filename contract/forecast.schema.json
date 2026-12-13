@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "forecast.schema.json",
   "title": "Prévision",
-  "description": "Format Prévision, version 4 : saisies brutes de l'utilisateur, graine du tirage, nombre de tirages, date de l'export (INV-6), run et feedback des sprint reviews ; techniques MoSCoW, Prio Jira (jira) et Prio Points (note). Le Résultat n'est pas stocké : il est recalculé (AD-5). Un fichier v1 ou v2 est converti en v4, run et feedback à zéro ; un fichier v1 à v3 en MVP est converti en MoSCoW (INV-10).",
+  "description": "Format Prévision, version 5 : saisies brutes de l'utilisateur, graine du tirage, nombre de tirages, date de l'export (INV-6), run et feedback des sprint reviews, composition de l'équipe et son changement ; techniques MoSCoW, Prio Jira (jira) et Prio Points (note). Le Résultat n'est pas stocké : il est recalculé (AD-5). Un fichier v1 ou v2 est converti en v5, run et feedback à zéro ; un fichier v1 à v3 en MVP est converti en MoSCoW ; un fichier v1 à v4 reçoit l'équipe par défaut, inchangée (INV-10).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,12 +17,13 @@
     "deadline",
     "runStartPercent",
     "runEndPercent",
-    "feedbackPerReview"
+    "feedbackPerReview",
+    "team"
   ],
   "properties": {
     "schemaVersion": {
       "description": "Version du format ; chaque ajout de champ l'incrémente, avec une conversion depuis la précédente.",
-      "const": 4
+      "const": 5
     },
     "exportedAt": {
       "description": "Date locale de l'export, AAAA-MM-JJ ; null dans la Prévision vide et dans un brouillon jamais importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export, qui la réécrit.",
@@ -111,6 +112,55 @@
       "minimum": 0,
       "maximum": 3,
       "multipleOf": 0.5
+    },
+    "team": {
+      "description": "Composition de l'équipe pendant l'historique et à venir, goulot de l'historique et sprint de l'unique changement d'équipe. Saisies du PO, Monte Carlo seulement (INV-2) : à venir égale à l'historique, aucun tirage de plus. Équipe par défaut : 4 développeurs et 1 testeur, avant et après, goulot équilibré, sprint 1.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "developersBefore",
+        "testersBefore",
+        "developersAfter",
+        "testersAfter",
+        "bottleneck",
+        "changeSprint"
+      ],
+      "properties": {
+        "developersBefore": {
+          "description": "Développeurs pendant l'historique, de 1 à 30.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "testersBefore": {
+          "description": "Testeurs pendant l'historique, de 0 à 15.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "developersAfter": {
+          "description": "Développeurs à venir, de 0 à 30.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "testersAfter": {
+          "description": "Testeurs à venir, de 0 à 15.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "bottleneck": {
+          "description": "Goulot de l'historique : équilibré (balanced), les testeurs (testers) ou les développeurs (developers).",
+          "enum": ["balanced", "testers", "developers"]
+        },
+        "changeSprint": {
+          "description": "Premier sprint à venir de la nouvelle équipe, de 1 à 12.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        }
+      }
     }
   },
   "allOf": [
@@ -119,7 +169,11 @@
       "then": {
         "properties": {
           "target": {
-            "properties": { "kind": { "enum": ["must", "mustShould", "mustShouldCould", "all"] } }
+            "properties": {
+              "kind": {
+                "enum": ["must", "mustShould", "mustShouldCould", "all"]
+              }
+            }
           }
         }
       }
@@ -130,7 +184,9 @@
         "properties": {
           "target": {
             "properties": {
-              "kind": { "enum": ["critical", "upToHigh", "upToMedium", "upToLow", "all"] }
+              "kind": {
+                "enum": ["critical", "upToHigh", "upToMedium", "upToLow", "all"]
+              }
             }
           }
         }
@@ -139,7 +195,11 @@
     {
       "if": { "properties": { "technique": { "const": "note" } } },
       "then": {
-        "properties": { "target": { "properties": { "kind": { "enum": ["notesUpTo", "all"] } } } }
+        "properties": {
+          "target": {
+            "properties": { "kind": { "enum": ["notesUpTo", "all"] } }
+          }
+        }
       }
     }
   ]
