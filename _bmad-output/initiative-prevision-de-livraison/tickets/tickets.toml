@@ -25,7 +25,7 @@ title = "Run et sprint reviews"
 description = "Monte Carlo intègre le run en début et fin de projet et les US de feedback, et l'écran montre combien de points le feedback ajoute."
 covers = ["E03", "CAP-2", "CAP-4"]
 okrs = ["OKR-1", "OKR-2", "OKR-4"]
-after = [{ epic = 1, needs = "le moteur Monte Carlo et le générateur avec graine" }]
+after = [{ epic = 1, needs = "le moteur Monte Carlo et le générateur avec graine" }, { epic = 5, needs = "l'export JSON v2 et le PDF, que le format v3 et les hypothèses prolongent" }]
 
 [[epic]]
 id = 2
