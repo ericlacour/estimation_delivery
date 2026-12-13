@@ -3,7 +3,7 @@ title: 'Le PO priorise en Prio Jira ou en Prio Points'
 type: feature
 ticket: '1'
 created: '2026-12-12'
-status: built
+status: done
 baseline_revision: 'ba5e28eeba6ad8325b9312392046e90d24d14f4a'
 route: full
 route_source: auto
