@@ -3,7 +3,7 @@ title: "Le PO repère l'échéance et règle le run d'une seule jauge"
 type: feature
 ticket: '3'
 created: '2026-12-12'
-status: built
+status: done
 baseline_revision: '7e32a2ed1dc5c472c8176ac6ebe0677d53fa3681'
 route: full
 route_source: auto

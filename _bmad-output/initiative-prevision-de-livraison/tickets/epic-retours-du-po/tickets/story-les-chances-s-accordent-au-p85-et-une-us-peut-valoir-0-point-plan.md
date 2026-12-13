@@ -3,7 +3,7 @@ title: "Les chances s'accordent au P85, et une US peut valoir 0 point"
 type: feature
 ticket: '2'
 created: '2026-12-12'
-status: built
+status: done
 baseline_revision: '92a6edd74b4667d4065825015e6fec289cecfd04'
 route: full
 route_source: auto
