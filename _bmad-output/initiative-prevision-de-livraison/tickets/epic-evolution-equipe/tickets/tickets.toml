@@ -1,0 +1,33 @@
+# Stories de E04, dans l'ordre de construction. Un seul couloir de code : engine, model, forecast, export et ui.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Le PO indique un changement d'équipe et la prévision en tient compte"
+description = "Le PO saisit l'équipe pendant l'historique et à venir, le goulot et le sprint du changement ; Monte Carlo et la comparaison des cibles en tiennent compte, Gauss non. L'équipe entre dans le JSON (version 5) et revient au rechargement."
+verify = "Avec `npm run preview`, charger l'exemple, passer de 4 à 5 développeurs (goulot : les développeurs) au sprint 1 : le P85 Monte Carlo baisse, Gauss ne bouge pas, et un JSON exporté puis réimporté redonne les mêmes chiffres ; un JSON v4 s'ouvre avec les mêmes chiffres qu'avant."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03", "E04-REQ-04", "E04-REQ-05", "E04-REQ-06", "E04-REQ-07", "E04-REQ-08", "E04-REQ-09", "E04-REQ-10", "E04-REQ-11", "E04-REQ-12", "E04-REQ-13", "E04-REQ-14", "E04-REQ-15", "E04-REQ-16", "E04-REQ-20", "E04-REQ-22", "E04-REQ-23", "E04-REQ-24", "E04-REQ-25"]
+okrs = ["OKR-1", "OKR-2", "OKR-5"]
+invariants = ["INV-2", "INV-3", "INV-4", "INV-7", "INV-8", "INV-9", "INV-10"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/esquisses/ecran-principal.html", "_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "docs/ebauche/prevision-de-livraison.html", "contract/forecast.schema.json"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-1, AD-4, AD-5, AD-6, AD-11)", "contract — contract/forecast.schema.json", "draft — docs/ebauche/prevision-de-livraison.html (fonctions readTeam et simulate)"]
+after = ["epic-premiere-prevision"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Le PO voit ce que le changement d'équipe change à sa prévision"
+description = "Le PO lit la capacité sprint par sprint, le goulot à venir et une ligne « équipe » dans les ajouts au P85 ; le PDF et l'aide « Et si l'équipe change ? » le disent aussi."
+verify = "Avec `npm run preview`, un développeur de plus dans une équipe de 4 (goulot : les développeurs) affiche 100 %, 102 %, 110 %, 120 % puis 125 %, le goulot à venir et la ligne « équipe » ; le PDF exporté et l'aide montrent la même chose."
+covers = ["E04-REQ-17", "E04-REQ-18", "E04-REQ-19", "E04-REQ-21", "E04-REQ-26", "E04-REQ-27"]
+okrs = ["OKR-4"]
+invariants = ["INV-1", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md", "docs/ebauche/prevision-de-livraison.html"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md (fenêtre d'aide)", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md (« Et si l'équipe change ? »)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md (encadré des hypothèses)", "draft — docs/ebauche/prevision-de-livraison.html (fonction readTeam, texte de la capacité)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
