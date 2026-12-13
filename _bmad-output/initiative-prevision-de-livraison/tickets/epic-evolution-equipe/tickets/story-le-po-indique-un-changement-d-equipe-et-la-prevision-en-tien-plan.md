@@ -3,14 +3,14 @@ title: "Le PO indique un changement d'équipe et la prévision en tient compte"
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: in-progress
+status: in-review
 baseline_revision: 'f5d80d7a8255bf8157a7184778d10186427e6a40'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
