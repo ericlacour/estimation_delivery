@@ -114,8 +114,8 @@ L'epic précédent dans l'ordre des epics, `epic-retours-du-po`, n'a pas de fich
 
 ## Action items
 
-1. **Rapprochement de spec : « Points Jira »** (point 1). Mettre à jour le PRD et sa version HTML, le ticket de l'initiative, les epics E01 et E08, la story E08 et les `tickets.toml`. Les plans livrés gardent l'historique. Responsables : Sofia pour les tickets, John pour le PRD. *Proposé, à appliquer.*
-2. **Rapprochement de spec : E03-REQ-17** (point 2). Ajouter la condition « run et feedback réglés tous les deux » et une note de décision datée du 2026-12-14. Responsable : Sofia. *Proposé, à appliquer.*
+1. **Rapprochement de spec : « Points Jira »** (point 1). Mettre à jour le PRD et sa version HTML, le ticket de l'initiative, les epics E01 et E08, la story E08 et les `tickets.toml`. Les plans livrés gardent l'historique. Responsables : Sofia pour les tickets, John pour le PRD. *Appliqué le 2026-12-14 à la demande du PO : PRD 1.9.0, epics E01 et E08, story E08, `tickets.toml` ; les décisions datées gardent l'ancien nom.*
+2. **Rapprochement de spec : E03-REQ-17** (point 2). Ajouter la condition « run et feedback réglés tous les deux » et une note de décision datée du 2026-12-14. Responsable : Sofia. *Appliqué le 2026-12-14 à la demande du PO : epic E03, story 3.2 et son tableau de vérification.*
 3. **Leçon : scénario de mise en page obligatoire** (points 11 et 12). Les plans qui ajoutent du texte à la colonne de la prévision ajoutent un scénario à `mise-en-page.spec.ts`. À porter dans les pièges de l'AGENTS.md avec `bmad-project-context`. Responsable : le PO, qui décide de l'ajout. *Proposé.*
 4. **Extraire le bloc de l'équipe de `velocity-card`** (point 6), à la prochaine story qui touche ce bloc. Responsable : Amelia (dev). *Reporté.*
 

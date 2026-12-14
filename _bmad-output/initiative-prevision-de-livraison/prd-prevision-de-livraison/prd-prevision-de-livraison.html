@@ -303,7 +303,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
   <h2 id="h-perimetre">Périmètre</h2>
   <div class="grid3 scope">
     <div class="card now"><h3>Dans cette livraison</h3><ul class="clean">
-      <li>Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, Prio Jira ou Prio Points), cible, historique de vélocité, échéance.</li>
+      <li>Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, Prio Jira ou Points Jira), cible, historique de vélocité, échéance.</li>
       <li>Simulation Monte Carlo et loi de Gauss, côte à côte.</li>
       <li>Run (début et fin de projet) et US de feedback des sprint reviews, dans Monte Carlo.</li>
       <li>Évolution de l'équipe (arrivées, départs, goulot, montée en compétence), dans Monte Carlo.</li>
@@ -359,8 +359,8 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
     <tbody>
       <tr><td><b>Prévision</b></td><td>L'ensemble des saisies, des réglages et de la graine aléatoire. On l'exporte et on la réimporte.</td><td>Navigateur, fichier JSON</td></tr>
       <tr><td><b>US</b></td><td>Titre, points (0 ou plus), priorité.</td><td>Prévision</td></tr>
-      <tr><td><b>Technique de priorisation</b></td><td>MoSCoW, Prio Jira (Critique, Haute, Moyenne, Faible, Mineure) ou Prio Points (note de 1 à 100, l'ancienne « Note »). MVP est retiré : un ancien fichier en MVP s'ouvre en MoSCoW (« Oui » → Must, « Non » → Won't).</td><td>Prévision</td></tr>
-      <tr><td><b>Cible livrée</b></td><td>Les US qu'on veut livrer : par exemple Must + Should, jusqu'à Haute en Prio Jira, ou les notes 1 à 10 en Prio Points. En MoSCoW et en Prio Jira, les cibles sont cumulées.</td><td>Prévision</td></tr>
+      <tr><td><b>Technique de priorisation</b></td><td>MoSCoW, Prio Jira (Critique, Haute, Moyenne, Faible, Mineure) ou Points Jira (note de 1 à 100, l'ancienne « Note »). MVP est retiré : un ancien fichier en MVP s'ouvre en MoSCoW (« Oui » → Must, « Non » → Won't).</td><td>Prévision</td></tr>
+      <tr><td><b>Cible livrée</b></td><td>Les US qu'on veut livrer : par exemple Must + Should, jusqu'à Haute en Prio Jira, ou les notes 1 à 10 en Points Jira. En MoSCoW et en Prio Jira, les cibles sont cumulées.</td><td>Prévision</td></tr>
       <tr><td><b>Historique de vélocité</b></td><td>Points livrés par sprint, au moins trois sprints.</td><td>Prévision</td></tr>
       <tr><td><b>Échéance</b></td><td>Nombre de sprints disponibles.</td><td>Prévision</td></tr>
       <tr><td><b>Aléas</b></td><td>Le run (début et fin de projet) et les US de feedback des sprint reviews.</td><td>Prévision</td></tr>
@@ -520,7 +520,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
       <div class="eh"><span class="badge">E08</span><h3>Retours du PO</h3></div>
       <dl>
         <dt>Capacités</dt><dd>CAP-1, CAP-2, CAP-3, CAP-4</dd>
-        <dt>Livre</dt><dd>Les retours du PO du 2026-12-12, après E03 : priorisation en MoSCoW, Prio Jira ou Prio Points (MVP retiré), US à 0 point, chances arrondies vers le bas pour s'accorder au P85, échéance plus visible sur le graphique, une seule jauge pour le run.</dd>
+        <dt>Livre</dt><dd>Les retours du PO du 2026-12-12, après E03 : priorisation en MoSCoW, Prio Jira ou Points Jira (MVP retiré), US à 0 point, chances arrondies vers le bas pour s'accorder au P85, échéance plus visible sur le graphique, une seule jauge pour le run.</dd>
         <dt>Vérifiable</dt><dd>Un backlog collé en Prio Jira donne cinq cibles cumulées, comparées à l'écran et dans le PDF ; un ancien JSON en MVP s'ouvre en MoSCoW avec les mêmes P50, P85 et probabilités.</dd>
         <dt>OKR</dt><dd>OKR-4</dd>
         <dt>Dépend de</dt><dd>E03 ; passe avant E04, E06 et E07 (choix du PO du 2026-12-12).</dd>
@@ -589,7 +589,7 @@ footer{padding:40px 0 48px;color:var(--txt-discret);font-size:12px}
       <tr><td class="id">OQ-2</td><td><b>Hébergement.</b> Où et comment le site est hébergé (Render, comme planning-poker ?).</td><td>Winston (architecte)</td><td>Avant la première mise en service</td></tr>
       <tr><td class="id">OQ-3</td><td><b>Format JSON.</b> Structure et numéro de version du fichier JSON, et versions antérieures à convertir (<a href="#INV-9">INV-9</a>).</td><td>E05, avec l'architecte</td><td>Avant E05</td></tr>
       <tr><td class="id">OQ-4</td><td><b>Mise en page du PDF.</b> Ce que le PDF montre, et comment, selon la charte OVIA.</td><td>E05, avec Sally (UX)</td><td>Avant E05</td></tr>
-      <tr><td class="id">OQ-5</td><td><b>Priorité Jira.</b> Prio Jira est une technique à part depuis le 2026-12-12 (E08). Faut-il en plus une correspondance entre la priorité Jira et MoSCoW ou Prio Points, à l'import d'un export Jira ?</td><td>E06</td><td>Avant E06</td></tr>
+      <tr><td class="id">OQ-5</td><td><b>Priorité Jira.</b> Prio Jira est une technique à part depuis le 2026-12-12 (E08). Faut-il en plus une correspondance entre la priorité Jira et MoSCoW ou Points Jira, à l'import d'un export Jira ?</td><td>E06</td><td>Avant E06</td></tr>
       <tr><td class="id">OQ-6</td><td><b>Valeur de E03 et E04.</b> Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ? <b>Tranchée par le PO :</b> E03 gardé le 2026-12-11, E04 gardé complet le 2026-12-13. L'écran montre ce que le run, le feedback et le changement d'équipe ajoutent au P85, pour comparer à la marge au lieu de l'ajouter.</td><td>Le PO</td><td>Tranchée (2026-12-11 pour E03, 2026-12-13 pour E04)</td></tr>
     </tbody>
   </table></div>

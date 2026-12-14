@@ -26,7 +26,7 @@ Ajouts au P85 de la cible affichée
 - **E03-REQ-15 — Ajout du feedback :** SI un feedback est réglé, ALORS l'écran doit afficher les sprints que le feedback seul ajoute au P85 Monte Carlo de la cible affichée.
 - **E03-REQ-16 — Ajout des deux :** SI un run et un feedback sont réglés, ALORS l'écran doit afficher les sprints qu'ils ajoutent ensemble au P85 de la cible affichée.
 - **E03-REQ-16 — P85 sans aléas :** QUAND l'écran affiche un ajout, il doit aussi afficher le P85 Monte Carlo sans run ni feedback.
-- **E03-REQ-17 — Renforcement :** SI l'ajout des deux dépasse la somme des ajouts seuls, ALORS l'écran doit dire « ils se renforcent » (décision du PO du 2026-12-12).
+- **E03-REQ-17 — Renforcement :** SI le run et le feedback sont réglés tous les deux et que l'ajout de l'ensemble dépasse la somme des ajouts seuls, ALORS l'écran doit dire « ils se renforcent » (décisions du PO du 2026-12-12 et du 2026-12-14).
 - **E03-REQ-18 — US de feedback :** SI un feedback est réglé, ALORS l'écran doit afficher le nombre moyen d'US de feedback par tirage.
 - **E03-REQ-18 — US dans la cible :** SI un feedback est réglé, ALORS l'écran doit afficher le nombre moyen d'US de feedback classées dans la cible.
 - **E03-REQ-18 — Points du feedback :** SI un feedback est réglé, ALORS l'écran doit afficher le nombre moyen de points que le feedback ajoute à la cible.
@@ -56,6 +56,7 @@ Performance
 | E03-REQ-14 à 16 | Exemple, run 10 % → 30 %, feedback 1 | P85 sans aléas, ajout du run, ajout du feedback, ajout des deux, en sprints | Vitest + Playwright |
 | E03-REQ-17 | Cas où l'ajout des deux dépasse la somme | Phrase « ils se renforcent » | Vitest |
 | E03-REQ-17 | Cas où l'ajout des deux égale la somme | Pas de phrase de renforcement | Vitest |
+| E03-REQ-17 | Run et changement d'équipe sans feedback, ensemble au-delà de la somme | Pas de phrase de renforcement | Vitest |
 | E03-REQ-14 | Run seul réglé | Ajout du run seul ; ni ajout du feedback ni phrase des deux | Playwright |
 | E03-REQ-18 | Feedback 1 | US de feedback par tirage, celles de la cible, leurs points | Playwright |
 | E03-REQ-19 | Mêmes saisies, deux calculs | Mêmes ajouts au chiffre près | Vitest |

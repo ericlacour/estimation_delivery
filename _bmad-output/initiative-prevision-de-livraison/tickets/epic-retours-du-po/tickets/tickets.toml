@@ -3,8 +3,8 @@
 [[entry]]
 id = 1
 type = "story"
-title = "Le PO priorise en Prio Jira ou en Prio Points"
-description = "Le PO choisit MoSCoW, Prio Jira ou Prio Points ; Prio Jira donne cinq cibles cumulées, comparées à l'écran et dans le PDF. Les anciens fichiers en MVP s'ouvrent en MoSCoW, ceux en Note en Prio Points."
+title = "Le PO priorise en Prio Jira ou en Points Jira"
+description = "Le PO choisit MoSCoW, Prio Jira ou Points Jira ; Prio Jira donne cinq cibles cumulées, comparées à l'écran et dans le PDF. Les anciens fichiers en MVP s'ouvrent en MoSCoW, ceux en Note en Points Jira."
 verify = "Avec `npm run preview`, coller un backlog en Prio Jira : cinq cibles cumulées s'affichent et se comparent ; un JSON v3 en MVP s'ouvre en MoSCoW avec les mêmes chiffres et un message."
 covers = ["E08-REQ-01", "E08-REQ-02", "E08-REQ-03", "E08-REQ-04", "E08-REQ-05", "E08-REQ-06", "E08-REQ-07", "E08-REQ-08", "E08-REQ-09", "E08-REQ-10", "E08-REQ-11", "E08-REQ-12"]
 okrs = ["OKR-4"]

@@ -2,10 +2,10 @@
 title: "PRD — Prévision de livraison"
 template: prd
 label: "Initiative PRD"
-version: 1.8.0
+version: 1.9.0
 status: final
 created: "2026-12-08"
-updated: "2026-12-13"
+updated: "2026-12-14"
 sources: [README.md, docs/ebauche/prevision-de-livraison.html, docs/charte-graphique-ovia.md, AGENTS.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-retours-du-po/epic-retours-du-po.md]
 ---
 
@@ -29,7 +29,7 @@ Ce PRD s'adresse à l'équipe qui construira l'outil (personnes, architecte, age
 
 **Le problème.** Le scrum master et le PO doivent répondre à deux questions : « quand aura-t-on les Must ? » et « avec cette échéance, que peut-on promettre : les Must seuls, ou Must + Should ? ». Aujourd'hui, ils y répondent avec deux fichiers Excel qui divisent le reste à faire par la vélocité moyenne. Ce calcul ignore le run (correctifs, support) et les nouvelles US issues des sprint reviews. Il donne une date unique, sans probabilité.
 
-**Ce que c'est.** Un outil web autonome, comme planning-poker. À partir de l'historique de vélocité et d'un backlog priorisé (MoSCoW, Prio Jira ou Prio Points), il donne le nombre de sprints pour livrer une cible, avec sa probabilité, par simulation Monte Carlo, comparée à la loi de Gauss.
+**Ce que c'est.** Un outil web autonome, comme planning-poker. À partir de l'historique de vélocité et d'un backlog priorisé (MoSCoW, Prio Jira ou Points Jira), il donne le nombre de sprints pour livrer une cible, avec sa probabilité, par simulation Monte Carlo, comparée à la loi de Gauss.
 
 **Pour qui.**
 - **Scrum masters et PO** : ils saisissent les données, règlent les hypothèses et lisent la prévision pour décider de la date annoncée ou du périmètre promis. Deux scrum masters peuvent utiliser l'outil en même temps, chacun pour son équipe et dans son navigateur ; ils ne partagent rien.
@@ -63,7 +63,7 @@ Chaque cible annoncée compte pour une (Must, Must + Should, jusqu'à Haute…),
 ## Scope and non-goals
 
 **Dans cette livraison**
-- Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, Prio Jira ou Prio Points), cible, historique de vélocité, échéance.
+- Une prévision pour une seule équipe à la fois : backlog priorisé (MoSCoW, Prio Jira ou Points Jira), cible, historique de vélocité, échéance.
 - Simulation Monte Carlo et loi de Gauss, côte à côte.
 - Run (début et fin de projet) et US de feedback des sprint reviews, dans Monte Carlo.
 - Évolution de l'équipe (arrivées, départs, goulot, montée en compétence), dans Monte Carlo.
@@ -102,8 +102,8 @@ Règles tenues ou non, héritées par tous les epics.
 |---|---|---|
 | **Prévision** | L'ensemble des saisies, des réglages et de la graine aléatoire. On l'exporte et on la réimporte. | Navigateur, fichier JSON |
 | **US** | Titre, points (0 ou plus), priorité. | Prévision |
-| **Technique de priorisation** | MoSCoW, Prio Jira (Critique, Haute, Moyenne, Faible, Mineure) ou Prio Points (note de 1 à 100, l'ancienne « Note »). MVP est retiré : un ancien fichier en MVP s'ouvre en MoSCoW (« Oui » → Must, « Non » → Won't). | Prévision |
-| **Cible livrée** | Les US qu'on veut livrer : par exemple Must + Should, jusqu'à Haute en Prio Jira, ou les notes 1 à 10 en Prio Points. En MoSCoW et en Prio Jira, les cibles sont cumulées. | Prévision |
+| **Technique de priorisation** | MoSCoW, Prio Jira (Critique, Haute, Moyenne, Faible, Mineure) ou Points Jira (note de 1 à 100, l'ancienne « Note »). MVP est retiré : un ancien fichier en MVP s'ouvre en MoSCoW (« Oui » → Must, « Non » → Won't). | Prévision |
+| **Cible livrée** | Les US qu'on veut livrer : par exemple Must + Should, jusqu'à Haute en Prio Jira, ou les notes 1 à 10 en Points Jira. En MoSCoW et en Prio Jira, les cibles sont cumulées. | Prévision |
 | **Historique de vélocité** | Points livrés par sprint, au moins trois sprints. | Prévision |
 | **Échéance** | Nombre de sprints disponibles. | Prévision |
 | **Aléas** | Le run (début et fin de projet) et les US de feedback des sprint reviews. | Prévision |
@@ -240,7 +240,7 @@ Saved for this epic:
 - L'historique de vélocité garde tous les sprints, anciens et nouveaux.
 
 ### E08: Retours du PO
-- CAP-1, CAP-2, CAP-3, CAP-4. Les retours du PO du 2026-12-12, après E03 : priorisation en MoSCoW, Prio Jira ou Prio Points (MVP retiré), US à 0 point, chances arrondies vers le bas pour s'accorder au P85, échéance plus visible sur le graphique, une seule jauge pour le run.
+- CAP-1, CAP-2, CAP-3, CAP-4. Les retours du PO du 2026-12-12, après E03 : priorisation en MoSCoW, Prio Jira ou Points Jira (MVP retiré), US à 0 point, chances arrondies vers le bas pour s'accorder au P85, échéance plus visible sur le graphique, une seule jauge pour le run.
 - Vérifiable : un backlog collé en Prio Jira donne cinq cibles cumulées, comparées à l'écran et dans le PDF ; un ancien JSON en MVP s'ouvre en MoSCoW avec les mêmes P50, P85 et probabilités.
 - Fait bouger OKR-4. Dépend de E03 ; passe avant E04, E06 et E07 (choix du PO du 2026-12-12).
 
@@ -252,7 +252,7 @@ Saved for this epic:
 | **OQ-2 — Hébergement** | Où et comment le site est hébergé (Render, comme planning-poker ?). | Winston (architecte) | Avant la première mise en service |
 | **OQ-3 — Format JSON** | Structure et numéro de version du fichier JSON, et versions antérieures à convertir (INV-9). | E05, avec l'architecte | Avant E05 |
 | **OQ-4 — Mise en page du PDF** | Ce que le PDF montre, et comment, selon la charte OVIA. | E05, avec Sally (UX) | Avant E05 |
-| **OQ-5 — Priorité Jira** | Prio Jira est une technique à part depuis le 2026-12-12 (E08). Faut-il en plus une correspondance entre la priorité Jira et MoSCoW ou Prio Points, à l'import d'un export Jira ? | E06 | Avant E06 |
+| **OQ-5 — Priorité Jira** | Prio Jira est une technique à part depuis le 2026-12-12 (E08). Faut-il en plus une correspondance entre la priorité Jira et MoSCoW ou Points Jira, à l'import d'un export Jira ? | E06 | Avant E06 |
 | **OQ-6 — Valeur de E03 et E04** | Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ? **Tranchée par le PO :** E03 gardé le 2026-12-11, E04 gardé complet le 2026-12-13. L'écran montre ce que le run, le feedback et le changement d'équipe ajoutent au P85, pour comparer à la marge au lieu de l'ajouter. | Le PO | Tranchée (2026-12-11 pour E03, 2026-12-13 pour E04) |
 
 **Risques**
