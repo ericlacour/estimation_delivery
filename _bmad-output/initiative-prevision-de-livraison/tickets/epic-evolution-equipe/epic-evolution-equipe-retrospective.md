@@ -125,12 +125,12 @@ L'epic précédent dans l'ordre des epics, `epic-retours-du-po`, n'a pas de fich
   - Source : plan 4.2 (Design Notes, tableau des variantes) et commit `1199009`.
   - Exigences régies : E03-REQ-14 à 17, E04-REQ-19.
   - Pourquoi c'est un vrai choix : ce n'est pas évident sans contexte, puisque 4.1 gardait l'équipe dans chaque variante. Le choix coûte au pire une simulation de plus, et il faut le changer en bloc si un quatrième facteur arrive.
-  - Approbation : en attente.
+  - Approbation : approuvé par le PO le 2026-12-14 ; écrit dans [frontend/src/app/forecast/adr-ajouts-p85-par-facteur.md](../../../../frontend/src/app/forecast/adr-ajouts-p85-par-facteur.md).
 - Les autres décisions de l'epic ont déjà leur trace : format v5 dans `contract/adr-format-v5-equipe.md`, identifiant `note` gardé pour Points Jira dans `contract/adr-format-v4-prio-jira.md`. Les autres décisions sont réversibles sans coût et ne passent pas le test.
 
 ## Acceptance verdict
 
-**accepted-with-open-items** (critères déclarés), proposé par la machine et en attente de la décision du PO.
+**accepted-with-open-items** (critères déclarés), proposé par la machine et validé par le PO le 2026-12-14.
 
 - Exigences E04-REQ-01 à 27 : couvertes et testées (trace propre).
 - Invariants : INV-2 vérifié à l'écran et en test, INV-4 (paramètres lus dans `model`, aide comprise), INV-5, INV-6, et INV-7 à 10 (contrats et conversions de 4.1).
