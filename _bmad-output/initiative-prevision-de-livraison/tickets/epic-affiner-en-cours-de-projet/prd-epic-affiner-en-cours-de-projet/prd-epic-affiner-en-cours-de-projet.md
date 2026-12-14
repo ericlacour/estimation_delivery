@@ -3,7 +3,7 @@ title: "PRD d'epic — Affiner une prévision en cours de projet (E07)"
 template: prd-epic
 label: "Epic PRD"
 version: 1.2.0
-status: draft
+status: final
 created: "2026-12-14"
 updated: "2026-12-14"
 parent: _bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livraison/prd-prevision-de-livraison.md
@@ -20,13 +20,13 @@ sources: [_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en
 - [Context](#context) — objectif, OKR visés, invariants hérités, décisions du PO, hors périmètre
 - [Journeys and flows](#journeys-and-flows) — affiner à mi-projet, réannoncer, présenter l'écart en revue
 - [Rules, edge cases and failure modes](#rules-edge-cases-and-failure-modes) — US réalisée, échéance, cible changée, ancien fichier
-- [Requirements](#requirements) — E07-REQ-01 à E07-REQ-35
+- [Requirements](#requirements) — E07-REQ-01 à E07-REQ-36
 - [Instrumentation](#instrumentation) — comment OKR-2 et OKR-3 se lisent
 - [Seams](#seams) — E05, E03, E04, E02, Winston, Sally
 - [Changes to the parent](#changes-to-the-parent) — écarts à reporter au PRD et à l'architecture
 - [Chunky story slice map](#chunky-story-slice-map) — trois stories, matrice de couverture
 - [Open questions](#open-questions) — E07-OQ-1 à OQ-6 tranchées
-- [Assumptions](#assumptions) — inférences à confirmer
+- [Assumptions](#assumptions) — hypothèses confirmées, une restante
 
 ## Context
 
@@ -37,8 +37,8 @@ Parent : [PRD de l'initiative « Prévision de livraison »](../../../prd-previs
 **Capacité.** CAP-7 — Suivi en cours de projet.
 
 **OKR visés.**
-- Écart au P50 (OKR-2 → Bon : ≤ 1 sprint) [ASSUMPTION: bande visée non confirmée par le PO ; Bon repris des epics E01, E03, E04].
-- Remplacement de l'Excel (OKR-3 → Bon : 100 % des prévisions présentées viennent de l'outil) [ASSUMPTION: idem].
+- Écart au P50 (OKR-2 → Bon : ≤ 1 sprint).
+- Remplacement de l'Excel (OKR-3 → Bon : 100 % des prévisions présentées viennent de l'outil).
 
 **Invariants hérités** (texte dans le [PRD parent](../../../prd-prevision-de-livraison/prd-prevision-de-livraison.md#invariants)) :
 - Jamais une date sans probabilité (INV-1) : vaut pour la prévision initiale comme pour la nouvelle.
@@ -91,7 +91,7 @@ En revue, la direction de programme accepte un glissement au sprint 10.
 3. Elle compte cette prévision comme venant de l'outil, pas de l'Excel (OKR-3, E07-REQ-21).
 
 **Flux alternatifs.**
-- **Prévision non annoncée.** Le PO affine une Prévision qu'il n'a jamais exportée (brouillon local seul) : la prévision initiale est celle du brouillon au début de l'affinage (E07-REQ-01) [ASSUMPTION: possible sans réimport ; UJ-4 part d'un réimport].
+- **Prévision non annoncée.** Le PO affine une Prévision qu'il n'a jamais exportée (brouillon local seul) : la prévision initiale est celle du brouillon au début de l'affinage (E07-REQ-01).
 - **Fichier d'avant E07.** Le JSON réimporté est en v5 ou plus ancien : l'outil le convertit sans message de plus ; il devient la prévision initiale au premier marquage (E07-REQ-16).
 - **Deuxième affinage.** Le PO réimporte le JSON affiné : la prévision initiale reste la première annonce, ou la dernière réannonce (E07-REQ-31).
 - **Cible changée.** Un Must est ajouté en sprint review : la comparaison montre « cible : 120 → 128 points, +1 US » à côté de l'écart (E07-REQ-18, E07-REQ-30).
@@ -118,14 +118,15 @@ flowchart LR
 | US livrée en partie | Ne compte pas : le PO ne la marque qu'une fois finie | E07-REQ-05 |
 | Deux US portent le même titre | La marque vaut pour la ligne cochée, pas pour le titre | E07-REQ-04 |
 | US marquée hors de la cible | Marque gardée ; reste à faire de la cible inchangé [ASSUMPTION] | E07-REQ-05 |
-| Toutes les US de la cible sont réalisées | Message « cible livrée » à la place de la nouvelle prévision [ASSUMPTION] | E07-REQ-06 |
+| Toutes les US de la cible sont réalisées | Message « cible livrée » à la place de la nouvelle prévision | E07-REQ-06 |
 | Vélocité ajoutée invalide (vide, négative, texte) | Donnée en cause et raison affichées, avant tout calcul (INV-11) | E07-REQ-09 |
 | Sprint fini sans rien de livré | Le PO le saisit comme « fini sans livraison » : compté dans les sprints passés, absent de l'historique de vélocité ; la vélocité 0 reste refusée | E07-REQ-25, E07-REQ-35 |
 | Sprints passés | Déduits : sprints ajoutés à l'historique depuis la prévision initiale, plus les sprints finis sans livraison ; affichés pour que le PO les vérifie | E07-REQ-25, E07-REQ-26 |
 | Run à mi-projet | Avancement compté avec les points déjà réalisés de la cible, pas remis à zéro | E07-REQ-27 |
 | Changement d'équipe prévu au sprint 5, 3 sprints passés | Appliqué au 2e sprint de la nouvelle prévision | E07-REQ-28 |
-| Changement d'équipe déjà passé | La nouvelle prévision part de l'équipe d'après le changement, avec la montée en compétence restante [ASSUMPTION: détail du calcul à Winston] | E07-REQ-28 |
-| Sprints passés ≥ échéance, cible non livrée | Chances de tenir l'échéance à 0 % et mention « échéance dépassée » [ASSUMPTION] | E07-REQ-13 |
+| Changement d'équipe déjà passé | La nouvelle prévision part de l'équipe d'après le changement, avec la montée en compétence restante (détail du calcul : Winston) | E07-REQ-28 |
+| Prévision au-delà de l'échéance de un ou deux sprints (cas fréquent) | Rien de plus : les chances baissent et l'écart de P85 le montre | E07-REQ-13, E07-REQ-29 |
+| Sprints passés ≥ échéance, cible non livrée | Les chances sont remplacées par « échéance passée depuis N sprints » ; la comparaison continue en sprints depuis l'annonce | E07-REQ-36 |
 | Le PO change la cible, ou une US de la cible, pendant l'affinage | Accepté ; écart de cible affiché à côté de la comparaison | E07-REQ-18, E07-REQ-30 |
 | JSON v1 à v5 réimporté | Converti en v6 sans prévision initiale, sans message de plus (INV-10) | E07-REQ-16 |
 | Prévision initiale abîmée dans le JSON | Tout le fichier refusé, avec la raison (INV-9) | E07-REQ-17 |
@@ -172,6 +173,7 @@ Les clauses suivent les patrons EARS du PRD parent (« doit » pour *shall*).
 - **E07-REQ-10 — Nouvelle prévision :** WHEN le PO marque, démarque une US ou ajoute un sprint fini, l'outil doit recalculer la nouvelle prévision sur le reste à faire de la cible.
 - **E07-REQ-12 — Sprints depuis l'annonce :** L'outil doit exprimer la nouvelle prévision en sprints depuis l'annonce : sprints passés plus sprints restants.
 - **E07-REQ-13 — Échéance de l'annonce :** WHILE une Prévision a une prévision initiale, l'outil doit calculer les chances de livrer la cible avant l'échéance comptée depuis l'annonce.
+- **E07-REQ-36 — Échéance passée :** IF les sprints passés atteignent l'échéance avant la livraison de la cible, THEN l'outil doit afficher « échéance passée depuis N sprints » à la place des chances.
 - **E07-REQ-27 — Run à mi-projet :** L'outil doit compter les points déjà réalisés de la cible dans l'avancement qui règle le run de la nouvelle prévision.
 - **E07-REQ-28 — Changement d'équipe recalé :** L'outil doit placer le changement d'équipe au sprint prévu par la prévision initiale, moins les sprints passés.
 
@@ -243,7 +245,7 @@ S1 attend le format v6 de Winston ; S2 et S3 attendent aussi la maquette de Sall
 | E07-REQ-01, 02, 03, 31 | S1 |
 | E07-REQ-04, 05, 07, 08, 09, 10, 25, 26, 27, 28, 34, 35 | S1 |
 | E07-REQ-14, 15, 16, 17, 22, 23, 24 | S1 |
-| E07-REQ-06, 11, 12, 13, 18, 29, 30, 32, 33 | S2 |
+| E07-REQ-06, 11, 12, 13, 18, 29, 30, 32, 33, 36 | S2 |
 | E07-REQ-19, 21 (OKR-3) | S3 |
 | E07-REQ-20 (OKR-2) | S2 (écran), S3 (PDF) |
 | INV-1 | S2, S3 |
@@ -272,11 +274,7 @@ Aucune question ouverte pour le PO.
 
 ## Assumptions
 
-Inférences faites sans le PO, à confirmer :
-- Bandes visées : OKR-2 et OKR-3 au niveau Bon (Context).
-- L'affinage commence au premier marquage d'US ou au premier sprint fini ajouté, avec ou sans réimport préalable (E07-REQ-01, flux « Prévision non annoncée »).
-- Une US marquée hors de la cible ne change pas le reste à faire de la cible (Rules).
-- Quand toute la cible est réalisée, l'outil affiche « cible livrée » au lieu d'une prévision (E07-REQ-06).
-- Échéance dépassée et cible non livrée : chances à 0 % et mention « échéance dépassée » (Rules).
-- Changement d'équipe déjà passé : la nouvelle prévision part de l'équipe d'après, avec la montée en compétence restante (Rules).
-- La date d'export de la nouvelle prévision s'efface au premier changement, comme le demande l'action D2 de la [rétrospective E05](../../epic-export-reimport/epic-export-reimport-retrospective.md) ; celle de la prévision initiale reste (E07-REQ-24).
+Confirmées par le PO le 2026-12-14 : bandes Bon pour OKR-2 et OKR-3 ; affinage qui commence au premier marquage d'US ou au premier sprint fini ajouté, avec ou sans réimport ; « cible livrée » quand toute la cible est réalisée ; équipe d'après le changement quand celui-ci est passé ; date d'export de la nouvelle prévision effacée au premier changement (action D2 de la [rétrospective E05](../../epic-export-reimport/epic-export-reimport-retrospective.md)), celle de la prévision initiale gardée.
+
+Reste à confirmer :
+- Une US marquée hors de la cible ne change pas le reste à faire de la cible (Rules, [ASSUMPTION]).
