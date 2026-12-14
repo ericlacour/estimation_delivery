@@ -54,4 +54,4 @@ INV-1, INV-7, INV-8 : voir le [ticket de l'initiative](../../initiative-previsio
 - Decision: 2026-12-14 — E07-OQ-3 : comparaison Monte Carlo seule, côte à côte avec l'écart en tête, sans graphique superposé ; même contenu dans le PDF, sur une page. Choix du PO.
 - Decision: 2026-12-14 — E07-OQ-4 : JSON v1 à v5 ouvert sans message de plus ; cible changée pendant l'affinage acceptée, écart de cible affiché. Choix du PO.
 - Decision: 2026-12-14 — E07-OQ-5 : la prévision initiale reste la première annonce ; l'action « Réannoncer » la remplace. Choix du PO.
-- Open question: E07-OQ-6, sprint fini sans rien de livré (vélocité 0 refusée aujourd'hui) — le PO, avant S1. Détail dans le [PRD d'epic](prd-epic-affiner-en-cours-de-projet/prd-epic-affiner-en-cours-de-projet.md#open-questions).
+- Decision: 2026-12-14 — E07-OQ-6 : un sprint fini sans rien de livré se saisit comme « fini sans livraison » ; il compte dans les sprints passés, pas dans l'historique de vélocité. Écartées : vélocité 0 acceptée dans l'historique ; ne rien changer. Choix du PO.

@@ -20,12 +20,12 @@ sources: [_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en
 - [Context](#context) — objectif, OKR visés, invariants hérités, décisions du PO, hors périmètre
 - [Journeys and flows](#journeys-and-flows) — affiner à mi-projet, réannoncer, présenter l'écart en revue
 - [Rules, edge cases and failure modes](#rules-edge-cases-and-failure-modes) — US réalisée, échéance, cible changée, ancien fichier
-- [Requirements](#requirements) — E07-REQ-01 à E07-REQ-34
+- [Requirements](#requirements) — E07-REQ-01 à E07-REQ-35
 - [Instrumentation](#instrumentation) — comment OKR-2 et OKR-3 se lisent
 - [Seams](#seams) — E05, E03, E04, E02, Winston, Sally
 - [Changes to the parent](#changes-to-the-parent) — écarts à reporter au PRD et à l'architecture
 - [Chunky story slice map](#chunky-story-slice-map) — trois stories, matrice de couverture
-- [Open questions](#open-questions) — E07-OQ-6 ouverte ; E07-OQ-1 à OQ-5 tranchées
+- [Open questions](#open-questions) — E07-OQ-1 à OQ-6 tranchées
 - [Assumptions](#assumptions) — inférences à confirmer
 
 ## Context
@@ -55,7 +55,8 @@ Parent : [PRD de l'initiative « Prévision de livraison »](../../../prd-previs
 - **US réalisée (E07-OQ-2).** Elle reste dans le tableau, barrée ; le PO peut la démarquer ; une US livrée en partie ne compte pas tant qu'elle n'est pas finie. Écartées : US sortie du tableau ; points partiels saisis.
 - **Comparaison (E07-OQ-3).** Monte Carlo seul ; les deux prévisions côte à côte, l'écart en tête ; pas de graphique superposé ; le même contenu dans le PDF, sur une page. Écartées : Monte Carlo et Gauss ; graphique des deux distributions ; résumé PDF différent de l'écran.
 - **Cas limites (E07-OQ-4).** Un JSON v1 à v5 s'ouvre sans message de plus. Un changement de cible pendant l'affinage est accepté, et l'écart de cible s'affiche à côté de la comparaison. Écartés : signaler l'ancien format ; interdire le changement de cible ; repartir d'une nouvelle prévision initiale.
-- **Prévision initiale (E07-OQ-5).** Elle reste la première annonce ; une action « Réannoncer » la remplace par la prévision en cours. Écartée : la dernière prévision exportée devient l'initiale.
+- **Sprint fini sans livraison (E07-OQ-6).** Le PO le saisit comme « fini sans livraison » : il compte dans les sprints passés, pas dans l'historique de vélocité. Écartées : vélocité 0 acceptée dans l'historique (Monte Carlo la tirerait pour les sprints à venir) ; ne rien changer.
+- **Prévision initiale (E07-OQ-5). Elle reste la première annonce ; une action « Réannoncer » la remplace par la prévision en cours. Écartée : la dernière prévision exportée devient l'initiale.
 - E07 passe avant E06 dans l'ordre de livraison.
 
 **Hors périmètre.**
@@ -119,8 +120,8 @@ flowchart LR
 | US marquée hors de la cible | Marque gardée ; reste à faire de la cible inchangé [ASSUMPTION] | E07-REQ-05 |
 | Toutes les US de la cible sont réalisées | Message « cible livrée » à la place de la nouvelle prévision [ASSUMPTION] | E07-REQ-06 |
 | Vélocité ajoutée invalide (vide, négative, texte) | Donnée en cause et raison affichées, avant tout calcul (INV-11) | E07-REQ-09 |
-| Sprint fini sans rien de livré | La saisie refuse aujourd'hui une vélocité de 0 : ce sprint ne peut pas entrer dans l'historique, et l'outil compte un sprint passé de moins (E07-OQ-6) | E07-REQ-25 |
-| Sprints passés | Déduits de l'historique : sprints ajoutés depuis la prévision initiale ; affichés pour que le PO les vérifie | E07-REQ-25, E07-REQ-26 |
+| Sprint fini sans rien de livré | Le PO le saisit comme « fini sans livraison » : compté dans les sprints passés, absent de l'historique de vélocité ; la vélocité 0 reste refusée | E07-REQ-25, E07-REQ-35 |
+| Sprints passés | Déduits : sprints ajoutés à l'historique depuis la prévision initiale, plus les sprints finis sans livraison ; affichés pour que le PO les vérifie | E07-REQ-25, E07-REQ-26 |
 | Run à mi-projet | Avancement compté avec les points déjà réalisés de la cible, pas remis à zéro | E07-REQ-27 |
 | Changement d'équipe prévu au sprint 5, 3 sprints passés | Appliqué au 2e sprint de la nouvelle prévision | E07-REQ-28 |
 | Changement d'équipe déjà passé | La nouvelle prévision part de l'équipe d'après le changement, avec la montée en compétence restante [ASSUMPTION: détail du calcul à Winston] | E07-REQ-28 |
@@ -163,7 +164,8 @@ Les clauses suivent les patrons EARS du PRD parent (« doit » pour *shall*).
 - **E07-REQ-07 — Sprints finis ajoutés :** WHEN le PO ajoute la vélocité d'un sprint fini, l'outil doit l'ajouter à la fin de l'historique de vélocité.
 - **E07-REQ-08 — Historique complet :** L'outil doit garder dans l'historique de vélocité les sprints de la prévision initiale et tous les sprints finis ajoutés.
 - **E07-REQ-09 — Vélocité invalide :** IF une vélocité de sprint fini est invalide, THEN l'outil doit afficher cette vélocité et la raison avant tout calcul (INV-11).
-- **E07-REQ-25 — Sprints passés déduits :** L'outil doit compter comme sprints passés les sprints de l'historique ajoutés après la prévision initiale.
+- **E07-REQ-25 — Sprints passés déduits :** L'outil doit compter comme sprints passés les sprints ajoutés après la prévision initiale, y compris les sprints finis sans livraison.
+- **E07-REQ-35 — Sprint fini sans livraison :** WHEN le PO ajoute un sprint fini sans livraison, l'outil doit le compter dans les sprints passés sans l'ajouter à l'historique de vélocité.
 - **E07-REQ-26 — Sprints passés affichés :** WHILE une Prévision a une prévision initiale, l'outil doit afficher le nombre de sprints passés depuis l'annonce.
 
 **Calculer la nouvelle prévision**
@@ -239,7 +241,7 @@ S1 attend le format v6 de Winston ; S2 et S3 attendent aussi la maquette de Sall
 | Élément | Story |
 |---|---|
 | E07-REQ-01, 02, 03, 31 | S1 |
-| E07-REQ-04, 05, 07, 08, 09, 10, 25, 26, 27, 28, 34 | S1 |
+| E07-REQ-04, 05, 07, 08, 09, 10, 25, 26, 27, 28, 34, 35 | S1 |
 | E07-REQ-14, 15, 16, 17, 22, 23, 24 | S1 |
 | E07-REQ-06, 11, 12, 13, 18, 29, 30, 32, 33 | S2 |
 | E07-REQ-19, 21 (OKR-3) | S3 |
@@ -254,9 +256,7 @@ Aucun élément non couvert.
 
 ## Open questions
 
-| ID | Question | Options à départager | Qui | Pour quand | Bloque |
-|---|---|---|---|---|---|
-| **E07-OQ-6 — Sprint sans rien de livré** | La saisie refuse aujourd'hui une vélocité de 0. Un sprint fini sans rien de livré ne peut donc pas entrer dans l'historique, et l'outil compte un sprint passé de moins (E07-REQ-25). | (A) Accepter 0 dans l'historique : le comptage est juste, mais Monte Carlo tire aussi ce 0 pour les sprints à venir. (B) Saisir ce sprint comme « fini sans livraison » : il compte dans les sprints passés, pas dans la vélocité. (C) Ne rien changer : le PO le sait et l'outil affiche le nombre de sprints passés pour qu'il le voie. | Le PO | Avant S1 | E07-REQ-25 (cas du sprint à 0 seulement) |
+Aucune question ouverte pour le PO.
 
 **Tranchées par le PO le 2026-12-14** (détail dans [Context](#context)) :
 - **E07-OQ-1 — Comptage des sprints et échéance** : sprints depuis l'annonce, sprints passés déduits de l'historique, échéance de l'annonce, run qui continue, changement d'équipe recalé.
@@ -264,10 +264,11 @@ Aucun élément non couvert.
 - **E07-OQ-3 — Contenu de la comparaison** : Monte Carlo seul, côte à côte avec l'écart en tête, même contenu dans le PDF, sur une page.
 - **E07-OQ-4 — Cas limites** : ancien format ouvert sans message ; cible changée acceptée avec écart de cible affiché.
 - **E07-OQ-5 — Quelle prévision reste l'initiale** : la première annonce, remplacée seulement par « Réannoncer ».
+- **E07-OQ-6 — Sprint sans rien de livré** : saisi comme « fini sans livraison », compté dans les sprints passés, hors de l'historique de vélocité.
 
 **Pour d'autres rôles**
-- Winston (`arch-epic` E07) : format Prévision v6, repère des sprints ajoutés depuis l'annonce, graine de la nouvelle prévision, conversion v5 → v6, calcul du run et du changement d'équipe à mi-projet.
-- Sally (`ux-epic` E07) : marquage barré, comparaison avec l'écart en tête, écart de cible, « Réannoncer », page PDF.
+- Winston (`arch-epic` E07) : format Prévision v6, repère des sprints ajoutés depuis l'annonce et des sprints finis sans livraison, graine de la nouvelle prévision, conversion v5 → v6, calcul du run et du changement d'équipe à mi-projet.
+- Sally (`ux-epic` E07) : saisie d'un sprint fini sans livraison, marquage barré, comparaison avec l'écart en tête, écart de cible, « Réannoncer », page PDF.
 
 ## Assumptions
 
