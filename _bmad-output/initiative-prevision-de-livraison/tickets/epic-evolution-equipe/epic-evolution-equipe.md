@@ -9,6 +9,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 companions: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md]
 after: [epic-premiere-prevision]
 refined: true
+status: done
 risk: medium
 ---
 
@@ -113,3 +114,4 @@ Hypothèses, export et aide
 - Decision: 2026-12-13 — un seul changement d'équipe par prévision, comme l'ébauche. Écartés : plusieurs changements successifs. Choix du PO.
 - Decision: 2026-12-13 — l'effet de l'équipe sur le P85 est une ligne de plus dans le bloc des ajouts du run et du feedback, dont la ligne « ensemble » compte aussi l'équipe. Écarté : un bloc à part. Choix du PO.
 - Decision: 2026-12-13 — découpe en deux stories dans un seul couloir de code (S1 puis S2), comme E03 : toutes deux touchent `engine`, `model`, `forecast` et `ui`.
+- Decision: 2026-12-14 — epic clos à la demande du PO, après la rétrospective ([epic-evolution-equipe-retrospective.md](epic-evolution-equipe-retrospective.md), verdict accepted-with-open-items validé par le PO). Stories 4.1 et 4.2 fusionnées (PR #39, #40), retours du PO (PR #41), rétrospective et specs (PR #42). Points ouverts suivis dans la rétrospective : leçon de mise en page à porter dans AGENTS.md, extraction du bloc de l'équipe de `velocity-card` reportée.

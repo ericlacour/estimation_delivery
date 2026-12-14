@@ -3,7 +3,7 @@ title: "Le PO indique un changement d'équipe et la prévision en tient compte"
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: built
+status: done
 baseline_revision: 'f5d80d7a8255bf8157a7184778d10186427e6a40'
 route: full
 route_source: auto
