@@ -48,3 +48,5 @@ INV-1, INV-7, INV-8 : voir le [ticket de l'initiative](../../initiative-previsio
 ## Notes
 
 - Open question: comment E07 garde la prévision initiale pour la comparaison — avec l'architecte, avant E07.
+- Decision: 2026-12-14 — la prévision initiale est gardée entière dans le JSON et reste rejouable (saisies, graine et paramètres), pas seulement ses résultats. Conséquence : nouvelle version du format Prévision (v6) avec conversion depuis la v5 (AGENTS.md, AD-5) ; le détail du format revient à Winston (`arch-epic`). Écartée : ne garder que les résultats (P50, P85, chances, date). Choix du PO.
+- Open question: comptage des sprints entre la prévision initiale et la nouvelle (depuis le début du projet ou restants), devenir de l'échéance ; devenir d'une US réalisée (sortie de la cible ou barrée, démarquage, US partielle) ; contenu de la comparaison (Monte Carlo seul ou avec Gauss, forme, PDF) ; cas limites (JSON d'une version antérieure, cible changée) — confié à John (`bmad-agent-pm`, `prd-epic`) le 2026-12-14.

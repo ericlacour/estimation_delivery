@@ -2,7 +2,7 @@
 title: "PRD — Prévision de livraison"
 template: prd
 label: "Initiative PRD"
-version: 1.9.0
+version: 1.10.0
 status: final
 created: "2026-12-08"
 updated: "2026-12-14"
@@ -187,7 +187,7 @@ flowchart LR
 
 ## Epic map
 
-Ordre de livraison : E01, E05, E03, E02, E08, E04, E06, E07. E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. E08 reprend les retours du PO du 2026-12-12 sur l'outil livré et passe avant E04, E06 et E07. Le PO a confirmé E03 et E04 (OQ-6, tranchée).
+Ordre de livraison : E01, E05, E03, E02, E08, E04, E07, E06. E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. E08 reprend les retours du PO du 2026-12-12 sur l'outil livré et passe avant E04, E06 et E07. Le PO a confirmé E03 et E04 (OQ-6, tranchée). E06 passe en dernier, après E07 (choix du PO du 2026-12-14) : la confidentialité et la sécurité d'un export Jira restent à investiguer (OQ-7).
 
 ### E01: Première prévision
 - CAP-1, CAP-2. Le PO colle son backlog depuis Excel, choisit la technique de priorisation et la cible livrée, saisit vélocité et échéance.
@@ -230,6 +230,7 @@ Saved for this epic:
 
 Saved for this epic:
 - Prio Jira est une technique à part depuis le 2026-12-12 (E08) : l'import reprend les priorités Jira telles quelles ; une correspondance avec MoSCoW reste à trancher (OQ-5).
+- Passe en dernier, après E07 (choix du PO du 2026-12-14) : la confidentialité et la sécurité d'un export Jira restent à investiguer avant de l'importer (OQ-7).
 
 ### E07: Affiner une prévision en cours de projet
 - CAP-7. À partir d'un JSON réimporté, marquer les US réalisées, ajouter la vélocité des sprints finis, relancer et comparer à la prévision initiale.
@@ -254,6 +255,7 @@ Saved for this epic:
 | **OQ-4 — Mise en page du PDF** | Ce que le PDF montre, et comment, selon la charte OVIA. | E05, avec Sally (UX) | Avant E05 |
 | **OQ-5 — Priorité Jira** | Prio Jira est une technique à part depuis le 2026-12-12 (E08). Faut-il en plus une correspondance entre la priorité Jira et MoSCoW ou Points Jira, à l'import d'un export Jira ? | E06 | Avant E06 |
 | **OQ-6 — Valeur de E03 et E04** | Aujourd'hui, l'équipe ajoute souvent une marge de sécurité au lieu de modéliser le run, le feedback et l'équipe. E03 et E04 apportent-ils plus qu'une marge ? **Tranchée par le PO :** E03 gardé le 2026-12-11, E04 gardé complet le 2026-12-13. L'écran montre ce que le run, le feedback et le changement d'équipe ajoutent au P85, pour comparer à la marge au lieu de l'ajouter. | Le PO | Tranchée (2026-12-11 pour E03, 2026-12-13 pour E04) |
+| **OQ-7 — Confidentialité d'un export Jira** | Un export Jira peut contenir des données que l'équipe ne doit pas manipuler hors de Jira (descriptions, noms, commentaires). Que peut-on importer sans risque, et faut-il filtrer les colonnes ? Raison pour laquelle E06 passe en dernier (choix du PO du 2026-12-14). | Le PO, avec Winston (architecte) | Avant E06 |
 
 **Risques**
 - **Peu de cibles pour juger la calibration** : deux équipes au plus utilisent l'outil. Réponse : chaque cible annoncée compte pour une, quelle que soit l'équipe (OKR-1).
