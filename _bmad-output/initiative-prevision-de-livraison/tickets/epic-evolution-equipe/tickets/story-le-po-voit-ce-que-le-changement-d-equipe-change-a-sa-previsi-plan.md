@@ -3,14 +3,14 @@ title: "Le PO voit ce que le changement d'équipe change à sa prévision"
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: in-progress
+status: built
 baseline_revision: '19b4d5def78bb5be1299230101e672886efc3621'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md
@@ -71,13 +71,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `engine/team-capacity.ts` + spec -- `teamBottleneckAfter` -- E04-REQ-18.
-- [ ] `forecast/forecast-calculation.ts`, `forecast.service.ts` + specs -- `teamOutlookOf`, variantes avec/sans équipe, `HazardContributions.team` -- E04-REQ-17 à 19 ; garder les cinq tests de perf sous leurs seuils.
-- [ ] `ui/format.ts` + spec -- textes de capacité, d'hypothèse et d'ajouts -- E04-REQ-17, 19, 21.
-- [ ] `ui/velocity-card/*`, `ui/forecast-panel/*` -- capacité, goulot, pastille.
-- [ ] `ui/export-pdf/forecast-report.ts`, `pdf-export.service.ts` + spec -- E04-REQ-21, 26.
-- [ ] `ui/help-dialog/*`, `styles.css` -- encadré et `why` -- E04-REQ-27.
-- [ ] `frontend/e2e/equipe.spec.ts`, `aide.spec.ts`, `export-pdf.spec.ts` -- parcours du « verify » : capacité, goulot, ligne équipe, PDF, aide.
+- [x] `engine/team-capacity.ts` + spec -- `teamBottleneckAfter` -- E04-REQ-18.
+- [x] `forecast/forecast-calculation.ts`, `forecast.service.ts` + specs -- `teamOutlookOf`, variantes avec/sans équipe, `HazardContributions.team` -- E04-REQ-17 à 19 ; garder les cinq tests de perf sous leurs seuils.
+- [x] `ui/format.ts` + spec -- textes de capacité, d'hypothèse et d'ajouts -- E04-REQ-17, 19, 21.
+- [x] `ui/velocity-card/*`, `ui/forecast-panel/*` -- capacité, goulot, pastille.
+- [x] `ui/export-pdf/forecast-report.ts`, `pdf-export.service.ts` + spec -- E04-REQ-21, 26.
+- [x] `ui/help-dialog/*`, `styles.css` -- encadré et `why` -- E04-REQ-27.
+- [x] `frontend/e2e/equipe.spec.ts`, `aide.spec.ts`, `export-pdf.spec.ts` -- parcours du « verify » : capacité, goulot, ligne équipe, PDF, aide.
 
 **Acceptance Criteria:**
 - E04-REQ-19: WHILE l'équipe à venir égale celle de l'historique, the system shall afficher les ajouts au P85 exactement comme avant cette story.
@@ -87,9 +87,26 @@ context:
 
 ## Implementation Notes
 
+- Variantes : `HazardVariant` (`{ hazards, team }`) et `hazardVariantKey` ; `hazardVariantsOf(hazards, teamChanged)` et `buildHazardContributions(hazards, variants, main, teamChanged)` gardent leurs appels de la story 3.2 (`teamChanged` vaut `false` par défaut).
+- Renforcement : comparé sur les ajouts tels que le texte les dit (run et feedback ramenés à 0 sous zéro, équipe et ensemble avec l'équipe signés).
+- Texte : le verbe n'est sous-entendu qu'entre deux « ajoute » (« le feedback 1 sprint ») ; « retire » est toujours écrit. Un changement d'équipe sans effet se dit « n'ajoute aucun sprint ». Forme courte : « −1 » (U+2212, écrit « -1 » dans le PDF en Latin-1).
+- Hypothèse de l'équipe changée : « … ; goulot de l'historique : les développeurs » (goulot saisi, « aucun, équipe équilibrée » pour équilibré), pour ne pas le confondre avec le goulot à venir de la ligne de capacité.
+- Aide : titre de l'exemple raccourci (« Exemple : +1 développeur dans une équipe de 4 »), « capacité par rapport à l'historique » passe dans le texte de remplacement ; `@media (max-height: 960px)` resserre l'aide pour qu'elle tienne en 1280 × 900 avec l'encadré.
+- Pastilles : la pastille de l'équipe ajoute une ligne en colonne étroite ; sous 700 px de haut, pastilles et note Gauss passent en `line-height: 1.2`. Avec l'encart des ajouts (`.forecast-card:has(.hazard-note)`), graphique, légende et pastilles se rapprochent et l'encart passe en `line-height: 1.2` sous 700 px : le scénario « run, feedback et équipe réglés » de `mise-en-page.spec.ts` tient à toutes les tailles.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (lentille quick) — high 0, medium 1, low 4, false 0, maybe-false 0.
+
+| Verdict | Route | Constat | Preuve / action |
+|---|---|---|---|
+| medium | patch | La colonne de la prévision déborde en 1160 × 630 avec run, feedback et équipe réglés | Vrai, noté par l'implémentation et absent de `mise-en-page.spec.ts` ; EXPERIENCE.md exige une prévision entière dès 1160 × 630. Patch : scénario ajouté à toutes les tailles, CSS ajusté. |
+| low | rejet | Base au plafond (> 200 sprints) et équipe qui ramène le P85 sous le plafond : la ligne dit « porte le P85 à plus de 200 sprints » | Vrai (`addition` : `capped = baseCapped \|\| …`), mais un P85 de plus de 200 sprints sort de l'usage courant et le correctif demande une branche et une formulation nouvelles. Rejeté selon la règle des constats mineurs. |
+| low | rejet | Forme courte du PDF : « sans changement d'équipe » quand l'équipe est seule, « sans … ni équipe » sinon | Vrai, mais voulu : « 6 sprints sans équipe » se lirait « sans aucune équipe ». Écart cosmétique, gardé. |
+| low | patch | `teamChanged` privé de `ui/format.ts` recopie `teamChangeOf` | Vrai : deux définitions d'une équipe inchangée (E04-REQ-05) qui peuvent diverger entre pastille et ligne de capacité. Patch : utiliser `teamChangeOf`. |
+| low | patch | Étiquettes des barres de l'aide en `--erreur-texte` | Vrai : jeton réservé aux erreurs et paramètres modifiés ; l'esquisse prend `#8A1210`. Patch. |
 
 ## Design Notes
 

@@ -349,3 +349,137 @@ test('E04-REQ-25 : au rechargement, les effectifs, le goulot et le sprint du cha
   await expect(page.getByTestId('p85')).toHaveText(figures['p85'] as string);
   expect(await shownFigures(page)).toEqual(figures);
 });
+
+/** Bloc des ajouts au P85, sous la carte Monte Carlo. */
+function additions(page: Page): Locator {
+  return page.getByTestId('hazard-additions');
+}
+
+/** Pastille de l'équipe, sous le graphique. */
+function teamTagOf(page: Page): Locator {
+  return page.getByTestId('hypotheses').locator('li', { hasText: /^\s*Équipe/ });
+}
+
+test('E04-REQ-17 à 19, 21, INV-5 : capacité sprint par sprint, goulot à venir, ligne équipe des ajouts et pastille', async ({
+  page,
+}) => {
+  await loadExample(page);
+  const capacity = page.getByTestId('team-capacity');
+  // Équipe inchangée : la vélocité historique s'applique, aucun bloc d'ajouts.
+  await expect(capacity).toHaveText(
+    "Équipe inchangée : la vélocité historique s'applique telle quelle.",
+  );
+  await expect(page.getByTestId('hazard-contributions')).toHaveCount(0);
+  await expect(teamTagOf(page)).toHaveText('Équipe 4 + 1 inchangée');
+  await expect(teamTagOf(page)).toHaveAttribute(
+    'title',
+    'Équipe inchangée : 4 développeurs et 1 testeur',
+  );
+  const before = await shownFigures(page);
+
+  await addDeveloper(page);
+  await expect
+    .poll(() => textOf(capacity))
+    .toBe(
+      "Capacité par rapport à l'historique, avant le changement : 100 % · sprint 1 : 102 % · " +
+        'sprint 2 : 110 % · sprint 3 : 120 % · à partir du sprint 4 : 125 %. ' +
+        'À terme, le goulot sera les développeurs.',
+    );
+  // Sous le curseur du sprint du changement.
+  const order = await page
+    .locator('app-velocity-card')
+    .evaluate((card) =>
+      [
+        card.querySelector('#team-change-sprint'),
+        card.querySelector('[data-testid="team-capacity"]'),
+      ].map((element) => [...card.querySelectorAll('*')].indexOf(element!)),
+    );
+  expect(order[0]).toBeLessThan(order[1]);
+  await expect(additions(page)).toHaveText(
+    "Sans changement d'équipe : P85 6 sprints. Le changement d'équipe retire 1 sprint.",
+  );
+  await expect(page.getByTestId('p85')).toHaveText('5');
+  await expect(page.getByTestId('feedback-averages')).toHaveCount(0);
+  // Gauss inchangé (INV-2) ; l'équipe est une saisie, pas un paramètre du modèle (INV-5).
+  const after = await shownFigures(page);
+  expect([after['gaussP85'], after['gaussP50'], after['gaussChances']]).toEqual([
+    before['gaussP85'],
+    before['gaussP50'],
+    before['gaussChances'],
+  ]);
+  await expect(page.getByTestId('parameters-state')).toHaveText('Paramètres par défaut');
+  await expect(page.getByTestId('hypotheses')).toContainText('Paramètres par défaut');
+
+  // Changement au sprint 3 : les sprints d'avant gardent la capacité de l'historique.
+  await page.getByRole('button', { name: 'Changement un sprint plus tard' }).click();
+  await page.getByRole('button', { name: 'Changement un sprint plus tard' }).click();
+  await expect
+    .poll(() => textOf(capacity))
+    .toBe(
+      "Capacité par rapport à l'historique, avant le changement (sprints 1 à 2) : 100 % · " +
+        'sprint 3 : 102 % · sprint 4 : 110 % · sprint 5 : 120 % · à partir du sprint 6 : 125 %. ' +
+        'À terme, le goulot sera les développeurs.',
+    );
+  await expect(teamTagOf(page)).toHaveText('Équipe 4 + 1 → 5 + 1 dès le sprint 3');
+  await expect(teamTagOf(page)).toHaveAttribute(
+    'title',
+    'Équipe : 4 développeurs et 1 testeur, puis 5 développeurs et 1 testeur dès le sprint 3 ; ' +
+      "goulot de l'historique : les développeurs",
+  );
+
+  // Le dernier testeur part, équipe équilibrée : les testeurs seront le goulot.
+  await typeTeam(page, 'developersAfter', '4');
+  await bottleneck(page).selectOption('balanced');
+  await typeTeam(page, 'testersAfter', '0');
+  await expect(capacity).toContainText('À terme, le goulot sera les testeurs.');
+  const message = page.getByTestId('team-without-testers');
+  await expect(message).toContainText('les développeurs devront tester eux-mêmes');
+  // La capacité vient avant le message sans testeur.
+  expect(
+    await page
+      .locator('app-velocity-card')
+      .evaluate(
+        (card) =>
+          card
+            .querySelector('[data-testid="team-capacity"]')!
+            .compareDocumentPosition(card.querySelector('[data-testid="team-without-testers"]')!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+  ).toBeTruthy();
+});
+
+test('E04-REQ-19 : run, feedback et équipe : une ligne chacun, puis les trois ensemble, égaux au P85 affiché', async ({
+  page,
+}) => {
+  await loadExample(page);
+  for (const [id, presses] of [
+    ['run-start', 2],
+    ['run-end', 6],
+    ['feedback', 2],
+  ] as const) {
+    const slider = page.locator(`#${id}`);
+    await slider.focus();
+    for (let i = 0; i < presses; i++) {
+      await slider.press('ArrowRight');
+    }
+  }
+  await expect(additions(page)).toHaveText(
+    'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, ' +
+      'les deux ensemble 3 sprints : ils se renforcent.',
+  );
+  await addDeveloper(page);
+  await expect(additions(page)).toHaveText(
+    "Sans run, feedback ni changement d'équipe : P85 6 sprints. Le run ajoute 1 sprint, le " +
+      "feedback 1 sprint, le changement d'équipe retire 1 sprint, les trois ensemble ajoutent 1 sprint.",
+  );
+  // Les trois ensemble : la prévision affichée, 6 + 1.
+  await expect(page.getByTestId('p85')).toHaveText('7');
+  await expect(page.getByTestId('feedback-averages')).toBeVisible();
+
+  // Équipe de nouveau inchangée : le texte de la story 3.2, au chiffre près.
+  await typeTeam(page, 'developersAfter', '4');
+  await expect(additions(page)).toHaveText(
+    'Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, ' +
+      'les deux ensemble 3 sprints : ils se renforcent.',
+  );
+});

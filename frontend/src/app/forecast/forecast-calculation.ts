@@ -7,10 +7,12 @@ import { ParsedVelocityHistory, ValidatedBacklog } from '../backlog-import';
 import {
   MonteCarloOutput,
   MonteCarloTeam,
+  TeamLimitingRole,
   chancesWithin,
   computeGauss,
   sampleFutures,
   simulateMonteCarlo,
+  teamBottleneckAfter,
   teamCapacities,
 } from '../engine';
 import {
@@ -142,20 +144,56 @@ export function sameTeamChange(a: TeamComposition | null, b: TeamComposition | n
 }
 
 /**
- * Changement d'équipe pour le moteur : capacités de `teamCapacities` avec les paramètres de
- * `model` (rampe, accompagnement, réserve, plancher, incertitude ; INV-4) ; `null` sans changement.
+ * Capacités de la nouvelle équipe (`teamCapacities`) avec les paramètres de `model` (rampe,
+ * accompagnement, réserve, plancher ; INV-4) ; `null` sans changement.
  */
-function monteCarloTeamFor(team: TeamComposition | null): MonteCarloTeam | null {
+function capacitiesFor(team: TeamComposition | null): number[] | null {
   if (team === null) {
     return null;
   }
-  const capacities = teamCapacities(team, {
+  return teamCapacities(team, {
     ramp: TEAM_RAMP,
     mentoring: TEAM_MENTORING,
     slack: TEAM_SLACK,
     floor: TEAM_CAPACITY_FLOOR,
   });
-  if (capacities === null) {
+}
+
+/**
+ * Ce que le changement d'équipe fait à la capacité, pour l'écran, le PDF et l'aide
+ * (E04-REQ-17, 18) : le sprint du changement, les capacités par rapport à l'historique (une par
+ * sprint de la rampe, puis celle de la suite, en dernier) et le rôle qui limitera à terme.
+ */
+export interface TeamOutlook {
+  readonly changeSprint: number;
+  readonly capacities: readonly number[];
+  readonly bottleneck: TeamLimitingRole;
+}
+
+/**
+ * Capacité sprint par sprint et goulot à venir de l'équipe saisie, avec les paramètres de `model`
+ * (INV-4), les mêmes que Monte Carlo ; `null` pour une équipe inchangée (E04-REQ-05).
+ */
+export function teamOutlookOf(team: TeamComposition): TeamOutlook | null {
+  const change = teamChangeOf(team);
+  const capacities = capacitiesFor(change);
+  if (change === null || capacities === null) {
+    return null;
+  }
+  return {
+    changeSprint: change.changeSprint,
+    capacities,
+    bottleneck: teamBottleneckAfter(change, { slack: TEAM_SLACK }),
+  };
+}
+
+/**
+ * Changement d'équipe pour le moteur : capacités de `capacitiesFor` et incertitude de `model`
+ * (INV-4) ; `null` sans changement.
+ */
+function monteCarloTeamFor(team: TeamComposition | null): MonteCarloTeam | null {
+  const capacities = capacitiesFor(team);
+  if (team === null || capacities === null) {
     return null;
   }
   return {
@@ -447,20 +485,31 @@ export interface HazardAddition {
 }
 
 /**
- * Ce que le run et le feedback ajoutent au P85 Monte Carlo de la cible affichée (E03-REQ-14 à 17),
- * tirés avec la graine de la Prévision (E03-REQ-19).
+ * Ce que le run, le feedback et le changement d'équipe ajoutent au P85 Monte Carlo de la cible
+ * affichée (E03-REQ-14 à 17, E04-REQ-19), tirés avec la graine de la Prévision (E03-REQ-19).
  */
 export interface HazardContributions {
-  /** P85 sans run ni feedback, et ses tirages arrêtés au plafond (pour « plus de 200 sprints »). */
+  /**
+   * P85 sans run, feedback ni changement d'équipe, et ses tirages arrêtés au plafond (pour « plus
+   * de 200 sprints »).
+   */
   readonly baseP85: number;
   readonly baseCappedTrials: number;
   /** Ajout du run seul ; `null` sans run. */
   readonly run: HazardAddition | null;
   /** Ajout du feedback seul ; `null` sans feedback. */
   readonly feedback: HazardAddition | null;
-  /** Ajout des deux ensemble (la simulation de la prévision) ; `null` sans l'un des deux. */
+  /** Ajout du changement d'équipe seul, négatif s'il avance le P85 ; `null` sans changement. */
+  readonly team: HazardAddition | null;
+  /**
+   * Ajout de tous les facteurs réglés ensemble (la simulation de la prévision) ; `null` avec un
+   * seul facteur.
+   */
   readonly both: HazardAddition | null;
-  /** L'ajout des deux dépasse la somme des ajouts seuls, aucun P85 au plafond (E03-REQ-17). */
+  /**
+   * L'ajout de l'ensemble dépasse la somme des ajouts seuls, aucun P85 au plafond (E03-REQ-17),
+   * tous les facteurs réglés comptés.
+   */
   readonly reinforce: boolean;
 }
 
@@ -471,8 +520,8 @@ export interface HazardVariantInputs {
   /** Run et feedback de la prévision. */
   readonly hazards: Hazards;
   /**
-   * Changement d'équipe de la prévision, gardé par chaque variante : « ensemble » reste la
-   * simulation de la prévision (la story 4.2 ajoutera la ligne « équipe »).
+   * Changement d'équipe de la prévision (`teamChangeOf`) : la variante « équipe seule » le garde,
+   * les autres le retirent ; « ensemble » reste la simulation de la prévision.
    */
   readonly team: TeamComposition | null;
   /** Cible affichée : ses points et sa part de feedback, calculée pour chaque variante. */
@@ -481,12 +530,23 @@ export interface HazardVariantInputs {
   readonly backlogStoryCount: number;
 }
 
-/** Simulations des variantes, par clé de réglages (`hazardsKey`). */
+/** Simulations des variantes, par clé de variante (`hazardVariantKey`). */
 export type HazardVariantOutputs = ReadonlyMap<string, MonteCarloOutput>;
+
+/** Une variante : run et feedback gardés, avec ou sans le changement d'équipe de la prévision. */
+export interface HazardVariant {
+  readonly hazards: Hazards;
+  readonly team: boolean;
+}
 
 /** Clé d'un réglage du run et du feedback. */
 export function hazardsKey(hazards: Hazards): string {
   return `${hazards.runStartPercent}|${hazards.runEndPercent}|${hazards.feedbackPerReview}`;
+}
+
+/** Clé d'une variante : réglage du run et du feedback, avec ou sans le changement d'équipe. */
+export function hazardVariantKey(variant: HazardVariant): string {
+  return `${hazardsKey(variant.hazards)}|${variant.team ? 'équipe' : 'sans équipe'}`;
 }
 
 function hasRun(hazards: Hazards): boolean {
@@ -497,25 +557,39 @@ function hasFeedback(hazards: Hazards): boolean {
   return hazards.feedbackPerReview > 0;
 }
 
-/**
- * Réglages à comparer à la prévision : sans aléas, puis le run seul et le feedback seul quand les
- * deux sont réglés. La variante identique à la prévision n'y est pas : sa simulation est déjà
- * tirée. Aucune sans run ni feedback (E03-REQ-20).
- */
-export function hazardVariantsOf(hazards: Hazards): Hazards[] {
-  const run = hasRun(hazards);
-  const feedback = hasFeedback(hazards);
-  if (!run && !feedback) {
-    return [];
+/** Variante sans run, feedback ni changement d'équipe : la base des ajouts. */
+const BASE_VARIANT: HazardVariant = { hazards: NO_HAZARDS, team: false };
+
+/** Run seul, feedback seul et changement d'équipe seul, pour les facteurs réglés. */
+function singleFactorVariants(hazards: Hazards, teamChanged: boolean): HazardVariant[] {
+  const variants: HazardVariant[] = [];
+  if (hasRun(hazards)) {
+    variants.push({ hazards: { ...hazardsOf(hazards), feedbackPerReview: 0 }, team: false });
   }
-  const variants: Hazards[] = [NO_HAZARDS];
-  if (run && feedback) {
-    variants.push(
-      { ...hazardsOf(hazards), feedbackPerReview: 0 },
-      { ...hazardsOf(hazards), runStartPercent: 0, runEndPercent: 0 },
-    );
+  if (hasFeedback(hazards)) {
+    variants.push({
+      hazards: { ...hazardsOf(hazards), runStartPercent: 0, runEndPercent: 0 },
+      team: false,
+    });
+  }
+  if (teamChanged) {
+    variants.push({ hazards: NO_HAZARDS, team: true });
   }
   return variants;
+}
+
+/**
+ * Variantes à comparer à la prévision : la base, sans run, feedback ni changement d'équipe, puis
+ * chaque facteur réglé seul quand au moins deux le sont (le run et le feedback sans équipe,
+ * l'équipe sans aléas). Avec un seul facteur, sa variante est la prévision : sa simulation est
+ * déjà tirée. Aucune sans facteur (E03-REQ-20).
+ */
+export function hazardVariantsOf(hazards: Hazards, teamChanged = false): HazardVariant[] {
+  const singles = singleFactorVariants(hazards, teamChanged);
+  if (singles.length === 0) {
+    return [];
+  }
+  return singles.length >= 2 ? [BASE_VARIANT, ...singles] : [BASE_VARIANT];
 }
 
 export function hazardVariantInputsFor(
@@ -552,25 +626,25 @@ export function sameHazardVariantInputs(a: HazardVariantInputs, b: HazardVariant
 
 /**
  * Une simulation de 10 000 tirages par variante de la cible affichée, avec la graine de la
- * Prévision (E03-REQ-19) et son changement d'équipe ; aucune pour une cible vide ou un historique
- * trop court.
+ * Prévision (E03-REQ-19), et son changement d'équipe pour la variante « équipe seule » ; aucune
+ * pour une cible vide ou un historique trop court.
  */
 export function simulateHazardVariants(inputs: HazardVariantInputs): HazardVariantOutputs {
   const outputs = new Map<string, MonteCarloOutput>();
   if (inputs.points <= 0) {
     return outputs;
   }
-  for (const variant of hazardVariantsOf(inputs.hazards)) {
-    const target = simulationTargetFor(inputs, inputs.backlogStoryCount, variant);
+  for (const variant of hazardVariantsOf(inputs.hazards, inputs.team !== null)) {
+    const target = simulationTargetFor(inputs, inputs.backlogStoryCount, variant.hazards);
     const output = simulateTargets({
       velocities: inputs.velocities,
       seed: inputs.seed,
-      hazards: variant,
-      team: inputs.team,
+      hazards: variant.hazards,
+      team: variant.team ? inputs.team : null,
       targets: [target],
     }).get(simulationKey(target));
     if (output) {
-      outputs.set(hazardsKey(variant), output);
+      outputs.set(hazardVariantKey(variant), output);
     }
   }
   return outputs;
@@ -578,26 +652,36 @@ export function simulateHazardVariants(inputs: HazardVariantInputs): HazardVaria
 
 /**
  * Ajouts au P85 de la cible affichée, lus sur les variantes et sur la simulation de la prévision
- * (`main`, run et feedback compris) ; `null` sans run ni feedback, ou s'il manque une variante.
+ * (`main`, run, feedback et changement d'équipe compris) ; `null` sans aucun facteur, ou s'il
+ * manque une variante. `teamChanged` : la prévision compte un changement d'équipe.
  */
 export function buildHazardContributions(
   hazards: Hazards,
   variants: HazardVariantOutputs,
   main: MonteCarloOutput,
+  teamChanged = false,
 ): HazardContributions | null {
   const run = hasRun(hazards);
   const feedback = hasFeedback(hazards);
-  const base = variants.get(hazardsKey(NO_HAZARDS));
-  if ((!run && !feedback) || !base) {
+  const singles = singleFactorVariants(hazards, teamChanged);
+  const base = variants.get(hazardVariantKey(BASE_VARIANT));
+  if (singles.length === 0 || !base) {
     return null;
   }
-  const outputOf = (variant: Hazards): MonteCarloOutput | undefined =>
-    hazardsKey(variant) === hazardsKey(hazards) ? main : variants.get(hazardsKey(variant));
-  const runOnly = run ? outputOf({ ...hazardsOf(hazards), feedbackPerReview: 0 }) : undefined;
-  const feedbackOnly = feedback
-    ? outputOf({ ...hazardsOf(hazards), runStartPercent: 0, runEndPercent: 0 })
+  // Avec un seul facteur, sa variante est la prévision.
+  const outputOf = (variant: HazardVariant): MonteCarloOutput | undefined =>
+    singles.length === 1 ? main : variants.get(hazardVariantKey(variant));
+  const runOnly = run
+    ? outputOf({ hazards: { ...hazardsOf(hazards), feedbackPerReview: 0 }, team: false })
     : undefined;
-  if ((run && !runOnly) || (feedback && !feedbackOnly)) {
+  const feedbackOnly = feedback
+    ? outputOf({
+        hazards: { ...hazardsOf(hazards), runStartPercent: 0, runEndPercent: 0 },
+        team: false,
+      })
+    : undefined;
+  const teamOnly = teamChanged ? outputOf({ hazards: NO_HAZARDS, team: true }) : undefined;
+  if ((run && !runOnly) || (feedback && !feedbackOnly) || (teamChanged && !teamOnly)) {
     return null;
   }
   const baseCapped = isBeyondCap(base.p85, base.cappedTrials);
@@ -607,23 +691,28 @@ export function buildHazardContributions(
   });
   const runAddition = runOnly ? addition(runOnly) : null;
   const feedbackAddition = feedbackOnly ? addition(feedbackOnly) : null;
-  const both = run && feedback ? addition(main) : null;
+  const teamAddition = teamOnly ? addition(teamOnly) : null;
+  const both = singles.length >= 2 ? addition(main) : null;
+  const singleAdditions = [runAddition, feedbackAddition, teamAddition].filter(
+    (value): value is HazardAddition => value !== null,
+  );
+  // Ajouts comparés tels que le texte les dit : un ajout négatif du run ou du feedback se dit
+  // « aucun sprint » ; celui de l'équipe, ou d'un ensemble qui la compte, se dit « retire ».
+  const said = (value: HazardAddition, mayRemove: boolean): number =>
+    mayRemove ? value.sprints : Math.max(0, value.sprints);
   return {
     baseP85: base.p85,
     baseCappedTrials: base.cappedTrials,
     run: runAddition,
     feedback: feedbackAddition,
+    team: teamAddition,
     both,
     reinforce:
       both !== null &&
-      runAddition !== null &&
-      feedbackAddition !== null &&
       !both.capped &&
-      !runAddition.capped &&
-      !feedbackAddition.capped &&
-      // Ajouts comparés tels que le texte les dit : un ajout négatif se dit « aucun sprint ».
-      Math.max(0, both.sprints) >
-        Math.max(0, runAddition.sprints) + Math.max(0, feedbackAddition.sprints),
+      singleAdditions.every((value) => !value.capped) &&
+      said(both, teamChanged) >
+        singleAdditions.reduce((sum, value) => sum + said(value, value === teamAddition), 0),
   };
 }
 

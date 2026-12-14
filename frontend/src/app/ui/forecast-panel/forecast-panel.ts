@@ -21,6 +21,8 @@ import {
   pluralize,
   runHypothesis,
   runTag,
+  teamHypothesis,
+  teamTag,
 } from '../format';
 
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
@@ -44,7 +46,8 @@ export class ForecastPanel {
   protected readonly draftSaveError = this.service.draftSaveError;
 
   /**
-   * Pastilles d'hypothèses sous le graphique (E01-REQ-29), run et feedback compris (E03-REQ-21) :
+   * Pastilles d'hypothèses sous le graphique (E01-REQ-29), run, feedback (E03-REQ-21) et équipe
+   * (E04-REQ-21) compris :
    * courtes pour tenir en 1160 × 630, leur texte entier en bulle.
    */
   protected readonly hypotheses = computed((): { text: string; title: string | null }[] => {
@@ -61,6 +64,7 @@ export class ForecastPanel {
       tag(`Échéance ${formatSprints(result.deadline)}`),
       tag(runTag(forecast), runHypothesis(forecast)),
       tag(feedbackTag(forecast.feedbackPerReview), feedbackHypothesis(forecast.feedbackPerReview)),
+      tag(teamTag(forecast.team), teamHypothesis(forecast.team)),
       tag(`Graine ${result.seed}`),
     ];
   });
@@ -105,9 +109,9 @@ export class ForecastPanel {
   });
 
   /**
-   * Encart sous la carte Monte Carlo : ce que le run et le feedback ajoutent au P85 de la cible
-   * affichée (E03-REQ-14 à 17), puis les moyennes du feedback (E03-REQ-18). Absent à zéro
-   * (E03-REQ-20).
+   * Encart sous la carte Monte Carlo : ce que le run, le feedback et le changement d'équipe
+   * ajoutent au P85 de la cible affichée (E03-REQ-14 à 17, E04-REQ-19), puis les moyennes du
+   * feedback (E03-REQ-18). Absent sans aucun des trois (E03-REQ-20).
    */
   protected readonly hazards = computed(() => {
     const result = this.result();

@@ -166,6 +166,38 @@
       </section>
     </div>
 
+    <!-- Et si l'équipe change ? (E04-REQ-27) : règles chiffrées par `model`, puis l'exemple. -->
+    <section class="help-team" aria-labelledby="help-team-title" data-testid="help-team">
+      <h3 id="help-team-title">Et si l'équipe change ?<small>Monte Carlo seulement</small></h3>
+      <ul data-testid="help-team-rules">
+        <li><b>Arrivée</b> : {{ team.arrival }}</li>
+        <li><b>Départ</b> : {{ team.departure }}</li>
+        <li><b>Goulot</b> : {{ team.bottleneck }}</li>
+        <li><b>Incertitude</b> : {{ team.uncertainty }}</li>
+      </ul>
+      <div
+        class="help-capacity"
+        role="img"
+        [attr.aria-label]="team.alt"
+        data-testid="help-capacity"
+      >
+        <div class="help-capacity-title" aria-hidden="true">{{ team.title }}</div>
+        <div class="help-capacity-bars" aria-hidden="true">
+          @for (bar of team.bars; track bar.label) {
+            <div class="help-capacity-bar" [class.help-capacity-changed]="bar.changed">
+              <span>{{ bar.text }}</span>
+              <i [style.height.px]="bar.height"></i>
+            </div>
+          }
+        </div>
+        <div class="help-capacity-labels" aria-hidden="true">
+          @for (bar of team.bars; track bar.label) {
+            <span>{{ bar.label }}</span>
+          }
+        </div>
+      </div>
+    </section>
+
     <dl class="help-reading">
       <dt>P50</dt>
       <dd>

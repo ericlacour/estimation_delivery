@@ -54,6 +54,31 @@ const SCENARIOS: { name: string; setUp: (page: Page) => Promise<void>; rows: num
     },
   },
   {
+    // Ajouts au P85 avec la ligne de l'équipe (story 4.2) : l'encart le plus long.
+    name: 'exemple MoSCoW, run, feedback et équipe réglés',
+    rows: 4,
+    setUp: async (page) => {
+      await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+      for (const [id, presses] of [
+        ['run-start', 2],
+        ['run-end', 6],
+        ['feedback', 2],
+      ] as const) {
+        const slider = page.locator(`#${id}`);
+        await slider.focus();
+        for (let i = 0; i < presses; i++) {
+          await slider.press('ArrowRight');
+        }
+      }
+      await page.locator('#team-bottleneck').selectOption('developers');
+      await page.locator('#team-developersAfter').fill('5');
+      await page.locator('#team-developersAfter').press('Tab');
+      await expect(page.getByTestId('hazard-additions')).toContainText(
+        "le changement d'équipe retire",
+      );
+    },
+  },
+  {
     name: 'Prio Jira, cinq lignes de comparaison',
     rows: 5,
     setUp: async (page) => {

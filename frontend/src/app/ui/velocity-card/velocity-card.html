@@ -200,6 +200,7 @@
     }
   </select>
   <ng-container *ngTemplateOutlet="sliderTemplate; context: { $implicit: teamSprintSlider() }" />
+  <p class="hint" data-testid="team-capacity">{{ teamCapacity() }}</p>
   @if (withoutTesters()) {
     <p class="hint team-warning" data-testid="team-without-testers">
       Sans testeur, la capacité s'effondre : les développeurs devront tester eux-mêmes.

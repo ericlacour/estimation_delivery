@@ -19,6 +19,7 @@ import {
   TargetComparisonRow,
   TargetOption,
   TargetSummary,
+  TeamOutlook,
   buildComparison,
   buildHazardContributions,
   buildResult,
@@ -39,6 +40,7 @@ import {
   summarizeTarget,
   targetOptionsFor,
   teamChangeOf,
+  teamOutlookOf,
 } from './forecast-calculation';
 import { ForecastStore, ImportRefusal } from './forecast-store';
 
@@ -131,6 +133,15 @@ export class ForecastService {
   );
 
   /**
+   * Capacité sprint par sprint et goulot à venir de l'équipe saisie (E04-REQ-17, 18), pour l'écran,
+   * le PDF et l'aide ; `null` pour une équipe inchangée.
+   */
+  readonly teamOutlook: Signal<TeamOutlook | null> = computed(() => {
+    const change = this.teamChange();
+    return change === null ? null : teamOutlookOf(change);
+  });
+
+  /**
    * Entrées des simulations. Égales d'un changement à l'autre (titre modifié, autre ligne
    * choisie dans la comparaison, échéance…), elles ne relancent aucun tirage : l'échéance ne
    * change que les chances, lues sur les décomptes déjà tirés (R15). Le run, le feedback, la
@@ -162,7 +173,7 @@ export class ForecastService {
   );
 
   /**
-   * Entrées des variantes de la cible affichée (sans aléas, run seul, feedback seul) : vélocités,
+   * Entrées des variantes de la cible affichée (base, run seul, feedback seul, équipe seule) : vélocités,
    * graine, réglages et cible affichée. Égales, elles ne relancent aucun tirage (échéance, autre
    * ligne de la comparaison…).
    */
@@ -188,8 +199,8 @@ export class ForecastService {
   );
 
   /**
-   * Sprints que le run et le feedback ajoutent au P85 Monte Carlo de la cible affichée
-   * (E03-REQ-14 à 20) ; `null` sans prévision, ou sans run ni feedback.
+   * Sprints que le run, le feedback et le changement d'équipe ajoutent au P85 Monte Carlo de la
+   * cible affichée (E03-REQ-14 à 20, E04-REQ-19) ; `null` sans prévision, ou sans aucun des trois.
    */
   readonly hazardContributions: Signal<HazardContributions | null> = computed(() => {
     if (this.result() === null) {
@@ -201,7 +212,9 @@ export class ForecastService {
         simulationTargetFor(this.targetSummary(), this.backlog().userStories.length, hazards),
       ),
     );
-    return main ? buildHazardContributions(hazards, this.hazardVariants(), main) : null;
+    return main
+      ? buildHazardContributions(hazards, this.hazardVariants(), main, this.teamChange() !== null)
+      : null;
   });
 
   /** Trois futurs tirés avec la graine de la Prévision, pour l'aide ; `null` sans prévision. */

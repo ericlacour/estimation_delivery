@@ -74,3 +74,30 @@ export function teamCapacities(
   };
   return Array.from({ length: ramp.length + 1 }, (_, index) => capacityOf(index + 1));
 }
+
+/** Rôle qui limitera la capacité à terme (E04-REQ-18). */
+export type TeamLimitingRole = 'developers' | 'testers';
+
+/**
+ * Goulot à terme de la nouvelle équipe (E04-REQ-18), règles `lim` de l'ébauche : une fois la
+ * rampe passée, chaque rôle vaut son effectif à venir (`role(…) = h1`). Développeurs
+ * `d = D1/D0`, testeurs `t = T1/T0` (∞ sans testeur dans l'historique). Les développeurs limitent
+ * si `d ≤ t·slack` quand ils étaient le goulot, si `d·slack ≤ t` quand c'étaient les testeurs, si
+ * `d ≤ t` pour une équipe équilibrée ; sinon les testeurs.
+ */
+export function teamBottleneckAfter(
+  team: TeamChange,
+  parameters: Pick<TeamCapacityParameters, 'slack'>,
+): TeamLimitingRole {
+  const { slack } = parameters;
+  const developers = team.developersAfter / team.developersBefore;
+  const testers =
+    team.testersBefore > 0 ? team.testersAfter / team.testersBefore : Number.POSITIVE_INFINITY;
+  const developersLimit =
+    team.bottleneck === 'developers'
+      ? developers <= testers * slack
+      : team.bottleneck === 'testers'
+        ? developers * slack <= testers
+        : developers <= testers;
+  return developersLimit ? 'developers' : 'testers';
+}

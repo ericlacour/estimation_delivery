@@ -96,6 +96,7 @@ test('E01-REQ-27, 29 : l’exemple donne une prévision complète et ses hypoth�
     'Échéance 5 sprints',
     'Run 0 % → 0 %',
     'Feedback 0 US par sprint',
+    'Équipe 4 + 1 inchangée',
     'Graine 20261208',
     'Paramètres par défaut',
     'Gauss : sans run, feedback ni équipe',

@@ -390,3 +390,37 @@ test('E08-REQ-18 : l’échéance est tracée d’un trait épais et étiquetée
   const pdf = bytes.toString('latin1');
   expect(pdf).toMatch(/0\.32 0\.07 0\.15 RG\s+2\.83\d* w\s/);
 });
+
+test('E04-REQ-21, 26, INV-5 : le PDF cite l’équipe, sa capacité sprint par sprint et ce que le changement retire au P85', async ({
+  page,
+}) => {
+  await loadExample(page);
+  // Équipe inchangée : la composition seule, aucune capacité ni ajout.
+  await openPdfDialog(page);
+  const [unchanged] = (await readPdf(await savePdf(page, 'Équipe Atlas'))).pages;
+  expect(unchanged).toContain('Équipe inchangée : 4 développeurs et 1 testeur');
+  expect(unchanged).not.toContain('Capacité');
+  expect(unchanged).not.toContain("Sans changement d'équipe");
+
+  await page.locator('#team-bottleneck').selectOption('developers');
+  await page.locator('#team-developersAfter').fill('5');
+  await page.locator('#team-developersAfter').press('Tab');
+  await page.getByRole('button', { name: 'Changement un sprint plus tard' }).click();
+  await expect(page.getByTestId('team-change-sprint-value')).toHaveText('2');
+  const capacity = await textOf(page.getByTestId('team-capacity'));
+  expect(capacity).toContain('avant le changement (sprint 1) : 100 % · sprint 2 : 102 %');
+  const shownAdditions = await textOf(page.getByTestId('hazard-additions'));
+  expect(shownAdditions).toMatch(/^Sans changement d'équipe : P85 6 sprints\./);
+
+  await openPdfDialog(page);
+  const [summary] = (await readPdf(await savePdf(page, 'Équipe Atlas'))).pages;
+  expect(summary).toContain(
+    'Équipe : 4 développeurs et 1 testeur, puis 5 développeurs et 1 testeur dès le sprint 2 ; ' +
+      "goulot de l'historique : les développeurs",
+  );
+  // Capacité et ajouts au P85 comme à l'écran (le point médian reste en Latin-1).
+  expect(summary).toContain(capacity);
+  expect(summary).toContain(shownAdditions);
+  expect(summary).toContain('Paramètres du modèle : par défaut');
+  expect(summary).toContain('Loi de Gauss - sans run, feedback ni équipe');
+});
