@@ -44,7 +44,7 @@ export function missingInputsText(
 export const TECHNIQUE_LABELS: Readonly<Record<PrioritizationTechnique, string>> = {
   moscow: 'MoSCoW',
   jira: 'Prio Jira',
-  note: 'Prio Points',
+  note: 'Points Jira',
 };
 
 export const PRIORITY_FORMATS: Readonly<Record<PrioritizationTechnique, string>> = {
@@ -56,7 +56,7 @@ export const PRIORITY_FORMATS: Readonly<Record<PrioritizationTechnique, string>>
 export const PRIORITY_HEADERS: Readonly<Record<PrioritizationTechnique, string>> = {
   moscow: 'Priorité',
   jira: 'Prio Jira',
-  note: 'Prio Points',
+  note: 'Points Jira',
 };
 
 const MOSCOW_LABELS = { M: 'Must', S: 'Should', C: 'Could', W: "Won't" } as const;
@@ -68,7 +68,7 @@ export interface PriorityChoice {
 }
 
 /**
- * Listes de priorités du tableau éditable ; Prio Points se saisit dans un champ. Prio Jira écrit
+ * Listes de priorités du tableau éditable ; Points Jira se saisit dans un champ. Prio Jira écrit
  * son libellé (« Critique », « Haute »…) dans la Prévision.
  */
 export const PRIORITY_CHOICES: Readonly<Record<'moscow' | 'jira', readonly PriorityChoice[]>> = {

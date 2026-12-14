@@ -450,6 +450,19 @@ describe('forecast-calculation', () => {
       expect(contributionsOf(output(6), output(5), output(7), output(8)).reinforce).toBe(true);
     });
 
+    it('ne dit jamais « ils se renforcent » sans le run ou sans le feedback, même avec l’équipe (décision du PO du 2026-12-14)', () => {
+      const runOnly = { ...both, feedbackPerReview: 0 };
+      // Run +1, équipe −1, les deux +2 : l'ensemble dépasse la somme, mais sans feedback.
+      const variants = new Map([
+        [hazardVariantKey(BASE), output(6)],
+        [hazardVariantKey({ hazards: runOnly, team: false }), output(7)],
+        [hazardVariantKey({ hazards: NO_HAZARDS, team: true }), output(5)],
+      ]);
+      const contributions = buildHazardContributions(runOnly, variants, output(8), true)!;
+      expect(contributions.both).toEqual({ sprints: 2, capped: false });
+      expect(contributions.reinforce).toBe(false);
+    });
+
     it('marque au plafond un ajout dont un P85 dépasse 200 sprints, sans renforcement (E03-REQ-20)', () => {
       const capped = contributionsOf(
         output(6),

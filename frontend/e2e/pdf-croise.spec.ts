@@ -130,7 +130,7 @@ test('REQ-14, REQ-15 : l’écran garde la ligne du N saisi, la comparaison du P
 }) => {
   await pasteBacklog(page, 'A;3;5\nB;5;7\nC;8;30\nD;5;80');
   await typeHistory(page, '10;10;10');
-  await page.getByRole('button', { name: 'Prio Points', exact: true }).click();
+  await page.getByRole('button', { name: 'Points Jira', exact: true }).click();
   const noteMax = page.locator('#note-max');
   await noteMax.fill('7');
   await noteMax.press('Tab');

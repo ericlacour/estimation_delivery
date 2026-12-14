@@ -67,7 +67,7 @@ test('E01-REQ-21 : Entrée, Espace ou clic sur une ligne en fait la cible affich
   await expect(rows.nth(3)).toHaveClass(/active/);
 });
 
-test('E01-REQ-20, E08-REQ-05, 06 : cibles Prio Jira et Prio Points', async ({ page }) => {
+test('E01-REQ-20, E08-REQ-05, 06 : cibles Prio Jira et Points Jira', async ({ page }) => {
   await pasteBacklog(page, 'A;3;critique\nB;5;HAUTE\nC;8;Moyenne\nD;2;faible\nE;1;Mineure');
   await typeHistory(page, '10;10;10');
   await page.getByRole('button', { name: 'Prio Jira' }).click();
@@ -90,7 +90,7 @@ test('E01-REQ-20, E08-REQ-05, 06 : cibles Prio Jira et Prio Points', async ({ pa
   await page.locator('#paste-open').click();
   await page.locator('#backlog-paste-more').fill('A;3;5\nB;5;30\nC;8;80');
   await page.getByRole('button', { name: 'Remplacer le backlog' }).click();
-  await page.getByRole('button', { name: 'Prio Points' }).click();
+  await page.getByRole('button', { name: 'Points Jira' }).click();
   await expect(comparisonRows(page)).toHaveCount(4);
   await page.locator('#note-max').fill('60');
   await page.locator('#note-max').press('Tab');
@@ -147,7 +147,7 @@ test('E02-REQ-19 à 22 : N saisi trié et gardé, dernier N repris, champ N resy
 }) => {
   await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
   await typeHistory(page, '10;10;10');
-  await page.getByRole('button', { name: 'Prio Points' }).click();
+  await page.getByRole('button', { name: 'Points Jira' }).click();
   const noteMax = page.locator('#note-max');
   await noteMax.fill('30');
   await noteMax.press('Tab');
@@ -201,13 +201,13 @@ test('E02-REQ-21 : retour par la technique, le dernier N et sa ligne reviennent'
 }) => {
   await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
   await typeHistory(page, '10;10;10');
-  await page.getByRole('button', { name: 'Prio Points' }).click();
+  await page.getByRole('button', { name: 'Points Jira' }).click();
   await page.locator('#note-max').fill('30');
   await page.locator('#note-max').press('Tab');
   await expect(comparisonRows(page)).toHaveCount(5);
   await page.getByRole('button', { name: 'MoSCoW' }).click();
   await expect(page.locator('#note-max')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Prio Points' }).click();
+  await page.getByRole('button', { name: 'Points Jira' }).click();
   await expect(page.locator('#note-max')).toHaveValue('30');
   await expect(comparisonRows(page)).toHaveCount(5);
   await expect(comparisonRows(page).nth(2)).toContainText('Les notes de 1 à 30');
@@ -217,7 +217,7 @@ test('E02-REQ-21 : retour par la technique, le dernier N et sa ligne reviennent'
 test('A2 : un nouveau backlog collé oublie le N saisi et repart à 10', async ({ page }) => {
   await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
   await typeHistory(page, '10;10;10');
-  await page.getByRole('button', { name: 'Prio Points' }).click();
+  await page.getByRole('button', { name: 'Points Jira' }).click();
   await page.locator('#note-max').fill('30');
   await page.locator('#note-max').press('Tab');
   await expect(comparisonRows(page)).toHaveCount(5);

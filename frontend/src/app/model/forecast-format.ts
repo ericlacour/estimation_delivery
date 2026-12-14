@@ -355,7 +355,7 @@ function withConversion(forecast: Forecast, conversion: string | undefined): Par
  * entièrement vide, gardée vide et toujours ignorée. Une priorité non reconnue est gardée telle
  * quelle (INV-11). La cible « Le MVP » devient « Les Must ». Les mêmes US sont dans la cible, avec
  * la même graine : mêmes chiffres (INV-7, INV-10). Les autres techniques passent telles quelles :
- * Note s'ouvre en Prio Points avec les mêmes notes (E08-REQ-12).
+ * Note s'ouvre en Points Jira avec les mêmes notes (E08-REQ-12).
  */
 function convertLegacyTechnique(inputs: ReadInputs): ConvertedInputs {
   if (inputs.technique !== 'mvp') {

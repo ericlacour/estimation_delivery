@@ -16,7 +16,7 @@ const SIZES = [
   { width: 1920, height: 1080 },
 ];
 
-/** Backlog Prio Points de 18 US : la comparaison affiche 1 à 10, 25, 30 (saisi), 50 et Tout le backlog. */
+/** Backlog Points Jira de 18 US : la comparaison affiche 1 à 10, 25, 30 (saisi), 50 et Tout le backlog. */
 const NOTE_BACKLOG = Array.from(
   { length: 18 },
   (_, i) => `US ${i + 1}\t${[3, 5, 8, 13][i % 4]}\t${i * 3 + 1}`,
@@ -88,10 +88,10 @@ const SCENARIOS: { name: string; setUp: (page: Page) => Promise<void>; rows: num
     },
   },
   {
-    name: 'Prio Points, cinq lignes de comparaison',
+    name: 'Points Jira, cinq lignes de comparaison',
     rows: 5,
     setUp: async (page) => {
-      await page.getByRole('button', { name: 'Prio Points', exact: true }).click();
+      await page.getByRole('button', { name: 'Points Jira', exact: true }).click();
       await pasteBacklog(page, NOTE_BACKLOG);
       await typeHistory(page, EXAMPLE_HISTORY);
       const noteMax = page.locator('#note-max');

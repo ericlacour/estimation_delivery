@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
@@ -19,12 +19,15 @@ import {
   teamFieldError,
 } from '../../model';
 import {
+  feedbackTag,
   formatFeedback,
   formatNumber,
   formatRunPercent,
   formatSprints,
+  runTag,
   spellOut,
   teamCapacityText,
+  teamTag,
 } from '../format';
 
 /** Repère d'un curseur, sous le centre de la poignée (24 px) pour cette valeur. */
@@ -136,6 +139,19 @@ export class VelocityCard {
   protected readonly deadlineMin = DEADLINE_MIN;
   protected readonly deadlineMax = DEADLINE_MAX;
   protected readonly ticks = ticksFor([2, 5, 10, 15, 20], DEADLINE_MIN, DEADLINE_MAX);
+
+  /** Sections repliables, ouvertes au chargement ; l'état n'est pas enregistré. */
+  protected readonly hazardsOpen = signal(true);
+  protected readonly teamOpen = signal(true);
+
+  /** Réglages rappelés dans le titre d'une section repliée : « Run 10 % → 30 % · Feedback 1 US par sprint ». */
+  protected readonly hazardsSummary = computed(() => {
+    const forecast = this.service.forecast();
+    return `${runTag(forecast)} · ${feedbackTag(forecast.feedbackPerReview)}`;
+  });
+
+  /** « Équipe 4 + 1 → 5 + 1 dès le sprint 2 », dans le titre de la section repliée. */
+  protected readonly teamSummary = computed(() => teamTag(this.service.forecast().team));
 
   protected readonly runMax = RUN_END_MAX;
   protected readonly runStep = RUN_STEP;

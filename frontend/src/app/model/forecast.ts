@@ -3,8 +3,8 @@
  */
 
 /**
- * Technique de priorisation du backlog : MoSCoW, Prio Jira (`jira`) ou Prio Points (`note`, notes
- * de 1 à 100). Prio Points garde l'identifiant `note` des versions 1 à 3 : seul son libellé change.
+ * Technique de priorisation du backlog : MoSCoW, Prio Jira (`jira`) ou Points Jira (`note`, notes
+ * de 1 à 100). Points Jira garde l'identifiant `note` des versions 1 à 3 : seul son libellé change.
  */
 export type PrioritizationTechnique = 'moscow' | 'jira' | 'note';
 

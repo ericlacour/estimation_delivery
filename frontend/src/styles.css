@@ -612,6 +612,63 @@ input[type='range']::-moz-range-thumb {
   color: var(--violine);
 }
 
+/* Sections repliables : bouton dans le titre, chevron qui tourne, contenu masqué par `hidden`. */
+.disclosure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.disclosure::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-right: 2px solid var(--point);
+  border-bottom: 2px solid var(--point);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.disclosure[aria-expanded='false']::before {
+  transform: translateY(0) rotate(-45deg);
+}
+
+.disclosure-summary {
+  flex-basis: 100%;
+  padding-left: 15px;
+  font-weight: 400;
+  color: var(--texte-discret);
+}
+
+.disclosure-list {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--violine);
+}
+
+.disclosure-body[hidden],
+.backlog-table-wrap[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure::before {
+    transition: none;
+  }
+}
+
 .hazard-hint {
   margin-top: 0;
   color: var(--texte-discret);

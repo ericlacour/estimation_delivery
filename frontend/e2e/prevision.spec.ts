@@ -108,7 +108,7 @@ test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', 
   await expect(page.locator('.segmented button')).toHaveText([
     'MoSCoW',
     'Prio Jira',
-    'Prio Points',
+    'Points Jira',
   ]);
   await page.getByRole('button', { name: 'Prio Jira', exact: true }).click();
   await expect(select.locator('option')).toHaveText([
@@ -123,7 +123,7 @@ test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', 
   await select.selectOption('upToHigh');
   await expect(page.locator('tr[data-us="2"]')).toHaveClass(/in-target/);
 
-  await page.getByRole('button', { name: 'Prio Points' }).click();
+  await page.getByRole('button', { name: 'Points Jira' }).click();
   await expect(select.locator('option')).toHaveText([
     /^\s*Les notes de 1 à 10/,
     /^\s*Tout le backlog/,
@@ -143,7 +143,7 @@ test('E01-REQ-09 à 12 : changement de technique, priorités relues et cibles', 
   // L'erreur sur N ne survit pas à un changement de technique ; le dernier N valide revient
   // (E02-REQ-21, décision du PO du 2026-12-10).
   await page.getByRole('button', { name: 'MoSCoW' }).click();
-  await page.getByRole('button', { name: 'Prio Points' }).click();
+  await page.getByRole('button', { name: 'Points Jira' }).click();
   await expect(page.locator('#note-max')).toHaveValue('50');
   await expect(page.locator('#note-max-error')).toHaveCount(0);
 });

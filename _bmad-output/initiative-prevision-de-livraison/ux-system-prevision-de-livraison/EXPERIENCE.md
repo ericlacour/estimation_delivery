@@ -61,15 +61,15 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 - Une ligne entièrement vide est ignorée sans message.
 - Toutes les sources du backlog passent par le même validateur, qui rend les US valides et les erreurs avec leur numéro de ligne (AD-9).
 
-**Technique de priorisation.** Choix segmenté MoSCoW, Prio Jira ou Prio Points. Changer de technique change la colonne de priorité du tableau et les cibles proposées.
+**Technique de priorisation.** Choix segmenté MoSCoW, Prio Jira ou Points Jira. Changer de technique change la colonne de priorité du tableau et les cibles proposées.
 
 | Technique | Valeur dans le tableau | Cibles proposées |
 |---|---|---|
 | MoSCoW | Must, Should, Could, Won't | Les Must, Must + Should, Must + Should + Could, Tout le backlog |
 | Prio Jira | Critique, Haute, Moyenne, Faible, Mineure | Critique, Jusqu'à Haute, Jusqu'à Moyenne, Jusqu'à Faible, Tout le backlog |
-| Prio Points | Note entière de 1 à 100 | Les notes de 1 à N (N réglable), Tout le backlog |
+| Points Jira | Note entière de 1 à 100 | Les notes de 1 à N (N réglable), Tout le backlog |
 
-**Cible livrée.** Une liste déroulante (une saisie de N pour la technique Prio Points) qui donne aussi les points de chaque cible. Sous la liste : total de points de la cible, nombre d'US et part du backlog. Dans le tableau du backlog, les US de la cible sont en gras.
+**Cible livrée.** Une liste déroulante (une saisie de N pour la technique Points Jira) qui donne aussi les points de chaque cible. Sous la liste : total de points de la cible, nombre d'US et part du backlog. Dans le tableau du backlog, les US de la cible sont en gras.
 
 **Historique de vélocité.** Un champ, une valeur par sprint, du plus ancien au plus récent, séparées par « ; » ou des espaces. La virgule décimale est acceptée. Sous le champ : nombre de sprints, moyenne et écart-type.
 
