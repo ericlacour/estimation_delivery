@@ -3,8 +3,8 @@ title: "Le PO voit ce que le changement d'équipe change à sa prévision"
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: draft
-baseline_revision: ''
+status: in-progress
+baseline_revision: '19b4d5def78bb5be1299230101e672886efc3621'
 route: full
 route_source: auto
 risk: medium
