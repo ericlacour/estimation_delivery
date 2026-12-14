@@ -71,6 +71,8 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 
 **Cible livrée.** Une liste déroulante (une saisie de N pour la technique Points Jira) qui donne aussi les points de chaque cible. Sous la liste : total de points de la cible, nombre d'US et part du backlog. Dans le tableau du backlog, les US de la cible sont en gras.
 
+**Sections repliables.** La liste des US du backlog, « Run et feedback » et « Composition de l'équipe » se replient par un bouton dans leur titre, avec un chevron Point. Au chargement, la liste des US est ouverte ; « Run et feedback » et « Composition de l'équipe » sont repliés et rappellent leurs réglages sous le titre (« Run 10 % → 30 % · Feedback 1 US par sprint », « Équipe 4 + 1 → 5 + 1 dès le sprint 2 »). Replier ne change ni les saisies ni la prévision ; « + Ajouter une US » rouvre la liste. L'état n'est pas enregistré (décision du PO du 2026-12-14).
+
 **Historique de vélocité.** Un champ, une valeur par sprint, du plus ancien au plus récent, séparées par « ; » ou des espaces. La virgule décimale est acceptée. Sous le champ : nombre de sprints, moyenne et écart-type.
 
 **Curseur d'échéance.** De 2 à 20 sprints. Il se règle par glissement, par les boutons − et + ou par les flèches du clavier ; la valeur est affichée en clair au-dessus.

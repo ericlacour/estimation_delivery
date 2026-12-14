@@ -140,9 +140,9 @@ export class VelocityCard {
   protected readonly deadlineMax = DEADLINE_MAX;
   protected readonly ticks = ticksFor([2, 5, 10, 15, 20], DEADLINE_MIN, DEADLINE_MAX);
 
-  /** Sections repliables, ouvertes au chargement ; l'état n'est pas enregistré. */
-  protected readonly hazardsOpen = signal(true);
-  protected readonly teamOpen = signal(true);
+  /** Sections repliables, fermées au chargement (décision du PO du 2026-12-14) ; l'état n'est pas enregistré. */
+  protected readonly hazardsOpen = signal(false);
+  protected readonly teamOpen = signal(false);
 
   /** Réglages rappelés dans le titre d'une section repliée : « Run 10 % → 30 % · Feedback 1 US par sprint ». */
   protected readonly hazardsSummary = computed(() => {

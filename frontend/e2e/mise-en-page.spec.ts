@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { EXAMPLE_HISTORY, pasteBacklog, typeHistory } from './helpers';
+import { EXAMPLE_HISTORY, openSettings, pasteBacklog, typeHistory } from './helpers';
 
 /**
  * La colonne de la prévision tient entière, sans défiler : seule la colonne des saisies défile
@@ -108,6 +108,7 @@ for (const scenario of SCENARIOS) {
     }) => {
       await page.setViewportSize(size);
       await page.goto('/');
+      await openSettings(page);
       await scenario.setUp(page);
       await expect(page.getByTestId('gauss')).toBeVisible();
       await expect(page.locator('.comparison-table tbody tr')).toHaveCount(scenario.rows);

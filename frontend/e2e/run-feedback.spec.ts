@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { Locator, Page, expect, test } from '@playwright/test';
 import {
-  DRAFT_KEY,
   comparisonRows,
+  DRAFT_KEY,
   loadExample,
+  openPdfDialog,
+  openSettings,
   readDraft,
   readPdf,
-  openPdfDialog,
   savePdf,
   shownFigures,
   textOf,
@@ -65,6 +66,7 @@ async function erase(page: Page): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await openSettings(page);
 });
 
 test('E03-REQ-01 à 04 : jauge du run et curseur du feedback sous l’échéance, à zéro, réglables au clavier et restitués au rechargement', async ({
@@ -114,6 +116,7 @@ test('E03-REQ-01 à 04 : jauge du run et curseur du feedback sous l’échéance
 
   const before = await shownFigures(page);
   await page.reload();
+  await openSettings(page);
   await expect(sliderValue(page, 'run-start')).toHaveText('10 %');
   await expect(sliderValue(page, 'run-end')).toHaveText('30 %');
   await expect(sliderValue(page, 'feedback')).toHaveText('1 US');
@@ -248,6 +251,7 @@ test('E03-REQ-23, INV-10 : un brouillon v2 revient en v5, run et feedback à zé
     [DRAFT_KEY, JSON.stringify(v2)],
   );
   await page.reload();
+  await openSettings(page);
   await expect(page.getByTestId('draft-notice')).toHaveCount(0);
   await expect(page.getByTestId('p85')).toHaveText('6');
   expect(await shownFigures(page)).toEqual(figures);

@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Locator, Page, expect, test } from '@playwright/test';
-import { DRAFT_KEY, comparisonRows, loadExample, readDraft, shownFigures, textOf } from './helpers';
+import {
+  comparisonRows,
+  DRAFT_KEY,
+  loadExample,
+  openSettings,
+  readDraft,
+  shownFigures,
+  textOf,
+} from './helpers';
 
 // Les tests partent du dossier `frontend/`.
 const EXAMPLES_DIR = join(resolve(process.cwd(), '..', 'contract'), 'examples');
@@ -61,6 +69,7 @@ async function expectTeam(
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await openSettings(page);
 });
 
 test('E04-REQ-01, 03, 04, 06, INV-5 : au premier lancement, le bloc de l’équipe sous le run et le feedback, 4 et 1, équilibré, sprint 1, curseur au clavier', async ({
@@ -226,6 +235,7 @@ test('E04-REQ-14 à 16, INV-2 : un dév de plus au sprint 1 avance le P85 Monte 
   // Même saisie, même graine : mêmes chiffres après un rechargement (INV-7), Gauss inchangé.
   const gaussAfter = await gaussColumn();
   await page.reload();
+  await openSettings(page);
   await expect(page.getByTestId('p85')).toHaveText(after['p85'] as string);
   expect(await shownFigures(page)).toEqual(after);
   expect(await gaussColumn()).toEqual(gaussAfter);
@@ -288,6 +298,7 @@ test('E04-REQ-23, INV-10 : un brouillon v4 revient en v5 avec l’équipe par d�
   const text = readFileSync(join(EXAMPLES_DIR, 'valide-v4-jira.json'), 'utf8');
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [DRAFT_KEY, text]);
   await page.reload();
+  await openSettings(page);
   await expect(page.getByTestId('draft-notice')).toHaveCount(0);
   // Chiffres relevés avant le format v5 (contract-examples.spec.ts).
   await expect(page.getByTestId('p85')).toHaveText('2');
@@ -345,6 +356,8 @@ test('E04-REQ-25 : au rechargement, les effectifs, le goulot et le sprint du cha
     });
 
   await page.reload();
+
+  await openSettings(page);
   await expectTeam(page, ['4', '2', '5', '3'], 'developers', '3');
   await expect(page.getByTestId('p85')).toHaveText(figures['p85'] as string);
   expect(await shownFigures(page)).toEqual(figures);
