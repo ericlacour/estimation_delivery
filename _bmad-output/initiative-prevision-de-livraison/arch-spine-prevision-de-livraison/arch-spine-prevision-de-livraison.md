@@ -5,7 +5,7 @@ label: "Architecture Spine"
 version: 1.3.0
 status: final
 created: "2026-12-08"
-updated: "2026-12-11"
+updated: "2026-12-14"
 sources: [../prd-prevision-de-livraison/prd-prevision-de-livraison.md, ../../../contract/adr-saisies-brutes-dans-la-prevision.md, ../tickets/epic-premiere-prevision/epic-premiere-prevision-retrospective.md, ../tickets/epic-comparaison-gauss/epic-comparaison-gauss-retrospective.md, ../../../AGENTS.md, ../../../docs/ebauche/prevision-de-livraison.html, ../../../docs/charte-graphique-ovia.md, "ericlacour/planning-poker (ARCHITECTURE-SPINE.md, lecture seule)"]
 ---
 
@@ -228,7 +228,7 @@ erDiagram
 
 | Contract | Status | Owning epic | Canonical path |
 |---|---|---|---|
-| Format Prévision (JSON, versionné) | À créer | E01 (création), E05 (versions et import) ; chaque epic l'étend | `contract/forecast.schema.json` |
+| Format Prévision (JSON, versionné) | v5 livrée ; v6 conçue pour E07 ([arch-epic E07](../tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md), AD-13) | E01 (création), E05 (versions et import) ; chaque epic l'étend | `contract/forecast.schema.json` |
 
 ## Capability map
 
@@ -240,7 +240,7 @@ erDiagram
 | E04 — Évolution de l'équipe | `engine`, `model`, `forecast`, `charts` | AD-4, AD-5, AD-6, AD-11 |
 | E05 — Exporter et réimporter | `export`, `model`, `forecast` (chargement), `charts` (image du graphique) | AD-3, AD-5, AD-7, AD-11, AD-12 |
 | E06 — Importer CSV et Jira | `backlog-import` | AD-9 |
-| E07 — Affiner en cours de projet | `model`, `forecast`, `charts` | AD-2, AD-5, AD-11 |
+| E07 — Affiner en cours de projet | `model`, `forecast`, `charts`, `export` | AD-2, AD-5, AD-11, AD-12 ; AD-13 à AD-20 dans l'[arch-epic E07](../tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md) |
 | Hébergement et test local | `deploy/`, `frontend/` | AD-8, AD-10 |
 
 ## Explicitly deferred decisions
@@ -249,7 +249,7 @@ erDiagram
 |---|---|---|
 | Champs exacts du schéma Prévision | E01, puis chaque epic | À la création de chaque epic |
 | Correspondance des priorités Jira | E06 (OQ-5 du PRD) | Avant E06 |
-| Comment E07 garde la prévision initiale pour la comparaison | E07 | Avant E07 |
+| ~~Comment E07 garde la prévision initiale pour la comparaison~~ | E07 | Tranchée le 2026-12-14 : copie entière dans `announcement` ([arch-epic E07](../tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md), AD-13, AD-14) |
 | Webservice et PostgreSQL | Sauvegarde côté serveur (« plus tard ») | Quand l'export JSON ne suffit plus |
 | Calcul dans un Web Worker | Tout epic | Si le test de OKR-5 dépasse 200 ms |
 | Date du passage à OpenShift | Hébergement | Quand la plateforme de l'entreprise est prête |
