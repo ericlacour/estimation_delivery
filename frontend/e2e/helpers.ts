@@ -191,3 +191,16 @@ export async function readPdf(download: Download): Promise<{ pages: string[]; co
   const buffer = await downloadBytes(download);
   return { pages: pdfPages(buffer), count: pdfPageCount(buffer) };
 }
+
+/**
+ * Ouvre « Run et feedback » et « Composition de l'équipe », fermées au chargement (décision du
+ * PO du 2026-12-14), pour les tests qui règlent ces curseurs et ces champs.
+ */
+export async function openSettings(page: Page): Promise<void> {
+  for (const name of [/^Run et feedback/, /^Composition de l'équipe/]) {
+    const toggle = page.getByRole('button', { name });
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+      await toggle.click();
+    }
+  }
+}

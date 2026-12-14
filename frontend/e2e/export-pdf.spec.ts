@@ -1,17 +1,18 @@
 import { Download, expect, test } from '@playwright/test';
 import {
+  downloadBytes,
   DRAFT_KEY,
   EXAMPLE_HISTORY,
   EXAMPLE_MOSCOW,
-  PDF_FOOTER,
-  PDF_ITEM,
-  downloadBytes,
   exportButton,
   frenchDay,
   isoDay,
   loadExample,
   openPdfDialog,
+  openSettings,
   pasteBacklog,
+  PDF_FOOTER,
+  PDF_ITEM,
   pdfDialog,
   readPdf,
   savePdf,
@@ -26,6 +27,7 @@ const ANSWER = '83 % de chances de livrer Must + Should en 5 sprints';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await openSettings(page);
 });
 
 test('E05-REQ-15, 16, 19 à 22, INV-12 : le PDF nommé dit la réponse, les deux méthodes et les hypothèses', async ({
@@ -55,6 +57,7 @@ test('E05-REQ-15, 16, 19 à 22, INV-12 : le PDF nommé dit la réponse, les deux
     });
   });
   await page.goto('/');
+  await openSettings(page);
   await loadExample(page);
   await expect.poll(() => textOf(page.getByTestId('gauss-chances'))).toBe('81 %');
 
@@ -184,6 +187,8 @@ test('E05-REQ-17 : le nom est repris dans l’onglet, jamais enregistré dans le
   expect(stored.values).not.toContain('Atlas');
 
   await page.reload();
+
+  await openSettings(page);
   await expect(page.getByTestId('p85')).toHaveText('6');
   await openPdfDialog(page);
   await expect(page.getByLabel('Équipe et projet')).toHaveValue('');
@@ -371,6 +376,7 @@ test('E08-REQ-18 : l’échéance est tracée d’un trait épais et étiquetée
     };
   });
   await page.reload();
+  await openSettings(page);
   await loadExample(page);
   const drawing = () =>
     page.evaluate(

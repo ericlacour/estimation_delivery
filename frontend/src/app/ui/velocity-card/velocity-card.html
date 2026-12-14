@@ -76,136 +76,165 @@
     }
   </div>
 
+  <!-- Sections repliables : le contenu reste dans la page, masqué, pour garder les saisies. -->
   <h3 class="hazards-title" data-testid="hazards-title">
-    Run et feedback <span class="field-label-note">· Monte Carlo seulement</span>
-  </h3>
-  <!-- Jauge du run (E08-REQ-19 à 22) : deux poignées sur une même piste de 0 à 60 %, qui
-       peuvent se croiser ; le clavier natif donne le pas de 5 %. -->
-  @let run = runGauge();
-  <div class="deadline-heading">
-    <span class="field-label" id="run-label">Run</span>
-    <b data-testid="run-value"
-      >Début <span data-testid="run-start-value">{{ run.startText }}</span> · Fin
-      <span data-testid="run-end-value">{{ run.endText }}</span></b
+    <button
+      type="button"
+      class="disclosure"
+      aria-controls="hazards-body"
+      [attr.aria-expanded]="hazardsOpen()"
+      (click)="hazardsOpen.set(!hazardsOpen())"
     >
-  </div>
-  <div
-    class="run-gauge"
-    role="group"
-    aria-labelledby="run-label"
-    data-testid="run-gauge"
-    [class.run-gauge-start-on-top]="run.startOnTop"
-    [class.run-gauge-end-on-top]="run.endOnTop"
-    [style.--from]="run.from"
-    [style.--to]="run.to"
-    [style.--start-limit]="runStartLimit"
-  >
-    <input
-      #runStartInput
-      id="run-start"
-      class="run-handle run-handle-start"
-      type="range"
-      min="0"
-      [max]="runMax"
-      [step]="runStep"
-      [value]="run.startValue"
-      aria-label="Run au départ"
-      [attr.aria-valuemax]="runStartMax"
-      [attr.aria-valuetext]="run.startValueText"
-      aria-describedby="run-end-hint"
-      (input)="onRunStartInput(runStartInput)"
-    />
-    <input
-      #runEndInput
-      id="run-end"
-      class="run-handle run-handle-end"
-      type="range"
-      min="0"
-      [max]="runMax"
-      [step]="runStep"
-      [value]="run.endValue"
-      aria-label="Run en fin de projet"
-      [attr.aria-valuetext]="run.endValueText"
-      aria-describedby="run-end-hint"
-      (input)="onRunEndInput(runEndInput.value)"
-    />
-  </div>
-  <div class="ticks run-ticks" aria-hidden="true">
-    @for (tick of runTicks; track tick.value) {
-      <span [style.left]="tick.left" [class.run-start-limit]="tick.startLimit">{{
-        tick.value
-      }}</span>
+      Run et feedback <span class="field-label-note">· Monte Carlo seulement</span>
+      @if (!hazardsOpen()) {
+        <span class="disclosure-summary" data-testid="hazards-summary">{{ hazardsSummary() }}</span>
+      }
+    </button>
+  </h3>
+  <div id="hazards-body" class="disclosure-body" [hidden]="!hazardsOpen()">
+    <!-- Jauge du run (E08-REQ-19 à 22) : deux poignées sur une même piste de 0 à 60 %, qui
+       peuvent se croiser ; le clavier natif donne le pas de 5 %. -->
+    @let run = runGauge();
+    <div class="deadline-heading">
+      <span class="field-label" id="run-label">Run</span>
+      <b data-testid="run-value"
+        >Début <span data-testid="run-start-value">{{ run.startText }}</span> · Fin
+        <span data-testid="run-end-value">{{ run.endText }}</span></b
+      >
+    </div>
+    <div
+      class="run-gauge"
+      role="group"
+      aria-labelledby="run-label"
+      data-testid="run-gauge"
+      [class.run-gauge-start-on-top]="run.startOnTop"
+      [class.run-gauge-end-on-top]="run.endOnTop"
+      [style.--from]="run.from"
+      [style.--to]="run.to"
+      [style.--start-limit]="runStartLimit"
+    >
+      <input
+        #runStartInput
+        id="run-start"
+        class="run-handle run-handle-start"
+        type="range"
+        min="0"
+        [max]="runMax"
+        [step]="runStep"
+        [value]="run.startValue"
+        aria-label="Run au départ"
+        [attr.aria-valuemax]="runStartMax"
+        [attr.aria-valuetext]="run.startValueText"
+        aria-describedby="run-end-hint"
+        (input)="onRunStartInput(runStartInput)"
+      />
+      <input
+        #runEndInput
+        id="run-end"
+        class="run-handle run-handle-end"
+        type="range"
+        min="0"
+        [max]="runMax"
+        [step]="runStep"
+        [value]="run.endValue"
+        aria-label="Run en fin de projet"
+        [attr.aria-valuetext]="run.endValueText"
+        aria-describedby="run-end-hint"
+        (input)="onRunEndInput(runEndInput.value)"
+      />
+    </div>
+    <div class="ticks run-ticks" aria-hidden="true">
+      @for (tick of runTicks; track tick.value) {
+        <span [style.left]="tick.left" [class.run-start-limit]="tick.startLimit">{{
+          tick.value
+        }}</span>
+      }
+    </div>
+    <p class="hint hazard-hint" id="run-end-hint">
+      Part de la capacité prise par les correctifs et le support, du départ à la fin du projet.
+    </p>
+    @for (slider of hazardSliders(); track slider.id) {
+      <ng-container *ngTemplateOutlet="sliderTemplate; context: { $implicit: slider }" />
     }
   </div>
-  <p class="hint hazard-hint" id="run-end-hint">
-    Part de la capacité prise par les correctifs et le support, du départ à la fin du projet.
-  </p>
-  @for (slider of hazardSliders(); track slider.id) {
-    <ng-container *ngTemplateOutlet="sliderTemplate; context: { $implicit: slider }" />
-  }
 
   <h3 class="hazards-title" id="team-title" data-testid="team-title">
-    Composition de l'équipe <span class="field-label-note">· Monte Carlo seulement</span>
-  </h3>
-  <!-- Quatre effectifs (E04-REQ-01, 02) : un texte refusé reste dans le champ, en rouge avec sa
-       raison, et Monte Carlo garde la dernière équipe valide. -->
-  @let teamStates = teamInputs();
-  <div class="team-grid" role="group" aria-labelledby="team-title" data-testid="team-grid">
-    <span aria-hidden="true"></span>
-    <span class="team-heading" aria-hidden="true">Développeurs</span>
-    <span class="team-heading" aria-hidden="true">Testeurs</span>
-    @for (row of teamRows; track row.label) {
-      <span class="team-row-label" aria-hidden="true">{{ row.label }}</span>
-      @for (input of row.inputs; track input.field) {
-        @let state = teamStates[input.field];
-        <div class="team-cell">
-          <input
-            #teamInput
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            [id]="'team-' + input.field"
-            [attr.data-testid]="'team-' + input.field"
-            [attr.aria-label]="input.label"
-            [value]="state.text"
-            [class.field-invalid]="state.error !== null"
-            [attr.aria-invalid]="state.error !== null ? true : null"
-            [attr.aria-describedby]="state.error !== null ? 'team-' + input.field + '-error' : null"
-            (change)="onTeamCountChange(input.field, teamInput)"
-          />
-          @if (state.error !== null) {
-            <p
-              class="field-error"
-              role="alert"
-              [id]="'team-' + input.field + '-error'"
-              [attr.data-testid]="'team-' + input.field + '-error'"
-            >
-              {{ state.error }}
-            </p>
-          }
-        </div>
+    <button
+      type="button"
+      class="disclosure"
+      aria-controls="team-body"
+      [attr.aria-expanded]="teamOpen()"
+      (click)="teamOpen.set(!teamOpen())"
+    >
+      Composition de l'équipe <span class="field-label-note">· Monte Carlo seulement</span>
+      @if (!teamOpen()) {
+        <span class="disclosure-summary" data-testid="team-summary">{{ teamSummary() }}</span>
       }
+    </button>
+  </h3>
+  <div id="team-body" class="disclosure-body" [hidden]="!teamOpen()">
+    <!-- Quatre effectifs (E04-REQ-01, 02) : un texte refusé reste dans le champ, en rouge avec sa
+       raison, et Monte Carlo garde la dernière équipe valide. -->
+    @let teamStates = teamInputs();
+    <div class="team-grid" role="group" aria-labelledby="team-title" data-testid="team-grid">
+      <span aria-hidden="true"></span>
+      <span class="team-heading" aria-hidden="true">Développeurs</span>
+      <span class="team-heading" aria-hidden="true">Testeurs</span>
+      @for (row of teamRows; track row.label) {
+        <span class="team-row-label" aria-hidden="true">{{ row.label }}</span>
+        @for (input of row.inputs; track input.field) {
+          @let state = teamStates[input.field];
+          <div class="team-cell">
+            <input
+              #teamInput
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [id]="'team-' + input.field"
+              [attr.data-testid]="'team-' + input.field"
+              [attr.aria-label]="input.label"
+              [value]="state.text"
+              [class.field-invalid]="state.error !== null"
+              [attr.aria-invalid]="state.error !== null ? true : null"
+              [attr.aria-describedby]="
+                state.error !== null ? 'team-' + input.field + '-error' : null
+              "
+              (change)="onTeamCountChange(input.field, teamInput)"
+            />
+            @if (state.error !== null) {
+              <p
+                class="field-error"
+                role="alert"
+                [id]="'team-' + input.field + '-error'"
+                [attr.data-testid]="'team-' + input.field + '-error'"
+              >
+                {{ state.error }}
+              </p>
+            }
+          </div>
+        }
+      }
+    </div>
+    <label class="field-label" for="team-bottleneck">Qui était le goulot ?</label>
+    <select
+      #bottleneckSelect
+      id="team-bottleneck"
+      (change)="onBottleneckChange(bottleneckSelect.value)"
+    >
+      @for (option of bottleneckOptions; track option.value) {
+        <option [value]="option.value" [selected]="option.value === team().bottleneck">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+    <ng-container *ngTemplateOutlet="sliderTemplate; context: { $implicit: teamSprintSlider() }" />
+    <p class="hint" data-testid="team-capacity">{{ teamCapacity() }}</p>
+    @if (withoutTesters()) {
+      <p class="hint team-warning" data-testid="team-without-testers">
+        Sans testeur, la capacité s'effondre : les développeurs devront tester eux-mêmes.
+      </p>
     }
   </div>
-  <label class="field-label" for="team-bottleneck">Qui était le goulot ?</label>
-  <select
-    #bottleneckSelect
-    id="team-bottleneck"
-    (change)="onBottleneckChange(bottleneckSelect.value)"
-  >
-    @for (option of bottleneckOptions; track option.value) {
-      <option [value]="option.value" [selected]="option.value === team().bottleneck">
-        {{ option.label }}
-      </option>
-    }
-  </select>
-  <ng-container *ngTemplateOutlet="sliderTemplate; context: { $implicit: teamSprintSlider() }" />
-  <p class="hint" data-testid="team-capacity">{{ teamCapacity() }}</p>
-  @if (withoutTesters()) {
-    <p class="hint team-warning" data-testid="team-without-testers">
-      Sans testeur, la capacité s'effondre : les développeurs devront tester eux-mêmes.
-    </p>
-  }
 </section>
 
 <!-- Curseur réglé comme l'échéance : glissement, boutons − et +, flèches du clavier. -->

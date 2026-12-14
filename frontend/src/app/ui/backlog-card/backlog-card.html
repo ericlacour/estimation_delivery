@@ -58,7 +58,18 @@
       </div>
     </div>
   } @else {
-    <div class="backlog-table-wrap">
+    <!-- Liste repliable : le tableau reste dans la page, masqué, pour garder les saisies. -->
+    <button
+      type="button"
+      class="disclosure disclosure-list"
+      aria-controls="backlog-list"
+      data-testid="backlog-list-toggle"
+      [attr.aria-expanded]="listOpen()"
+      (click)="listOpen.set(!listOpen())"
+    >
+      Liste des US
+    </button>
+    <div id="backlog-list" class="backlog-table-wrap" [hidden]="!listOpen()">
       <table class="backlog-table backlog-table-editable">
         <caption class="visually-hidden">
           US du backlog, modifiables sur place ; en gras, les US de la cible livrée
@@ -119,7 +130,7 @@
                     [value]="row.priority"
                     [class.cell-invalid]="row.invalidFields.has('priority')"
                     [attr.aria-invalid]="row.invalidFields.has('priority') ? true : null"
-                    [attr.aria-label]="'Prio Points de l\'US ' + row.number"
+                    [attr.aria-label]="'Points Jira de l\'US ' + row.number"
                     (change)="onCellChange(i, 'priority', noteInput.value)"
                   />
                 } @else {

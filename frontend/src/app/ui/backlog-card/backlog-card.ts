@@ -62,6 +62,9 @@ export class BacklogCard {
   protected readonly priorityHeader = computed(() => PRIORITY_HEADERS[this.technique()]);
   protected readonly hasRows = computed(() => this.service.forecast().userStories.length > 0);
 
+  /** Liste des US repliable, ouverte au chargement ; l'état n'est pas enregistré. */
+  protected readonly listOpen = signal(true);
+
   /**
    * Message sur un brouillon écarté au démarrage (E01-REQ-25) ou sur une Prévision MVP convertie en
    * MoSCoW (E08-REQ-11) ; effacé à la première saisie.
@@ -192,6 +195,8 @@ export class BacklogCard {
   }
 
   protected addUserStory(): void {
+    // La nouvelle US doit se voir : la liste repliée s'ouvre.
+    this.listOpen.set(true);
     this.store.addUserStory();
     const id = `us-title-${this.service.forecast().userStories.length}`;
     this.focusAfterRender(`#${id}`);

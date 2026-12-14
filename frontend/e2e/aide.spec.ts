@@ -1,8 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { backlogRows, pasteBacklog, setDeadline, textOf, typeHistory } from './helpers';
+import {
+  backlogRows,
+  openSettings,
+  pasteBacklog,
+  setDeadline,
+  textOf,
+  typeHistory,
+} from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await openSettings(page);
 });
 
 test('E01-REQ-28 : l’aide explique Monte Carlo avec les chiffres en cours', async ({ page }) => {

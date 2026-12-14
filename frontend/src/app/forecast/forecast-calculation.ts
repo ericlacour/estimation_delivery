@@ -508,7 +508,8 @@ export interface HazardContributions {
   readonly both: HazardAddition | null;
   /**
    * L'ajout de l'ensemble dépasse la somme des ajouts seuls, aucun P85 au plafond (E03-REQ-17),
-   * tous les facteurs réglés comptés.
+   * tous les facteurs réglés comptés. Seulement quand le run et le feedback sont réglés tous les
+   * deux : sans l'un d'eux, « ils se renforcent » ne se dit pas (décision du PO du 2026-12-14).
    */
   readonly reinforce: boolean;
 }
@@ -708,6 +709,8 @@ export function buildHazardContributions(
     team: teamAddition,
     both,
     reinforce:
+      runAddition !== null &&
+      feedbackAddition !== null &&
       both !== null &&
       !both.capped &&
       singleAdditions.every((value) => !value.capped) &&

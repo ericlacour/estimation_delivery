@@ -385,12 +385,12 @@ test('E08-REQ-09 à 11, INV-10 : un fichier v3 en MVP s’ouvre en MoSCoW, « Le
   await expect(notice).toHaveCount(0);
 });
 
-test('E08-REQ-07, 12 : un fichier v3 en Note s’ouvre en Prio Points, mêmes notes', async ({
+test('E08-REQ-07, 12 : un fichier v3 en Note s’ouvre en Points Jira, mêmes notes', async ({
   page,
 }) => {
   await importFile(headerImport(page), exampleFile('valide-v3-note.json'));
   await expect(backlogRows(page)).toHaveCount(4);
-  await expect(page.getByRole('button', { name: 'Prio Points' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Points Jira' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

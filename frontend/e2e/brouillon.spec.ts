@@ -343,7 +343,7 @@ test('E01-REQ-25 : le rechargement restitue la technique Note et un N personnali
 }) => {
   await pasteBacklog(page, 'A;3;5\nB;5;30\nC;8;80');
   await typeHistory(page, '10;10;10');
-  await page.getByRole('button', { name: 'Prio Points', exact: true }).click();
+  await page.getByRole('button', { name: 'Points Jira', exact: true }).click();
   await page.locator('#note-max').fill('37');
   await page.locator('#note-max').press('Tab');
   await expect(comparisonRows(page)).toHaveCount(5);
