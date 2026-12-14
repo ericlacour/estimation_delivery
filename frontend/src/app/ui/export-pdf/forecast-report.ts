@@ -10,6 +10,7 @@ import {
   IgnoredInputs,
   TargetComparisonRow,
   TargetSummary,
+  TeamOutlook,
 } from '../../forecast/forecast-calculation';
 import {
   Forecast,
@@ -32,6 +33,9 @@ import {
   ignoredInputsParts,
   methodFigures,
   runHypothesis,
+  teamCapacityShortText,
+  teamCapacityText,
+  teamHypothesis,
 } from '../format';
 import { PRIORITY_HEADERS, priorityLabel, targetLabel } from '../labels';
 
@@ -66,8 +70,13 @@ export interface ForecastReportInput {
   readonly velocity: ParsedVelocityHistory;
   readonly velocityStats: VelocitySummary;
   readonly ignored: IgnoredInputs;
-  /** Ce que le run et le feedback ajoutent au P85, comme l'écran ; `null` à zéro (E03-REQ-25). */
+  /**
+   * Ce que le run, le feedback et le changement d'équipe ajoutent au P85, comme l'écran ; `null`
+   * sans aucun des trois (E03-REQ-25, E04-REQ-26).
+   */
   readonly contributions: HazardContributions | null;
+  /** Capacité sprint par sprint et goulot à venir ; `null` pour une équipe inchangée (E04-REQ-26). */
+  readonly teamOutlook: TeamOutlook | null;
 }
 
 /** Rapport tout formaté du PDF. */
@@ -131,7 +140,19 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
       // Run et feedback, aussi à zéro (E03-REQ-24).
       { text: runHypothesis(forecast) },
       { text: feedbackHypothesis(forecast.feedbackPerReview) },
-      // Ajouts au P85, comme l'écran ; forme courte quand l'encadré est plein (E03-REQ-25).
+      // Équipe, aussi inchangée (E04-REQ-21), puis sa capacité sprint par sprint quand elle
+      // change ; forme courte quand l'encadré est plein (E04-REQ-26).
+      { text: teamHypothesis(forecast.team) },
+      ...(input.teamOutlook === null
+        ? []
+        : [
+            {
+              text: teamCapacityText(input.teamOutlook),
+              abbreviated: teamCapacityShortText(input.teamOutlook),
+            },
+          ]),
+      // Ajouts au P85, comme l'écran, ligne de l'équipe comprise ; forme courte quand l'encadré
+      // est plein (E03-REQ-25, E04-REQ-26).
       ...(input.contributions === null
         ? []
         : [

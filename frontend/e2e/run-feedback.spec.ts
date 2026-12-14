@@ -137,6 +137,7 @@ test('E03-REQ-12, 21, 28, INV-2, INV-5 : Monte Carlo et la comparaison suivent l
     'Échéance 5 sprints',
     'Run 0 % → 0 %',
     'Feedback 0 US par sprint',
+    'Équipe 4 + 1 inchangée',
     'Graine 20261208',
     'Paramètres par défaut',
     'Gauss : sans run, feedback ni équipe',

@@ -13,9 +13,11 @@ import {
   simulationKey,
   simulationTargetFor,
   summarizeTarget,
+  teamChangeOf,
+  teamOutlookOf,
 } from '../../forecast/forecast-calculation';
 import { PDF_PAGE } from '../../export';
-import { Forecast, MAX_SPRINTS, createExampleForecast } from '../../model';
+import { DEFAULT_TEAM, Forecast, MAX_SPRINTS, createExampleForecast } from '../../model';
 import {
   feedbackAveragesText,
   hazardContributionsShortText,
@@ -45,6 +47,7 @@ function inputFor(
     backlog.userStories,
   );
   const hazards = hazardsOf(forecast);
+  const team = teamChangeOf(forecast.team);
   const backlogStoryCount = backlog.userStories.length;
   const outputs = simulateTargets(
     simulationInputsFor(
@@ -54,6 +57,7 @@ function inputFor(
       [...targets, summary].map((target) =>
         simulationTargetFor(target, backlogStoryCount, hazards),
       ),
+      team,
     ),
   );
   const main = outputs.get(
@@ -98,10 +102,13 @@ function inputFor(
           hazards,
           summary,
           backlogStoryCount,
+          team,
         ),
       ),
       main,
+      team !== null,
     ),
+    teamOutlook: teamOutlookOf(forecast.team),
   };
 }
 
@@ -137,6 +144,7 @@ describe('buildForecastReport', () => {
       },
       { text: `Run : 0${NBSP}% au départ, 0${NBSP}% en fin de projet` },
       { text: 'Feedback : 0 US par sprint review' },
+      { text: 'Équipe inchangée : 4 développeurs et 1 testeur' },
       { text: `10${NBSP}000 tirages · graine 20261208` },
       { text: 'Date de la prévision : 11/12/2026' },
     ]);
@@ -416,10 +424,64 @@ describe('buildForecastReport', () => {
       false,
     );
   });
+
+  it('cite l’équipe, sa capacité sprint par sprint et la ligne équipe des ajouts au P85 (E04-REQ-21, 26, INV-5)', () => {
+    const forecast: Forecast = {
+      ...createExampleForecast(),
+      runStartPercent: 10,
+      runEndPercent: 30,
+      feedbackPerReview: 1,
+      team: { ...DEFAULT_TEAM, developersAfter: 5, bottleneck: 'developers', changeSprint: 2 },
+    };
+    const report = buildForecastReport(inputFor(forecast));
+    const texts = report.hypotheses.map((hypothesis) => hypothesis.text);
+    const team = texts.indexOf(
+      'Équipe : 4 développeurs et 1 testeur, puis 5 développeurs et 1 testeur dès le sprint 2 ; ' +
+        "goulot de l'historique : les développeurs",
+    );
+    // Après le feedback, puis la capacité, puis les ajouts au P85.
+    expect(texts[team - 1]).toBe('Feedback : 1 US par sprint review');
+    expect(report.hypotheses[team + 1]).toEqual({
+      text:
+        `Capacité par rapport à l'historique, avant le changement (sprint 1) : 100${NBSP}% · ` +
+        `sprint 2 : 102${NBSP}% · sprint 3 : 110${NBSP}% · sprint 4 : 120${NBSP}% · ` +
+        `à partir du sprint 5 : 125${NBSP}%. À terme, le goulot sera les développeurs.`,
+      abbreviated:
+        `Capacité dès le sprint 2 : 102${NBSP}%, 110${NBSP}%, 120${NBSP}%, puis 125${NBSP}% ; ` +
+        'goulot à terme : les développeurs',
+    });
+    expect(report.hypotheses[team + 2]).toEqual({
+      text:
+        "Sans run, feedback ni changement d'équipe : P85 6 sprints. Le run ajoute 1 sprint, le " +
+        "feedback 1 sprint, le changement d'équipe retire 1 sprint, les trois ensemble ajoutent " +
+        '2 sprints : ils se renforcent.',
+      abbreviated:
+        'Ajouts au P85 (6 sprints sans run, feedback ni équipe) : run +1, feedback +1, ' +
+        'équipe \u22121, les trois +2',
+    });
+    // Le P85 de la prévision est la base plus les trois ensemble ; Gauss inchangé (INV-2).
+    expect(report.monteCarlo.p85).toBe('8');
+    expect(report.gauss.chances).toBe(`81${NBSP}%`);
+    // L'équipe est une saisie du PO, pas un paramètre du modèle (INV-5).
+    expect(report.modifiedParameters).toEqual([]);
+    expect(report.defaultParameters).toBe('Paramètres du modèle : par défaut');
+  });
+
+  it('dit ce que retire le changement d’équipe seul, sans ligne de capacité pour une équipe inchangée (E04-REQ-19, 26)', () => {
+    const team = { ...DEFAULT_TEAM, developersAfter: 5, bottleneck: 'developers' as const };
+    const report = buildForecastReport(inputFor({ ...createExampleForecast(), team }));
+    expect(report.hypotheses.map((hypothesis) => hypothesis.text)).toContain(
+      "Sans changement d'équipe : P85 6 sprints. Le changement d'équipe retire 1 sprint.",
+    );
+    const unchanged = buildForecastReport(inputFor(createExampleForecast()));
+    expect(unchanged.hypotheses.some((hypothesis) => hypothesis.text.startsWith('Capacité'))).toBe(
+      false,
+    );
+  });
 });
 
 describe('textes des ajouts du run et du feedback (E03-REQ-14 à 18, 20)', () => {
-  const base = { baseP85: 6, baseCappedTrials: 0, reinforce: false };
+  const base = { baseP85: 6, baseCappedTrials: 0, reinforce: false, team: null };
 
   it('donne l’ajout du run seul, sans feedback ni « les deux »', () => {
     const text = hazardContributionsText({

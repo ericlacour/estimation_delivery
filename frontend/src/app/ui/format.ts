@@ -1,7 +1,13 @@
 /** Mise en forme française des nombres affichés : virgule décimale, espace insécable avant « % ». */
 
-import type { HazardAddition, HazardContributions } from '../forecast/forecast-calculation';
 import {
+  HazardAddition,
+  HazardContributions,
+  TeamOutlook,
+  teamChangeOf,
+} from '../forecast/forecast-calculation';
+import {
+  Bottleneck,
   FeedbackAverages,
   MAX_SPRINTS,
   formatNumber,
@@ -9,6 +15,7 @@ import {
   formatSprintNumber,
   formatSprints,
   pluralize,
+  TeamComposition,
 } from '../model';
 
 // Règles partagées avec les graphiques, écrites une seule fois dans `model`.
@@ -100,13 +107,22 @@ export function feedbackHypothesis(feedbackPerReview: number): string {
 const CAPPED_ADDITION = `plus de ${formatSprints(MAX_SPRINTS)}`;
 
 /**
- * « ajoute 1 sprint », « n'ajoute aucun sprint », ou « porte le P85 à plus de 200 sprints ».
- * `elided` : le verbe « ajoute » de la partie précédente vaut pour celle-ci (« le feedback
- * 1 sprint »).
+ * « ajoute 1 sprint », « n'ajoute aucun sprint », « retire 1 sprint » ou « porte le P85 à plus de
+ * 200 sprints ». `elided` : le verbe « ajoute » de la partie précédente vaut pour celle-ci (« le
+ * feedback 1 sprint »). `mayRemove` : un ajout négatif se dit « retire » (le changement d'équipe,
+ * ou un ensemble qui le compte) ; sinon « n'ajoute aucun sprint » (story 3.2).
  */
-function additionVerb(addition: HazardAddition, plural: boolean, elided: boolean): string {
+function additionVerb(
+  addition: HazardAddition,
+  plural: boolean,
+  elided: boolean,
+  mayRemove: boolean,
+): string {
   if (addition.capped) {
     return `${plural ? 'portent' : 'porte'} le P85 à ${CAPPED_ADDITION}`;
+  }
+  if (addition.sprints < 0 && mayRemove) {
+    return `${plural ? 'retirent' : 'retire'} ${formatSprints(-addition.sprints)}`;
   }
   if (addition.sprints <= 0) {
     return `${plural ? "n'ajoutent" : "n'ajoute"} aucun sprint`;
@@ -120,55 +136,203 @@ function addsSprints(addition: HazardAddition): boolean {
   return !addition.capped && addition.sprints > 0;
 }
 
-/** « +1 », « +0 », ou « plus de 200 sprints » : forme courte de l'encadré du PDF. */
-function additionShort(addition: HazardAddition): string {
-  return addition.capped ? CAPPED_ADDITION : `+${formatNumber(Math.max(0, addition.sprints))}`;
+/** « +1 », « +0 », « −1 », ou « plus de 200 sprints » : forme courte de l'encadré du PDF. */
+function additionShort(addition: HazardAddition, mayRemove: boolean): string {
+  if (addition.capped) {
+    return CAPPED_ADDITION;
+  }
+  if (addition.sprints < 0 && mayRemove) {
+    return `\u2212${formatNumber(-addition.sprints)}`;
+  }
+  return `+${formatNumber(Math.max(0, addition.sprints))}`;
+}
+
+/** Nombre de facteurs réglés : run, feedback, changement d'équipe. */
+function factorCount(contributions: HazardContributions): number {
+  return [contributions.run, contributions.feedback, contributions.team].filter(
+    (addition) => addition !== null,
+  ).length;
+}
+
+/** « a, b ni c », « a ni b », « a ». */
+function listWithNi(items: readonly string[]): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ni ${items.at(-1)}`;
 }
 
 /**
- * Ce que le run et le feedback ajoutent au P85, à l'écran et dans le PDF (E03-REQ-14 à 17, 25) :
- * « Sans run ni feedback : P85 6 sprints. Le run ajoute 1 sprint, le feedback 1 sprint, les deux
- * ensemble 3 sprints : ils se renforcent. »
+ * Ce qui est retiré pour la base : « run ni feedback » sans changement d'équipe (story 3.2,
+ * inchangé) ; sinon les facteurs réglés, l'équipe en dernier (`team` : son nom).
+ */
+function baseFactors(contributions: HazardContributions, team: string): string {
+  if (contributions.team === null) {
+    return 'run ni feedback';
+  }
+  const names: string[] = [];
+  if (contributions.run) {
+    names.push('run');
+  }
+  if (contributions.feedback) {
+    names.push('feedback');
+  }
+  return names.length === 0 ? "changement d'équipe" : listWithNi([...names, team]);
+}
+
+/**
+ * Ce que le run, le feedback et le changement d'équipe ajoutent au P85, à l'écran et dans le PDF
+ * (E03-REQ-14 à 17, 25, E04-REQ-19, 26) : « Sans run ni feedback : P85 6 sprints. Le run ajoute
+ * 1 sprint, le feedback 1 sprint, les deux ensemble 3 sprints : ils se renforcent. » ; « Sans
+ * run, feedback ni changement d'équipe : P85 7 sprints. Le run ajoute 1 sprint, le feedback
+ * 1 sprint, le changement d'équipe retire 1 sprint, les trois ensemble ajoutent 1 sprint. »
  */
 export function hazardContributionsText(contributions: HazardContributions): string {
   const base = formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
+  const withTeam = contributions.team !== null;
   const parts: string[] = [];
   let previous: HazardAddition | null = null;
-  const add = (subject: string, addition: HazardAddition | null, plural: boolean) => {
+  const add = (
+    subject: string,
+    addition: HazardAddition | null,
+    plural: boolean,
+    mayRemove: boolean,
+  ) => {
     if (addition) {
       const elided = previous !== null && addsSprints(previous) && addsSprints(addition);
-      parts.push(`${subject} ${additionVerb(addition, plural, elided)}`);
+      parts.push(`${subject} ${additionVerb(addition, plural, elided, mayRemove)}`);
       previous = addition;
     }
   };
-  add('le run', contributions.run, false);
-  add('le feedback', contributions.feedback, false);
-  add('les deux ensemble', contributions.both, true);
+  add('le run', contributions.run, false, false);
+  add('le feedback', contributions.feedback, false, false);
+  add("le changement d'équipe", contributions.team, false, true);
+  const together = factorCount(contributions) >= 3 ? 'les trois ensemble' : 'les deux ensemble';
+  add(together, contributions.both, true, withTeam);
   const sentence = parts.join(', ');
   const reinforce = contributions.reinforce ? ' : ils se renforcent' : '';
   return (
-    `Sans run ni feedback : P85 ${base}. ` +
+    `Sans ${baseFactors(contributions, "changement d'équipe")} : P85 ${base}. ` +
     `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}${reinforce}.`
   );
 }
 
 /**
  * Forme courte, pour l'encadré borné du PDF : « Ajouts au P85 (6 sprints sans run ni
- * feedback) : run +1, feedback +1, les deux +3 ».
+ * feedback) : run +1, feedback +1, les deux +3 » ; « Ajouts au P85 (7 sprints sans run,
+ * feedback ni équipe) : run +1, feedback +1, équipe −1, les trois +1 ».
  */
 export function hazardContributionsShortText(contributions: HazardContributions): string {
   const base = formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
+  const withTeam = contributions.team !== null;
   const parts: string[] = [];
   if (contributions.run) {
-    parts.push(`run ${additionShort(contributions.run)}`);
+    parts.push(`run ${additionShort(contributions.run, false)}`);
   }
   if (contributions.feedback) {
-    parts.push(`feedback ${additionShort(contributions.feedback)}`);
+    parts.push(`feedback ${additionShort(contributions.feedback, false)}`);
+  }
+  if (contributions.team) {
+    parts.push(`équipe ${additionShort(contributions.team, true)}`);
   }
   if (contributions.both) {
-    parts.push(`les deux ${additionShort(contributions.both)}`);
+    const together = factorCount(contributions) >= 3 ? 'les trois' : 'les deux';
+    parts.push(`${together} ${additionShort(contributions.both, withTeam)}`);
   }
-  return `Ajouts au P85 (${base} sans run ni feedback) : ${parts.join(', ')}`;
+  return `Ajouts au P85 (${base} sans ${baseFactors(contributions, 'équipe')}) : ${parts.join(', ')}`;
+}
+
+/** « 102 % » : capacité par rapport à l'historique, en pourcentage entier (comme l'ébauche). */
+export function formatCapacity(capacity: number): string {
+  return `${Math.round(capacity * 100)}${NBSP}%`;
+}
+
+/** Rôle qui limite, dans une phrase : « les développeurs », « les testeurs ». */
+const LIMITING_ROLES: Readonly<Record<TeamOutlook['bottleneck'], string>> = {
+  developers: 'les développeurs',
+  testers: 'les testeurs',
+};
+
+/** Goulot de l'historique, tel que saisi, dans une phrase. */
+const HISTORY_BOTTLENECKS: Readonly<Record<Bottleneck, string>> = {
+  balanced: 'aucun, équipe équilibrée',
+  testers: 'les testeurs',
+  developers: 'les développeurs',
+};
+
+/** Capacités dites une à une : le sprint du changement, les suivants de la rampe, puis la suite. */
+function capacityParts(outlook: TeamOutlook): string[] {
+  const { changeSprint, capacities } = outlook;
+  const before =
+    changeSprint > 2
+      ? ` (sprints 1 à ${changeSprint - 1})`
+      : changeSprint === 2
+        ? ' (sprint 1)'
+        : '';
+  const parts = [`avant le changement${before} : ${formatCapacity(1)}`];
+  capacities.slice(0, -1).forEach((capacity, index) => {
+    parts.push(`sprint ${changeSprint + index} : ${formatCapacity(capacity)}`);
+  });
+  const steadyFrom = changeSprint + capacities.length - 1;
+  parts.push(`à partir du sprint ${steadyFrom} : ${formatCapacity(capacities.at(-1) ?? 1)}`);
+  return parts;
+}
+
+/**
+ * Capacité sprint par sprint et goulot à venir, sous le bloc de l'équipe et dans le PDF
+ * (E04-REQ-17, 18) : « Capacité par rapport à l'historique, avant le changement : 100 % ·
+ * sprint 1 : 102 % · … · à partir du sprint 4 : 125 %. À terme, le goulot sera les
+ * développeurs. » ; équipe inchangée : la vélocité historique s'applique.
+ */
+export function teamCapacityText(outlook: TeamOutlook | null): string {
+  if (outlook === null) {
+    return "Équipe inchangée : la vélocité historique s'applique telle quelle.";
+  }
+  return (
+    `Capacité par rapport à l'historique, ${capacityParts(outlook).join(' · ')}. ` +
+    `À terme, le goulot sera ${LIMITING_ROLES[outlook.bottleneck]}.`
+  );
+}
+
+/**
+ * Forme courte, pour l'encadré borné du PDF : « Capacité dès le sprint 2 : 102 %, 110 %, 120 %,
+ * puis 125 % ; goulot à terme : les développeurs ».
+ */
+export function teamCapacityShortText(outlook: TeamOutlook): string {
+  const ramp = outlook.capacities.slice(0, -1).map(formatCapacity).join(', ');
+  return (
+    `Capacité dès le sprint ${outlook.changeSprint} : ${ramp}, ` +
+    `puis ${formatCapacity(outlook.capacities.at(-1) ?? 1)} ; ` +
+    `goulot à terme : ${LIMITING_ROLES[outlook.bottleneck]}`
+  );
+}
+
+/** « 4 développeurs et 1 testeur ». */
+function teamMembers(developers: number, testers: number): string {
+  return `${pluralize(developers, 'développeur')} et ${pluralize(testers, 'testeur')}`;
+}
+
+/**
+ * Hypothèse de l'équipe, en entier : bulle de la pastille et PDF (E04-REQ-21). Inchangée : la
+ * composition seule (le goulot et le sprint sont alors sans effet, E04-REQ-05) ; changée : « Équipe :
+ * 4 développeurs et 1 testeur, puis 5 développeurs et 1 testeur dès le sprint 2 ; goulot de
+ * l'historique : les développeurs ».
+ */
+export function teamHypothesis(team: TeamComposition): string {
+  const before = teamMembers(team.developersBefore, team.testersBefore);
+  if (teamChangeOf(team) === null) {
+    return `Équipe inchangée : ${before}`;
+  }
+  return (
+    `Équipe : ${before}, puis ${teamMembers(team.developersAfter, team.testersAfter)} ` +
+    `dès le sprint ${team.changeSprint} ; goulot de l'historique : ${HISTORY_BOTTLENECKS[team.bottleneck]}`
+  );
+}
+
+/** Pastille de l'équipe, courte : « Équipe 4 + 1 → 5 + 1 dès le sprint 2 », « Équipe 4 + 1 inchangée ». */
+export function teamTag(team: TeamComposition): string {
+  const before = `${team.developersBefore} + ${team.testersBefore}`;
+  if (teamChangeOf(team) === null) {
+    return `Équipe ${before} inchangée`;
+  }
+  return `Équipe ${before} → ${team.developersAfter} + ${team.testersAfter} dès le sprint ${team.changeSprint}`;
 }
 
 /**

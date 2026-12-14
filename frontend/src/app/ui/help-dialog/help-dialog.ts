@@ -1,12 +1,21 @@
 import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
+import { teamOutlookOf } from '../../forecast/forecast-calculation';
 import {
+  DEFAULT_TEAM,
   FEEDBACK_SIZES,
   ForecastResult,
   RUN_CAP,
   RUN_VARIATION_MAX,
   RUN_VARIATION_MIN,
+  TEAM_EARLY_SPRINTS,
+  TEAM_MENTORING,
+  TEAM_RAMP,
+  TEAM_SLACK,
+  TEAM_UNCERTAINTY_EARLY,
+  TEAM_UNCERTAINTY_LATE,
   TRIAL_COUNT,
+  TeamComposition,
   formatSprintCount,
 } from '../../model';
 import {
@@ -14,12 +23,15 @@ import {
   formatFeedback,
   formatInteger,
   formatNumber,
+  formatCapacity,
   formatChances,
   formatPercent,
   formatPoints,
   formatRunPercent,
   formatSprints,
   hazardContributionsText,
+  pluralize,
+  spellOut,
 } from '../format';
 import { missingInputsText } from '../labels';
 
@@ -45,6 +57,30 @@ interface Bell {
   readonly meanLabel: string;
   readonly chancesX: number;
   readonly chances: string;
+}
+
+/**
+ * Exemple de l'encadré « Et si l'équipe change ? » (E04-REQ-27) : un développeur arrive au
+ * sprint 1 dans l'équipe par défaut, dont les développeurs étaient le goulot.
+ */
+const TEAM_EXAMPLE: TeamComposition = {
+  ...DEFAULT_TEAM,
+  developersAfter: DEFAULT_TEAM.developersBefore + 1,
+  bottleneck: 'developers',
+  changeSprint: 1,
+};
+
+/** Hauteur de la plus haute barre de l'exemple de capacité, en pixels. */
+const TEAM_BAR_HEIGHT = 38;
+
+/** Une barre de l'exemple de capacité. */
+interface CapacityBar {
+  readonly label: string;
+  readonly text: string;
+  /** Hauteur en pixels. */
+  readonly height: number;
+  /** Barre de la nouvelle équipe (Point) ; « Avant » reste en rose pâle. */
+  readonly changed: boolean;
 }
 
 /** Un futur tiré, mis en forme pour l'illustration. */
@@ -181,9 +217,53 @@ export class HelpDialog {
   });
 
   /**
-   * Bas de l'aide : pourquoi les deux méthodes peuvent s'écarter (E02-REQ-15). Sans run ni
-   * feedback, l'écart ne vient que de la forme de l'historique ; réglés, ils en sont une cause que
-   * le texte cite (E03-REQ-26). L'équipe (E04) n'est pas encore saisie.
+   * Encadré « Et si l'équipe change ? » (E04-REQ-27) : les règles de Monte Carlo, chiffrées par
+   * les paramètres de `model` (INV-4, AD-6), et l'exemple d'un développeur de plus, calculé par
+   * `teamOutlookOf` comme la prévision. Le même pour toute prévision.
+   */
+  protected readonly team = (() => {
+    const percent = (share: number) => formatPercent(share);
+    const early = spellOut(TEAM_EARLY_SPRINTS);
+    const outlook = teamOutlookOf(TEAM_EXAMPLE)!;
+    const values = [1, ...outlook.capacities];
+    const highest = Math.max(...values);
+    const rampLabels = outlook.capacities
+      .slice(0, -1)
+      .map((_, index) => `Sprint ${outlook.changeSprint + index}`);
+    const labels = ['Avant', ...rampLabels, 'Ensuite'];
+    const bars: CapacityBar[] = values.map((value, index) => ({
+      label: labels[index],
+      text: formatCapacity(value),
+      height: Math.round((value / highest) * TEAM_BAR_HEIGHT),
+      changed: index > 0,
+    }));
+    const developers = pluralize(TEAM_EXAMPLE.developersBefore, 'développeur');
+    return {
+      arrival:
+        `le nouveau vaut ${listWithThen(TEAM_RAMP.map(percent))} d'un collègue sur ses ` +
+        `${early} premiers sprints, et son accompagnement coûte ` +
+        `${TEAM_MENTORING.map((value) => formatNumber(value)).join(' / ')} personne.`,
+      departure: 'effet dès le sprint du changement.',
+      bottleneck:
+        'la capacité suit le rôle le plus limitant ; un rôle qui avait de la marge garde ' +
+        `${percent(TEAM_SLACK - 1)} de réserve.`,
+      uncertainty:
+        `±${percent(TEAM_UNCERTAINTY_EARLY)} sur les ${early} sprints qui suivent, ` +
+        `puis ±${percent(TEAM_UNCERTAINTY_LATE)}.`,
+      title: `Exemple : +1 développeur dans une équipe de ${TEAM_EXAMPLE.developersBefore}`,
+      alt:
+        `Exemple : un développeur arrive dans une équipe de ${developers} dont les ` +
+        `développeurs étaient le goulot ; capacité par rapport à l'historique ` +
+        bars.map((bar) => `${bar.label.toLowerCase()} ${bar.text}`).join(', ') +
+        '.',
+      bars,
+    };
+  })();
+
+  /**
+   * Bas de l'aide : pourquoi les deux méthodes peuvent s'écarter (E02-REQ-15). Sans run, feedback
+   * ni changement d'équipe, l'écart ne vient que de la forme de l'historique ; réglés, ils en sont
+   * une cause que le texte cite (E03-REQ-26, E04-REQ-27).
    */
   protected readonly why = computed(() => {
     const gauss = this.gauss();
@@ -191,6 +271,7 @@ export class HelpDialog {
       ? ` Ici : ${gauss.monteCarloChances} en Monte Carlo, ${gauss.chances} par Gauss, en ${gauss.deadline}.`
       : '';
     const { runStartPercent, runEndPercent, feedbackPerReview } = this.service.forecast();
+    const teamChanged = this.service.teamOutlook() !== null;
     const causes: string[] = [];
     if (runStartPercent > 0 || runEndPercent > 0) {
       causes.push('le run');
@@ -198,10 +279,22 @@ export class HelpDialog {
     if (feedbackPerReview > 0) {
       causes.push('le feedback');
     }
+    if (teamChanged) {
+      causes.push("le changement d'équipe");
+    }
+    const plural = causes.length > 1;
+    // Le changement d'équipe peut avancer Monte Carlo : il le décale, sans le retarder forcément.
+    const effect = teamChanged
+      ? plural
+        ? 'ils décalent'
+        : 'il décale'
+      : plural
+        ? 'ils retardent'
+        : 'il retarde';
     const hazards =
       causes.length > 0
-        ? ` Monte Carlo compte aussi ${causes.join(' et ')}, que la loi de Gauss ignore : ` +
-          `${causes.length > 1 ? 'ils retardent' : 'il retarde'} Monte Carlo, et l'écart en vient en partie.`
+        ? ` Monte Carlo compte aussi ${listWithAnd(causes)}, que la loi de Gauss ignore : ` +
+          `${effect} Monte Carlo, et l'écart en vient en partie.`
         : '';
     return (
       'Les deux méthodes partent du même historique. Monte Carlo rejoue les vraies vélocités, ' +
@@ -244,6 +337,18 @@ export class HelpDialog {
     this.opener?.focus();
     this.opener = null;
   }
+}
+
+/** « le run, le feedback et le changement d'équipe ». */
+function listWithAnd(items: readonly string[]): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} et ${items.at(-1)}`;
+}
+
+/** « 30 %, 60 % puis 90 % ». */
+function listWithThen(items: readonly string[]): string {
+  return items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} puis ${items.at(-1)}`;
 }
 
 /** « 3, 5, 8 ou 13 ». */

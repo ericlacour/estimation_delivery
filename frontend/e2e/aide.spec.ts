@@ -155,3 +155,73 @@ test('E02-REQ-05 : des vélocités égales décimales donnent un trait, pas une 
   expect(steps).toContain("l'écart-type (0)");
   expect(steps).toContain('donne la probabilité : 100 %');
 });
+
+test('E04-REQ-27, INV-4 : l’encadré « Et si l’équipe change ? » donne les règles du modèle et l’exemple chiffré', async ({
+  page,
+}) => {
+  // Encadré présent avant toute prévision : il ne dépend que des paramètres du modèle.
+  await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  const dialog = page.getByTestId('help-dialog');
+  const team = dialog.getByTestId('help-team');
+  await expect(team).toBeVisible();
+  await expect(team.locator('h3')).toHaveText(/Et si l'équipe change \?\s*Monte Carlo seulement/);
+  const rules = await team.getByTestId('help-team-rules').locator('li').allInnerTexts();
+  expect(rules.map((rule) => rule.replace(/\s+/g, ' '))).toEqual([
+    "Arrivée : le nouveau vaut 30 %, 60 % puis 90 % d'un collègue sur ses trois premiers sprints, et son accompagnement coûte 0,2 / 0,2 / 0,1 personne.",
+    'Départ : effet dès le sprint du changement.',
+    'Goulot : la capacité suit le rôle le plus limitant ; un rôle qui avait de la marge garde 25 % de réserve.',
+    'Incertitude : ±20 % sur les trois sprints qui suivent, puis ±10 %.',
+  ]);
+  // Exemple chiffré : barres 100, 102, 110, 120, 125 %, avec un texte de remplacement.
+  const capacity = team.getByTestId('help-capacity');
+  await expect(capacity).toHaveAttribute('role', 'img');
+  const alt = (await capacity.getAttribute('aria-label'))!.replace(/\s+/g, ' ');
+  expect(alt).toContain('un développeur arrive dans une équipe de 4 développeurs');
+  expect(alt).toContain(
+    "capacité par rapport à l'historique avant 100 %, sprint 1 102 %, sprint 2 110 %, sprint 3 120 %, ensuite 125 %",
+  );
+  const bars = await capacity.locator('.help-capacity-bar').evaluateAll((elements) =>
+    elements.map((bar) => ({
+      text: (bar.querySelector('span') as HTMLElement).innerText.replace(/\s+/g, ' '),
+      color: getComputedStyle(bar.querySelector('i')!).backgroundColor,
+    })),
+  );
+  expect(bars).toEqual([
+    { text: '100 %', color: 'rgb(255, 210, 207)' },
+    { text: '102 %', color: 'rgb(255, 40, 34)' },
+    { text: '110 %', color: 'rgb(255, 40, 34)' },
+    { text: '120 %', color: 'rgb(255, 40, 34)' },
+    { text: '125 %', color: 'rgb(255, 40, 34)' },
+  ]);
+  // Filet Point, sous les deux colonnes, au-dessus de P50 et P85.
+  const filet = await team.evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
+  expect(filet).toBe('rgb(255, 40, 34)');
+  const placed = await dialog.evaluate((d) => {
+    const box = (selector: string) => d.querySelector(selector)!.getBoundingClientRect();
+    return (
+      box('[data-testid="help-team"]').top >= box('[data-testid="help-monte-carlo"]').bottom &&
+      box('[data-testid="help-team"]').bottom <= box('.help-reading').top
+    );
+  });
+  expect(placed).toBe(true);
+});
+
+test('E04-REQ-27 : avec un changement d’équipe, le bas de l’aide le cite parmi les causes de l’écart', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+  await page.locator('#team-bottleneck').selectOption('developers');
+  await page.locator('#team-developersAfter').fill('5');
+  await page.locator('#team-developersAfter').press('Tab');
+  await expect(page.getByTestId('p85')).toHaveText('5');
+  await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  const why = await textOf(page.getByTestId('help-dialog').getByTestId('help-why'));
+  expect(why).toContain(
+    "Monte Carlo compte aussi le changement d'équipe, que la loi de Gauss ignore : il décale Monte Carlo, et l'écart en vient en partie.",
+  );
+  // L'exemple de l'encadré ne change pas avec l'équipe saisie.
+  await expect(page.getByTestId('help-capacity')).toHaveAttribute(
+    'aria-label',
+    /ensuite 125\s%\.$/,
+  );
+});

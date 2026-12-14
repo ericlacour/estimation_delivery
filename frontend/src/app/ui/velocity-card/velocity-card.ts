@@ -18,7 +18,14 @@ import {
   isBottleneck,
   teamFieldError,
 } from '../../model';
-import { formatFeedback, formatNumber, formatRunPercent, formatSprints, spellOut } from '../format';
+import {
+  formatFeedback,
+  formatNumber,
+  formatRunPercent,
+  formatSprints,
+  spellOut,
+  teamCapacityText,
+} from '../format';
 
 /** Repère d'un curseur, sous le centre de la poignée (24 px) pour cette valeur. */
 interface Tick {
@@ -258,6 +265,12 @@ export class VelocityCard {
     }
     return states;
   });
+
+  /**
+   * Capacité sprint par sprint et goulot à venir, sous le curseur du sprint (E04-REQ-17, 18) ;
+   * équipe inchangée : la vélocité historique s'applique.
+   */
+  protected readonly teamCapacity = computed(() => teamCapacityText(this.service.teamOutlook()));
 
   /** L'équipe avait des testeurs et n'en a plus (E04-REQ-12). */
   protected readonly withoutTesters = computed(() => {

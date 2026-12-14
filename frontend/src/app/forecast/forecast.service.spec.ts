@@ -1085,6 +1085,7 @@ describe('ForecastStore et ForecastService', () => {
         baseCappedTrials: 0,
         run: { sprints: 1, capped: false },
         feedback: { sprints: 1, capped: false },
+        team: null,
         both: { sprints: 3, capped: false },
         reinforce: true,
       });
@@ -1318,7 +1319,7 @@ describe('ForecastStore et ForecastService', () => {
       expect(service.result()!.monteCarlo.p85).toBeGreaterThanOrEqual(teamOnly);
     });
 
-    it('garde l’équipe dans les variantes des ajouts au P85 : « ensemble » reste la prévision', () => {
+    it('retire l’équipe des variantes des ajouts au P85, sauf de l’équipe seule : « ensemble » reste la prévision', () => {
       store.loadExample();
       store.setTeam(PLUS_ONE);
       store.setRunStart(10);
@@ -1332,6 +1333,66 @@ describe('ForecastStore et ForecastService', () => {
       store.setTeam({ changeSprint: 2 });
       service.hazardContributions();
       expect(service['hazardVariants']()).not.toBe(variants);
+    });
+
+    it('donne la capacité sprint par sprint et le goulot à venir, aucune pour une équipe inchangée (E04-REQ-17, 18)', () => {
+      store.loadExample();
+      expect(service.teamOutlook()).toBeNull();
+      store.setTeam({ ...PLUS_ONE, changeSprint: 3 });
+      const outlook = service.teamOutlook()!;
+      expect(outlook.changeSprint).toBe(3);
+      expect(outlook.bottleneck).toBe('developers');
+      expect(outlook.capacities.map((capacity) => Math.round(capacity * 100))).toEqual([
+        102, 110, 120, 125,
+      ]);
+      store.setTeam({ developersAfter: 4, testersAfter: 0, bottleneck: 'balanced' });
+      expect(service.teamOutlook()!.bottleneck).toBe('testers');
+    });
+
+    it('dit ce que le changement d’équipe seul retire au P85, Gauss et chiffres de la prévision inchangés (E04-REQ-19, INV-2)', () => {
+      store.loadExample();
+      expect(service.hazardContributions()).toBeNull();
+      const before = service.result()!;
+      store.setTeam(PLUS_ONE);
+      const contributions = service.hazardContributions()!;
+      expect(contributions).toEqual({
+        baseP85: 6,
+        baseCappedTrials: 0,
+        run: null,
+        feedback: null,
+        team: { sprints: -1, capped: false },
+        both: null,
+        reinforce: false,
+      });
+      expect(contributions.baseP85).toBe(before.monteCarlo.p85);
+      expect(service.result()!.monteCarlo.p85).toBe(5);
+      expect(service.result()!.gauss).toEqual(before.gauss);
+    });
+
+    it('donne les lignes run, feedback et équipe, puis les trois ensemble : le P85 affiché (E04-REQ-19)', () => {
+      store.loadExample();
+      store.setRunStart(10);
+      store.setRunEnd(30);
+      store.setFeedback(1);
+      const withoutTeam = service.hazardContributions()!;
+      expect(withoutTeam.team).toBeNull();
+      store.setTeam(PLUS_ONE);
+      const contributions = service.hazardContributions()!;
+      expect(contributions).toEqual({
+        baseP85: 6,
+        baseCappedTrials: 0,
+        run: { sprints: 1, capped: false },
+        feedback: { sprints: 1, capped: false },
+        team: { sprints: -1, capped: false },
+        both: { sprints: 1, capped: false },
+        reinforce: false,
+      });
+      expect(contributions.baseP85 + contributions.both!.sprints).toBe(
+        service.result()!.monteCarlo.p85,
+      );
+      // Équipe de nouveau inchangée : les ajouts de la story 3.2, au chiffre près.
+      store.setTeam({ developersAfter: 4 });
+      expect(service.hazardContributions()).toEqual(withoutTeam);
     });
 
     it('relance les tirages au changement d’équipe, pas à l’échéance', () => {

@@ -4,6 +4,7 @@ import {
   DEFAULT_TEAM,
   MAX_SPRINTS,
   NO_HAZARDS,
+  TeamComposition,
   createExampleForecast,
   formatChances,
 } from '../model';
@@ -15,7 +16,7 @@ import {
   comparisonTargetsWithPoints,
   hazardVariantInputsFor,
   hazardVariantsOf,
-  hazardsKey,
+  hazardVariantKey,
   sameHazardVariantInputs,
   sameSimulationInputs,
   sameTeamChange,
@@ -26,10 +27,14 @@ import {
   simulationTargetFor,
   summarizeTarget,
   teamChangeOf,
+  teamOutlookOf,
 } from './forecast-calculation';
 
+/** Variante de base des ajouts : sans run, feedback ni changement d'équipe. */
+const BASE = { hazards: NO_HAZARDS, team: false } as const;
+
 /** Saisies validées de l'exemple intégré : MoSCoW, Must + Should, échéance 5. */
-function exampleInputs(hazards: Hazards = NO_HAZARDS) {
+function exampleInputs(hazards: Hazards = NO_HAZARDS, team: TeamComposition | null = null) {
   const forecast = createExampleForecast();
   const stories = validateBacklog(forecast.userStories, forecast.technique).userStories;
   const velocities = parseVelocityHistory(forecast.velocityHistory).velocities;
@@ -40,6 +45,7 @@ function exampleInputs(hazards: Hazards = NO_HAZARDS) {
     forecast.seed,
     hazards,
     [...targets, summary].map((target) => simulationTargetFor(target, stories.length, hazards)),
+    team,
   );
   const outputs = simulateTargets(inputs);
   const main = outputs.get(simulationKey(simulationTargetFor(summary, stories.length, hazards)))!;
@@ -65,9 +71,10 @@ function exampleInputs(hazards: Hazards = NO_HAZARDS) {
     hazards,
     summary,
     stories.length,
+    team,
   );
   const variants = simulateHazardVariants(variantInputs);
-  const contributions = buildHazardContributions(hazards, variants, main);
+  const contributions = buildHazardContributions(hazards, variants, main, team !== null);
   return {
     forecast,
     stories,
@@ -319,12 +326,17 @@ describe('forecast-calculation', () => {
         baseCappedTrials: 0,
         run: { sprints: 1, capped: false },
         feedback: { sprints: 1, capped: false },
+        team: null,
         both: { sprints: 3, capped: false },
         reinforce: true,
       });
       // Les deux ensemble : la simulation de la prévision, pas une variante de plus.
       expect(result.monteCarlo.p85 - contributions!.baseP85).toBe(contributions!.both!.sprints);
-      expect([...variants.keys()]).toEqual(['0|0|0', '10|30|0', '0|0|1']);
+      expect([...variants.keys()]).toEqual([
+        '0|0|0|sans équipe',
+        '10|30|0|sans équipe',
+        '0|0|1|sans équipe',
+      ]);
     });
 
     it('tire les variantes avec la graine de la Prévision : mêmes ajouts au chiffre près (E03-REQ-19)', () => {
@@ -334,7 +346,7 @@ describe('forecast-calculation', () => {
       expect(second.variants).toEqual(first.variants);
       // Sans aléas : la simulation de la prévision à zéro, mêmes tirages.
       const atZero = exampleInputs(NO_HAZARDS);
-      expect(first.variants.get(hazardsKey(NO_HAZARDS))).toEqual(
+      expect(first.variants.get(hazardVariantKey(BASE))).toEqual(
         atZero.outputs.get(simulationKey(simulationTargetFor(atZero.summary, 18, NO_HAZARDS))),
       );
       // Run seul et feedback seul : les simulations de la prévision ainsi réglée.
@@ -352,11 +364,12 @@ describe('forecast-calculation', () => {
         baseCappedTrials: 0,
         run: { sprints: 1, capped: false },
         feedback: null,
+        team: null,
         both: null,
         reinforce: false,
       });
-      expect([...variants.keys()]).toEqual([hazardsKey(NO_HAZARDS)]);
-      expect(hazardVariantsOf({ ...NO_HAZARDS, feedbackPerReview: 2 })).toEqual([NO_HAZARDS]);
+      expect([...variants.keys()]).toEqual([hazardVariantKey(BASE)]);
+      expect(hazardVariantsOf({ ...NO_HAZARDS, feedbackPerReview: 2 })).toEqual([BASE]);
     });
 
     it('ne tire aucune variante et ne donne aucun ajout sans run ni feedback (E03-REQ-20)', () => {
@@ -414,9 +427,15 @@ describe('forecast-calculation', () => {
       main: MonteCarloOutput,
     ) {
       const variants = new Map([
-        [hazardsKey(NO_HAZARDS), base],
-        [hazardsKey({ ...both, feedbackPerReview: 0 }), run],
-        [hazardsKey({ ...both, runStartPercent: 0, runEndPercent: 0 }), feedback],
+        [hazardVariantKey(BASE), base],
+        [hazardVariantKey({ hazards: { ...both, feedbackPerReview: 0 }, team: false }), run],
+        [
+          hazardVariantKey({
+            hazards: { ...both, runStartPercent: 0, runEndPercent: 0 },
+            team: false,
+          }),
+          feedback,
+        ],
       ]);
       return buildHazardContributions(both, variants, main)!;
     }
@@ -475,6 +494,142 @@ describe('forecast-calculation', () => {
         storiesInTarget: 0,
         points: 0,
       });
+    });
+  });
+});
+
+describe('ce que le changement d’équipe change à la prévision (story 4.2)', () => {
+  /** Un développeur de plus dans l'équipe par défaut, goulot : les développeurs. */
+  const PLUS_ONE: TeamComposition = {
+    ...DEFAULT_TEAM,
+    developersAfter: 5,
+    bottleneck: 'developers',
+    changeSprint: 1,
+  };
+  const RUN = { runStartPercent: 10, runEndPercent: 30, feedbackPerReview: 0 };
+  const ALL = { ...RUN, feedbackPerReview: 1 };
+  const TEAM_ONLY = { hazards: NO_HAZARDS, team: true } as const;
+
+  it('donne la capacité sprint par sprint et le goulot à venir d’un dév de plus (E04-REQ-17, 18)', () => {
+    const outlook = teamOutlookOf(PLUS_ONE)!;
+    expect(outlook.changeSprint).toBe(1);
+    expect(outlook.bottleneck).toBe('developers');
+    expect(outlook.capacities.map((capacity) => Math.round(capacity * 100))).toEqual([
+      102, 110, 120, 125,
+    ]);
+    expect(teamOutlookOf({ ...PLUS_ONE, changeSprint: 3 })!.changeSprint).toBe(3);
+  });
+
+  it('ne donne aucune capacité pour une équipe inchangée, quels que soient le goulot et le sprint (E04-REQ-05, 17)', () => {
+    expect(teamOutlookOf(DEFAULT_TEAM)).toBeNull();
+    expect(teamOutlookOf({ ...DEFAULT_TEAM, bottleneck: 'testers', changeSprint: 5 })).toBeNull();
+  });
+
+  it('donne les testeurs comme goulot quand le dernier testeur part, équipe équilibrée (E04-REQ-18)', () => {
+    const outlook = teamOutlookOf({ ...DEFAULT_TEAM, testersAfter: 0 })!;
+    expect(outlook.bottleneck).toBe('testers');
+    expect(outlook.capacities.every((capacity) => capacity === 0.05)).toBe(true);
+  });
+
+  it('choisit les variantes selon les facteurs réglés (Design Notes)', () => {
+    const BASE_ONLY = [BASE];
+    expect(hazardVariantsOf(NO_HAZARDS, false)).toEqual([]);
+    expect(hazardVariantsOf(NO_HAZARDS, true)).toEqual(BASE_ONLY);
+    expect(hazardVariantsOf(RUN, false)).toEqual(BASE_ONLY);
+    expect(hazardVariantsOf(RUN, true)).toEqual([BASE, { hazards: RUN, team: false }, TEAM_ONLY]);
+    expect(hazardVariantsOf(ALL, true)).toEqual([
+      BASE,
+      { hazards: RUN, team: false },
+      { hazards: { ...NO_HAZARDS, feedbackPerReview: 1 }, team: false },
+      TEAM_ONLY,
+    ]);
+    // Run et feedback sans équipe : inchangé (story 3.2).
+    expect(hazardVariantsOf(ALL, false)).toEqual([
+      BASE,
+      { hazards: RUN, team: false },
+      { hazards: { ...NO_HAZARDS, feedbackPerReview: 1 }, team: false },
+    ]);
+  });
+
+  it('dit ce que retire le changement d’équipe seul, sans run ni feedback (E04-REQ-19)', () => {
+    const { contributions, variants, result } = exampleInputs(NO_HAZARDS, PLUS_ONE);
+    expect(contributions).toEqual({
+      baseP85: 6,
+      baseCappedTrials: 0,
+      run: null,
+      feedback: null,
+      team: { sprints: -1, capped: false },
+      both: null,
+      reinforce: false,
+    });
+    // La seule variante est la base, la prévision sans changement d'équipe.
+    expect([...variants.keys()]).toEqual([hazardVariantKey(BASE)]);
+    expect(result.monteCarlo.p85).toBe(5);
+    const withoutTeam = exampleInputs(NO_HAZARDS);
+    expect(variants.get(hazardVariantKey(BASE))).toEqual(
+      withoutTeam.outputs.get(
+        simulationKey(simulationTargetFor(withoutTeam.summary, 18, NO_HAZARDS)),
+      ),
+    );
+  });
+
+  it('donne le run, le feedback et l’équipe seuls, puis les trois ensemble : la prévision (E04-REQ-19)', () => {
+    const { contributions, variants, result } = exampleInputs(ALL, PLUS_ONE);
+    expect(contributions).toEqual({
+      baseP85: 6,
+      baseCappedTrials: 0,
+      run: { sprints: 1, capped: false },
+      feedback: { sprints: 1, capped: false },
+      team: { sprints: -1, capped: false },
+      both: { sprints: 1, capped: false },
+      reinforce: false,
+    });
+    expect(contributions!.baseP85 + contributions!.both!.sprints).toBe(result.monteCarlo.p85);
+    expect([...variants.keys()]).toEqual([
+      '0|0|0|sans équipe',
+      '10|30|0|sans équipe',
+      '0|0|1|sans équipe',
+      '0|0|0|équipe',
+    ]);
+    // Chaque variante est la prévision ainsi réglée : le run seul sans l'équipe, l'équipe seule
+    // sans aléas.
+    const runOnly = exampleInputs(RUN);
+    expect(variants.get(hazardVariantKey({ hazards: RUN, team: false }))).toEqual(
+      runOnly.outputs.get(simulationKey(simulationTargetFor(runOnly.summary, 18, RUN))),
+    );
+    const teamOnly = exampleInputs(NO_HAZARDS, PLUS_ONE);
+    expect(variants.get(hazardVariantKey(TEAM_ONLY))!.p85).toBe(teamOnly.result.monteCarlo.p85);
+  });
+
+  it('compte l’équipe dans le renforcement, avec son ajout négatif tel que dit (E04-REQ-19)', () => {
+    const { contributions } = exampleInputs(ALL, { ...PLUS_ONE, changeSprint: 2 });
+    // 1 + 1 − 1 = 1 < 2 : les trois ensemble ajoutent plus que la somme.
+    expect(contributions).toMatchObject({
+      run: { sprints: 1 },
+      feedback: { sprints: 1 },
+      team: { sprints: -1 },
+      both: { sprints: 2 },
+      reinforce: true,
+    });
+    // Run et équipe : 1 − 1 = 0, ensemble 0 : aucun renforcement.
+    expect(exampleInputs(RUN, PLUS_ONE).contributions).toMatchObject({
+      run: { sprints: 1 },
+      feedback: null,
+      team: { sprints: -1 },
+      both: { sprints: 0 },
+      reinforce: false,
+    });
+  });
+
+  it('garde les ajouts du run seul quand l’équipe est inchangée (E04-REQ-19)', () => {
+    expect(exampleInputs(RUN).contributions).toEqual({
+      baseP85: 6,
+      baseCappedTrials: 0,
+      run: { sprints: 1, capped: false },
+      feedback: null,
+      team: null,
+      both: null,
+      reinforce: false,
     });
   });
 });
