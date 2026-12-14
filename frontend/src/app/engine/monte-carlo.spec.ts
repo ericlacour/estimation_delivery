@@ -2,13 +2,16 @@ import {
   MonteCarloFeedback,
   MonteCarloInput,
   MonteCarloRun,
+  MonteCarloTeam,
   chancesWithin,
   drawPoisson,
   poissonCumulative,
   percentileFromCounts,
   simulateMonteCarlo,
+  teamCapacityAt,
 } from './monte-carlo';
 import { createSeededRandom, randomIndex } from './seeded-random';
+import { TeamChange, teamCapacities } from './team-capacity';
 
 const EXAMPLE_HISTORY = [28, 35, 22, 31, 40, 26, 33, 12, 30, 29];
 const SEED = 20261208;
@@ -51,8 +54,32 @@ function input(overrides: Partial<MonteCarloInput>): MonteCarloInput {
     seed: SEED,
     run: NO_RUN,
     feedback: NO_FEEDBACK,
+    team: null,
     ...overrides,
   };
+}
+
+// Paramètres du modèle d'équipe, recopiés de `model` (rampe, accompagnement, réserve, plancher).
+const TEAM_PARAMETERS = {
+  ramp: [0.3, 0.6, 0.9],
+  mentoring: [0.2, 0.2, 0.1],
+  slack: 1.25,
+  floor: 0.05,
+};
+const UNCHANGED: TeamChange = {
+  developersBefore: 4,
+  testersBefore: 1,
+  developersAfter: 4,
+  testersAfter: 1,
+  bottleneck: 'balanced',
+};
+
+/** Changement d'équipe pour le moteur, incertitude ±20 % sur trois sprints puis ±10 %. */
+function teamOf(change: Partial<TeamChange>, changeSprint = 1): MonteCarloTeam | null {
+  const capacities = teamCapacities({ ...UNCHANGED, ...change }, TEAM_PARAMETERS);
+  return capacities === null
+    ? null
+    : { changeSprint, capacities, earlySprints: 3, uncertaintyEarly: 0.2, uncertaintyLate: 0.1 };
 }
 
 /**
@@ -337,7 +364,7 @@ const EXPECTED_EXAMPLE = { p50: 5, p85: 6, chances: 0.9895 };
  * optimisations du moteur ne changent aucun décompte.
  */
 function sketchWithHazards(input: MonteCarloInput): number[] {
-  const { velocities, targetPoints, trials, maxSprints, seed, run, feedback } = input;
+  const { velocities, targetPoints, trials, maxSprints, seed, run, feedback, team } = input;
   const next = createSeededRandom(seed);
   const uniform = () => next() / 2 ** 32;
   const counts = new Array<number>(maxSprints + 1).fill(0);
@@ -349,6 +376,7 @@ function sketchWithHazards(input: MonteCarloInput): number[] {
     let n = 0;
     while (done < tolerance(scope) && n < maxSprints) {
       let r = 0;
+      let f = 1;
       if (withRun) {
         const frac = Math.min(1, done / targetPoints);
         r = Math.min(
@@ -357,7 +385,17 @@ function sketchWithHazards(input: MonteCarloInput): number[] {
             (run.variationMin + (run.variationMax - run.variationMin) * uniform()),
         );
       }
-      done += velocities[randomIndex(next, velocities.length)] * (1 - r);
+      if (team !== null && n + 1 >= team.changeSprint) {
+        // Rang dans la nouvelle équipe, à partir de 1, comme `j` dans l'ébauche.
+        const j = n + 2 - team.changeSprint;
+        f =
+          teamCapacityAt(team, n + 1) *
+          (1 +
+            (uniform() * 2 - 1) *
+              (j <= team.earlySprints ? team.uncertaintyEarly : team.uncertaintyLate));
+      }
+      const velocity = velocities[randomIndex(next, velocities.length)];
+      done += team !== null ? velocity * f * (1 - r) : velocity * (1 - r);
       n++;
       if (feedback.poissonThreshold < 1 && done < tolerance(scope)) {
         const k = drawPoisson(next, poissonCumulative(feedback.poissonThreshold, feedback.mean));
@@ -395,6 +433,19 @@ describe('simulateMonteCarlo rend les décomptes de sa version écrite sans opti
         feedback: feedbackOf(THRESHOLD_2, 0.5),
       },
     ],
+    [
+      '+1 dév au sprint 1, goulot : les développeurs',
+      { team: teamOf({ developersAfter: 5, bottleneck: 'developers' }) },
+    ],
+    ['−1 dév au sprint 3', { team: teamOf({ developersAfter: 3, bottleneck: 'developers' }, 3) }],
+    [
+      '+2 testeurs au sprint 2, run 10 % → 30 % et feedback 1,5',
+      {
+        team: teamOf({ testersAfter: 3, bottleneck: 'testers' }, 2),
+        run: runOf(0.1, 0.3),
+        feedback: feedbackOf(THRESHOLD_1_5),
+      },
+    ],
   ];
   for (const [name, overrides] of cases) {
     it(name, () => {
@@ -402,4 +453,150 @@ describe('simulateMonteCarlo rend les décomptes de sa version écrite sans opti
       expect(simulateMonteCarlo(hazards).sprintCounts).toEqual(sketchWithHazards(hazards));
     });
   }
+});
+
+describe('teamCapacities, capacité de la nouvelle équipe (E04-REQ-05, 07 à 11)', () => {
+  it('rend null pour une équipe inchangée, quels que soient le goulot (E04-REQ-05)', () => {
+    for (const bottleneck of ['balanced', 'testers', 'developers'] as const) {
+      expect(teamCapacities({ ...UNCHANGED, bottleneck }, TEAM_PARAMETERS)).toBeNull();
+    }
+  });
+
+  it('4 dév et 1 testeur, puis 5 dév, goulot : les développeurs → 1,025 ; 1,10 ; 1,20 ; 1,25 (E04-REQ-07, 08, 10)', () => {
+    const capacities = teamCapacities(
+      { ...UNCHANGED, developersAfter: 5, bottleneck: 'developers' },
+      TEAM_PARAMETERS,
+    )!;
+    expect(capacities).toHaveLength(4);
+    [1.025, 1.1, 1.2, 1.25].forEach((expected, i) =>
+      expect(capacities[i]).toBeCloseTo(expected, 12),
+    );
+  });
+
+  it('même équipe, goulot équilibré : capacité 1 partout, le testeur limite (E04-REQ-10)', () => {
+    expect(
+      teamCapacities({ ...UNCHANGED, developersAfter: 5, bottleneck: 'balanced' }, TEAM_PARAMETERS),
+    ).toEqual([1, 1, 1, 1]);
+  });
+
+  it('goulot : les testeurs, +1 testeur → la réserve des dév limite à 1,25 (E04-REQ-10)', () => {
+    const capacities = teamCapacities(
+      { ...UNCHANGED, testersAfter: 2, bottleneck: 'testers' },
+      TEAM_PARAMETERS,
+    )!;
+    // Testeurs : 0,8 + 0,3 = 1,1 ; 0,8 + 0,6 = 1,4 ; puis plafonnés par les dév à 1,25.
+    [1.1, 1.25, 1.25, 1.25].forEach((expected, i) =>
+      expect(capacities[i]).toBeCloseTo(expected, 12),
+    );
+  });
+
+  it('4 dév puis 3, goulot : les développeurs, sprint 3 → 1 aux sprints 1 et 2, 0,75 dès le sprint 3 (E04-REQ-09)', () => {
+    const team = teamOf({ developersAfter: 3, bottleneck: 'developers' }, 3);
+    expect(team!.capacities).toEqual([0.75, 0.75, 0.75, 0.75]);
+    expect([1, 2, 3, 4, 10, 200].map((sprint) => teamCapacityAt(team, sprint))).toEqual([
+      1, 1, 0.75, 0.75, 0.75, 0.75,
+    ]);
+    expect(teamCapacityAt(null, 5)).toBe(1);
+  });
+
+  it('4 dév et 0 testeur, puis 4 dév et 2 testeurs → capacité 1 partout, sur les seuls dév (E04-REQ-10)', () => {
+    for (const bottleneck of ['balanced', 'developers'] as const) {
+      expect(
+        teamCapacities(
+          { ...UNCHANGED, testersBefore: 0, testersAfter: 2, bottleneck },
+          TEAM_PARAMETERS,
+        ),
+      ).toEqual([1, 1, 1, 1]);
+    }
+  });
+
+  it('1 testeur puis 0, goulot équilibré → capacité plancher 0,05 (E04-REQ-11)', () => {
+    expect(teamCapacities({ ...UNCHANGED, testersAfter: 0 }, TEAM_PARAMETERS)).toEqual([
+      0.05, 0.05, 0.05, 0.05,
+    ]);
+  });
+
+  it('retire l’accompagnement des présents sans descendre sous zéro', () => {
+    // 1 dév rejoint par 10 : max(0, 1 − 0,2 × 10) + 10 × 0,3 = 3 au premier sprint.
+    const capacities = teamCapacities(
+      { ...UNCHANGED, developersBefore: 1, developersAfter: 11, testersBefore: 0, testersAfter: 0 },
+      TEAM_PARAMETERS,
+    )!;
+    expect(capacities[0]).toBeCloseTo(3, 12);
+    expect(capacities[3]).toBe(11);
+  });
+});
+
+describe('simulateMonteCarlo avec un changement d’équipe (E04)', () => {
+  const baseline = simulateMonteCarlo(input({}));
+  const plusOneDeveloper = teamOf({ developersAfter: 5, bottleneck: 'developers' });
+
+  it('ne tire rien de plus pour une équipe inchangée : chiffres d’avant (E04-REQ-05)', () => {
+    expect(teamOf({ bottleneck: 'developers' }, 7)).toBeNull();
+    expect([baseline.p50, baseline.p85, chancesWithin(baseline, 5)]).toEqual([5, 6, 0.8317]);
+  });
+
+  it('tire le facteur d’incertitude dans [0,8 ; 1,2] sur les sprints 1 à 3 (E04-REQ-13)', () => {
+    const team: MonteCarloTeam = { ...plusOneDeveloper!, capacities: [1, 1, 1, 1] };
+    // 10 points tirés, facteur ≥ 0,8 : 8 points livrés au premier sprint, toujours.
+    expect(
+      simulateMonteCarlo(input({ velocities: [10], targetPoints: 8, team })).sprintCounts[1],
+    ).toBe(10_000);
+    // Facteur < 1,2 : 12 points ne sont jamais livrés au premier sprint.
+    const twelve = simulateMonteCarlo(input({ velocities: [10], targetPoints: 12, team }));
+    expect(twelve.sprintCounts[1]).toBe(0);
+    expect(twelve.sprintCounts[2]).toBe(10_000);
+    // Les deux bornes sont approchées : environ la moitié des facteurs dépasse 1.
+    const ten = simulateMonteCarlo(input({ velocities: [10], targetPoints: 10, team }));
+    expect(ten.sprintCounts[1] / 10_000).toBeCloseTo(0.5, 1);
+  });
+
+  it('tire le facteur d’incertitude dans [0,9 ; 1,1] à partir du quatrième sprint (E04-REQ-13)', () => {
+    // Capacité nulle sur les trois premiers sprints : seul le quatrième livre.
+    const team: MonteCarloTeam = { ...plusOneDeveloper!, capacities: [0, 0, 0, 1] };
+    expect(
+      simulateMonteCarlo(input({ velocities: [10], targetPoints: 9, team })).sprintCounts[4],
+    ).toBe(10_000);
+    const eleven = simulateMonteCarlo(input({ velocities: [10], targetPoints: 11, team }));
+    expect(eleven.sprintCounts[4]).toBe(0);
+    expect(eleven.sprintCounts[5]).toBe(10_000);
+    // Sprint du changement 3 : les sprints 1 et 2 livrent 10 points sans tirage, le 3 rien.
+    const late: MonteCarloTeam = { ...team, changeSprint: 3 };
+    expect(
+      simulateMonteCarlo(input({ velocities: [10], targetPoints: 20, team: late })).sprintCounts[2],
+    ).toBe(10_000);
+    expect(
+      simulateMonteCarlo(input({ velocities: [10], targetPoints: 29, team: late })).sprintCounts[6],
+    ).toBe(10_000);
+  });
+
+  it('avance le P85 de l’exemple avec un dév de plus au sprint 1, goulot : les développeurs (E04-REQ-14)', () => {
+    const output = simulateMonteCarlo(input({ team: plusOneDeveloper }));
+    expect(output.p85).toBeLessThan(6);
+    expect(chancesWithin(output, 5)).toBeGreaterThan(chancesWithin(baseline, 5));
+    expect(simulateMonteCarlo(input({ team: plusOneDeveloper }))).toEqual(output);
+  });
+
+  it('applique la capacité avant le run : P85 avec l’équipe et le run ≥ P85 avec l’équipe seule (E04-REQ-14)', () => {
+    const teamOnly = simulateMonteCarlo(input({ team: plusOneDeveloper }));
+    const withRun = simulateMonteCarlo(input({ team: plusOneDeveloper, run: runOf(0.1, 0.3) }));
+    expect(withRun.p85).toBeGreaterThanOrEqual(teamOnly.p85);
+    // Run toujours plafonné à 90 % : 10 points × 1,25 × 0,1 livrés par sprint, au-delà du rang 3.
+    const capped = simulateMonteCarlo(
+      input({
+        velocities: [10],
+        targetPoints: 10,
+        run: { start: 1, end: 1, variationMin: 1, variationMax: 1, cap: 0.9 },
+        team: { ...plusOneDeveloper!, capacities: [1.25], uncertaintyEarly: 0, uncertaintyLate: 0 },
+      }),
+    );
+    expect(capped.sprintCounts[8]).toBe(10_000);
+  });
+
+  it('retarde le P85 quand l’équipe perd un dév dès le sprint 1', () => {
+    const output = simulateMonteCarlo(
+      input({ team: teamOf({ developersAfter: 3, bottleneck: 'developers' }) }),
+    );
+    expect(output.p85).toBeGreaterThan(baseline.p85);
+  });
 });

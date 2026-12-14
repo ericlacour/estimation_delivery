@@ -5,10 +5,12 @@ import { TestBed } from '@angular/core/testing';
 import {
   DEFAULT_NOTE_MAX,
   DEFAULT_SEED,
+  DEFAULT_TEAM,
   ILLUSTRATIVE_FUTURES,
   Forecast,
   MAX_SPRINTS,
   TRIAL_COUNT,
+  TeamComposition,
   createEmptyForecast,
   createExampleForecast,
   parseForecast,
@@ -187,7 +189,7 @@ describe('ForecastStore et ForecastService', () => {
       });
     });
 
-    it('convertit un brouillon v1 en v4 au démarrage, mêmes saisies et même graine (INV-10)', () => {
+    it('convertit un brouillon v1 en v5 au démarrage, mêmes saisies et même graine (INV-10)', () => {
       const v1 = { ...createExampleForecast(), schemaVersion: 1 } as Record<string, unknown>;
       for (const key of [
         'exportedAt',
@@ -195,6 +197,7 @@ describe('ForecastStore et ForecastService', () => {
         'runStartPercent',
         'runEndPercent',
         'feedbackPerReview',
+        'team',
       ]) {
         delete v1[key];
       }
@@ -203,14 +206,14 @@ describe('ForecastStore et ForecastService', () => {
       expect(reloaded.service.draftNotice()).toBeNull();
       expect(reloaded.service.forecast()).toEqual(createExampleForecast());
       TestBed.tick();
-      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(4);
+      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(5);
     });
 
-    it('convertit un brouillon v2 en v4, run et feedback à zéro : mêmes chiffres (E03-REQ-23, INV-10)', () => {
+    it('convertit un brouillon v2 en v5, run et feedback à zéro : mêmes chiffres (E03-REQ-23, INV-10)', () => {
       store.loadExample();
       const expected = { result: service.result(), comparison: service.comparison() };
       const v2 = { ...createExampleForecast(), schemaVersion: 2 } as Record<string, unknown>;
-      for (const key of ['runStartPercent', 'runEndPercent', 'feedbackPerReview']) {
+      for (const key of ['runStartPercent', 'runEndPercent', 'feedbackPerReview', 'team']) {
         delete v2[key];
       }
       storage.setItem(DRAFT_KEY, JSON.stringify(v2));
@@ -226,7 +229,7 @@ describe('ForecastStore et ForecastService', () => {
       });
       TestBed.tick();
       expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toMatchObject({
-        schemaVersion: 4,
+        schemaVersion: 5,
         runStartPercent: 0,
         runEndPercent: 0,
         feedbackPerReview: 0,
@@ -264,7 +267,7 @@ describe('ForecastStore et ForecastService', () => {
       const reloaded = reload();
       expect(reloaded.service.draftNotice()).toBeNull();
       expect(reloaded.service.forecast()).toEqual(imported.ok && imported.forecast);
-      expect(reloaded.service.forecast().schemaVersion).toBe(4);
+      expect(reloaded.service.forecast().schemaVersion).toBe(5);
       expect(reloaded.service.result()).toEqual(result);
     });
 
@@ -276,15 +279,15 @@ describe('ForecastStore et ForecastService', () => {
       storage.setItem(DRAFT_KEY, text);
       const reloaded = reload();
       expect(reloaded.service.forecast()).toMatchObject({
-        schemaVersion: 4,
+        schemaVersion: 5,
         technique: 'moscow',
         target: { kind: 'must' },
       });
       expect(reloaded.service.draftNotice()).toContain('Cette prévision était en MVP');
       TestBed.tick();
-      // Le brouillon est réécrit en v4 : le message ne revient pas au rechargement suivant.
+      // Le brouillon est réécrit en v5 : le message ne revient pas au rechargement suivant.
       expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toMatchObject({
-        schemaVersion: 4,
+        schemaVersion: 5,
         technique: 'moscow',
       });
       expect(reloaded.service.draftNotice()).toContain('Cette prévision était en MVP');
@@ -372,7 +375,7 @@ describe('ForecastStore et ForecastService', () => {
       const original = {
         ...createEmptyForecast(),
         ...V1_MOSCOW,
-        schemaVersion: 4,
+        schemaVersion: 5,
         exportedAt: '2026-12-10',
       } as Forecast;
       store.load(original);
@@ -1137,7 +1140,12 @@ describe('ForecastStore et ForecastService', () => {
      * Meilleur de cinq calculs de la technique Note (cinq cibles comparées), avec le run et le
      * feedback donnés : un historique différent à chaque calcul relance les tirages.
      */
-    function bestOfFiveWithHazards(runStart: number, runEnd: number, feedback: number): number {
+    function bestOfFiveWithHazards(
+      runStart: number,
+      runEnd: number,
+      feedback: number,
+      team: Partial<TeamComposition> = {},
+    ): number {
       const notes = Array.from({ length: 40 }, (_, i) => `US ${i + 1};${(i % 8) + 1};${i * 2 + 1}`);
       store.replaceBacklogFromPaste(notes.join('\n'));
       store.setTechnique('note');
@@ -1145,6 +1153,7 @@ describe('ForecastStore et ForecastService', () => {
       store.setRunStart(runStart);
       store.setRunEnd(runEnd);
       store.setFeedback(feedback);
+      store.setTeam(team);
       const durations: number[] = [];
       for (let run = 0; run < 5; run++) {
         store.setVelocityHistory(`${EXAMPLE_HISTORY} ; ${20 + run}`);
@@ -1173,6 +1182,193 @@ describe('ForecastStore et ForecastService', () => {
     it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum, technique Note et cinq cibles, ajouts compris (E03-REQ-27)', () => {
       expect(bestOfFiveWithHazards(30, 60, 3)).toBeLessThanOrEqual(1500);
     }, 15_000);
+
+    // Cas de E03-REQ-27, plus un développeur au sprint 1 : un tirage de plus par sprint.
+    const ONE_MORE_DEVELOPER = {
+      developersAfter: 5,
+      bottleneck: 'developers',
+      changeSprint: 1,
+    } as const;
+
+    it('calcule en moins de 500 ms le meilleur de cinq calculs, run 20 → 40 %, feedback 2 et un dév de plus au sprint 1, technique Note et cinq cibles, ajouts compris (E04-REQ-20)', () => {
+      expect(bestOfFiveWithHazards(20, 40, 2, ONE_MORE_DEVELOPER)).toBeLessThanOrEqual(500);
+      expect(service.forecast().team).toMatchObject(ONE_MORE_DEVELOPER);
+    }, 10_000);
+
+    it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum et un dév de plus au sprint 1, technique Note et cinq cibles, ajouts compris (E04-REQ-20)', () => {
+      expect(bestOfFiveWithHazards(30, 60, 3, ONE_MORE_DEVELOPER)).toBeLessThanOrEqual(1500);
+      expect(service.forecast().team).toMatchObject(ONE_MORE_DEVELOPER);
+    }, 15_000);
+
+    // Cas le plus lent de l'équipe : plus aucun testeur, capacité au plancher de 5 %, presque tous
+    // les tirages vont jusqu'au plafond de 200 sprints, avec un tirage de plus par sprint.
+    it('calcule en moins de 1 500 ms le meilleur de cinq calculs, run et feedback au maximum et plus aucun testeur, technique Note et cinq cibles, ajouts compris (E04-REQ-20)', () => {
+      expect(bestOfFiveWithHazards(30, 60, 3, { testersAfter: 0 })).toBeLessThanOrEqual(1500);
+      expect(service.forecast().team).toMatchObject({ testersBefore: 1, testersAfter: 0 });
+    }, 15_000);
+  });
+
+  describe('composition de l’équipe (E04)', () => {
+    const PLUS_ONE: Partial<TeamComposition> = { developersAfter: 5, bottleneck: 'developers' };
+
+    it('commence avec l’équipe par défaut : 4 dév et 1 testeur, avant et après, équilibré, sprint 1 (E04-REQ-06)', () => {
+      expect(service.forecast().team).toEqual(DEFAULT_TEAM);
+      store.loadExample();
+      expect(service.forecast().team).toEqual(DEFAULT_TEAM);
+    });
+
+    it('change l’équipe, ignore une valeur hors bornes et ramène le sprint entre 1 et 12 (E04-REQ-02 à 04)', () => {
+      store.setTeam({ developersBefore: 6, testersAfter: 0, bottleneck: 'testers' });
+      expect(service.forecast().team).toEqual({
+        ...DEFAULT_TEAM,
+        developersBefore: 6,
+        testersAfter: 0,
+        bottleneck: 'testers',
+      });
+      const valid = service.forecast().team;
+      for (const invalid of [
+        { developersBefore: 0 },
+        { developersBefore: 31 },
+        { testersBefore: 16 },
+        { testersAfter: 2.5 },
+        { developersAfter: Number.NaN },
+        { developersAfter: 5, testersBefore: -1 },
+        { bottleneck: 'chefs' as TeamComposition['bottleneck'] },
+        { changeSprint: Number.NaN },
+      ]) {
+        store.setTeam(invalid);
+        expect(service.forecast().team, JSON.stringify(invalid)).toEqual(valid);
+      }
+      store.setTeam({ changeSprint: 13 });
+      expect(service.forecast().team.changeSprint).toBe(12);
+      store.setTeam({ changeSprint: 0 });
+      expect(service.forecast().team.changeSprint).toBe(1);
+      store.setTeam({ changeSprint: 3.4 });
+      expect(service.forecast().team.changeSprint).toBe(3);
+      expect(Object.keys(service.forecast().team)).toEqual(Object.keys(DEFAULT_TEAM));
+    });
+
+    it('rend les chiffres d’avant pour une équipe inchangée, quels que soient le goulot et le sprint, sans nouveau tirage (E04-REQ-05)', () => {
+      store.loadExample();
+      const before = {
+        result: service.result(),
+        comparison: service.comparison(),
+        simulations: service['simulations'](),
+      };
+      expect(before.result!.monteCarlo).toMatchObject({
+        p50: 5,
+        p85: 6,
+        chancesWithinDeadline: 0.8317,
+      });
+      store.setTeam({ bottleneck: 'developers', changeSprint: 7 });
+      store.setTeam({ developersBefore: 6, developersAfter: 6, testersBefore: 2, testersAfter: 2 });
+      expect(service['simulations']()).toBe(before.simulations);
+      expect(service.result()).toEqual(before.result);
+      expect(service.comparison()).toEqual(before.comparison);
+    });
+
+    it('avance le P85 Monte Carlo de l’exemple avec un dév de plus au sprint 1, goulot : les développeurs, toujours le même (E04-REQ-14, INV-7)', () => {
+      store.loadExample();
+      store.setTeam(PLUS_ONE);
+      const result = service.result()!;
+      expect(result.monteCarlo.p85).toBeLessThan(6);
+      expect(result.monteCarlo.chancesWithinDeadline).toBeGreaterThan(0.8317);
+      TestBed.tick();
+      expect(reload().service.result()).toEqual(result);
+    });
+
+    it('laisse Gauss inchangé, carte et comparaison, avec ou sans changement d’équipe (E04-REQ-15, INV-2)', () => {
+      store.loadExample();
+      const before = { result: service.result()!, comparison: service.comparison()! };
+      store.setTeam(PLUS_ONE);
+      expect(service.result()!.monteCarlo).not.toEqual(before.result.monteCarlo);
+      expect(service.result()!.gauss).toEqual(before.result.gauss);
+      expect(service.comparison()!.map((row) => row.gauss)).toEqual(
+        before.comparison.map((row) => row.gauss),
+      );
+    });
+
+    it('calcule chaque ligne de la comparaison avec le changement d’équipe : la ligne affichée égale la carte (E04-REQ-16)', () => {
+      store.loadExample();
+      const before = service.comparison()!;
+      store.setTeam(PLUS_ONE);
+      const after = service.comparison()!;
+      expect(
+        after.some(
+          (row, i) =>
+            row.monteCarlo!.chancesWithinDeadline !== before[i].monteCarlo!.chancesWithinDeadline,
+        ),
+      ).toBe(true);
+      for (const kind of ['must', 'mustShould', 'mustShouldCould', 'all'] as const) {
+        store.setTarget({ kind });
+        const row = service.comparison()!.find((r) => r.active)!;
+        expect(row.monteCarlo!.p85, kind).toBe(service.result()!.monteCarlo.p85);
+        expect(row.monteCarlo!.chancesWithinDeadline, kind).toBe(
+          service.result()!.monteCarlo.chancesWithinDeadline,
+        );
+      }
+    });
+
+    it('applique la capacité avant le run : P85 avec l’équipe et le run ≥ P85 avec l’équipe seule (E04-REQ-14)', () => {
+      store.loadExample();
+      store.setTeam(PLUS_ONE);
+      const teamOnly = service.result()!.monteCarlo.p85;
+      store.setRunStart(10);
+      store.setRunEnd(30);
+      expect(service.result()!.monteCarlo.p85).toBeGreaterThanOrEqual(teamOnly);
+    });
+
+    it('garde l’équipe dans les variantes des ajouts au P85 : « ensemble » reste la prévision', () => {
+      store.loadExample();
+      store.setTeam(PLUS_ONE);
+      store.setRunStart(10);
+      store.setRunEnd(30);
+      store.setFeedback(1);
+      const contributions = service.hazardContributions()!;
+      expect(contributions.baseP85 + contributions.both!.sprints).toBe(
+        service.result()!.monteCarlo.p85,
+      );
+      const variants = service['hazardVariants']();
+      store.setTeam({ changeSprint: 2 });
+      service.hazardContributions();
+      expect(service['hazardVariants']()).not.toBe(variants);
+    });
+
+    it('relance les tirages au changement d’équipe, pas à l’échéance', () => {
+      store.loadExample();
+      store.setTeam(PLUS_ONE);
+      const simulations = service['simulations']();
+      store.setDeadline(7);
+      expect(service['simulations']()).toBe(simulations);
+      store.setTeam({ changeSprint: 3 });
+      expect(service['simulations']()).not.toBe(simulations);
+    });
+
+    it('restitue l’équipe au rechargement, avec les mêmes chiffres (E04-REQ-25)', () => {
+      store.loadExample();
+      store.setTeam({ ...PLUS_ONE, testersAfter: 2, changeSprint: 4 });
+      TestBed.tick();
+      const result = service.result();
+      const reloaded = reload();
+      expect(reloaded.service.forecast().team).toEqual({
+        developersBefore: 4,
+        testersBefore: 1,
+        developersAfter: 5,
+        testersAfter: 2,
+        bottleneck: 'developers',
+        changeSprint: 4,
+      });
+      expect(reloaded.service.result()).toEqual(result);
+    });
+
+    it('compte les Prévisions chargées entières, pas les mutations', () => {
+      const loads = service.loads();
+      store.setTeam(PLUS_ONE);
+      expect(service.loads()).toBe(loads);
+      store.loadExample();
+      store.reset();
+      expect(service.loads()).toBe(loads + 2);
+    });
   });
 
   describe('loi de Gauss', () => {

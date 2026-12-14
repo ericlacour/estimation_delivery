@@ -6,7 +6,7 @@ import {
   validateBacklog,
 } from '../backlog-import';
 import { VelocityStats, computeVelocityStats } from '../engine';
-import { Forecast, ForecastResult } from '../model';
+import { Forecast, ForecastResult, TeamComposition } from '../model';
 import {
   HazardContributions,
   HazardVariantInputs,
@@ -30,6 +30,7 @@ import {
   hazardsOf,
   sameHazardVariantInputs,
   sameSimulationInputs,
+  sameTeamChange,
   simulateHazardVariants,
   simulateTargets,
   simulationInputsFor,
@@ -37,6 +38,7 @@ import {
   simulationTargetFor,
   summarizeTarget,
   targetOptionsFor,
+  teamChangeOf,
 } from './forecast-calculation';
 import { ForecastStore, ImportRefusal } from './forecast-store';
 
@@ -57,6 +59,9 @@ export class ForecastService {
 
   /** Message quand le brouillon ne peut pas être enregistré (INV-11 : rien n'est avalé). */
   readonly draftSaveError: Signal<string | null> = this.#store.draftSaveError;
+
+  /** Nombre de Prévisions chargées entières : l'écran y oublie ses saisies refusées gardées. */
+  readonly loads: Signal<number> = this.#store.loads;
 
   /** Raison du dernier import refusé ; effacée au prochain changement de la Prévision (INV-9). */
   readonly importRefusal: Signal<ImportRefusal | null> = this.#store.importRefusal;
@@ -117,10 +122,19 @@ export class ForecastService {
   private readonly hazards: Signal<Hazards> = computed(() => hazardsOf(this.forecast()));
 
   /**
+   * Changement d'équipe (E04) ; `null` pour une équipe inchangée, quels que soient le goulot et le
+   * sprint (E04-REQ-05). Monte Carlo seulement (INV-2).
+   */
+  private readonly teamChange: Signal<TeamComposition | null> = computed(
+    () => teamChangeOf(this.forecast().team),
+    { equal: sameTeamChange },
+  );
+
+  /**
    * Entrées des simulations. Égales d'un changement à l'autre (titre modifié, autre ligne
    * choisie dans la comparaison, échéance…), elles ne relancent aucun tirage : l'échéance ne
-   * change que les chances, lues sur les décomptes déjà tirés (R15). Le run, le feedback et la
-   * part de feedback de chaque cible y entrent (E03-REQ-12).
+   * change que les chances, lues sur les décomptes déjà tirés (R15). Le run, le feedback, la
+   * part de feedback de chaque cible (E03-REQ-12) et le changement d'équipe (E04-REQ-16) y entrent.
    */
   private readonly simulationInputs: Signal<SimulationInputs> = computed(
     () => {
@@ -133,6 +147,7 @@ export class ForecastService {
         [...this.comparisonTargets(), this.targetSummary()].map((target) =>
           simulationTargetFor(target, backlogStoryCount, hazards),
         ),
+        this.teamChange(),
       );
     },
     { equal: sameSimulationInputs },
@@ -159,6 +174,7 @@ export class ForecastService {
         this.hazards(),
         this.targetSummary(),
         this.backlog().userStories.length,
+        this.teamChange(),
       ),
     { equal: sameHazardVariantInputs },
   );

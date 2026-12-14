@@ -16,12 +16,18 @@ import {
   RUN_START_MAX,
   RUN_STEP,
   RawUserStory,
+  TEAM_CHANGE_SPRINT_MAX,
+  TEAM_CHANGE_SPRINT_MIN,
+  TeamComposition,
+  TeamCountField,
   createEmptyForecast,
   createExampleForecast,
   defaultTargetFor,
   isSameForecast,
+  isBottleneck,
   isTargetOf,
   parseForecastText,
+  teamFieldError,
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 
@@ -87,6 +93,14 @@ export class ForecastStore {
    */
   readonly typedNoteMax: Signal<number | null> = this.typed.asReadonly();
 
+  private readonly loadCount = signal(0);
+
+  /**
+   * Nombre de Prévisions chargées entières (« Effacer », exemple, réimport) : l'écran y oublie les
+   * saisies refusées qu'il garde telles que tapées (effectifs de l'équipe, E04-REQ-02).
+   */
+  readonly loads: Signal<number> = this.loadCount.asReadonly();
+
   /** Dernier N d'une cible Note, saisi ou choisi, repris au retour sur les notes. En mémoire seulement. */
   private readonly last = signal<number | null>(rememberedNoteMax(this.state(), false));
 
@@ -121,6 +135,7 @@ export class ForecastStore {
     this.state.set(forecast);
     this.typed.set(rememberedNoteMax(forecast, true));
     this.last.set(rememberedNoteMax(forecast, false));
+    this.loadCount.update((count) => count + 1);
   }
 
   /**
@@ -262,6 +277,42 @@ export class ForecastStore {
     if (feedbackPerReview !== null) {
       this.update({ feedbackPerReview });
     }
+  }
+
+  /**
+   * Change la composition de l'équipe, son goulot ou son sprint (E04-REQ-01 à 04). Le sprint du
+   * changement est ramené entre 1 et 12, comme l'échéance ; un effectif hors bornes ou non entier,
+   * ou un goulot inconnu, laisse toute l'équipe telle quelle : Monte Carlo garde la dernière équipe
+   * valide, et l'écran dit pourquoi (E04-REQ-02).
+   */
+  setTeam(changes: Partial<TeamComposition>): void {
+    const { changeSprint, bottleneck, ...counts } = changes;
+    const next: { -readonly [K in keyof TeamComposition]: TeamComposition[K] } = {
+      ...this.state().team,
+    };
+    for (const [field, value] of Object.entries(counts) as [TeamCountField, number][]) {
+      if (teamFieldError(field, value) !== null) {
+        return;
+      }
+      next[field] = value;
+    }
+    if (bottleneck !== undefined) {
+      if (!isBottleneck(bottleneck)) {
+        return;
+      }
+      next.bottleneck = bottleneck;
+    }
+    if (changeSprint !== undefined) {
+      if (!Number.isFinite(changeSprint)) {
+        return;
+      }
+      next.changeSprint = Math.min(
+        TEAM_CHANGE_SPRINT_MAX,
+        Math.max(TEAM_CHANGE_SPRINT_MIN, Math.round(changeSprint)),
+      );
+    }
+    // Copie de l'équipe en cours : ses clés restent dans l'ordre du schéma.
+    this.update({ team: next });
   }
 
   /** Signale un import refusé, avec sa raison ; la Prévision et le brouillon restent tels quels. */

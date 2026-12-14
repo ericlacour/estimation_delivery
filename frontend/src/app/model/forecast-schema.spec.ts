@@ -4,9 +4,11 @@ import Ajv2020 from 'ajv/dist/2020';
 import {
   createEmptyForecast,
   createExampleForecast,
+  DEFAULT_TEAM,
   parseForecast,
   parseForecastText,
   SCHEMA_VERSION,
+  teamFieldError,
 } from './forecast-format';
 import {
   DEFAULT_SEED,
@@ -17,8 +19,14 @@ import {
   RUN_END_MAX,
   RUN_START_MAX,
   RUN_STEP,
+  TEAM_CHANGE_SPRINT_MAX,
+  TEAM_CHANGE_SPRINT_MIN,
+  TEAM_DEVELOPERS_BEFORE_MIN,
+  TEAM_DEVELOPERS_MAX,
+  TEAM_TESTERS_MAX,
   TRIAL_COUNT,
 } from './model-parameters';
+import { BOTTLENECKS } from './forecast';
 
 // Les tests partent du dossier `frontend/`.
 const CONTRACT_DIR = resolve(process.cwd(), '..', 'contract');
@@ -28,14 +36,16 @@ const schema = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.json'
 const schemaV1 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v1.json'), 'utf8'));
 const schemaV2 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v2.json'), 'utf8'));
 const schemaV3 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v3.json'), 'utf8'));
+const schemaV4 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v4.json'), 'utf8'));
 const ajv = new Ajv2020({ allErrors: true });
-const validateV4 = ajv.compile(schema);
+const validateV5 = ajv.compile(schema);
+const validateV4 = ajv.compile(schemaV4);
 const validateV3 = ajv.compile(schemaV3);
 const validateV2 = ajv.compile(schemaV2);
 const validateV1 = ajv.compile(schemaV1);
 
 /**
- * Validateur d'ajv de la version du fichier : schémas figés pour `schemaVersion` 1 à 3, schéma
+ * Validateur d'ajv de la version du fichier : schémas figés pour `schemaVersion` 1 à 4, schéma
  * courant sinon (une version inconnue ou plus récente y est refusée).
  */
 function validatorFor(value: unknown) {
@@ -43,8 +53,13 @@ function validatorFor(value: unknown) {
     typeof value === 'object' && value !== null
       ? (value as Record<string, unknown>)['schemaVersion']
       : undefined;
-  const frozen: Record<number, typeof validateV4> = { 1: validateV1, 2: validateV2, 3: validateV3 };
-  return frozen[version as number] ?? validateV4;
+  const frozen: Record<number, typeof validateV5> = {
+    1: validateV1,
+    2: validateV2,
+    3: validateV3,
+    4: validateV4,
+  };
+  return frozen[version as number] ?? validateV5;
 }
 
 function validate(value: unknown): boolean {
@@ -89,6 +104,7 @@ describe('contrat Prévision (forecast.schema.json)', () => {
     expect(schemaV1.properties.schemaVersion.const).toBe(1);
     expect(schemaV2.properties.schemaVersion.const).toBe(2);
     expect(schemaV3.properties.schemaVersion.const).toBe(3);
+    expect(schemaV4.properties.schemaVersion.const).toBe(4);
     expect(schema.properties.trials.const).toBe(TRIAL_COUNT);
     expect(schema.required).toEqual(Object.keys(createEmptyForecast()));
     expect(schema.properties.deadline.minimum).toBe(DEADLINE_MIN);
@@ -120,6 +136,30 @@ describe('contrat Prévision (forecast.schema.json)', () => {
     });
   });
 
+  it('suit les bornes de l’équipe, son goulot et sa valeur par défaut (E04-REQ-02 à 06)', () => {
+    const team = schema.properties.team;
+    expect(team.required).toEqual(Object.keys(DEFAULT_TEAM));
+    const bounds = (field: string) => [
+      team.properties[field].minimum,
+      team.properties[field].maximum,
+    ];
+    expect(bounds('developersBefore')).toEqual([TEAM_DEVELOPERS_BEFORE_MIN, TEAM_DEVELOPERS_MAX]);
+    expect(bounds('developersAfter')).toEqual([0, TEAM_DEVELOPERS_MAX]);
+    expect(bounds('testersBefore')).toEqual([0, TEAM_TESTERS_MAX]);
+    expect(bounds('testersAfter')).toEqual([0, TEAM_TESTERS_MAX]);
+    expect(bounds('changeSprint')).toEqual([TEAM_CHANGE_SPRINT_MIN, TEAM_CHANGE_SPRINT_MAX]);
+    expect(team.properties.bottleneck.enum).toEqual(BOTTLENECKS);
+    expect(DEFAULT_TEAM).toEqual({
+      developersBefore: 4,
+      testersBefore: 1,
+      developersAfter: 4,
+      testersAfter: 1,
+      bottleneck: 'balanced',
+      changeSprint: 1,
+    });
+    expect(createEmptyForecast().team).toEqual(DEFAULT_TEAM);
+  });
+
   it('accepte l’exemple intégré au build', () => {
     expect(validate(createExampleForecast()), errorsOf(createExampleForecast())).toBe(true);
     expect(parseForecast(createExampleForecast()).ok).toBe(true);
@@ -132,6 +172,8 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
   const v3 = readExample('valide-v3-run-feedback.json') as Record<string, unknown>;
   const v3Mvp = readExample('valide-v3-mvp.json') as Record<string, unknown>;
   const v4 = readExample('valide-v4-jira.json') as Record<string, unknown>;
+  const v5 = readExample('valide-v5-equipe.json') as Record<string, unknown>;
+  const team = v5['team'] as Record<string, unknown>;
   const variants: [string, unknown][] = [
     ...examples.map((name): [string, unknown] => [name, readExample(name)]),
     ['texte', 'abc'],
@@ -157,6 +199,7 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     ['version 0', { ...base, schemaVersion: 0 }],
     ['version texte', { ...base, schemaVersion: '2' }],
     ['version décimale', { ...base, schemaVersion: 1.5 }],
+    ['version 6 nue', { schemaVersion: 6 }],
     ['version 5 nue', { schemaVersion: 5 }],
     ['version 4 nue', { schemaVersion: 4 }],
     ['version 3 nue', { schemaVersion: 3 }],
@@ -206,6 +249,55 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     ['v4 MoSCoW cible Jira', { ...v3, schemaVersion: 4, target: { kind: 'critical' } }],
     ['v4 sans run', { ...v4, runStartPercent: undefined }],
     ['v4 run hors cran', { ...v4, runEndPercent: 12 }],
+    ['v4 avec équipe', { ...v4, team }],
+    ['v5 sans équipe', { ...v4, schemaVersion: 5 }],
+    ['v5 équipe par défaut', { ...v5, team: DEFAULT_TEAM }],
+    [
+      'v5 équipe au minimum',
+      {
+        ...v5,
+        team: {
+          ...team,
+          developersBefore: 1,
+          testersBefore: 0,
+          developersAfter: 0,
+          testersAfter: 0,
+          changeSprint: 1,
+        },
+      },
+    ],
+    [
+      'v5 équipe au maximum',
+      {
+        ...v5,
+        team: {
+          ...team,
+          developersBefore: 30,
+          testersBefore: 15,
+          developersAfter: 30,
+          testersAfter: 15,
+          changeSprint: 12,
+        },
+      },
+    ],
+    ['v5 goulot testeurs', { ...v5, team: { ...team, bottleneck: 'testers' } }],
+    ['v5 0 dév pendant l’historique', { ...v5, team: { ...team, developersBefore: 0 } }],
+    ['v5 31 dév à venir', { ...v5, team: { ...team, developersAfter: 31 } }],
+    ['v5 −1 dév à venir', { ...v5, team: { ...team, developersAfter: -1 } }],
+    ['v5 16 testeurs', { ...v5, team: { ...team, testersBefore: 16 } }],
+    ['v5 2,5 testeurs', { ...v5, team: { ...team, testersAfter: 2.5 } }],
+    ['v5 testeurs en texte', { ...v5, team: { ...team, testersAfter: '1' } }],
+    ['v5 sprint 0', { ...v5, team: { ...team, changeSprint: 0 } }],
+    ['v5 sprint 13', { ...v5, team: { ...team, changeSprint: 13 } }],
+    ['v5 goulot chefs', { ...v5, team: { ...team, bottleneck: 'chefs' } }],
+    ['v5 goulot null', { ...v5, team: { ...team, bottleneck: null } }],
+    ['v5 équipe avec champ en trop', { ...v5, team: { ...team, managers: 1 } }],
+    ['v5 équipe sans goulot', { ...v5, team: { ...team, bottleneck: undefined } }],
+    ['v5 équipe nulle', { ...v5, team: null }],
+    ['v5 équipe tableau', { ...v5, team: [] }],
+    ['v5 champ en trop', { ...v5, extra: 1 }],
+    ['v5 MVP', { ...v5, technique: 'mvp', target: { kind: 'mvp' } }],
+    ['v5 run hors cran', { ...v5, runStartPercent: 12 }],
   ];
 
   for (const [name, value] of variants) {
@@ -248,11 +340,12 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
       reason: "il vient d'une version plus récente de l'outil (version 9)",
       newerVersion: 9,
     });
-    expect(parseForecast({ schemaVersion: 5 })).toEqual({
+    expect(parseForecast({ schemaVersion: 6 })).toEqual({
       ok: false,
-      reason: "il vient d'une version plus récente de l'outil (version 5)",
-      newerVersion: 5,
+      reason: "il vient d'une version plus récente de l'outil (version 6)",
+      newerVersion: 6,
     });
+    expect(parseForecast({ schemaVersion: 5 })).not.toHaveProperty('newerVersion');
     expect(parseForecast({ schemaVersion: 4 })).not.toHaveProperty('newerVersion');
   });
 
@@ -283,7 +376,7 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     });
   });
 
-  it('convertit valide-moscow.json (v1) en v4 : mêmes saisies et même graine, run et feedback à zéro (E05-REQ-10, E03-REQ-23, INV-10)', () => {
+  it('convertit valide-moscow.json (v1) en v5 : mêmes saisies et même graine, run et feedback à zéro, équipe par défaut (E05-REQ-10, E03-REQ-23, E04-REQ-23, INV-10)', () => {
     const parsed = parseForecast(base);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
@@ -296,42 +389,45 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
       runStartPercent,
       runEndPercent,
       feedbackPerReview,
+      team,
       ...inputs
     } = parsed.forecast;
-    expect(schemaVersion).toBe(4);
+    expect(schemaVersion).toBe(5);
     expect(exportedAt).toBeNull();
     expect(trials).toBe(TRIAL_COUNT);
     expect([runStartPercent, runEndPercent, feedbackPerReview]).toEqual([0, 0, 0]);
+    expect(team).toEqual(DEFAULT_TEAM);
     const v1Inputs = { ...base };
     delete v1Inputs['schemaVersion'];
     expect(inputs).toEqual(v1Inputs);
     expect(Object.keys(parsed.forecast)).toEqual(schema.required);
-    expect(validateV4(parsed.forecast), JSON.stringify(validateV4.errors)).toBe(true);
+    expect(validateV5(parsed.forecast), JSON.stringify(validateV5.errors)).toBe(true);
     expect(parsed).not.toHaveProperty('conversion');
   });
 
-  it('convertit valide-v2-export.json en v4 : mêmes saisies et même date, run et feedback à zéro (E03-REQ-23, INV-10)', () => {
+  it('convertit valide-v2-export.json en v5 : mêmes saisies et même date, run et feedback à zéro, équipe par défaut (E03-REQ-23, INV-10)', () => {
     const parsed = parseForecast(v2);
     expect(parsed).toEqual({
       ok: true,
       forecast: {
         ...v2,
-        schemaVersion: 4,
+        schemaVersion: 5,
         runStartPercent: 0,
         runEndPercent: 0,
         feedbackPerReview: 0,
+        team: DEFAULT_TEAM,
       },
     });
     expect(parsed.ok && Object.keys(parsed.forecast)).toEqual(schema.required);
-    expect(parsed.ok && validateV4(parsed.forecast)).toBe(true);
+    expect(parsed.ok && validateV5(parsed.forecast)).toBe(true);
   });
 
-  it('convertit valide-v3-run-feedback.json et valide-v3-note.json en v4, saisies inchangées (E08-REQ-12, INV-10)', () => {
+  it('convertit valide-v3-run-feedback.json et valide-v3-note.json en v5, saisies inchangées, équipe par défaut (E08-REQ-12, INV-10)', () => {
     for (const name of ['valide-v3-run-feedback.json', 'valide-v3-note.json']) {
       const v3File = readExample(name) as Record<string, unknown>;
       expect(parseForecast(v3File), name).toEqual({
         ok: true,
-        forecast: { ...v3File, schemaVersion: 4 },
+        forecast: { ...v3File, schemaVersion: 5, team: DEFAULT_TEAM },
       });
     }
   });
@@ -344,7 +440,8 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     }
     expect(parsed.forecast).toEqual({
       ...v3Mvp,
-      schemaVersion: 4,
+      schemaVersion: 5,
+      team: DEFAULT_TEAM,
       technique: 'moscow',
       userStories: [
         { title: 'Connexion SSO', points: '8', priority: 'M' },
@@ -360,7 +457,7 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     expect(parsed.conversion).toBe(
       "Cette prévision était en MVP : elle s'ouvre en MoSCoW, « Oui » devenu Must et « Non » devenu Won't, et la cible « Le MVP » devenue « Les Must ». Les chiffres ne changent pas.",
     );
-    expect(validateV4(parsed.forecast), JSON.stringify(validateV4.errors)).toBe(true);
+    expect(validateV5(parsed.forecast), JSON.stringify(validateV5.errors)).toBe(true);
     expect(Object.keys(parsed.forecast)).toEqual(schema.required);
   });
 
@@ -411,9 +508,56 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     expect(two.ok && two.conversion).not.toContain('Les chiffres ne changent pas.');
   });
 
-  it('relit un JSON v4 en Prio Jira à l’identique, sans message (E08-REQ-08, INV-8)', () => {
-    expect(parseForecast(v4)).toEqual({ ok: true, forecast: v4 });
-    expect(parseForecastText(JSON.stringify(v4))).toEqual({ ok: true, forecast: v4 });
+  it('convertit valide-v4-jira.json en v5 : mêmes saisies, équipe par défaut, sans message (E04-REQ-23, INV-10)', () => {
+    const expected = { ok: true, forecast: { ...v4, schemaVersion: 5, team: DEFAULT_TEAM } };
+    expect(parseForecast(v4)).toEqual(expected);
+    expect(parseForecastText(JSON.stringify(v4))).toEqual(expected);
+    expect(Object.keys(expected.forecast)).toEqual(schema.required);
+  });
+
+  it('relit un JSON v5 avec son équipe à l’identique, sans message (E04-REQ-22, INV-8)', () => {
+    expect(parseForecast(v5)).toEqual({ ok: true, forecast: v5 });
+    expect(parseForecastText(JSON.stringify(v5))).toEqual({ ok: true, forecast: v5 });
+  });
+
+  it('refuse une équipe, un goulot ou un sprint hors bornes, avec sa raison (E04-REQ-24, INV-9)', () => {
+    expect(parseForecast(readExample('invalide-v5-equipe-hors-bornes.json'))).toEqual({
+      ok: false,
+      reason: 'les développeurs à venir doivent être un nombre entier de 0 à 30',
+    });
+    expect(parseForecast(readExample('invalide-v5-goulot-inconnu.json'))).toEqual({
+      ok: false,
+      reason: 'goulot « chefs » inconnu',
+    });
+    expect(parseForecast(readExample('invalide-v5-sprint-hors-bornes.json'))).toEqual({
+      ok: false,
+      reason: 'le sprint du changement doit être un nombre entier de 1 à 12',
+    });
+    expect(parseForecast({ ...v5, team: { ...team, developersBefore: 0 } })).toEqual({
+      ok: false,
+      reason: "les développeurs pendant l'historique doivent être un nombre entier de 1 à 30",
+    });
+    expect(parseForecast({ ...v5, team: { ...team, testersBefore: 16 } })).toEqual({
+      ok: false,
+      reason: "les testeurs pendant l'historique doivent être un nombre entier de 0 à 15",
+    });
+    expect(parseForecast({ ...v5, team: { ...team, managers: 1 } })).toEqual({
+      ok: false,
+      reason: 'champ « team.managers » inconnu',
+    });
+    expect(parseForecast({ ...v4, schemaVersion: 5 })).toEqual({
+      ok: false,
+      reason: 'champ « team » manquant',
+    });
+  });
+
+  it('partage avec l’écran la règle de chaque champ de l’équipe (E04-REQ-02)', () => {
+    expect(teamFieldError('testersAfter', 2.5)).toBe(
+      'les testeurs à venir doivent être un nombre entier de 0 à 15',
+    );
+    expect(teamFieldError('developersAfter', 0)).toBeNull();
+    expect(teamFieldError('developersBefore', Number.NaN)).not.toBeNull();
+    expect(teamFieldError('changeSprint', 12)).toBeNull();
   });
 
   it('refuse un v4 en MVP ou avec une cible Jira inconnue, avec la raison (INV-9)', () => {
@@ -447,10 +591,12 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
   });
 
   it('rend la Prévision avec ses clés dans l’ordre du schéma, quel que soit l’ordre du fichier', () => {
-    const shuffled = Object.fromEntries(Object.entries(v4).reverse());
+    const shuffled = Object.fromEntries(
+      Object.entries({ ...v5, team: Object.fromEntries(Object.entries(team).reverse()) }).reverse(),
+    );
     const parsed = parseForecast(shuffled);
-    expect(parsed).toEqual({ ok: true, forecast: v4 });
-    expect(parsed.ok && JSON.stringify(parsed.forecast)).toBe(JSON.stringify(v4));
+    expect(parsed).toEqual({ ok: true, forecast: v5 });
+    expect(parsed.ok && JSON.stringify(parsed.forecast)).toBe(JSON.stringify(v5));
   });
 });
 
@@ -467,7 +613,7 @@ describe('parseForecastText, seule lecture du texte JSON (E05-REQ-11)', () => {
     expect(parseForecastText('')).toEqual({ ok: false, reason: "ce n'est pas du JSON" });
   });
 
-  it('convertit un texte v1 en v4 (INV-10)', () => {
+  it('convertit un texte v1 en v5 (INV-10)', () => {
     const text = readFileSync(join(EXAMPLES_DIR, 'valide-moscow.json'), 'utf8');
     const parsed = parseForecastText(text);
     expect(parsed.ok && parsed.forecast.schemaVersion).toBe(SCHEMA_VERSION);

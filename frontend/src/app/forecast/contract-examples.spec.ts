@@ -8,7 +8,8 @@ import { ForecastService } from './forecast.service';
 
 /**
  * Chiffres des exemples du contrat, relevés avant la version 4 du format (story 8.1) : chaque
- * fichier v1 à v3, converti en v4, doit redonner les mêmes P50, P85 et chances (INV-7, INV-10).
+ * fichier v1 à v3, converti en v4 puis en v5, doit redonner les mêmes P50, P85 et chances (INV-7,
+ * INV-10). Ceux du fichier v4 sont relevés avant la version 5 (story 4.1).
  */
 const EXAMPLES_DIR = join(resolve(process.cwd(), '..', 'contract'), 'examples');
 
@@ -103,6 +104,18 @@ const MVP_BEFORE_V4 = {
   all: { target: { kind: 'all' }, points: 37, p85: 4, monteCarlo: 0.9403, gauss: 1 },
 };
 
+/** `valide-v4-jira.json` avant la story 4.1, relevé sur le code d'avant le format v5. */
+const JIRA_BEFORE_V5: Figures = {
+  result: { p50: 1, p85: 2, monteCarlo: 1, gaussP50: 1, gaussP85: 2, gauss: 1, points: 26 },
+  comparison: [
+    { target: { kind: 'critical' }, points: 8, p85: 1, monteCarlo: 1, gauss: 1 },
+    { target: { kind: 'upToHigh' }, points: 21, p85: 1, monteCarlo: 1, gauss: 1 },
+    { target: { kind: 'upToMedium' }, points: 26, p85: 2, monteCarlo: 1, gauss: 1 },
+    { target: { kind: 'upToLow' }, points: 34, p85: 2, monteCarlo: 1, gauss: 1 },
+    { target: { kind: 'all' }, points: 37, p85: 2, monteCarlo: 1, gauss: 1 },
+  ],
+};
+
 function figuresOf(name: string): Figures & { readonly conversion: string | undefined } {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({ providers: [{ provide: DRAFT_STORAGE, useValue: null }] });
@@ -135,7 +148,7 @@ function figuresOf(name: string): Figures & { readonly conversion: string | unde
   };
 }
 
-describe('chiffres des exemples du contrat, avant et après le format v4 (INV-7, INV-10)', () => {
+describe('chiffres des exemples du contrat, avant et après les formats v4 et v5 (INV-7, INV-10)', () => {
   for (const [name, before] of Object.entries(BEFORE_V4)) {
     it(`redonne les chiffres de ${name}`, () => {
       const { conversion, ...after } = figuresOf(name);
@@ -169,5 +182,11 @@ describe('chiffres des exemples du contrat, avant et après le format v4 (INV-7,
       ['all', 37],
     ]);
     expect(after.result.points).toBe(26);
+  });
+
+  it('redonne les chiffres de valide-v4-jira.json, converti en v5 avec l’équipe par défaut (E04-REQ-23)', () => {
+    const { conversion, ...after } = figuresOf('valide-v4-jira.json');
+    expect(after).toEqual(JIRA_BEFORE_V5);
+    expect(conversion).toBeUndefined();
   });
 });

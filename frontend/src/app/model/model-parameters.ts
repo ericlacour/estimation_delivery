@@ -71,3 +71,38 @@ export function poissonThreshold(feedbackPerReview: number): number {
   }
   return threshold;
 }
+
+/**
+ * Composition de l'équipe (E04-REQ-02, 04) : saisies du PO, pas des paramètres du modèle. Les
+ * changer ne signale aucun paramètre modifié (INV-5). Effectifs entiers ; au moins un développeur
+ * pendant l'historique, dont la capacité sert de référence.
+ */
+export const TEAM_DEVELOPERS_BEFORE_MIN = 1;
+export const TEAM_DEVELOPERS_MAX = 30;
+export const TEAM_TESTERS_MAX = 15;
+/** Sprint de l'unique changement d'équipe, réglé comme l'échéance. */
+export const TEAM_CHANGE_SPRINT_MIN = 1;
+export const TEAM_CHANGE_SPRINT_MAX = 12;
+
+/**
+ * Montée en compétence d'un arrivant (E04-REQ-07, INV-4) : part d'un collègue qu'il vaut sur ses
+ * premiers sprints, puis 100 %. Une valeur par sprint « tôt » (`TEAM_EARLY_SPRINTS`).
+ */
+export const TEAM_RAMP: readonly number[] = [0.3, 0.6, 0.9];
+
+/** Accompagnement d'un arrivant (E04-REQ-08, INV-4) : personnes retirées à son rôle, par sprint. */
+export const TEAM_MENTORING: readonly number[] = [0.2, 0.2, 0.1];
+
+/** Réserve du rôle qui n'était pas le goulot (E04-REQ-10, INV-4) : sa capacité majorée de 25 %. */
+export const TEAM_SLACK = 1.25;
+
+/** Capacité plancher d'un sprint, par rapport à l'historique (E04-REQ-11, INV-4). */
+export const TEAM_CAPACITY_FLOOR = 0.05;
+
+/**
+ * Incertitude sur la capacité de la nouvelle équipe (E04-REQ-13, INV-4) : facteur tiré entre
+ * 1 − u et 1 + u, avec u = ±20 % sur le sprint du changement et les deux suivants, puis ±10 %.
+ */
+export const TEAM_UNCERTAINTY_EARLY = 0.2;
+export const TEAM_UNCERTAINTY_LATE = 0.1;
+export const TEAM_EARLY_SPRINTS = 3;

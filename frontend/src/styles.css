@@ -617,6 +617,36 @@ input[type='range']::-moz-range-thumb {
   color: var(--texte-discret);
 }
 
+/* ---------- Composition de l'équipe (E04) ---------- */
+.team-grid {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 6px 10px;
+  align-items: start;
+  margin-top: 10px;
+}
+
+.team-heading,
+.team-row-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texte-teinte);
+}
+
+.team-row-label {
+  padding-top: 9px;
+}
+
+.team-cell input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.team-warning {
+  color: var(--erreur-texte);
+  font-weight: 600;
+}
+
 /*
  * Jauge du run (E08-REQ-19 à 22) : deux curseurs superposés sur une même piste de 0 à 60 %.
  * La piste, dessinée par le conteneur, remplit en Cavalier l'écart entre les poignées

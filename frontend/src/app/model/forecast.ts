@@ -1,5 +1,5 @@
 /**
- * Types de la Prévision (format v4, `contract/forecast.schema.json`) et du Résultat.
+ * Types de la Prévision (format v5, `contract/forecast.schema.json`) et du Résultat.
  */
 
 /**
@@ -79,9 +79,31 @@ export interface DeliveryTarget {
   readonly noteMax?: number;
 }
 
-/** Prévision en cours, au format v4. */
+/**
+ * Goulot de l'historique (E04-REQ-03) : aucun rôle n'attendait l'autre, des US attendaient d'être
+ * testées, ou les testeurs avaient de la marge.
+ */
+export type Bottleneck = 'balanced' | 'testers' | 'developers';
+
+export const BOTTLENECKS: readonly Bottleneck[] = ['balanced', 'testers', 'developers'];
+
+/**
+ * Composition de l'équipe (E04, format v5) : effectifs pendant l'historique et à venir, goulot de
+ * l'historique et sprint de l'unique changement. Saisies du PO, Monte Carlo seulement (INV-2).
+ */
+export interface TeamComposition {
+  readonly developersBefore: number;
+  readonly testersBefore: number;
+  readonly developersAfter: number;
+  readonly testersAfter: number;
+  readonly bottleneck: Bottleneck;
+  /** Premier sprint à venir de la nouvelle équipe, de 1 à 12. */
+  readonly changeSprint: number;
+}
+
+/** Prévision en cours, au format v5. */
 export interface Forecast {
-  readonly schemaVersion: 4;
+  readonly schemaVersion: 5;
   /**
    * Date locale de l'export (AAAA-MM-JJ) ; `null` dans la Prévision vide et dans un brouillon jamais
    * importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export.
@@ -102,6 +124,8 @@ export interface Forecast {
   readonly runEndPercent: number;
   /** US de feedback par sprint review, en moyenne (0 à 3, par pas de 0,5). */
   readonly feedbackPerReview: number;
+  /** Composition de l'équipe et son changement (E04) ; Monte Carlo seulement (INV-2). */
+  readonly team: TeamComposition;
 }
 
 /** Erreur de saisie, montrée à l'utilisateur (INV-11). */
