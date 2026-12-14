@@ -99,3 +99,4 @@ Les lignes E01 à E07 reprennent l'Epic map du PRD, dans son ordre de livraison.
 - Decision: 2026-12-12 — epic E08 « Retours du PO » ajouté après les retours du PO sur E03 (chances et P85, US à 0 point, Prio Jira et Prio Points à la place de MVP et Note, échéance visible, jauge unique du run). Il passe avant E04, E06 et E07. Choix du PO.
 - Source conflict: le PRD cite les techniques MoSCoW, MVP et note ; E08 les remplace par MoSCoW, Prio Jira et Prio Points (décision du PO du 2026-12-12). Mise à jour du PRD à faire par John (`bmad-agent-pm`).
 - Decision: 2026-12-13 — Source conflict sur les techniques résolu : le PRD 1.7.0 (PR #32) et le ticket E01 (E01-REQ-03, 09, 11, 12) sont à jour. E08 clos.
+- Decision: 2026-12-14 — « Prio Points » renommée « Points Jira » (PR #41) : PRD 1.9.0, E01, E08 et leurs tickets à jour ; les décisions datées gardent l'ancien nom. Choix du PO.

@@ -35,18 +35,18 @@ INV-1, INV-6, INV-7, INV-8, INV-9, INV-10 et INV-11 : voir le [ticket de l'initi
 
 Techniques de priorisation
 
-- **E08-REQ-01 — Trois techniques :** L'outil doit proposer trois techniques de priorisation : MoSCoW, Prio Jira et Prio Points.
+- **E08-REQ-01 — Trois techniques :** L'outil doit proposer trois techniques de priorisation : MoSCoW, Prio Jira et Points Jira.
 - **E08-REQ-02 — Priorités Jira :** WHEN le PO choisit Prio Jira, l'outil doit accepter les priorités Critique, Haute, Moyenne, Faible et Mineure.
 - **E08-REQ-03 — Saisie Jira tolérante :** L'outil doit reconnaître une priorité Jira sans tenir compte des majuscules ni des accents.
 - **E08-REQ-04 — Priorité Jira inconnue :** IF une US porte une autre priorité en Prio Jira, THEN l'outil doit la marquer comme priorité non reconnue, avec son numéro et la raison.
 - **E08-REQ-05 — Cibles Jira cumulées :** WHEN le PO choisit Prio Jira, l'outil doit proposer cinq cibles cumulées : Critique, jusqu'à Haute, jusqu'à Moyenne, jusqu'à Faible, tout le backlog.
 - **E08-REQ-06 (OKR-4) — Comparaison Jira :** WHEN le PO choisit Prio Jira, la comparaison des cibles doit montrer ces cinq cibles.
-- **E08-REQ-07 — Prio Points :** L'outil doit nommer « Prio Points » la technique des notes de 1 à 100, avec les mêmes cibles qu'avant.
+- **E08-REQ-07 — Points Jira :** L'outil doit nommer « Points Jira » la technique des notes de 1 à 100, avec les mêmes cibles qu'avant.
 - **E08-REQ-08 — Format v4 :** L'export JSON doit enregistrer la technique Prio Jira et ses priorités dans une nouvelle version du format.
 - **E08-REQ-09 — Ancien MVP converti :** WHEN le PO ouvre un JSON ou un brouillon en MVP, l'outil doit convertir « Oui » en Must et « Non » en Won't.
 - **E08-REQ-10 — Cible MVP convertie :** WHEN l'outil convertit un fichier en MVP, il doit remplacer la cible MVP par « Les Must ».
 - **E08-REQ-11 — Conversion signalée :** WHEN l'outil convertit un fichier en MVP, il doit afficher un message qui le dit.
-- **E08-REQ-12 — Ancienne Note :** WHEN le PO ouvre un JSON ou un brouillon en Note, l'outil doit l'ouvrir en Prio Points, avec les mêmes notes.
+- **E08-REQ-12 — Ancienne Note :** WHEN le PO ouvre un JSON ou un brouillon en Note, l'outil doit l'ouvrir en Points Jira, avec les mêmes notes.
 
 Chances et points
 
@@ -68,7 +68,7 @@ Graphique et run
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Prioriser en MoSCoW, Prio Jira ou Prio Points, comparer les cibles, exporter et rouvrir les anciens fichiers | E08-REQ-01 à 12 | INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 | OKR-4 |
+| **S1** | Prioriser en MoSCoW, Prio Jira ou Points Jira, comparer les cibles, exporter et rouvrir les anciens fichiers | E08-REQ-01 à 12 | INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 | OKR-4 |
 | **S2** | Lire des chances qui collent au P85 et chiffrer des US à 0 point | E08-REQ-13 à 17 | INV-1, INV-11 | — |
 | **S3** | Repérer l'échéance sur le graphique et régler le run d'une seule jauge | E08-REQ-18 à 22 | INV-1 | — |
 
@@ -79,7 +79,7 @@ Graphique et run
 - Sur la prévision du PO du 2026-12-11 (les Must, 79 points), Gauss affiche 84 % de chances en 6 sprints et un P85 de 7 sprints.
 - Une US à 0 point est acceptée ; une US à −1 point est marquée en rouge (INV-11).
 - Le trait de l'échéance ressort sur le graphique de l'écran et du PDF, et une seule jauge règle le run au départ et en fin de projet.
-- Le test de performance de la CI passe toujours sous les seuils de E03-REQ-27, en Prio Points.
+- Le test de performance de la CI passe toujours sous les seuils de E03-REQ-27, en Points Jira.
 
 ## Boundaries
 
@@ -114,3 +114,4 @@ Graphique et run
 - Decision: 2026-12-13 — Source conflict sur le PRD résolu : le PRD 1.7.0 (PR #32) cite MoSCoW, Prio Jira et Prio Points, les US à 0 point et E08 dans l'Epic map.
 - Decision: 2026-12-13 — Source conflicts sur E01 résolus : E01-REQ-03 (points négatifs seulement), 09, 11 et 12 (MoSCoW, Prio Jira, Prio Points) réécrites (PR #34).
 - Decision: 2026-12-13 — epic clos à la demande du PO, sans rétrospective. Stories 8.1, 8.2 et 8.3 fusionnées (PR #29, #30, #31), CI verte ; Done when vérifié par leurs tests et par la validation du PO.
+- Decision: 2026-12-14 — « Prio Points » renommée « Points Jira » : les techniques sont MoSCoW, Prio Jira et Points Jira. L'identifiant `note` du format Prévision ne change pas. Livré par la PR #41 (`c56edb3`) ; exigences, PRD 1.9.0 et tickets mis à jour le même jour. Les décisions datées gardent l'ancien nom. Choix du PO.

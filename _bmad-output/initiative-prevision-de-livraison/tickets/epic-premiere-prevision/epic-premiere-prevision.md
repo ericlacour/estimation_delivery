@@ -52,10 +52,10 @@ Saisie du backlog
 - **E01-REQ-08 — Collage en plus ou à la place :** QUAND le PO colle de nouvelles lignes, l'outil doit les ajouter à la fin ou remplacer le backlog, selon son choix.
 
 Technique et cible
-- **E01-REQ-09 — Technique de priorisation :** QUAND le PO choisit MoSCoW, Prio Jira ou Prio Points, l'outil doit proposer les cibles de cette technique.
+- **E01-REQ-09 — Technique de priorisation :** QUAND le PO choisit MoSCoW, Prio Jira ou Points Jira, l'outil doit proposer les cibles de cette technique.
 - **E01-REQ-10 — Cible MoSCoW :** L'outil doit proposer les Must, Must + Should, Must + Should + Could et tout le backlog.
 - **E01-REQ-11 — Cible Prio Jira :** L'outil doit proposer cinq cibles cumulées : Critique, jusqu'à Haute, jusqu'à Moyenne, jusqu'à Faible et tout le backlog.
-- **E01-REQ-12 — Cible Prio Points :** L'outil doit proposer les notes de 1 à N, avec N réglable de 1 à 100, et tout le backlog.
+- **E01-REQ-12 — Cible Points Jira :** L'outil doit proposer les notes de 1 à N, avec N réglable de 1 à 100, et tout le backlog.
 - **E01-REQ-13 — Résumé de la cible :** QUAND le PO choisit une cible, l'outil doit afficher son total de points, son nombre d'US et sa part du backlog.
 
 Vélocité et échéance
