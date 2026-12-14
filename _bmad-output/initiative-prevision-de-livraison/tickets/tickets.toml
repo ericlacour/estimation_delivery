@@ -55,15 +55,6 @@ okrs = ["OKR-1", "OKR-2", "OKR-4"]
 after = [{ epic = 1, needs = "le moteur Monte Carlo et les paramètres du modèle" }]
 
 [[epic]]
-id = 6
-slug = "epic-import-backlog"
-title = "Importer le backlog (CSV et export Jira)"
-description = "Un fichier CSV ou un export Jira donne le même backlog que le copier-coller Excel, avec les mêmes erreurs par ligne."
-covers = ["E06", "CAP-1"]
-okrs = ["OKR-3"]
-after = [{ epic = 1, needs = "le validateur commun du backlog" }]
-
-[[epic]]
 id = 7
 slug = "epic-affiner-en-cours-de-projet"
 title = "Affiner une prévision en cours de projet"
@@ -71,3 +62,12 @@ description = "À partir d'un JSON réimporté, le PO marque les US réalisées,
 covers = ["E07", "CAP-7"]
 okrs = ["OKR-2", "OKR-3"]
 after = [{ epic = 5, needs = "le réimport JSON" }]
+
+[[epic]]
+id = 6
+slug = "epic-import-backlog"
+title = "Importer le backlog (CSV et export Jira)"
+description = "Un fichier CSV ou un export Jira donne le même backlog que le copier-coller Excel, avec les mêmes erreurs par ligne."
+covers = ["E06", "CAP-1"]
+okrs = ["OKR-3"]
+after = [{ epic = 1, needs = "le validateur commun du backlog" }]

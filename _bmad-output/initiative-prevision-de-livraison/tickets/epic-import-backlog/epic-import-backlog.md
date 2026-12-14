@@ -48,3 +48,5 @@ INV-11 : voir le [ticket de l'initiative](../../initiative-prevision-de-livraiso
 ## Notes
 
 - Open question: OQ-5 Correspondance entre la priorité Jira et MoSCoW, MVP ou note — avant E06.
+- Decision: 2026-12-14 — epic placé en dernier, après E07 : le sujet Jira n'est pas encore d'actualité. Choix du PO.
+- Open question: quelles règles de confidentialité et de sécurité s'appliquent à un export Jira chargé dans l'outil (contenu des US, données personnelles) — à investiguer avant de raffiner l'epic.
