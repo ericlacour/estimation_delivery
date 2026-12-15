@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { ForecastStore, UserStoryField } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
+import { ScreenTabService } from '../screen-tabs/screen-tab.service';
 import { parsePriority, pasteToRawUserStories } from '../../backlog-import';
 import { JIRA_PRIORITY_NAMES, PrioritizationTechnique, Priority, TECHNIQUES } from '../../model';
 import { formatPoints, pluralize } from '../format';
@@ -54,9 +55,13 @@ interface IgnoredStory {
 })
 export class BacklogCard {
   private readonly service = inject(ForecastService);
+  private readonly tabs = inject(ScreenTabService);
   private readonly store = inject(ForecastStore);
   private readonly injector = inject(Injector);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+
+  /** Onglet « Suivi » : seul à montrer la colonne « réalisée » et son aide (E07-REQ-04). */
+  protected readonly tracking = computed(() => this.tabs.tab() === 'tracking');
 
   protected readonly techniques = TECHNIQUES.map((id) => ({ id, label: TECHNIQUE_LABELS[id] }));
   protected readonly technique = computed(() => this.service.forecast().technique);

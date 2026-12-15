@@ -57,9 +57,9 @@ async function hypotheses(page: Page): Promise<string[]> {
   return (await tags.allInnerTexts()).map((text) => text.replace(/\s+/g, ' '));
 }
 
-/** Efface la prévision en cours par « Nouvelle prévision » puis « Effacer ». */
+/** Efface la prévision en cours par « Effacer… » puis « Effacer ». */
 async function erase(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
+  await page.getByRole('button', { name: 'Effacer…' }).click();
   await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await expect(page.locator('#backlog-paste')).toBeVisible();
 }

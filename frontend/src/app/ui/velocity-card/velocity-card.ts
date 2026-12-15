@@ -12,6 +12,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
+import { ScreenTabService } from '../screen-tabs/screen-tab.service';
 import { progressOf } from '../../forecast/forecast-calculation';
 import {
   DEADLINE_MAX,
@@ -178,6 +179,7 @@ function readTeamCount(text: string): number {
 })
 export class VelocityCard {
   private readonly service = inject(ForecastService);
+  private readonly tabs = inject(ScreenTabService);
   private readonly store = inject(ForecastStore);
   private readonly injector = inject(Injector);
   private readonly historyBackdrop = viewChild<ElementRef<HTMLElement>>('historyBackdrop');
@@ -220,8 +222,13 @@ export class VelocityCard {
       : refinedTeamTag(team, this.service.refinement().pastSprints);
   });
 
-  /** Bloc « Sprints depuis l'annonce » : visible dès qu'un historique existe (E07-REQ-07). */
-  protected readonly showSinceAnnouncement = computed(() => this.service.velocity().entryCount > 0);
+  /**
+   * Bloc « Sprints depuis l'annonce » : dans l'onglet « Suivi », visible dès qu'un historique
+   * existe (E07-REQ-07).
+   */
+  protected readonly showSinceAnnouncement = computed(
+    () => this.tabs.tab() === 'tracking' && this.service.velocity().entryCount > 0,
+  );
   protected readonly hasAnnouncement = computed(() => this.service.announcement() !== null);
   protected readonly refinement = this.service.refinement;
   /** « 3 sprints depuis l'annonce, dont 0 sans livraison » (E07-REQ-26). */

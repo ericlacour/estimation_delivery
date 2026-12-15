@@ -4,11 +4,14 @@ import { AppHeader } from './ui/app-header/app-header';
 import { BacklogCard } from './ui/backlog-card/backlog-card';
 import { PdfExportService } from './ui/export-pdf/pdf-export.service';
 import { ForecastPanel } from './ui/forecast-panel/forecast-panel';
+import { ScreenTabService } from './ui/screen-tabs/screen-tab.service';
+import { ScreenTabs } from './ui/screen-tabs/screen-tabs';
 import { TargetCard } from './ui/target-card/target-card';
 import { VelocityCard } from './ui/velocity-card/velocity-card';
 
 /**
- * Écran principal : saisies à gauche, prévision à droite ; sous le bandeau, la raison d'un import
+ * Écran principal : saisies à gauche, sous les onglets « Nouvelle prévision » et « Suivi »,
+ * prévision à droite ; sous le bandeau, la raison d'un import
  * refusé (E05-REQ-08), jusqu'au prochain changement de la Prévision, et celle d'un export PDF
  * échoué (E05-REQ-26), jusqu'au prochain export.
  * Aucun style de composant : toute la feuille de style est dans `styles.css`, pour respecter
@@ -16,10 +19,12 @@ import { VelocityCard } from './ui/velocity-card/velocity-card';
  */
 @Component({
   selector: 'app-root',
-  imports: [AppHeader, BacklogCard, TargetCard, VelocityCard, ForecastPanel],
+  imports: [AppHeader, ScreenTabs, BacklogCard, TargetCard, VelocityCard, ForecastPanel],
   templateUrl: './app.html',
 })
 export class App {
+  protected readonly tab = inject(ScreenTabService).tab;
+
   private readonly importRefusal = inject(ForecastService).importRefusal;
 
   private readonly pdfExportError = inject(PdfExportService).error;

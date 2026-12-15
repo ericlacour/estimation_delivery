@@ -1,0 +1,18 @@
+<div #tabList class="screen-tabs" role="tablist" aria-label="Étape" data-testid="screen-tabs">
+  @for (item of items; track item.id) {
+    <button
+      type="button"
+      role="tab"
+      class="screen-tab"
+      [id]="'screen-tab-' + item.id"
+      [class.active]="item.id === tab()"
+      [attr.aria-selected]="item.id === tab()"
+      [attr.tabindex]="item.id === tab() ? 0 : -1"
+      aria-controls="screen-panel"
+      (click)="select(item.id)"
+      (keydown)="onKeydown($event, tabList)"
+    >
+      {{ item.label }}
+    </button>
+  }
+</div>

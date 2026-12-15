@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Locator, Page, expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020';
-import { backlogRows, pasteMore, readDraft, shownFigures, textOf } from './helpers';
+import { backlogRows, openTracking, pasteMore, readDraft, shownFigures, textOf } from './helpers';
 
 /**
  * Story 7.1 (E07) : le PO coche les US réalisées ; la Prévision d'avant la première marque est
@@ -36,13 +36,17 @@ function headerImport(page: Page): Locator {
   return page.locator('app-header').getByRole('button', { name: 'Importer un JSON' });
 }
 
-/** Clique « Importer un JSON » et choisit le fichier dans la fenêtre « Ouvrir ». */
+/**
+ * Clique « Importer un JSON », choisit le fichier dans la fenêtre « Ouvrir », puis ouvre l'onglet
+ * « Suivi », où se cochent les US.
+ */
 async function importText(page: Page, name: string, text: string): Promise<void> {
   const chooserPromise = page.waitForEvent('filechooser');
   await headerImport(page).click();
   await (
     await chooserPromise
   ).setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text, 'utf8') });
+  await openTracking(page);
 }
 
 /** Ouvre la Prévision annoncée, sur une page vide. */
@@ -244,8 +248,8 @@ test('E07-REQ-14, 15, 24 : la Prévision affinée part en JSON v6 avec l’annon
     file.announcement.userStories.every((story: { done: boolean }) => story.done === false),
   ).toBe(true);
 
-  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
-  await page.getByRole('button', { name: 'Effacer' }).click();
+  await page.getByRole('button', { name: 'Effacer…' }).click();
+  await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await expect(page.getByTestId('empty-state')).toBeVisible();
 
   await importText(page, 'prevision-affinee.json', exported);

@@ -35,13 +35,14 @@ Le contrat détaillé est dans [EXPERIENCE.md](EXPERIENCE.md).
 
 ## Screens and IA
 
-Pas de nouvel écran : E07 change l'écran unique et la page 1 du PDF. Inventaire et correspondance aux exigences : [EXPERIENCE.md#information-architecture](EXPERIENCE.md#information-architecture).
+Pas de nouvel écran : E07 change l'écran unique, désormais en deux onglets (voir « Onglets » ci-dessous), et la page 1 du PDF. Inventaire et correspondance aux exigences : [EXPERIENCE.md#information-architecture](EXPERIENCE.md#information-architecture).
 
 Choix du PO du 2026-12-14 :
 - **Comparaison** : un bandeau « Depuis l'annonce » en tête de la colonne de prévision, l'écart en premier, l'annonce et aujourd'hui côte à côte, « Réannoncer… » dans son en-tête. Écartées : une carte « Annonce » à la place de Monte Carlo ; une carte sous le graphique.
 - **Sans défilement** (demande du PO du 2026-12-15) : le bandeau est compact (environ 110 px, une ligne sous 700 px de haut), les pastilles d'hypothèses ne s'affichent pas pendant l'affinage (chaque information garde une place visible ailleurs) et le graphique cède la place, sans descendre sous 120 px. Vérifié sur la maquette de 1160 × 630 à 1920 × 1080 ; règle dans [EXPERIENCE.md](EXPERIENCE.md), « Tenir sans défilement ».
 - **Marquage** : une case à cocher en première colonne du tableau du backlog. Écarté : un bouton ✓ en fin de ligne.
 - **Sprints finis** : un bloc « Sprints depuis l'annonce » dans la carte Vélocité, sous l'historique. Écarté : les contrôles dans le bandeau de comparaison.
+- **Onglets** (demande du PO du 2026-12-15, après essai) : en tête de la colonne des saisies, deux onglets « Nouvelle prévision » et « Suivi », sur la même Prévision. La case « réalisée » (et son aide) et le bloc « Sprints depuis l'annonce » ne sont que dans « Suivi » ; tout le reste se modifie dans les deux, et la colonne de prévision est la même. Les onglets restent libres ; l'annonce est toujours gardée au premier affinage. Une Prévision chargée (brouillon, réimport, exemple, « Effacer ») s'ouvre sur « Suivi » si elle a une annonce, sinon sur « Nouvelle prévision ». L'onglet ouvert n'est pas dans la Prévision. Le bouton « Nouvelle prévision » de l'en-tête, qui efface la Prévision, devient « Effacer… », pour ne pas se confondre avec l'onglet ; sa fenêtre de confirmation ne change pas. Écartés : un bouton « Annoncer » pour passer au suivi ; une « Nouvelle prévision » en lecture seule après l'annonce ; un backlog limité aux coches dans « Suivi ».
 
 ## Flows and journeys
 

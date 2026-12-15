@@ -19,7 +19,7 @@ import { PARAMETERS_LABEL } from '../labels';
 
 /**
  * Bandeau : logo OVIA, titre, pastille des paramètres, « Comment ça marche ? »,
- * « Nouvelle prévision » avec sa confirmation (E01-REQ-26, 28, 29), « Importer un JSON » et
+ * « Effacer… » avec sa confirmation (E01-REQ-26, 28, 29), « Importer un JSON » et
  * « Exporter » : JSON ou PDF pour la direction de programme (E05-REQ-01, 04, 15, 18).
  */
 @Component({
@@ -130,7 +130,7 @@ export class AppHeader {
     }
   }
 
-  /** Le focus revient au bouton « Nouvelle prévision ». */
+  /** Le focus revient au bouton « Effacer… ». */
   protected onConfirmClosed(): void {
     this.newButton().nativeElement.focus();
   }

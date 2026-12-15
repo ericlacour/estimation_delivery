@@ -29,8 +29,8 @@ test('E01-REQ-01, 02 : collage avec en-tête, tabulations ou « ; »', async ({ 
   await expect(page.locator('#us-title-1')).toHaveValue('Login');
   await expect(page.getByTestId('ignored-stories')).toHaveCount(0);
 
-  // Repartir de zéro par « Nouvelle prévision ».
-  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
+  // Repartir de zéro par « Effacer… ».
+  await page.getByRole('button', { name: 'Effacer…' }).click();
   await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await pasteBacklog(page, 'Titre\tPoints\tPriorité\nLogin\t3\tM\nExport\t5\tS\nThèmes\t8\tC');
   await expect(backlogRows(page)).toHaveCount(3);
