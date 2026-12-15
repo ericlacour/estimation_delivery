@@ -6,6 +6,7 @@ const us = (title: string, points: string, priority: string): RawUserStory => ({
   points,
   priority,
   done: false,
+  actualPoints: null,
 });
 
 describe('validateBacklog', () => {
@@ -17,8 +18,37 @@ describe('validateBacklog', () => {
         number: 1,
         title: 'Login',
         points: 2.5,
+        estimatedPoints: 2.5,
         priority: { technique: 'moscow', value: 'M' },
         done: false,
+      },
+    ]);
+  });
+
+  it('calcule sur les points réels saisis, et garde les points estimés à côté', () => {
+    const { userStories, errors } = validateBacklog(
+      [{ ...us('Login', '8', 'M'), actualPoints: ' 13 ' }, us('Panier', '5', 'M')],
+      'moscow',
+    );
+    expect(errors).toEqual([]);
+    expect(userStories.map(({ points, estimatedPoints }) => [points, estimatedPoints])).toEqual([
+      [13, 8],
+      [5, 5],
+    ]);
+  });
+
+  it('ignore une US aux points réels illisibles, avec la raison (INV-11)', () => {
+    const { userStories, errors, invalidNumbers } = validateBacklog(
+      [{ ...us('Login', '8', 'M'), actualPoints: 'beaucoup' }],
+      'moscow',
+    );
+    expect(userStories).toEqual([]);
+    expect([...invalidNumbers]).toEqual([1]);
+    expect(errors).toEqual([
+      {
+        line: 1,
+        field: 'actualPoints',
+        reason: "points réels : « beaucoup » n'est pas un nombre de points",
       },
     ]);
   });
@@ -26,9 +56,9 @@ describe('validateBacklog', () => {
   it('porte la marque « réalisée » de l’US sans changer sa validité (E07-REQ-04)', () => {
     const { userStories, invalidNumbers } = validateBacklog(
       [
-        { ...us('A', '3', 'M'), done: true },
+        { ...us('A', '3', 'M'), done: true, actualPoints: null },
         us('B', '5', 'S'),
-        { ...us('C', '8?', 'M'), done: true },
+        { ...us('C', '8?', 'M'), done: true, actualPoints: null },
       ],
       'moscow',
     );

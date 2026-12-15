@@ -89,7 +89,12 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
   const gauss = result.gauss;
   const trials = formatInteger(TRIAL_COUNT);
   const day = frenchDate(input.date);
-  const storiesAndPoints = `${summary.storyCount} US, ${formatPoints(summary.points)}`;
+  // Cible réestimée dans « Suivi » : le total au réel, puis l'estimé (décision du PO du 2026-12-15).
+  const reestimated =
+    summary.points === summary.estimatedPoints
+      ? ''
+      : ` au réel (${formatNumber(summary.estimatedPoints)} estimés)`;
+  const storiesAndPoints = `${summary.storyCount} US, ${formatPoints(summary.points)}${reestimated}`;
   const velocityLines = validVelocityLines(velocity);
 
   return {

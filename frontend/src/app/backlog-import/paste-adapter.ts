@@ -38,8 +38,9 @@ export function pasteToRawUserStories(text: string): RawUserStory[] {
     title: cells[0] ?? '',
     points: cells[1] ?? '',
     priority: cells[2] ?? '',
-    // Une US collée arrive non cochée (E07-REQ-18).
+    // Une US collée arrive non cochée (E07-REQ-18), sans points réels : elle vaut ses points.
     done: false,
+    actualPoints: null,
   }));
 }
 

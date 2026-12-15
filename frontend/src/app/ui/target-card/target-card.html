@@ -35,6 +35,9 @@
       <div>
         <b>{{ summary().points }}</b>
         <div class="target-summary-detail">{{ summary().detail }}</div>
+        @if (reestimate(); as text) {
+          <div class="target-summary-detail" data-testid="target-reestimate">{{ text }}</div>
+        }
       </div>
       <div class="meter" aria-hidden="true"><i [style.width.%]="summary().share"></i></div>
     </div>

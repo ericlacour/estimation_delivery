@@ -1,5 +1,5 @@
 /**
- * Types de la Prévision (format v6, `contract/forecast.schema.json`) et du Résultat.
+ * Types de la Prévision (format v7, `contract/forecast.schema.json`) et du Résultat.
  */
 
 /**
@@ -23,10 +23,19 @@ export interface RawUserStory {
    * priorité : elle reste quand la technique change.
    */
   readonly done: boolean;
+  /**
+   * Points réels de l'US réestimée dans l'onglet « Suivi » (format v7), tels que saisis ; `null`
+   * tant qu'ils n'ont pas été modifiés : l'US vaut alors ses points estimés, et les suit s'ils
+   * changent (décision du PO du 2026-12-15).
+   */
+  readonly actualPoints: string | null;
 }
 
-/** Cases d'une US saisies au clavier ou collées : tout sauf la marque « réalisée ». */
-export type UserStoryText = Omit<RawUserStory, 'done'>;
+/**
+ * Cases d'une US saisies au clavier ou collées : titre, points estimés et priorité, sans la marque
+ * « réalisée » ni les points réels.
+ */
+export type UserStoryText = Omit<RawUserStory, 'done' | 'actualPoints'>;
 
 export type MoscowPriority = 'M' | 'S' | 'C' | 'W';
 
@@ -66,7 +75,13 @@ export interface UserStory {
   /** Numéro de l'US dans le backlog, à partir de 1 (« US k »). */
   readonly number: number;
   readonly title: string;
+  /**
+   * Points de l'US pour le calcul : ses points réels s'ils sont saisis, sinon ses points estimés.
+   * Le reste à faire et la prévision portent sur eux (décision du PO du 2026-12-15).
+   */
   readonly points: number;
+  /** Points estimés dans « Nouvelle prévision », la macro-estimation de l'US. */
+  readonly estimatedPoints: number;
   readonly priority: Priority;
   /** US marquée réalisée (E07-REQ-04) : ses points sortent du reste à faire de sa cible. */
   readonly done: boolean;
@@ -115,11 +130,11 @@ export interface TeamComposition {
 }
 
 /**
- * Corps d'une Prévision au format v6 : commun à la Prévision en cours et à son annonce (AD-13).
+ * Corps d'une Prévision au format v7 : commun à la Prévision en cours et à son annonce (AD-13).
  * Clés dans l'ordre du schéma.
  */
 export interface ForecastBody {
-  readonly schemaVersion: 6;
+  readonly schemaVersion: 7;
   /**
    * Date locale de l'export (AAAA-MM-JJ) ; `null` dans la Prévision vide et dans un brouillon jamais
    * importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export.
@@ -154,7 +169,7 @@ export interface Announcement extends ForecastBody {
   readonly announcedAt: string;
 }
 
-/** Prévision en cours, au format v6 : son corps, puis son annonce, `null` avant l'affinage. */
+/** Prévision en cours, au format v7 : son corps, puis son annonce, `null` avant l'affinage. */
 export interface Forecast extends ForecastBody {
   readonly announcement: Announcement | null;
 }
@@ -163,7 +178,7 @@ export interface Forecast extends ForecastBody {
 export interface InputError {
   /** Numéro de l'US ou du sprint, à partir de 1. */
   readonly line: number;
-  readonly field: 'title' | 'points' | 'priority' | 'velocity';
+  readonly field: 'title' | 'points' | 'actualPoints' | 'priority' | 'velocity';
   /** Raison, en français. */
   readonly reason: string;
 }

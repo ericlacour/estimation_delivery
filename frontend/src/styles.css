@@ -1396,6 +1396,17 @@ app-histogram-chart {
   width: 96px;
 }
 
+/* Points réels dans « Suivi » : en retrait tant qu'ils suivent l'estimation, en Cavalier une fois
+   l'US réestimée. */
+.backlog-table-editable .cell-actual {
+  color: var(--texte-discret);
+}
+
+.backlog-table-editable .cell-actual.cell-actual-set {
+  color: var(--cavalier);
+  font-weight: 700;
+}
+
 .backlog-table-editable .cell-input.cell-invalid,
 .backlog-table-editable tr.invalid td .cell-input.cell-invalid {
   border-color: var(--point);

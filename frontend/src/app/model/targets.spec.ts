@@ -73,6 +73,7 @@ describe('isInTarget en Prio Jira', () => {
     number: value,
     title: `US ${value}`,
     points: 1,
+    estimatedPoints: 1,
     priority: { technique: 'jira', value },
     done: false,
   });

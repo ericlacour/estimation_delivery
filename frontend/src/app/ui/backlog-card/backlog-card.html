@@ -87,7 +87,12 @@
             }
             <th scope="col"><span class="visually-hidden">Numéro</span></th>
             <th scope="col">US</th>
-            <th scope="col" class="numeric">Points</th>
+            @if (tracking()) {
+              <th scope="col" class="numeric" title="Points estimés">Estimé</th>
+              <th scope="col" class="numeric" title="Points réels">Réel</th>
+            } @else {
+              <th scope="col" class="numeric">Points</th>
+            }
             <th scope="col" [class.numeric]="technique() === 'note'">{{ priorityHeader() }}</th>
             <th scope="col"><span class="visually-hidden">Supprimer</span></th>
           </tr>
@@ -142,6 +147,23 @@
                   (change)="onCellChange(i, 'points', pointsInput.value)"
                 />
               </td>
+              @if (tracking()) {
+                <td class="numeric">
+                  <input
+                    #actualInput
+                    type="text"
+                    inputmode="decimal"
+                    class="cell-input cell-points cell-actual"
+                    [id]="'us-actual-' + row.number"
+                    [value]="row.actualPoints"
+                    [class.cell-actual-set]="row.actualSet"
+                    [class.cell-invalid]="row.invalidFields.has('actualPoints')"
+                    [attr.aria-invalid]="row.invalidFields.has('actualPoints') ? true : null"
+                    [attr.aria-label]="'Points réels de l\'US ' + row.number"
+                    (change)="onActualChange(i, actualInput)"
+                  />
+                </td>
+              }
               <td [class.numeric]="technique() === 'note'">
                 @if (technique() === 'note') {
                   <input
@@ -196,7 +218,7 @@
       @if (tracking()) {
         <p class="hint backlog-done-hint" data-testid="done-hint">
           Cochez une US quand elle est finie. Une US livrée en partie ne se coche pas : elle compte
-          quand elle est finie.
+          quand elle est finie. « Réel » réestime une US ; vide, elle revaut ses points estimés.
         </p>
       }
     </div>
