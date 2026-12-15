@@ -5,7 +5,7 @@ label: "Epic PRD"
 version: 1.2.0
 status: final
 created: "2026-12-14"
-updated: "2026-12-14"
+updated: "2026-12-15"
 parent: _bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livraison/prd-prevision-de-livraison.md
 covers: [E07, CAP-7]
 okrs: [OKR-2, OKR-3]
@@ -20,7 +20,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en
 - [Context](#context) — objectif, OKR visés, invariants hérités, décisions du PO, hors périmètre
 - [Journeys and flows](#journeys-and-flows) — affiner à mi-projet, réannoncer, présenter l'écart en revue
 - [Rules, edge cases and failure modes](#rules-edge-cases-and-failure-modes) — US réalisée, échéance, cible changée, ancien fichier
-- [Requirements](#requirements) — E07-REQ-01 à E07-REQ-36
+- [Requirements](#requirements) — E07-REQ-01 à E07-REQ-37
 - [Instrumentation](#instrumentation) — comment OKR-2 et OKR-3 se lisent
 - [Seams](#seams) — E05, E03, E04, E02, Winston, Sally
 - [Changes to the parent](#changes-to-the-parent) — écarts à reporter au PRD et à l'architecture
@@ -117,7 +117,7 @@ flowchart LR
 | Le PO démarque une US réalisée | Ligne redevient normale ; points rendus au reste à faire | E07-REQ-34 |
 | US livrée en partie | Ne compte pas : le PO ne la marque qu'une fois finie | E07-REQ-05 |
 | Deux US portent le même titre | La marque vaut pour la ligne cochée, pas pour le titre | E07-REQ-04 |
-| US marquée hors de la cible | Marque gardée ; reste à faire de la cible inchangé [ASSUMPTION] | E07-REQ-05 |
+| US marquée hors de la cible | Marque gardée ; reste à faire de la cible inchangé ; ses points comptent dans la vélocité du sprint, et le bandeau affiche les points faits hors cible depuis l'annonce (décision du PO du 2026-12-15) | E07-REQ-05, E07-REQ-37 |
 | Toutes les US de la cible sont réalisées | Message « cible livrée » à la place de la nouvelle prévision | E07-REQ-06 |
 | Vélocité ajoutée invalide (vide, négative, texte) | Donnée en cause et raison affichées, avant tout calcul (INV-11) | E07-REQ-09 |
 | Sprint fini sans rien de livré | Le PO le saisit comme « fini sans livraison » : compté dans les sprints passés, absent de l'historique de vélocité ; la vélocité 0 reste refusée | E07-REQ-25, E07-REQ-35 |
@@ -180,6 +180,7 @@ Les clauses suivent les patrons EARS du PRD parent (« doit » pour *shall*).
 **Comparer**
 - **E07-REQ-11 — Côte à côte :** WHILE une Prévision a une prévision initiale, l'outil doit afficher le P50, le P85 et les chances Monte Carlo des deux prévisions côte à côte.
 - **E07-REQ-29 — Écart en tête :** WHILE une Prévision a une prévision initiale, l'outil doit afficher au-dessus de la comparaison l'écart de P85 en sprints et l'écart de chances.
+- **E07-REQ-37 — Travail hors cible :** WHILE des US hors de la cible sont marquées réalisées, l'écran doit afficher la somme de leurs points depuis l'annonce.
 - **E07-REQ-30 — Écart de cible :** IF la cible de la nouvelle prévision diffère de celle de la prévision initiale, THEN l'outil doit afficher l'écart de points et d'US à côté de la comparaison.
 - **E07-REQ-18 — Cible changée acceptée :** WHILE une Prévision a une prévision initiale, l'outil doit accepter un changement de la cible ou des US de la cible.
 
@@ -245,7 +246,7 @@ S1 attend le format v6 de Winston ; S2 et S3 attendent aussi la maquette de Sall
 | E07-REQ-01, 02, 03, 31 | S1 |
 | E07-REQ-04, 05, 07, 08, 09, 10, 25, 26, 27, 28, 34, 35 | S1 |
 | E07-REQ-14, 15, 16, 17, 22, 23, 24 | S1 |
-| E07-REQ-06, 11, 12, 13, 18, 29, 30, 32, 33, 36 | S2 |
+| E07-REQ-06, 11, 12, 13, 18, 29, 30, 32, 33, 36, 37 | S2 |
 | E07-REQ-19, 21 (OKR-3) | S3 |
 | E07-REQ-20 (OKR-2) | S2 (écran), S3 (PDF) |
 | INV-1 | S2, S3 |
@@ -276,5 +277,4 @@ Aucune question ouverte pour le PO.
 
 Confirmées par le PO le 2026-12-14 : bandes Bon pour OKR-2 et OKR-3 ; affinage qui commence au premier marquage d'US ou au premier sprint fini ajouté, avec ou sans réimport ; « cible livrée » quand toute la cible est réalisée ; équipe d'après le changement quand celui-ci est passé ; date d'export de la nouvelle prévision effacée au premier changement (action D2 de la [rétrospective E05](../../epic-export-reimport/epic-export-reimport-retrospective.md)), celle de la prévision initiale gardée.
 
-Reste à confirmer :
-- Une US marquée hors de la cible ne change pas le reste à faire de la cible (Rules, [ASSUMPTION]).
+Confirmée par le PO le 2026-12-15 : une US marquée hors de la cible ne change pas le reste à faire de la cible ; ses points comptent dans la vélocité du sprint où elle est faite (capacité totale) ; le bandeau affiche les points faits hors cible depuis l'annonce (E07-REQ-37), pour que le PO voie la capacité qui n'a pas servi la cible. Le calcul de ce travail comme du run observé revient à E09.

@@ -53,6 +53,7 @@ Exigences sans écran : copie entière de l'annonce, rejeu, JSON v6, conversion,
 - Pendant l'affinage, le backlog reste modifiable comme avant : « + Ajouter une US », « Coller depuis Excel » et la suppression d'une ligne restent disponibles (E07-REQ-18).
 - Une US ajoutée ou collée arrive non cochée.
 - Une US ajoutée dans la cible augmente le reste à faire ; le bandeau affiche l'écart de cible (E07-REQ-30). Une US ajoutée hors de la cible ne change pas la comparaison.
+- Une US hors de la cible peut être marquée réalisée (un Should fait en avance, une US de feedback ou une US non prévue). Elle ne change pas le reste à faire de la cible ; ses points comptent dans la vélocité du sprint, qui est la capacité totale (décision du PO du 2026-12-15).
 - La suppression d'une US cochée est acceptée sans message particulier : ses points sortent du réalisé et de la cible, et l'écart de cible le montre (« −1 US »).
 - L'annonce ne change pas : elle garde le backlog du jour de l'annonce (E07-REQ-03).
 
@@ -99,6 +100,7 @@ En tête de la colonne de prévision, au-dessus des cartes de méthode : une car
 
    La ligne « Aujourd'hui » est en gras Violine. Une échéance passée remplace ses chances par « échéance passée depuis {n} sprints », en `{colors.erreur-texte}`.
 3. **Écart de cible** (E07-REQ-30), seulement si la cible a changé : une ligne sur fond `{colors.rose}`, « Cible : 120 → 128 points, +1 US depuis l'annonce ».
+4. **Travail hors cible** (E07-REQ-37), seulement si des US hors de la cible sont réalisées : une ligne discrète, « 13 points faits hors cible depuis l'annonce : capacité qui n'a pas servi la cible. » Le PO peut en tenir compte en montant le run à la main ; E09 le comptera dans le run observé.
 
 Monte Carlo seul (E07-OQ-3). Le bandeau n'a pas de graphique.
 
@@ -156,7 +158,7 @@ Pendant l'affinage, la page 1 du [contrat du PDF](../../epic-export-reimport/ux-
 1. **Réponse** : la phrase de l'écran, datée : « **Annonce du {date} tenue** : sprint {P85} au P85, comme annoncé », ou « **{d} sprint(s) de retard** sur l'annonce du {date} : sprint {x} au P85 au lieu du sprint {y} », ou « d'avance ». Puis « · chances de tenir le sprint {e} : {a} % à l'annonce → **{b} %** aujourd'hui ». Sous-ligne : « {n} sprints passés depuis l'annonce · {cible} : {r} points restants sur {total}, {k} US réalisées · Monte Carlo, 10 000 tirages ».
 2. **Tableau de comparaison** à gauche, à la place des deux cartes de méthode : colonnes « Annonce · {date} » et « Aujourd'hui » ; lignes P85, P50 (« sprint 8 (3 + 5) »), chances, cible. Dessous, le graphique Monte Carlo d'aujourd'hui.
 3. **Hypothèses** à droite, comme à l'écran, plus une ligne « Gauss d'aujourd'hui : sprint {P85} au P85, {c} % (sans run, feedback ni équipe) » : Gauss reste dans le PDF, hors de la comparaison (INV-2).
-4. **Écart de cible** et **échéance passée** : mêmes textes qu'à l'écran.
+4. **Écart de cible**, **travail hors cible** et **échéance passée** : mêmes textes qu'à l'écran.
 5. **Annonce jamais exportée** : la colonne dit « Annonce · gardée le {date} ».
 
 Tout tient sur la page 1 (E07-REQ-19, 21).

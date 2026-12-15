@@ -19,7 +19,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 - [Context](#context) — objectif, décisions du PO, OKR visé, invariants, hors périmètre
 - [Journeys and flows](#journeys-and-flows) — rapprocher les hypothèses du réel, un seul sprint, lecture en revue
 - [Rules, edge cases and failure modes](#rules-edge-cases-and-failure-modes) — run invalide, sprint sans livraison, bornes, réannonce
-- [Requirements](#requirements) — E09-REQ-01 à E09-REQ-22
+- [Requirements](#requirements) — E09-REQ-01 à E09-REQ-23
 - [Instrumentation](#instrumentation) — comment OKR-2 se lit
 - [Seams](#seams) — E07, E03, E05, Winston, Sally
 - [Changes to the parent](#changes-to-the-parent) — PRD d'initiative, ticket, contrat UX E07
@@ -87,6 +87,7 @@ Saisie
 Observé
 - **E09-REQ-07 — Affichage :** WHILE au moins un sprint observé existe, l'écran doit afficher le run et le feedback observés à côté des hypothèses.
 - **E09-REQ-08 — Run observé :** L'outil doit diviser la somme des parts de run par la somme des vélocités des sprints qui ont une part de run.
+- **E09-REQ-23 — Hors cible compté en run :** L'outil doit ajouter aux parts de run les points des US hors cible réalisées depuis l'annonce.
 - **E09-REQ-09 — Feedback observé :** L'outil doit calculer le nombre moyen d'US de feedback et leurs points moyens par sprint review depuis l'annonce.
 - **E09-REQ-10 — Comparaison :** L'écran doit afficher, à côté de chaque observé, la valeur de l'hypothèse et le nombre de sprints observés.
 - **E09-REQ-22 — Après une réannonce :** WHEN le PO réannonce, l'outil doit garder dans l'observé tous les sprints qui ont une part de run.
@@ -113,6 +114,7 @@ Mesure
 |---|---|---|
 | Part de run plus grande que la vélocité du sprint | Refuse la saisie et dit pourquoi ; rien n'est ajouté | E09-REQ-04 |
 | Part de run vide, négative ou non numérique | Vide : sprint sans part de run, hors du run observé. Négative ou texte : refusée, raison affichée | E09-REQ-03, E09-REQ-04 |
+| US hors cible réalisée depuis l'annonce | Ses points s'ajoutent au run observé : capacité qui n'a pas servi la cible (décision du PO du 2026-12-15) | E09-REQ-23 |
 | Part de run à 0 | Acceptée : sprint sans run, compté dans le run observé | E09-REQ-03 |
 | Sprint fini sans livraison | Hors du run observé (sa capacité n'est pas dans l'historique) ; sa revue compte pour le feedback | E09-REQ-08, E09-REQ-09 |
 | US de feedback ajoutée avant le premier sprint fini depuis l'annonce | Case « vient du feedback » indisponible : aucune revue n'a encore eu lieu | E09-REQ-05 |
@@ -162,7 +164,7 @@ Appliqués au [PRD d'initiative](../../../prd-prevision-de-livraison/prd-previsi
 
 | Élément | Story |
 |---|---|
-| E09-REQ-01 à E09-REQ-11, E09-REQ-17, E09-REQ-18, E09-REQ-20, E09-REQ-22 | S1 |
+| E09-REQ-01 à E09-REQ-11, E09-REQ-17, E09-REQ-18, E09-REQ-20, E09-REQ-22, E09-REQ-23 | S1 |
 | E09-REQ-12 à E09-REQ-16, E09-REQ-19, E09-REQ-21 (OKR-2) | S2 |
 | INV-2, INV-7, INV-8, INV-9, INV-10, INV-11 | S1 |
 | INV-4, INV-5, INV-6 | S2 |
