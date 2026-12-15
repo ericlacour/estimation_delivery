@@ -54,8 +54,8 @@ describe('fichier JSON de la Prévision', () => {
       ...createEmptyForecast(),
       technique: 'note',
       userStories: [
-        { title: 'A', points: '3?', priority: '5', done: false },
-        { title: '', points: '', priority: '', done: false },
+        { title: 'A', points: '3?', priority: '5', done: false, actualPoints: null },
+        { title: '', points: '', priority: '', done: false, actualPoints: null },
       ],
       target: { kind: 'notesUpTo', noteMax: 37 },
       velocityHistory: '20 ; abc ; 25',

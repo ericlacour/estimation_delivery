@@ -190,9 +190,10 @@ describe('buildForecastReport', () => {
           points: String(points),
           priority: 'M',
           done: false,
+          actualPoints: null,
         })),
-        { title: 'Revue', points: '0', priority: 'M', done: false },
-        { title: 'Should', points: '13', priority: 'S', done: false },
+        { title: 'Revue', points: '0', priority: 'M', done: false, actualPoints: null },
+        { title: 'Should', points: '13', priority: 'S', done: false, actualPoints: null },
       ],
       target: { kind: 'must' },
       velocityHistory: '10 ; 12 ; 15 ; 16 ; 15 ; 18 ; 17 ; 12 ; 15 ; 13 ; 15 ; 12',
@@ -217,6 +218,22 @@ describe('buildForecastReport', () => {
     expect(report.monteCarlo.chances).toBe(`87${NBSP}%`);
     expect(report.answer.chances).toBe(`87${NBSP}%`);
     expect(must.monteCarloChances).toBe(report.monteCarlo.chances);
+  });
+
+  it('donne le total au réel et l’estimé d’une cible réestimée ; les points réels dans le tableau', () => {
+    const example = createExampleForecast();
+    const forecast: Forecast = {
+      ...example,
+      userStories: example.userStories.map((story, index) =>
+        index === 0 ? { ...story, actualPoints: '13' } : story,
+      ),
+    };
+    const report = buildForecastReport(inputFor(forecast));
+    expect(report.storiesTitle).toBe(
+      'US de la cible Must + Should — 12 US, 133 points au réel (128 estimés)',
+    );
+    expect(report.answerDetail).toContain('12 US, 133 points au réel (128 estimés)');
+    expect(report.stories[0].points).toBe('13');
   });
 
   it('ne garde que les US de la cible, dans l’ordre du backlog (E05-REQ-25)', () => {
@@ -245,7 +262,9 @@ describe('buildForecastReport', () => {
   it('dit « plus de 200 sprints » au plafond (E05-REQ-19, INV-1)', () => {
     const forecast: Forecast = {
       ...createExampleForecast(),
-      userStories: [{ title: 'Refonte', points: '1000', priority: 'M', done: false }],
+      userStories: [
+        { title: 'Refonte', points: '1000', priority: 'M', done: false, actualPoints: null },
+      ],
       target: { kind: 'must' },
       velocityHistory: '1 ; 1 ; 2',
     };

@@ -24,9 +24,9 @@ describe('pasteToRawUserStories', () => {
   it('ignore sans message une ligne d’en-tête', () => {
     const stories = pasteToRawUserStories('Titre;Points;Priorité\nA;3;M\nB;5;S\nC;8;C');
     expect(stories).toEqual([
-      { title: 'A', points: '3', priority: 'M', done: false },
-      { title: 'B', points: '5', priority: 'S', done: false },
-      { title: 'C', points: '8', priority: 'C', done: false },
+      { title: 'A', points: '3', priority: 'M', done: false, actualPoints: null },
+      { title: 'B', points: '5', priority: 'S', done: false, actualPoints: null },
+      { title: 'C', points: '8', priority: 'C', done: false, actualPoints: null },
     ]);
   });
 
@@ -36,7 +36,7 @@ describe('pasteToRawUserStories', () => {
 
   it('complète les cases absentes par du vide', () => {
     expect(pasteToRawUserStories('Login;3')).toEqual([
-      { title: 'Login', points: '3', priority: '', done: false },
+      { title: 'Login', points: '3', priority: '', done: false, actualPoints: null },
     ]);
   });
 

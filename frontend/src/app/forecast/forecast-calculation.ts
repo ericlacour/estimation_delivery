@@ -79,6 +79,11 @@ export interface TargetSummary extends TargetProgress {
   /** Points restants de la cible : ses points moins ceux des US réalisées (E07-REQ-05). */
   readonly remainingPoints: number;
   /**
+   * Points estimés de la cible, réalisées comprises : ses points avant réestimation. Différents de
+   * `points` dès qu'une US de la cible a des points réels (décision du PO du 2026-12-15).
+   */
+  readonly estimatedPoints: number;
+  /**
    * Toutes les US à points de la cible sont réalisées : rien ne reste à livrer, donc aucune
    * prévision (E07-REQ-06).
    */
@@ -435,6 +440,7 @@ export function summarizeTarget(
   return {
     ...progress,
     remainingPoints: points - progress.donePoints,
+    estimatedPoints: inTarget.reduce((sum, story) => sum + story.estimatedPoints, 0),
     delivered: progress.donePoints > 0 && points - progress.donePoints <= 0,
     backlogPoints,
     backlogStoryCount: stories.length,

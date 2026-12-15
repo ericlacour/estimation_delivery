@@ -213,7 +213,7 @@ test('E03-REQ-22 : le JSON exporté puis réimporté redonne les mêmes réglage
   const download = await downloadPromise;
   const text = readFileSync(await download.path(), 'utf8');
   expect(JSON.parse(text)).toMatchObject({
-    schemaVersion: 6,
+    schemaVersion: 7,
     runStartPercent: 10,
     runEndPercent: 30,
     feedbackPerReview: 1,
@@ -235,7 +235,7 @@ test('E03-REQ-22 : le JSON exporté puis réimporté redonne les mêmes réglage
   expect(await shownFigures(page)).toEqual(figures);
 });
 
-test('E03-REQ-23, INV-10 : un brouillon v2 revient en v6, run et feedback à zéro, mêmes chiffres', async ({
+test('E03-REQ-23, INV-10 : un brouillon v2 revient en v7, run et feedback à zéro, mêmes chiffres', async ({
   page,
 }) => {
   await loadExample(page);
@@ -249,6 +249,7 @@ test('E03-REQ-23, INV-10 : un brouillon v2 revient en v6, run et feedback à zé
   delete v2.announcement;
   for (const story of v2.userStories) {
     delete story.done;
+    delete story.actualPoints;
   }
   v2.schemaVersion = 2;
   await page.evaluate(
@@ -266,7 +267,7 @@ test('E03-REQ-23, INV-10 : un brouillon v2 revient en v6, run et feedback à zé
   await expect
     .poll(async () => JSON.parse((await readDraft(page))!))
     .toMatchObject({
-      schemaVersion: 6,
+      schemaVersion: 7,
       runStartPercent: 0,
       runEndPercent: 0,
       feedbackPerReview: 0,

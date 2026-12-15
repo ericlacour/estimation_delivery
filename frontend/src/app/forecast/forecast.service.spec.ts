@@ -216,7 +216,7 @@ describe('ForecastStore et ForecastService', () => {
       });
     });
 
-    it('convertit un brouillon v1 en v6 au démarrage, mêmes saisies et même graine (INV-10)', () => {
+    it('convertit un brouillon v1 en v7 au démarrage, mêmes saisies et même graine (INV-10)', () => {
       const v1 = legacyDraft(createExampleForecast(), 1, [
         'exportedAt',
         'trials',
@@ -230,10 +230,10 @@ describe('ForecastStore et ForecastService', () => {
       expect(reloaded.service.draftNotice()).toBeNull();
       expect(reloaded.service.forecast()).toEqual(createExampleForecast());
       TestBed.tick();
-      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(6);
+      expect(JSON.parse(storage.getItem(DRAFT_KEY)!).schemaVersion).toBe(7);
     });
 
-    it('convertit un brouillon v2 en v6, run et feedback à zéro : mêmes chiffres (E03-REQ-23, INV-10)', () => {
+    it('convertit un brouillon v2 en v7, run et feedback à zéro : mêmes chiffres (E03-REQ-23, INV-10)', () => {
       store.loadExample();
       const expected = { result: service.result(), comparison: service.comparison() };
       const v2 = legacyDraft(createExampleForecast(), 2, [
@@ -255,7 +255,7 @@ describe('ForecastStore et ForecastService', () => {
       });
       TestBed.tick();
       expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toMatchObject({
-        schemaVersion: 6,
+        schemaVersion: 7,
         runStartPercent: 0,
         runEndPercent: 0,
         feedbackPerReview: 0,
@@ -293,7 +293,7 @@ describe('ForecastStore et ForecastService', () => {
       const reloaded = reload();
       expect(reloaded.service.draftNotice()).toBeNull();
       expect(reloaded.service.forecast()).toEqual(imported.ok && imported.forecast);
-      expect(reloaded.service.forecast().schemaVersion).toBe(6);
+      expect(reloaded.service.forecast().schemaVersion).toBe(7);
       expect(reloaded.service.result()).toEqual(result);
     });
 
@@ -305,15 +305,15 @@ describe('ForecastStore et ForecastService', () => {
       storage.setItem(DRAFT_KEY, text);
       const reloaded = reload();
       expect(reloaded.service.forecast()).toMatchObject({
-        schemaVersion: 6,
+        schemaVersion: 7,
         technique: 'moscow',
         target: { kind: 'must' },
       });
       expect(reloaded.service.draftNotice()).toContain('Cette prévision était en MVP');
       TestBed.tick();
-      // Le brouillon est réécrit en v6 : le message ne revient pas au rechargement suivant.
+      // Le brouillon est réécrit en v7 : le message ne revient pas au rechargement suivant.
       expect(JSON.parse(storage.getItem(DRAFT_KEY)!)).toMatchObject({
-        schemaVersion: 6,
+        schemaVersion: 7,
         technique: 'moscow',
       });
       expect(reloaded.service.draftNotice()).toContain('Cette prévision était en MVP');
@@ -401,11 +401,15 @@ describe('ForecastStore et ForecastService', () => {
       const original: Forecast = {
         ...createEmptyForecast(),
         ...V1_MOSCOW,
-        schemaVersion: 6,
+        schemaVersion: 7,
         exportedAt: '2026-12-10',
         technique: 'moscow',
         target: { kind: 'mustShould' },
-        userStories: V1_MOSCOW.userStories.map((story) => ({ ...story, done: false })),
+        userStories: V1_MOSCOW.userStories.map((story) => ({
+          ...story,
+          done: false,
+          actualPoints: null,
+        })),
       };
       store.load(original);
       const expected = { result: service.result(), comparison: service.comparison() };
@@ -639,6 +643,7 @@ describe('ForecastStore et ForecastService', () => {
         points: '',
         priority: '',
         done: false,
+        actualPoints: null,
       });
       expect(service.backlog().errors).toEqual([]);
       expect(service.ignoredInputs().userStories).toBe(0);
@@ -904,9 +909,9 @@ describe('ForecastStore et ForecastService', () => {
         ...createEmptyForecast(),
         technique: 'note',
         userStories: [
-          { title: 'A', points: '3', priority: '5', done: false },
-          { title: 'B', points: '5', priority: '30', done: false },
-          { title: 'C', points: '8', priority: '80', done: false },
+          { title: 'A', points: '3', priority: '5', done: false, actualPoints: null },
+          { title: 'B', points: '5', priority: '30', done: false, actualPoints: null },
+          { title: 'C', points: '8', priority: '80', done: false, actualPoints: null },
         ],
         velocityHistory: EXAMPLE_HISTORY,
         target: { kind: 'notesUpTo', noteMax },
@@ -1560,7 +1565,11 @@ describe('affinage en cours de projet (E07, story 7.1)', () => {
   const ANNOUNCED: Forecast = {
     ...REFINED,
     exportedAt: '2026-12-10',
-    userStories: REFINED.userStories.map((story) => ({ ...story, done: false })),
+    userStories: REFINED.userStories.map((story) => ({
+      ...story,
+      done: false,
+      actualPoints: null,
+    })),
     announcement: null,
   };
 
@@ -1699,7 +1708,7 @@ describe('affinage en cours de projet (E07, story 7.1)', () => {
       expect(reloaded.service.announcementResult()).toEqual(results.announcement);
     });
 
-    it('fait l’aller-retour JSON en v6 : annonce entière, marques et chiffres des deux prévisions (E07-REQ-14, 15, 22)', () => {
+    it('fait l’aller-retour JSON en v7 : annonce entière, marques et chiffres des deux prévisions (E07-REQ-14, 15, 22)', () => {
       store.load(ANNOUNCED);
       store.setStoryDone(0, true);
       store.setStoryDone(2, true);
@@ -1711,7 +1720,7 @@ describe('affinage en cours de projet (E07, story 7.1)', () => {
       };
       const text = JSON.stringify({ ...service.forecast(), exportedAt: '2026-12-15' });
       const file = JSON.parse(text);
-      expect(file.schemaVersion).toBe(6);
+      expect(file.schemaVersion).toBe(7);
       expect(file.userStories.map((story: { done: boolean }) => story.done).slice(0, 3)).toEqual([
         true,
         false,
@@ -1719,7 +1728,7 @@ describe('affinage en cours de projet (E07, story 7.1)', () => {
       ]);
       // Paramètres de l'annonce dans le JSON, même égaux aux valeurs par défaut (E07-REQ-22).
       expect(file.announcement).toMatchObject({
-        schemaVersion: 6,
+        schemaVersion: 7,
         seed: ANNOUNCED.seed,
         trials: TRIAL_COUNT,
         runStartPercent: ANNOUNCED.runStartPercent,
@@ -1817,6 +1826,58 @@ describe('affinage en cours de projet (E07, story 7.1)', () => {
       store.setStoryDone(99, true);
       store.setStoryDone(0, false);
       expect(service.forecast()).toEqual(ANNOUNCED);
+    });
+  });
+
+  describe('réestimer une US dans « Suivi » (points réels, décision du PO du 2026-12-15)', () => {
+    it('garde l’annonce avant la première réestimation, puis calcule sur les points réels', () => {
+      store.load(ANNOUNCED);
+      const before = service.result()!.targetPoints;
+      store.setActualPoints(2, '21');
+      const forecast = service.forecast();
+      expect(forecast.userStories[2].actualPoints).toBe('21');
+      expect(forecast.announcement).not.toBeNull();
+      expect(forecast.announcement!.userStories[2].actualPoints).toBeNull();
+      expect(service.targetSummary()).toMatchObject({
+        points: 128,
+        estimatedPoints: 120,
+        remainingPoints: 128,
+      });
+      expect(before).toBe(120);
+      expect(service.result()!.targetPoints).toBe(128);
+      // L'annonce garde ses chiffres : elle n'a aucun point réel.
+      expect(service.announcementResult()!.targetPoints).toBe(120);
+    });
+
+    it('efface les points réels vidés ou égaux aux points estimés : l’US revaut son estimation', () => {
+      store.load(ANNOUNCED);
+      store.setActualPoints(2, '21');
+      store.setActualPoints(2, '  ');
+      expect(service.forecast().userStories[2].actualPoints).toBeNull();
+      store.setActualPoints(2, '21');
+      store.setActualPoints(2, ' 13 ');
+      expect(service.forecast().userStories[2].actualPoints).toBeNull();
+      expect(service.targetSummary().points).toBe(120);
+    });
+
+    it('fait suivre aux points réels non modifiés les points estimés changés ; pas aux réels saisis', () => {
+      store.load(ANNOUNCED);
+      store.updateUserStory(2, 'points', '20');
+      expect(service.targetSummary()).toMatchObject({ points: 127, estimatedPoints: 127 });
+      store.setActualPoints(3, '10');
+      store.updateUserStory(3, 'points', '3');
+      expect(service.targetSummary()).toMatchObject({ points: 129, estimatedPoints: 122 });
+    });
+
+    it('ignore une US aux points réels illisibles, avec sa raison (INV-11)', () => {
+      store.load(ANNOUNCED);
+      store.setActualPoints(2, 'treize');
+      expect(service.backlog().invalidNumbers.has(3)).toBe(true);
+      expect(service.backlog().errors).toContainEqual({
+        line: 3,
+        field: 'actualPoints',
+        reason: "points réels : « treize » n'est pas un nombre de points",
+      });
     });
   });
 
@@ -1946,7 +2007,11 @@ describe('sprints finis et prévision depuis l’annonce (E07, story 7.2)', () =
       ...parsed.forecast,
       exportedAt: '2026-11-14',
       deadline: 9,
-      userStories: parsed.forecast.userStories.map((story) => ({ ...story, done: false })),
+      userStories: parsed.forecast.userStories.map((story) => ({
+        ...story,
+        done: false,
+        actualPoints: null,
+      })),
       announcement: null,
     };
   })();

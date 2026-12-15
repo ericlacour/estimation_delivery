@@ -27,6 +27,10 @@ interface BacklogRow {
   readonly number: number;
   readonly title: string;
   readonly points: string;
+  /** Points réels montrés dans « Suivi » : ceux saisis, sinon les points estimés. */
+  readonly actualPoints: string;
+  /** Points réels saisis : l'US est réestimée. */
+  readonly actualSet: boolean;
   /** Priorité telle que saisie. */
   readonly priority: string;
   /** Valeur choisie dans la liste de priorités (MoSCoW, Prio Jira). */
@@ -122,6 +126,8 @@ export class BacklogCard {
         number,
         title: raw.title,
         points: raw.points,
+        actualPoints: raw.actualPoints ?? raw.points,
+        actualSet: raw.actualPoints !== null,
         priority: raw.priority,
         priorityChoice: choice,
         priorityChoices: parsed
@@ -234,6 +240,18 @@ export class BacklogCard {
   /** Case quittée après modification (Tab, Entrée, clic ailleurs) : la prévision suit. */
   protected onCellChange(index: number, field: UserStoryField, value: string): void {
     this.store.updateUserStory(index, field, value);
+  }
+
+  /**
+   * Réestime l'US : le champ montre ensuite ce que le store a gardé (les points estimés si le champ
+   * est vidé ou leur est égal), même quand la Prévision ne change pas.
+   */
+  protected onActualChange(index: number, input: HTMLInputElement): void {
+    this.store.setActualPoints(index, input.value);
+    const story = this.service.forecast().userStories[index];
+    if (story) {
+      input.value = story.actualPoints ?? story.points;
+    }
   }
 
   protected addUserStory(): void {

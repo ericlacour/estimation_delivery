@@ -254,7 +254,7 @@ test('E04-REQ-11, 12 : sans testeur, la capacité s’effondre et le bloc dit qu
   await expect(message).toHaveCount(0);
 });
 
-test('E04-REQ-22, INV-8 : l’équipe changée exportée en JSON v6, puis réimportée après « Effacer… », redonne la même équipe et les mêmes chiffres', async ({
+test('E04-REQ-22, INV-8 : l’équipe changée exportée en JSON v7, puis réimportée après « Effacer… », redonne la même équipe et les mêmes chiffres', async ({
   page,
 }) => {
   await loadExample(page);
@@ -270,7 +270,7 @@ test('E04-REQ-22, INV-8 : l’équipe changée exportée en JSON v6, puis réimp
   await page.getByRole('menuitem', { name: 'JSON — prévision rejouable' }).click();
   const text = readFileSync(await (await downloadPromise).path(), 'utf8');
   const file = JSON.parse(text);
-  expect(file.schemaVersion).toBe(6);
+  expect(file.schemaVersion).toBe(7);
   expect(file.team).toEqual({
     developersBefore: 4,
     testersBefore: 1,
@@ -292,7 +292,7 @@ test('E04-REQ-22, INV-8 : l’équipe changée exportée en JSON v6, puis réimp
   expect(await shownFigures(page)).toEqual(figures);
 });
 
-test('E04-REQ-23, INV-10 : un brouillon v4 revient en v6 avec l’équipe par défaut et les chiffres de son import', async ({
+test('E04-REQ-23, INV-10 : un brouillon v4 revient en v7 avec l’équipe par défaut et les chiffres de son import', async ({
   page,
 }) => {
   const text = readFileSync(join(EXAMPLES_DIR, 'valide-v4-jira.json'), 'utf8');
@@ -308,7 +308,7 @@ test('E04-REQ-23, INV-10 : un brouillon v4 revient en v6 avec l’équipe par d�
   await expect
     .poll(async () => JSON.parse((await readDraft(page))!))
     .toMatchObject({
-      schemaVersion: 6,
+      schemaVersion: 7,
       team: {
         developersBefore: 4,
         testersBefore: 1,

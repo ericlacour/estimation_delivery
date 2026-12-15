@@ -56,6 +56,11 @@ export function validateBacklog(
     if (typeof points === 'string') {
       storyErrors.push({ line: number, field: 'points', reason: points });
     }
+    // Points réels saisis dans « Suivi » : lus comme les points ; `null`, l'US vaut ses points.
+    const actual = raw.actualPoints === null ? points : parsePoints(raw.actualPoints.trim());
+    if (raw.actualPoints !== null && typeof actual === 'string') {
+      storyErrors.push({ line: number, field: 'actualPoints', reason: `points réels : ${actual}` });
+    }
     const priority = parsePriority(priorityText, technique);
     if (priority === null) {
       storyErrors.push({
@@ -64,13 +69,25 @@ export function validateBacklog(
         reason: `priorité « ${priorityText} » non reconnue`,
       });
     }
-    if (storyErrors.length > 0 || typeof points === 'string' || priority === null) {
+    if (
+      storyErrors.length > 0 ||
+      typeof points === 'string' ||
+      typeof actual === 'string' ||
+      priority === null
+    ) {
       errors.push(...storyErrors);
       invalidNumbers.add(number);
       return;
     }
     // La marque « réalisée » suit l'US validée (E07-REQ-04) ; elle ne change pas sa validité.
-    userStories.push({ number, title, points, priority, done: raw.done });
+    userStories.push({
+      number,
+      title,
+      points: actual,
+      estimatedPoints: points,
+      priority,
+      done: raw.done,
+    });
   });
 
   return { userStories, errors, invalidNumbers };

@@ -172,7 +172,7 @@ describe('forecast-calculation', () => {
 
   it('garde une cible sans US sans simulation ni loi de Gauss', () => {
     const stories = validateBacklog(
-      [{ title: 'A', points: '3', priority: 'S', done: false }],
+      [{ title: 'A', points: '3', priority: 'S', done: false, actualPoints: null }],
       'moscow',
     ).userStories;
     const velocities = [10, 10, 10];
@@ -315,9 +315,9 @@ describe('forecast-calculation', () => {
     it('dit la cible livrée quand toutes ses US à points sont cochées (E07-REQ-06)', () => {
       const stories = validateBacklog(
         [
-          { title: 'A', points: '5', priority: 'M', done: true },
-          { title: 'B', points: '3', priority: 'M', done: true },
-          { title: 'C', points: '8', priority: 'S', done: false },
+          { title: 'A', points: '5', priority: 'M', done: true, actualPoints: null },
+          { title: 'B', points: '3', priority: 'M', done: true, actualPoints: null },
+          { title: 'C', points: '8', priority: 'S', done: false, actualPoints: null },
         ],
         'moscow',
       ).userStories;

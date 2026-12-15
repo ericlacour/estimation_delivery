@@ -132,7 +132,7 @@ test('E05-REQ-01, 02 : l’export enregistre un fichier daté, valide, avec la d
   expect(download.suggestedFilename()).toBe(`prevision-${today()}.json`);
   const file = JSON.parse(await readDownload(download));
   expect(validate(file), JSON.stringify(validate.errors)).toBe(true);
-  expect(file.schemaVersion).toBe(6);
+  expect(file.schemaVersion).toBe(7);
   expect(file.exportedAt).toBe(today());
   expect(file.trials).toBe(10000);
   expect(file.seed).toBe(20261208);
@@ -289,7 +289,7 @@ test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé ave
   }
 });
 
-test('E05-REQ-10, INV-10 : un fichier v1 est converti en v6 et accepté', async ({ page }) => {
+test('E05-REQ-10, INV-10 : un fichier v1 est converti en v7 et accepté', async ({ page }) => {
   await importFile(headerImport(page), exampleFile('valide-moscow.json'));
   await expect(backlogRows(page)).toHaveCount(4);
   await expect(page.getByTestId('import-refusal')).toHaveCount(0);
@@ -298,7 +298,7 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v6 et accepté', async 
   await expect(page.getByTestId('deadline-value')).toHaveText('6 sprints');
   const draft = JSON.parse((await readDraft(page))!);
   expect(draft).toMatchObject({
-    schemaVersion: 6,
+    schemaVersion: 7,
     trials: 10000,
     exportedAt: null,
     seed: 20261208,
@@ -312,7 +312,7 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v6 et accepté', async 
   expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
 });
 
-test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v6, équipe par défaut, et revient à l’identique', async ({
+test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v7, équipe par défaut, et revient à l’identique', async ({
   page,
 }) => {
   await importFile(headerImport(page), exampleFile('valide-v4-jira.json'));
@@ -336,9 +336,13 @@ test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v
   const original = JSON.parse(readFileSync(join(EXAMPLES_DIR, 'valide-v4-jira.json'), 'utf8'));
   expect(file).toEqual({
     ...original,
-    schemaVersion: 6,
+    schemaVersion: 7,
     exportedAt: today(),
-    userStories: original.userStories.map((story: object) => ({ ...story, done: false })),
+    userStories: original.userStories.map((story: object) => ({
+      ...story,
+      done: false,
+      actualPoints: null,
+    })),
     team: {
       developersBefore: 4,
       testersBefore: 1,
@@ -386,7 +390,7 @@ test('E08-REQ-09 à 11, INV-10 : un fichier v3 en MVP s’ouvre en MoSCoW, « Le
   await expect(page.getByTestId('p50')).toHaveText('1 sprint');
   await expect(page.getByTestId('p85')).toHaveText('2');
   const draft = JSON.parse((await readDraft(page))!);
-  expect(draft).toMatchObject({ schemaVersion: 6, technique: 'moscow', target: { kind: 'must' } });
+  expect(draft).toMatchObject({ schemaVersion: 7, technique: 'moscow', target: { kind: 'must' } });
   expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
 
   // La première saisie efface le message.

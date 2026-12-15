@@ -147,6 +147,21 @@ const REFINED_FIGURES = {
   today: { p50: 8, p85: 10, monteCarlo: 0.644, gaussP50: 5, gaussP85: 6, gauss: 1, points: 99 },
 };
 
+/**
+ * `valide-v7-reestimee.json` : la Prévision de `valide-v6-affinee.json`, US 3 et 9 réestimées
+ * (13 → 21 et 13 → 20 points) ; chiffres d'aujourd'hui sur les 114 points réels restants, notés
+ * dans `contract/adr-format-v7-points-reels.md`.
+ */
+const REESTIMATED_TODAY = {
+  p50: 9,
+  p85: 11,
+  monteCarlo: 0.3973,
+  gaussP50: 6,
+  gaussP85: 6,
+  gauss: 0.9999999999774929,
+  points: 114,
+};
+
 /** Chiffres d'un Résultat, comme ceux relevés. */
 function resultFigures(result: ForecastResult): Figures['result'] {
   return {
@@ -234,14 +249,21 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
 
   it('ouvre chaque exemple v1 à v5 sans annonce, sans US cochée ni sprint sans livraison (E07-REQ-16)', () => {
     const legacy = readdirSync(EXAMPLES_DIR).filter(
-      (name) => name.startsWith('valide-') && !name.startsWith('valide-v6'),
+      (name) =>
+        name.startsWith('valide-') &&
+        !name.startsWith('valide-v6') &&
+        !name.startsWith('valide-v7'),
     );
     expect(legacy.length).toBeGreaterThanOrEqual(10);
     for (const name of legacy) {
       const parsed = parseForecastText(readFileSync(join(EXAMPLES_DIR, name), 'utf8'));
       expect(parsed.ok, name).toBe(true);
       if (parsed.ok) {
-        expect(parsed.forecast.schemaVersion, name).toBe(6);
+        expect(parsed.forecast.schemaVersion, name).toBe(7);
+        expect(
+          parsed.forecast.userStories.some((story) => story.actualPoints !== null),
+          name,
+        ).toBe(false);
         expect(parsed.forecast.announcement, name).toBeNull();
         expect(parsed.forecast.sprintsWithoutDelivery, name).toBe(0);
         expect(
@@ -269,6 +291,29 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
       donePoints: 21,
       doneStoryCount: 2,
       remainingPoints: 99,
+    });
+  });
+
+  it('donne les chiffres de valide-v7-reestimee.json : l’annonce comme en v6, aujourd’hui sur les points réels', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: DRAFT_STORAGE, useValue: null }] });
+    const store = TestBed.inject(ForecastStore);
+    const service = TestBed.inject(ForecastService);
+    const parsed = parseForecastText(
+      readFileSync(join(EXAMPLES_DIR, 'valide-v7-reestimee.json'), 'utf8'),
+    );
+    expect(parsed.ok).toBe(true);
+    store.load((parsed as { forecast: Forecast }).forecast);
+    // L'annonce n'a aucun point réel : mêmes chiffres que celle de valide-v6-affinee.json.
+    expect(resultFigures(service.announcementResult()!)).toEqual(REFINED_FIGURES.announcement);
+    expect(resultFigures(service.result()!)).toEqual(REESTIMATED_TODAY);
+    // US 3 réestimée de 13 à 21 points, US 9 de 13 à 20 : 15 points de plus dans la cible.
+    expect(service.targetSummary()).toMatchObject({
+      points: 135,
+      estimatedPoints: 120,
+      donePoints: 21,
+      doneStoryCount: 2,
+      remainingPoints: 114,
     });
   });
 });

@@ -6,7 +6,7 @@ import { backlogRows, openTracking, pasteMore, readDraft, shownFigures, textOf }
 
 /**
  * Story 7.1 (E07) : le PO coche les US réalisées ; la Prévision d'avant la première marque est
- * gardée entière comme annonce ; la prévision porte sur le reste à faire, run recalé ; le JSON v6
+ * gardée entière comme annonce ; la prévision porte sur le reste à faire, run recalé ; le JSON v7
  * fait l'aller-retour ; un JSON v5 s'ouvre converti, sans annonce ni US cochée.
  */
 
@@ -106,7 +106,7 @@ test('E07-REQ-04 : cocher l’US 5 la barre et l’estompe, à sa place ; la lig
     'en gras, les US de la cible livrée · barrées, les US réalisées',
   );
   await expect(page.getByTestId('done-hint')).toHaveText(
-    'Cochez une US quand elle est finie. Une US livrée en partie ne se coche pas : elle compte quand elle est finie.',
+    'Cochez une US quand elle est finie. Une US livrée en partie ne se coche pas : elle compte quand elle est finie. « Réel » réestime une US ; vide, elle revaut ses points estimés.',
   );
 
   await page.getByRole('button', { name: 'Prio Jira' }).click();
@@ -212,7 +212,7 @@ test('E07-REQ-06 : toutes les US de la cible cochées, « Cible livrée », sans
   await expect.poll(() => targetSummary(page)).toContain('5 points restants');
 });
 
-test('E07-REQ-14, 15, 24 : la Prévision affinée part en JSON v6 avec l’annonce entière, et revient à l’identique', async ({
+test('E07-REQ-14, 15, 24 : la Prévision affinée part en JSON v7 avec l’annonce entière, et revient à l’identique', async ({
   page,
 }) => {
   await openAnnounced(page);
@@ -223,7 +223,10 @@ test('E07-REQ-14, 15, 24 : la Prévision affinée part en JSON v6 avec l’annon
   const exported = await exportJson(page);
   const file = JSON.parse(exported);
   expect(validate(file), JSON.stringify(validate.errors)).toBe(true);
-  expect(file.schemaVersion).toBe(6);
+  expect(file.schemaVersion).toBe(7);
+  expect(
+    file.userStories.every((story: { actualPoints: unknown }) => story.actualPoints === null),
+  ).toBe(true);
   expect(file.userStories.map((story: { done: boolean }) => story.done)).toEqual([
     true,
     true,
@@ -233,7 +236,7 @@ test('E07-REQ-14, 15, 24 : la Prévision affinée part en JSON v6 avec l’annon
   expect(file.sprintsWithoutDelivery).toBe(0);
   // L'annonce : la Prévision d'avant la première marque, avec sa date d'export à elle.
   expect(file.announcement).toMatchObject({
-    schemaVersion: 6,
+    schemaVersion: 7,
     exportedAt: '2026-12-10',
     trials: 10000,
     seed: 20261215,
@@ -310,7 +313,7 @@ test('E07-REQ-16 : un JSON v5 s’ouvre sans annonce ni US cochée, sans message
   await expect(page.locator('.card-subtitle').first()).not.toContainText('barrées');
   await expect
     .poll(async () => JSON.parse((await readDraft(page))!))
-    .toMatchObject({ schemaVersion: 6, sprintsWithoutDelivery: 0, announcement: null });
+    .toMatchObject({ schemaVersion: 7, sprintsWithoutDelivery: 0, announcement: null });
 });
 
 test('E07-REQ-16 : un JSON v2 s’ouvre lui aussi sans annonce ni US cochée, sans message, avec ses chiffres', async ({
@@ -332,7 +335,7 @@ test('E07-REQ-16 : un JSON v2 s’ouvre lui aussi sans annonce ni US cochée, sa
   await expect(page.getByTestId('p50')).toHaveText('1 sprint');
   await expect
     .poll(async () => JSON.parse((await readDraft(page))!))
-    .toMatchObject({ schemaVersion: 6, sprintsWithoutDelivery: 0, announcement: null });
+    .toMatchObject({ schemaVersion: 7, sprintsWithoutDelivery: 0, announcement: null });
 });
 
 test('E07-REQ-38 : l’aide donne la part de feedback sur les US non cochées, comme le calcul', async ({

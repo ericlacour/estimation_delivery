@@ -47,7 +47,7 @@ export interface ImportRefusal {
 }
 
 /** Case modifiable d'une US ; la marque « réalisée » se change par `setStoryDone`. */
-export type UserStoryField = Exclude<keyof RawUserStory, 'done'>;
+export type UserStoryField = Exclude<keyof RawUserStory, 'done' | 'actualPoints'>;
 
 /**
  * Seul code qui modifie la Prévision (AD-11) : mutations nommées, mémoire des N, brouillon local
@@ -198,7 +198,7 @@ export class ForecastStore {
     this.update({
       userStories: [
         ...this.state().userStories,
-        { title: '', points: '', priority: '', done: false },
+        { title: '', points: '', priority: '', done: false, actualPoints: null },
       ],
     });
   }
@@ -218,6 +218,32 @@ export class ForecastStore {
     this.update({
       announcement: this.keptAnnouncement(),
       userStories: current.userStories.map((item, i) => (i === index ? { ...item, done } : item)),
+    });
+  }
+
+  /**
+   * Réestime l'US `index` dans l'onglet « Suivi » : ses points réels, tels que saisis (INV-11). Un
+   * champ vide, ou égal aux points estimés, les efface : l'US revaut ses points estimés et les suit
+   * de nouveau (décision du PO du 2026-12-15). Comme une marque, une réestimation affine la
+   * Prévision : sans annonce, la Prévision d'avant est d'abord gardée comme annonce (E07-REQ-01,
+   * AD-14).
+   */
+  setActualPoints(index: number, value: string): void {
+    const current = this.state();
+    const story = current.userStories[index];
+    if (!story) {
+      return;
+    }
+    const text = value.trim();
+    const actualPoints = text === '' || text === story.points.trim() ? null : value;
+    if (story.actualPoints === actualPoints) {
+      return;
+    }
+    this.update({
+      announcement: this.keptAnnouncement(),
+      userStories: current.userStories.map((item, i) =>
+        i === index ? { ...item, actualPoints } : item,
+      ),
     });
   }
 

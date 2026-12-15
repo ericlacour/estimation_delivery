@@ -64,6 +64,17 @@ export class TargetCard {
     };
   });
 
+  /**
+   * Cible réestimée dans « Suivi » : ses points réels et ses points estimés, réalisées comprises
+   * (décision du PO du 2026-12-15) ; `null` tant qu'aucune US de la cible n'a de points réels.
+   */
+  protected readonly reestimate = computed(() => {
+    const { points, estimatedPoints } = this.service.targetSummary();
+    return points === estimatedPoints
+      ? null
+      : `Réestimée : ${formatPoints(points)} au réel, ${formatNumber(estimatedPoints)} estimés`;
+  });
+
   /** N refusé, montré tel que saisi avec sa raison ; effacé quand la cible ou la technique change. */
   protected readonly noteMaxError = linkedSignal<unknown, string | null>({
     source: () => this.service.forecast().target,
