@@ -64,6 +64,15 @@ okrs = ["OKR-2", "OKR-3"]
 after = [{ epic = 5, needs = "le réimport JSON" }]
 
 [[epic]]
+id = 9
+slug = "epic-run-et-feedback-observes"
+title = "Run et feedback observés"
+description = "Pendant l'affinage, le PO indique la part de run de chaque sprint fini et marque les US nées du feedback ; l'outil compare l'observé aux hypothèses, et le PO reprend ou non les valeurs observées."
+covers = ["E09", "CAP-4"]
+okrs = ["OKR-2"]
+after = [{ epic = 7, needs = "l'annonce, le bloc « Sprints depuis l'annonce » et le format v6" }]
+
+[[epic]]
 id = 6
 slug = "epic-import-backlog"
 title = "Importer le backlog (CSV et export Jira)"
