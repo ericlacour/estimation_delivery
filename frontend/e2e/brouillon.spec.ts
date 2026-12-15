@@ -261,9 +261,9 @@ test('E01-REQ-25 : un enregistrement impossible est signalé', async ({ page }) 
   await expect(page.getByTestId('p85')).toHaveText('6');
 });
 
-test('E01-REQ-26 : « Nouvelle prévision », « Annuler » puis « Effacer »', async ({ page }) => {
+test('E01-REQ-26 : « Effacer… », « Annuler » puis « Effacer »', async ({ page }) => {
   await loadExample(page);
-  const newButton = page.getByRole('button', { name: 'Nouvelle prévision' });
+  const newButton = page.getByRole('button', { name: 'Effacer…' });
   const dialog = page.getByTestId('confirm-dialog');
 
   await newButton.click();
@@ -292,9 +292,9 @@ test('E01-REQ-26 : « Nouvelle prévision », « Annuler » puis « Effacer »',
   await expect(page.locator('#backlog-paste')).toBeVisible();
 });
 
-/** Efface la prévision en cours par « Nouvelle prévision » puis « Effacer ». */
+/** Efface la prévision en cours par « Effacer… » puis « Effacer ». */
 async function erase(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
+  await page.getByRole('button', { name: 'Effacer…' }).click();
   await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await expect(page.locator('#backlog-paste')).toBeVisible();
 }

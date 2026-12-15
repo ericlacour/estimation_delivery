@@ -13,9 +13,18 @@
 }
 <main class="layout">
   <div class="inputs-column">
-    <app-backlog-card />
-    <app-target-card />
-    <app-velocity-card />
+    <app-screen-tabs />
+    <div
+      id="screen-panel"
+      class="inputs-column"
+      role="tabpanel"
+      [attr.aria-labelledby]="'screen-tab-' + tab()"
+      data-testid="screen-panel"
+    >
+      <app-backlog-card />
+      <app-target-card />
+      <app-velocity-card />
+    </div>
   </div>
   <div class="forecast-column">
     <app-forecast-panel />

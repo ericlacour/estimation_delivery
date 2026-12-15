@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Locator, Page, expect, test } from '@playwright/test';
-import { comparisonRows, exportButton, openSettings, textOf } from './helpers';
+import { comparisonRows, exportButton, openSettings, openTracking, textOf } from './helpers';
 
 /**
  * Story 7.2 (E07) : le PO ajoute les sprints finis ou un sprint fini sans livraison ; l'outil
@@ -49,6 +49,7 @@ async function importText(page: Page, text: string): Promise<void> {
     buffer: Buffer.from(text, 'utf8'),
   });
   await expect(page.getByTestId('p85')).not.toBeEmpty();
+  await openTracking(page);
 }
 
 function velocityField(page: Page): Locator {

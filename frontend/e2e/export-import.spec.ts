@@ -159,8 +159,8 @@ test('E05-REQ-06, 07 : le fichier exporté, réimporté, redonne les saisies et 
   });
   const exported = await readDownload(await exportJson(page));
 
-  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
-  await page.getByRole('button', { name: 'Effacer' }).click();
+  await page.getByRole('button', { name: 'Effacer…' }).click();
+  await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await expect(page.getByTestId('empty-state')).toBeVisible();
 
   await importFile(headerImport(page), textFile(`prevision-${today()}.json`, exported));
@@ -351,8 +351,8 @@ test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v
     announcement: null,
   });
 
-  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
-  await page.getByRole('button', { name: 'Effacer', exact: true }).click();
+  await page.getByRole('button', { name: 'Effacer…' }).click();
+  await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await importFile(headerImport(page), textFile('prevision.json', JSON.stringify(file)));
   await expect(backlogRows(page)).toHaveCount(6);
   await expect(page.getByTestId('draft-notice')).toHaveCount(0);

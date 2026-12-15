@@ -46,9 +46,9 @@ async function addDeveloper(page: Page): Promise<void> {
   await typeTeam(page, 'developersAfter', '5');
 }
 
-/** Efface la prévision en cours par « Nouvelle prévision » puis « Effacer ». */
+/** Efface la prévision en cours par « Effacer… » puis « Effacer ». */
 async function erase(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
+  await page.getByRole('button', { name: 'Effacer…' }).click();
   await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await expect(page.locator('#backlog-paste')).toBeVisible();
 }
@@ -185,7 +185,7 @@ test('E04-REQ-02 : une saisie hors bornes est montrée en rouge avec sa raison, 
   await expect(teamError(page, 'developersAfter')).toHaveCount(0);
   await expect(teamInput(page, 'developersAfter')).toHaveValue('5');
 
-  // « Nouvelle prévision » oublie les saisies refusées.
+  // « Effacer… » oublie les saisies refusées.
   await erase(page);
   for (const field of FIELDS) {
     await expect(teamError(page, field), field).toHaveCount(0);
@@ -254,7 +254,7 @@ test('E04-REQ-11, 12 : sans testeur, la capacité s’effondre et le bloc dit qu
   await expect(message).toHaveCount(0);
 });
 
-test('E04-REQ-22, INV-8 : l’équipe changée exportée en JSON v6, puis réimportée après « Nouvelle prévision », redonne la même équipe et les mêmes chiffres', async ({
+test('E04-REQ-22, INV-8 : l’équipe changée exportée en JSON v6, puis réimportée après « Effacer… », redonne la même équipe et les mêmes chiffres', async ({
   page,
 }) => {
   await loadExample(page);

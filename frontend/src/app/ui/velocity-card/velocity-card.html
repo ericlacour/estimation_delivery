@@ -63,8 +63,8 @@
     <p class="hint" data-testid="velocity-stats">{{ statsText() }}</p>
   </div>
 
-  <!-- Sprints depuis l'annonce (E07-REQ-07, 09, 26, 35) : visible dès qu'un historique existe,
-       même sans annonce : ajouter un sprint fini la garde. -->
+  <!-- Sprints depuis l'annonce (E07-REQ-07, 09, 26, 35) : dans l'onglet « Suivi » seulement,
+       dès qu'un historique existe, même sans annonce : ajouter un sprint fini la garde. -->
   @if (showSinceAnnouncement()) {
     <section
       class="since-announcement"

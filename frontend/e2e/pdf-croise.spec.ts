@@ -64,9 +64,9 @@ async function exportJson(page: Page): Promise<ChosenFile & { download: Download
   };
 }
 
-/** « Nouvelle prévision » puis « Effacer » : écran vide. */
+/** « Effacer… » puis « Effacer » : écran vide. */
 async function erase(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Nouvelle prévision' }).click();
+  await page.getByRole('button', { name: 'Effacer…' }).click();
   await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Effacer' }).click();
   await expect(page.getByTestId('empty-state')).toBeVisible();
 }

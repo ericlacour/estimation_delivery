@@ -204,3 +204,9 @@ export async function openSettings(page: Page): Promise<void> {
     }
   }
 }
+
+/** Ouvre l'onglet « Suivi » : seul à proposer la case « réalisée » et les sprints finis. */
+export async function openTracking(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: 'Suivi' }).click();
+  await expect(page.getByRole('tab', { name: 'Suivi' })).toHaveAttribute('aria-selected', 'true');
+}
