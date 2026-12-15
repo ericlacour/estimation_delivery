@@ -3,7 +3,12 @@
  * comparaison, futurs de l'aide. Ni Angular ni DOM (règle de lint du fichier) : testable sans
  * TestBed. `ForecastService` décide quand rappeler ces fonctions.
  */
-import { ParsedVelocityHistory, ValidatedBacklog } from '../backlog-import';
+import {
+  ParsedVelocityHistory,
+  ValidatedBacklog,
+  parseVelocityHistory,
+  validateBacklog,
+} from '../backlog-import';
 import {
   MonteCarloOutput,
   MonteCarloTeam,
@@ -18,6 +23,7 @@ import {
 import {
   DeliveryTarget,
   FEEDBACK_SIZES,
+  ForecastBody,
   ForecastHazards,
   ForecastResult,
   ILLUSTRATIVE_FUTURES,
@@ -47,17 +53,35 @@ import {
   poissonThreshold,
 } from '../model';
 
-/** Une cible proposée, avec ses points. */
-export interface TargetOption {
-  readonly target: DeliveryTarget;
+/**
+ * Avancement d'une cible (E07-REQ-05) : ses points et ses US valides, dont celles marquées
+ * réalisées. Une US réalisée hors de la cible n'y compte pas (décision du PO du 2026-12-15).
+ */
+export interface TargetProgress {
+  /** Points de toutes les US de la cible, réalisées comprises. */
   readonly points: number;
   readonly storyCount: number;
+  /** Points des US de la cible marquées réalisées. */
+  readonly donePoints: number;
+  readonly doneStoryCount: number;
+}
+
+/** Une cible proposée, avec ses points et son avancement. */
+export interface TargetOption extends TargetProgress {
+  readonly target: DeliveryTarget;
+  /** Points restants : ceux des US de la cible non réalisées. */
+  readonly remainingPoints: number;
 }
 
 /** Résumé de la cible affichée. */
-export interface TargetSummary {
-  readonly points: number;
-  readonly storyCount: number;
+export interface TargetSummary extends TargetProgress {
+  /** Points restants de la cible : ses points moins ceux des US réalisées (E07-REQ-05). */
+  readonly remainingPoints: number;
+  /**
+   * Toutes les US à points de la cible sont réalisées : rien ne reste à livrer, donc aucune
+   * prévision (E07-REQ-06).
+   */
+  readonly delivered: boolean;
   readonly backlogPoints: number;
   readonly backlogStoryCount: number;
   /** Part des points du backlog, de 0 à 1. */
@@ -66,11 +90,8 @@ export interface TargetSummary {
   readonly storyNumbers: ReadonlySet<number>;
 }
 
-/** Une ligne de la comparaison des cibles. */
-export interface TargetComparisonRow {
-  readonly target: DeliveryTarget;
-  readonly points: number;
-  readonly storyCount: number;
+/** Une ligne de la comparaison des cibles, avec son avancement et ses points restants. */
+export interface TargetComparisonRow extends TargetOption {
   /** Cible affichée. */
   readonly active: boolean;
   /**
@@ -206,13 +227,19 @@ function monteCarloTeamFor(team: TeamComposition | null): MonteCarloTeam | null 
 }
 
 /**
- * Une simulation à faire : les points de la cible et la part des US valides dans la cible, qui
- * classe les US de feedback (E03-REQ-09). La part vaut 0 sans feedback : elle ne change alors
- * rien, et deux cibles de mêmes points partagent leur simulation, comme avant l'epic E03.
+ * Une simulation à faire : les points restants de la cible, la part des US valides non réalisées
+ * dans la cible, qui classe les US de feedback (E03-REQ-09, E07-REQ-38), et le run de départ,
+ * recalé sur l'avancement (AD-16). La part vaut 0 sans feedback : elle ne change alors rien, et
+ * deux cibles de mêmes points partagent leur simulation, comme avant l'epic E03.
  */
 export interface SimulationTarget {
   readonly points: number;
   readonly feedbackShare: number;
+  /**
+   * Run de départ passé au moteur, en fraction de la vélocité : celui du PO sans US réalisée,
+   * sinon le run atteint à l'avancement des points réalisés (AD-16).
+   */
+  readonly runStart: number;
 }
 
 /** Entrées des simulations : leur clé de mémoïsation, sans l'échéance (E02-REQ-18). */
@@ -230,24 +257,63 @@ export interface SimulationInputs {
 export type SimulationOutputs = ReadonlyMap<string, MonteCarloOutput>;
 
 /**
- * Simulation d'une cible : ses points, et sa part de feedback, en nombre d'US valides comme
- * l'ébauche (E03-REQ-09) ; part ignorée (0) quand le feedback est nul.
+ * Avancement d'une cible, de 0 à 1 : la part de ses points réalisés (AD-16, E07-REQ-27).
  */
-export function simulationTargetFor(
-  target: { readonly points: number; readonly storyCount: number },
-  backlogStoryCount: number,
-  hazards: Hazards,
-): SimulationTarget {
-  const feedbackShare =
-    hazards.feedbackPerReview > 0 && backlogStoryCount > 0
-      ? target.storyCount / backlogStoryCount
-      : 0;
-  return { points: target.points, feedbackShare };
+export function progressOf(target: {
+  readonly points: number;
+  readonly donePoints?: number;
+}): number {
+  const donePoints = target.donePoints ?? 0;
+  return target.points > 0 && donePoints > 0 ? donePoints / target.points : 0;
 }
 
-/** Clé d'une simulation : points et part de feedback. */
+/**
+ * Run de départ passé au moteur, en fraction (AD-16) : `début + (fin − début) × avancement`. Sans
+ * avancement, exactement le run au départ d'E03 : mêmes tirages, mêmes chiffres (INV-10).
+ */
+export function runStartFor(hazards: Hazards, progress: number): number {
+  const start = hazards.runStartPercent / 100;
+  if (progress <= 0) {
+    return start;
+  }
+  const end = hazards.runEndPercent / 100;
+  return start + (end - start) * progress;
+}
+
+/**
+ * Simulation d'une cible, sur son reste à faire (E07-REQ-10) : ses points non réalisés, sa part de
+ * feedback, en nombre d'US valides non réalisées comme l'ébauche (E03-REQ-09, E07-REQ-38), et son
+ * run de départ recalé (AD-16). `openStoryCount` : US valides non réalisées du backlog. Part
+ * ignorée (0) quand le feedback est nul. Sans US réalisée, la simulation d'E03.
+ */
+export function simulationTargetFor(
+  target: {
+    readonly points: number;
+    readonly storyCount: number;
+    readonly donePoints?: number;
+    readonly doneStoryCount?: number;
+  },
+  openStoryCount: number,
+  hazards: Hazards,
+): SimulationTarget {
+  const openTargetStories = target.storyCount - (target.doneStoryCount ?? 0);
+  const feedbackShare =
+    hazards.feedbackPerReview > 0 && openStoryCount > 0 ? openTargetStories / openStoryCount : 0;
+  return {
+    points: target.points - (target.donePoints ?? 0),
+    feedbackShare,
+    runStart: runStartFor(hazards, progressOf(target)),
+  };
+}
+
+/** Clé d'une simulation : points, part de feedback et run de départ. */
 export function simulationKey(target: SimulationTarget): string {
-  return `${target.points}|${target.feedbackShare}`;
+  return `${target.points}|${target.feedbackShare}|${target.runStart}`;
+}
+
+/** US valides non réalisées du backlog : celles qui règlent la part de feedback (E07-REQ-38). */
+export function openStoryCountOf(stories: readonly UserStory[]): number {
+  return stories.reduce((count, story) => count + (story.done ? 0 : 1), 0);
 }
 
 /** Cibles de la technique proposées à l'écran ; la cible Note hors cible affichée prend `noteMax`. */
@@ -270,11 +336,13 @@ export function summarizeTarget(
   stories: readonly UserStory[],
 ): TargetSummary {
   const inTarget = stories.filter((story) => isInTarget(story, target));
-  const points = sumPoints(inTarget);
+  const progress = progressFor(inTarget);
+  const points = progress.points;
   const backlogPoints = sumPoints(stories);
   return {
-    points,
-    storyCount: inTarget.length,
+    ...progress,
+    remainingPoints: points - progress.donePoints,
+    delivered: progress.donePoints > 0 && points - progress.donePoints <= 0,
     backlogPoints,
     backlogStoryCount: stories.length,
     pointsShare: backlogPoints > 0 ? points / backlogPoints : 0,
@@ -337,7 +405,7 @@ export function simulationInputsFor(
     hazards: hazardsOf(hazards),
     team,
     targets: [...distinct.values()].sort(
-      (a, b) => a.points - b.points || a.feedbackShare - b.feedbackShare,
+      (a, b) => a.points - b.points || a.feedbackShare - b.feedbackShare || a.runStart - b.runStart,
     ),
   };
 }
@@ -372,13 +440,7 @@ export function simulateTargets({
   if (velocities.length < MIN_VELOCITY_SPRINTS) {
     return outputs;
   }
-  const run = {
-    start: hazards.runStartPercent / 100,
-    end: hazards.runEndPercent / 100,
-    variationMin: RUN_VARIATION_MIN,
-    variationMax: RUN_VARIATION_MAX,
-    cap: RUN_CAP,
-  };
+  const end = hazards.runEndPercent / 100;
   const threshold = poissonThreshold(hazards.feedbackPerReview);
   const monteCarloTeam = monteCarloTeamFor(team);
   for (const target of targets) {
@@ -390,7 +452,14 @@ export function simulateTargets({
         trials: TRIAL_COUNT,
         maxSprints: MAX_SPRINTS,
         seed,
-        run,
+        // Run recalé par l'appelant (AD-16) : le moteur interpole du départ à la fin sur le reste.
+        run: {
+          start: target.runStart,
+          end,
+          variationMin: RUN_VARIATION_MIN,
+          variationMax: RUN_VARIATION_MAX,
+          cap: RUN_CAP,
+        },
         feedback: {
           mean: hazards.feedbackPerReview,
           poissonThreshold: threshold,
@@ -441,24 +510,30 @@ export function buildResult(input: {
 }
 
 /**
- * Comparaison des cibles, lue sur les simulations déjà tirées : chaque ligne avec le run, le
- * feedback et sa propre part de feedback (E03-REQ-12).
+ * Comparaison des cibles, lue sur les simulations déjà tirées : chaque ligne sur son reste à faire,
+ * avec le run recalé sur son avancement, le feedback et sa propre part de feedback (E03-REQ-12,
+ * E07-REQ-10). `openStoryCount` : US valides non réalisées du backlog.
  */
 export function buildComparison(input: {
   readonly targets: readonly TargetOption[];
   readonly current: DeliveryTarget;
   readonly deadline: number;
   readonly velocities: readonly number[];
-  readonly backlogStoryCount: number;
+  readonly openStoryCount: number;
   readonly hazards: Hazards;
   readonly outputs: SimulationOutputs;
 }): TargetComparisonRow[] {
-  const { targets, current, deadline, velocities, backlogStoryCount, hazards, outputs } = input;
+  const { targets, current, deadline, velocities, openStoryCount, hazards, outputs } = input;
   return targets.map((row) => {
-    const output = outputs.get(simulationKey(simulationTargetFor(row, backlogStoryCount, hazards)));
+    const output = outputs.get(simulationKey(simulationTargetFor(row, openStoryCount, hazards)));
     // Mêmes entrées que la carte Gauss : la ligne affichée a les mêmes chances qu'elle.
     const gauss = output
-      ? computeGauss({ velocities, targetPoints: row.points, deadline, maxSprints: MAX_SPRINTS })
+      ? computeGauss({
+          velocities,
+          targetPoints: row.remainingPoints,
+          deadline,
+          maxSprints: MAX_SPRINTS,
+        })
       : null;
     return {
       ...row,
@@ -525,10 +600,16 @@ export interface HazardVariantInputs {
    * les autres le retirent ; « ensemble » reste la simulation de la prévision.
    */
   readonly team: TeamComposition | null;
-  /** Cible affichée : ses points et sa part de feedback, calculée pour chaque variante. */
+  /**
+   * Cible affichée : ses points, ses US et son avancement ; sa part de feedback et son run recalé
+   * sont calculés pour chaque variante.
+   */
   readonly points: number;
   readonly storyCount: number;
-  readonly backlogStoryCount: number;
+  readonly donePoints: number;
+  readonly doneStoryCount: number;
+  /** US valides non réalisées du backlog (E07-REQ-38). */
+  readonly openStoryCount: number;
 }
 
 /** Simulations des variantes, par clé de variante (`hazardVariantKey`). */
@@ -597,8 +678,13 @@ export function hazardVariantInputsFor(
   velocities: readonly number[],
   seed: number,
   hazards: Hazards,
-  target: { readonly points: number; readonly storyCount: number },
-  backlogStoryCount: number,
+  target: {
+    readonly points: number;
+    readonly storyCount: number;
+    readonly donePoints?: number;
+    readonly doneStoryCount?: number;
+  },
+  openStoryCount: number,
   team: TeamComposition | null = null,
 ): HazardVariantInputs {
   return {
@@ -608,7 +694,9 @@ export function hazardVariantInputsFor(
     team,
     points: target.points,
     storyCount: target.storyCount,
-    backlogStoryCount,
+    donePoints: target.donePoints ?? 0,
+    doneStoryCount: target.doneStoryCount ?? 0,
+    openStoryCount,
   };
 }
 
@@ -620,7 +708,9 @@ export function sameHazardVariantInputs(a: HazardVariantInputs, b: HazardVariant
     sameTeamChange(a.team, b.team) &&
     a.points === b.points &&
     a.storyCount === b.storyCount &&
-    a.backlogStoryCount === b.backlogStoryCount &&
+    a.donePoints === b.donePoints &&
+    a.doneStoryCount === b.doneStoryCount &&
+    a.openStoryCount === b.openStoryCount &&
     sameNumbers(a.velocities, b.velocities)
   );
 }
@@ -632,11 +722,11 @@ export function sameHazardVariantInputs(a: HazardVariantInputs, b: HazardVariant
  */
 export function simulateHazardVariants(inputs: HazardVariantInputs): HazardVariantOutputs {
   const outputs = new Map<string, MonteCarloOutput>();
-  if (inputs.points <= 0) {
+  if (inputs.points - inputs.donePoints <= 0) {
     return outputs;
   }
   for (const variant of hazardVariantsOf(inputs.hazards, inputs.team !== null)) {
-    const target = simulationTargetFor(inputs, inputs.backlogStoryCount, variant.hazards);
+    const target = simulationTargetFor(inputs, inputs.openStoryCount, variant.hazards);
     const output = simulateTargets({
       velocities: inputs.velocities,
       seed: inputs.seed,
@@ -734,8 +824,56 @@ export function illustrativeFuturesFor(
 }
 
 function withPoints(target: DeliveryTarget, stories: readonly UserStory[]): TargetOption {
-  const inTarget = stories.filter((story) => isInTarget(story, target));
-  return { target, points: sumPoints(inTarget), storyCount: inTarget.length };
+  const progress = progressFor(stories.filter((story) => isInTarget(story, target)));
+  return { target, ...progress, remainingPoints: progress.points - progress.donePoints };
+}
+
+/** Points et US d'une cible, dont ceux des US réalisées. */
+function progressFor(inTarget: readonly UserStory[]): TargetProgress {
+  const done = inTarget.filter((story) => story.done);
+  return {
+    points: sumPoints(inTarget),
+    storyCount: inTarget.length,
+    donePoints: sumPoints(done),
+    doneStoryCount: done.length,
+  };
+}
+
+/**
+ * Résultat de la cible affichée d'une Prévision, rejoué à partir de ses seules saisies, de sa graine
+ * et de ses paramètres (E07-REQ-02, INV-7) : validation du backlog, historique, cible et une
+ * simulation, sur son reste à faire. Sert au Résultat de l'annonce ; pour une Prévision, il égale
+ * celui de `ForecastService`. `null` tant qu'une saisie manque ou si la cible est livrée.
+ */
+export function forecastResultOf(forecast: ForecastBody): ForecastResult | null {
+  const backlog = validateBacklog(forecast.userStories, forecast.technique);
+  const velocity = parseVelocityHistory(forecast.velocityHistory);
+  const summary = summarizeTarget(forecast.target, backlog.userStories);
+  const missing = missingInputsFor(backlog, summary, velocity);
+  if (missing.backlog || missing.target || missing.velocity || summary.delivered) {
+    return null;
+  }
+  const hazards = hazardsOf(forecast);
+  const target = simulationTargetFor(summary, openStoryCountOf(backlog.userStories), hazards);
+  const output = simulateTargets(
+    simulationInputsFor(
+      velocity.velocities,
+      forecast.seed,
+      hazards,
+      [target],
+      teamChangeOf(forecast.team),
+    ),
+  ).get(simulationKey(target));
+  if (!output) {
+    return null;
+  }
+  return buildResult({
+    output,
+    velocities: velocity.velocities,
+    targetPoints: summary.remainingPoints,
+    deadline: forecast.deadline,
+    seed: forecast.seed,
+  });
 }
 
 function sumPoints(stories: readonly { points: number }[]): number {

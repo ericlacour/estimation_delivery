@@ -6,7 +6,13 @@ import {
   validateBacklog,
 } from '../backlog-import';
 import { VelocityStats, computeVelocityStats } from '../engine';
-import { Forecast, ForecastResult, TeamComposition } from '../model';
+import {
+  Announcement,
+  Forecast,
+  ForecastResult,
+  TeamComposition,
+  forecastOfAnnouncement,
+} from '../model';
 import {
   HazardContributions,
   HazardVariantInputs,
@@ -24,11 +30,13 @@ import {
   buildHazardContributions,
   buildResult,
   comparisonTargetsWithPoints,
+  forecastResultOf,
   ignoredInputsFor,
   illustrativeFuturesFor,
   missingInputsFor,
   hazardVariantInputsFor,
   hazardsOf,
+  openStoryCountOf,
   sameHazardVariantInputs,
   sameSimulationInputs,
   sameTeamChange,
@@ -101,6 +109,11 @@ export class ForecastService {
     summarizeTarget(this.forecast().target, this.backlog().userStories),
   );
 
+  /** US valides non réalisées : celles qui règlent la part de feedback (E07-REQ-38). */
+  private readonly openStoryCount: Signal<number> = computed(() =>
+    openStoryCountOf(this.backlog().userStories),
+  );
+
   readonly missingInputs: Signal<MissingInputs> = computed(() =>
     missingInputsFor(this.backlog(), this.targetSummary(), this.velocity()),
   );
@@ -150,13 +163,13 @@ export class ForecastService {
   private readonly simulationInputs: Signal<SimulationInputs> = computed(
     () => {
       const hazards = this.hazards();
-      const backlogStoryCount = this.backlog().userStories.length;
+      const openStoryCount = this.openStoryCount();
       return simulationInputsFor(
         this.velocity().velocities,
         this.forecast().seed,
         hazards,
         [...this.comparisonTargets(), this.targetSummary()].map((target) =>
-          simulationTargetFor(target, backlogStoryCount, hazards),
+          simulationTargetFor(target, openStoryCount, hazards),
         ),
         this.teamChange(),
       );
@@ -184,7 +197,7 @@ export class ForecastService {
         this.forecast().seed,
         this.hazards(),
         this.targetSummary(),
-        this.backlog().userStories.length,
+        this.openStoryCount(),
         this.teamChange(),
       ),
     { equal: sameHazardVariantInputs },
@@ -208,9 +221,7 @@ export class ForecastService {
     }
     const hazards = this.hazards();
     const main = this.simulations().get(
-      simulationKey(
-        simulationTargetFor(this.targetSummary(), this.backlog().userStories.length, hazards),
-      ),
+      simulationKey(simulationTargetFor(this.targetSummary(), this.openStoryCount(), hazards)),
     );
     return main
       ? buildHazardContributions(hazards, this.hazardVariants(), main, this.teamChange() !== null)
@@ -225,8 +236,13 @@ export class ForecastService {
 
   /** Comparaison des cibles de la technique, ou `null` tant qu'une saisie manque. */
   readonly comparison: Signal<readonly TargetComparisonRow[] | null> = computed(() => {
+    // Cible affichée livrée : la comparaison reste, les autres cibles gardent leur prévision
+    // (E07-REQ-06) ; la ligne livrée n'a pas de chiffres.
     if (this.result() === null) {
-      return null;
+      const missing = this.missingInputs();
+      if (!this.targetSummary().delivered || missing.backlog || missing.velocity) {
+        return null;
+      }
     }
     const { target, deadline } = this.forecast();
     return buildComparison({
@@ -234,25 +250,26 @@ export class ForecastService {
       current: target,
       deadline,
       velocities: this.velocity().velocities,
-      backlogStoryCount: this.backlog().userStories.length,
+      openStoryCount: this.openStoryCount(),
       hazards: this.hazards(),
       outputs: this.simulations(),
     });
   });
 
-  /** Résultat calculé, ou `null` tant qu'une saisie manque. */
+  /**
+   * Résultat calculé sur le reste à faire de la cible (E07-REQ-10), ou `null` tant qu'une saisie
+   * manque, ou quand la cible est livrée (E07-REQ-06).
+   */
   readonly result: Signal<ForecastResult | null> = computed(() => {
     const missing = this.missingInputs();
-    if (missing.backlog || missing.target || missing.velocity) {
+    const summary = this.targetSummary();
+    if (missing.backlog || missing.target || missing.velocity || summary.delivered) {
       return null;
     }
     const { seed, deadline } = this.forecast();
-    const summary = this.targetSummary();
-    const targetPoints = summary.points;
+    const targetPoints = summary.remainingPoints;
     const output = this.simulations().get(
-      simulationKey(
-        simulationTargetFor(summary, this.backlog().userStories.length, this.hazards()),
-      ),
+      simulationKey(simulationTargetFor(summary, this.openStoryCount(), this.hazards())),
     );
     if (!output) {
       return null;
@@ -264,5 +281,21 @@ export class ForecastService {
       deadline,
       seed,
     });
+  });
+
+  /**
+   * Annonce de la Prévision (AD-13), `null` avant l'affinage. Même objet d'une mutation à l'autre
+   * (E07-REQ-03) : son Résultat n'est pas recalculé tant qu'elle ne change pas.
+   */
+  readonly announcement: Signal<Announcement | null> = computed(() => this.forecast().announcement);
+
+  /**
+   * Résultat de l'annonce, rejoué à partir de ses seules saisies, de sa graine et de ses paramètres
+   * (E07-REQ-02, INV-7) ; `null` sans annonce. Pas encore affiché : la comparaison vient avec la
+   * story 7.3.
+   */
+  readonly announcementResult: Signal<ForecastResult | null> = computed(() => {
+    const announcement = this.announcement();
+    return announcement === null ? null : forecastResultOf(forecastOfAnnouncement(announcement));
   });
 }

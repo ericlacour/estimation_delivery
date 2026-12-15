@@ -1092,6 +1092,33 @@ app-histogram-chart {
   max-width: 420px;
 }
 
+/* Cible livrée (E07-REQ-06) : à la place des cartes de méthode et du graphique. */
+.delivered-state {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--texte-teinte);
+  border: 1px solid var(--ble);
+  border-left: 5px solid var(--sable);
+  border-radius: var(--rounded-lg);
+  background: var(--creme);
+}
+
+.delivered-state h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--violine);
+}
+
+.delivered-state p {
+  max-width: 420px;
+  margin: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1202,6 +1229,52 @@ app-histogram-chart {
 
 .backlog-table-editable tr.out-of-target .cell-input {
   color: var(--texte-discret);
+}
+
+/* US réalisée (E07-REQ-04) : barrée, estompée, à sa place ; filet sable au lieu de Cavalier. */
+.backlog-table .row-done {
+  width: 28px;
+  text-align: center;
+}
+
+.done-checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--cavalier);
+  cursor: pointer;
+}
+
+.backlog-table tr.done td {
+  font-weight: 400;
+}
+
+.backlog-table-editable tr.done .cell-input {
+  color: var(--texte-estompe);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.backlog-table tr.done .row-number {
+  color: var(--texte-estompe);
+}
+
+/* Le filet de la cible reste au bord gauche de la ligne, sur la case « réalisée » ; il passe en
+   sable quand l'US de la cible est réalisée (contrat UX E07). */
+.backlog-table-editable tr.in-target .row-number {
+  box-shadow: none;
+}
+
+.backlog-table-editable tr.in-target .row-done {
+  box-shadow: inset 3px 0 0 var(--cavalier);
+}
+
+.backlog-table-editable tr.in-target.done .row-done {
+  box-shadow: inset 3px 0 0 var(--sable);
+}
+
+.backlog-done-hint {
+  margin: 6px 0 0;
 }
 
 .backlog-table-editable .row-actions {

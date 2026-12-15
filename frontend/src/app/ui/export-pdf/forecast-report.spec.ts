@@ -81,7 +81,7 @@ function inputFor(
       current: forecast.target,
       deadline: forecast.deadline,
       velocities: velocity.velocities,
-      backlogStoryCount,
+      openStoryCount: backlogStoryCount,
       hazards,
       outputs,
     }),
@@ -189,9 +189,10 @@ describe('buildForecastReport', () => {
           title: `Must ${index + 1}`,
           points: String(points),
           priority: 'M',
+          done: false,
         })),
-        { title: 'Revue', points: '0', priority: 'M' },
-        { title: 'Should', points: '13', priority: 'S' },
+        { title: 'Revue', points: '0', priority: 'M', done: false },
+        { title: 'Should', points: '13', priority: 'S', done: false },
       ],
       target: { kind: 'must' },
       velocityHistory: '10 ; 12 ; 15 ; 16 ; 15 ; 18 ; 17 ; 12 ; 15 ; 13 ; 15 ; 12',
@@ -244,7 +245,7 @@ describe('buildForecastReport', () => {
   it('dit « plus de 200 sprints » au plafond (E05-REQ-19, INV-1)', () => {
     const forecast: Forecast = {
       ...createExampleForecast(),
-      userStories: [{ title: 'Refonte', points: '1000', priority: 'M' }],
+      userStories: [{ title: 'Refonte', points: '1000', priority: 'M', done: false }],
       target: { kind: 'must' },
       velocityHistory: '1 ; 1 ; 2',
     };

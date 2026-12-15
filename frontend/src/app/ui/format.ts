@@ -11,6 +11,7 @@ import {
   FeedbackAverages,
   MAX_SPRINTS,
   formatNumber,
+  formatPercent,
   formatSprintCount,
   formatSprintNumber,
   formatSprints,
@@ -91,6 +92,11 @@ export function runTag(hazards: {
   readonly runEndPercent: number;
 }): string {
   return `Run ${formatRunPercent(hazards.runStartPercent)} → ${formatRunPercent(hazards.runEndPercent)}`;
+}
+
+/** Run recalé sur l'avancement de la cible (E07-REQ-27) : « recalé à 28 % d'avancement ». */
+export function runProgressTag(progress: number): string {
+  return `recalé à ${formatPercent(progress)} d'avancement`;
 }
 
 /** Pastille du feedback, courte : « Feedback 1,5 US par sprint ». */

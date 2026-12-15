@@ -12,7 +12,7 @@ import { ForecastStore, UserStoryField } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { parsePriority, pasteToRawUserStories } from '../../backlog-import';
 import { JIRA_PRIORITY_NAMES, PrioritizationTechnique, Priority, TECHNIQUES } from '../../model';
-import { formatPoints } from '../format';
+import { formatPoints, pluralize } from '../format';
 import {
   PRIORITY_CHOICES,
   PRIORITY_FORMATS,
@@ -33,6 +33,8 @@ interface BacklogRow {
   /** Choix de la liste, dont la valeur saisie non reconnue, gardée avec « ? » (INV-11). */
   readonly priorityChoices: readonly PriorityChoice[];
   readonly inTarget: boolean;
+  /** US cochée « réalisée » (E07-REQ-04) : barrée, estompée, à sa place. */
+  readonly done: boolean;
   readonly invalidFields: ReadonlySet<string>;
 }
 
@@ -127,6 +129,7 @@ export class BacklogCard {
               },
             ],
         inTarget: inTarget.has(number),
+        done: raw.done,
         invalidFields: invalidFields.get(number) ?? new Set<string>(),
       };
     });
@@ -147,13 +150,39 @@ export class BacklogCard {
       : `${count} US ignorée tant qu'elle n'est pas corrigée`;
   });
 
+  /** Au moins une US cochée « réalisée » : le sous-titre le signale (contrat UX E07). */
+  protected readonly refining = computed(() =>
+    this.service.forecast().userStories.some((story) => story.done),
+  );
+
   protected readonly subtitle = computed(() => {
     const stories = this.service.backlog().userStories;
     if (!this.hasRows()) {
       return '';
     }
     const points = stories.reduce((sum, story) => sum + story.points, 0);
-    return `${stories.length} US valides · ${formatPoints(points)} · en gras, les US de la cible livrée`;
+    const done = this.refining() ? ' · barrées, les US réalisées' : '';
+    return `${stories.length} US valides · ${formatPoints(points)} · en gras, les US de la cible livrée${done}`;
+  });
+
+  /**
+   * Rappel de la liste repliée pendant l'affinage (E07-REQ-05) : « 12 US · 2 réalisées (21 points)
+   * · 99 points restants dans la cible ». Les US réalisées hors de la cible y comptent ; le reste à
+   * faire est celui de la cible.
+   */
+  protected readonly listRecap = computed(() => {
+    if (this.service.announcement() === null) {
+      return '';
+    }
+    const stories = this.service.backlog().userStories;
+    const done = stories.filter((story) => story.done);
+    const donePoints = done.reduce((sum, story) => sum + story.points, 0);
+    const remaining = this.service.targetSummary().remainingPoints;
+    return [
+      `${stories.length} US`,
+      `${pluralize(done.length, 'réalisée')} (${formatPoints(donePoints)})`,
+      `${pluralize(remaining, 'point restant', 'points restants')} dans la cible`,
+    ].join(' · ');
   });
 
   protected selectTechnique(technique: PrioritizationTechnique): void {
@@ -187,6 +216,14 @@ export class BacklogCard {
   protected loadExample(): void {
     this.firstPasteText.set('');
     this.store.loadExample();
+  }
+
+  /**
+   * Case « réalisée » : la première marque garde l'annonce, puis la prévision porte sur le reste à
+   * faire (E07-REQ-01, 04).
+   */
+  protected onDoneChange(index: number, done: boolean): void {
+    this.store.setStoryDone(index, done);
   }
 
   /** Case quittée après modification (Tab, Entrée, clic ailleurs) : la prévision suit. */

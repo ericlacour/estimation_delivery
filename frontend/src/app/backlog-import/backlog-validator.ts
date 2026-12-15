@@ -69,7 +69,8 @@ export function validateBacklog(
       invalidNumbers.add(number);
       return;
     }
-    userStories.push({ number, title, points, priority });
+    // La marque « réalisée » suit l'US validée (E07-REQ-04) ; elle ne change pas sa validité.
+    userStories.push({ number, title, points, priority, done: raw.done });
   });
 
   return { userStories, errors, invalidNumbers };

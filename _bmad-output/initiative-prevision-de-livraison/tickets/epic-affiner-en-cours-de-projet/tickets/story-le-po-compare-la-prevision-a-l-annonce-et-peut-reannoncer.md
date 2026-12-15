@@ -117,3 +117,4 @@ Verify: Sur une Prévision affinée, le bandeau dit « Annonce tenue » ou l'éc
 - Assumption: dans « Cible livrée au sprint {n} », {n} vaut les sprints passés depuis l'annonce.
 - Assumption: une US hors de la cible déjà cochée qui entre dans une cible élargie compte comme réalisée dans la cible et quitte la ligne hors cible.
 - Les lignes « UX — » viennent du contrat UX sans exigence du PRD d'epic propre ; elles lient la story au même titre que les exigences. La pastille du réglage modifié suit INV-5.
+- 7.1 : pastille des paramètres laissée statique (E07-REQ-22 au sens littéral, décision du PO du 2026-12-15) ; la pastille rose « Paramètres modifiés : run » quand le run ou le feedback diffère de l'annonce revient à 7.3.

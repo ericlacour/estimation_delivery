@@ -10,10 +10,13 @@ import {
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DeliveryTargetKind, NOTE_MAX, NOTE_MIN, defaultTargetFor } from '../../model';
-import { formatPercent, formatPoints } from '../format';
+import { formatNumber, formatPercent, formatPoints, pluralize } from '../format';
 import { targetLabel } from '../labels';
 
-/** Carte 2 : choix de la cible livrée et résumé (points, US, part du backlog). */
+/**
+ * Carte 2 : choix de la cible livrée et résumé (points, US, part du backlog) ; pendant l'affinage,
+ * points restants et US réalisées, ou « Cible livrée » (E07-REQ-05, 06).
+ */
 @Component({
   selector: 'app-target-card',
   templateUrl: './target-card.html',
@@ -39,10 +42,25 @@ export class TargetCard {
   );
   protected readonly summary = computed(() => {
     const summary = this.service.targetSummary();
+    const share = summary.pointsShare * 100;
+    if (summary.delivered) {
+      return {
+        points: 'Cible livrée',
+        detail: `${formatPoints(summary.points)} sur ${formatNumber(summary.points)} · ${pluralize(summary.doneStoryCount, 'US réalisée', 'US réalisées')}`,
+        share,
+      };
+    }
+    if (this.service.announcement() !== null) {
+      return {
+        points: pluralize(summary.remainingPoints, 'point restant', 'points restants'),
+        detail: `sur ${formatNumber(summary.points)} · ${pluralize(summary.doneStoryCount, 'US réalisée', 'US réalisées')} (${formatPoints(summary.donePoints)})`,
+        share,
+      };
+    }
     return {
       points: formatPoints(summary.points),
       detail: `${summary.storyCount} US sur ${summary.backlogStoryCount} · ${formatPercent(summary.pointsShare)} des points du backlog`,
-      share: summary.pointsShare * 100,
+      share,
     };
   });
 

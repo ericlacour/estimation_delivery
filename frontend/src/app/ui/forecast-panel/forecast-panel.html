@@ -90,6 +90,20 @@
         <li class="gauss-note" data-testid="gauss-note">{{ gaussNote }}</li>
       </ul>
     }
+  } @else if (delivered()) {
+    @if (ignoredText()) {
+      <div class="alert partial-banner" role="status" data-testid="partial-banner">
+        <b>{{ ignoredText() }}</b> : corrigez les cases en rouge pour les inclure.
+      </div>
+    }
+    <div class="delivered-state" role="status" data-testid="target-delivered">
+      <h3>Cible livrée</h3>
+      <p>{{ deliveredText() }}</p>
+      <p>Il ne reste rien à prévoir pour cette cible.</p>
+    </div>
+    <!-- Seules les cartes de méthode et le graphique disparaissent (E07-REQ-06) : les autres cibles
+         gardent leur prévision. -->
+    <app-target-comparison />
   } @else {
     <div class="empty-state" data-testid="empty-state">
       <svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 6,
+  "exportedAt": "2026-12-15",
+  "trials": 10000,
+  "seed": 20261215,
+  "technique": "moscow",
+  "userStories": [
+    { "title": "Connexion SSO", "points": "8", "priority": "Must", "done": true },
+    { "title": "Panier", "points": "13", "priority": "Must", "done": true },
+    { "title": "Paiement CB", "points": "13", "priority": "Must", "done": false },
+    { "title": "Suivi de commande", "points": "8", "priority": "Must", "done": false },
+    { "title": "Mot de passe oublié", "points": "5", "priority": "Must", "done": false },
+    { "title": "Avis clients", "points": "8", "priority": "Should", "done": false },
+    { "title": "Factures PDF", "points": "21", "priority": "Must", "done": false },
+    { "title": "Export comptable", "points": "21", "priority": "Must", "done": false },
+    { "title": "Recherche", "points": "13", "priority": "Must", "done": false },
+    { "title": "Retours produit", "points": "13", "priority": "Must", "done": false },
+    { "title": "Notifications", "points": "5", "priority": "Must", "done": false },
+    { "title": "Fidélité", "points": "5", "priority": "Could", "done": false }
+  ],
+  "target": { "kind": "must" },
+  "velocityHistory": "22 ; 19 ; 25 ; 17 ; 23 ; 20",
+  "deadline": 8,
+  "runStartPercent": 10,
+  "runEndPercent": 30,
+  "feedbackPerReview": 1,
+  "team": {
+    "developersBefore": 4,
+    "testersBefore": 1,
+    "developersAfter": 5,
+    "testersAfter": 1,
+    "bottleneck": "developers",
+    "changeSprint": 3
+  },
+  "sprintsWithoutDelivery": 0,
+  "announcement": {
+    "schemaVersion": 6,
+    "exportedAt": "2026-11-14",
+    "trials": 10000,
+    "seed": 20261215,
+    "technique": "moscow",
+    "userStories": [
+      { "title": "Connexion SSO", "points": "8", "priority": "Must", "done": false },
+      { "title": "Panier", "points": "13", "priority": "Must", "done": false },
+      { "title": "Paiement CB", "points": "13", "priority": "Must", "done": false },
+      { "title": "Suivi de commande", "points": "8", "priority": "Must", "done": false },
+      { "title": "Mot de passe oublié", "points": "5", "priority": "Must", "done": false },
+      { "title": "Avis clients", "points": "8", "priority": "Should", "done": false },
+      { "title": "Factures PDF", "points": "21", "priority": "Must", "done": false },
+      { "title": "Export comptable", "points": "21", "priority": "Must", "done": false },
+      { "title": "Recherche", "points": "13", "priority": "Must", "done": false },
+      { "title": "Retours produit", "points": "13", "priority": "Must", "done": false },
+      { "title": "Notifications", "points": "5", "priority": "Must", "done": false },
+      { "title": "Fidélité", "points": "5", "priority": "Could", "done": false }
+    ],
+    "target": { "kind": "must" },
+    "velocityHistory": "22 ; 19 ; 25 ; 17 ; 23 ; 20",
+    "deadline": 8,
+    "runStartPercent": 12,
+    "runEndPercent": 30,
+    "feedbackPerReview": 1,
+    "team": {
+      "developersBefore": 4,
+      "testersBefore": 1,
+      "developersAfter": 5,
+      "testersAfter": 1,
+      "bottleneck": "developers",
+      "changeSprint": 3
+    },
+    "sprintsWithoutDelivery": 0,
+    "announcedAt": "2026-12-01"
+  }
+}

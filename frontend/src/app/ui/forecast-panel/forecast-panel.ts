@@ -11,6 +11,7 @@ import {
   feedbackHypothesis,
   feedbackTag,
   formatInteger,
+  formatNumber,
   formatChances,
   formatPercent,
   formatPoints,
@@ -37,6 +38,12 @@ export class ForecastPanel {
 
   protected readonly trialCount = formatInteger(TRIAL_COUNT);
   protected readonly result = this.service.result;
+  /** Toutes les US de la cible sont réalisées : ni cartes de méthode ni graphique (E07-REQ-06). */
+  protected readonly delivered = computed(() => this.service.targetSummary().delivered);
+  protected readonly deliveredText = computed(() => {
+    const summary = this.service.targetSummary();
+    return `${targetLabel(this.service.forecast().target)} : ${formatPoints(summary.points)} sur ${formatNumber(summary.points)}, ${pluralize(summary.doneStoryCount, 'US réalisée', 'US réalisées')}.`;
+  });
 
   /** Ce qui manque, en une phrase. */
   protected readonly missingText = computed(() =>
@@ -59,7 +66,11 @@ export class ForecastPanel {
     const sprints = this.service.velocity().velocities.length;
     const tag = (text: string, title: string | null = null) => ({ text, title });
     return [
-      tag(`${targetLabel(forecast.target)} · ${formatPoints(result.targetPoints)}`),
+      tag(
+        this.service.announcement() !== null
+          ? `${targetLabel(forecast.target)} · ${pluralize(result.targetPoints, 'point restant', 'points restants')}`
+          : `${targetLabel(forecast.target)} · ${formatPoints(result.targetPoints)}`,
+      ),
       tag(`${pluralize(sprints, 'sprint')} d'historique`),
       tag(`Échéance ${formatSprints(result.deadline)}`),
       tag(runTag(forecast), runHypothesis(forecast)),

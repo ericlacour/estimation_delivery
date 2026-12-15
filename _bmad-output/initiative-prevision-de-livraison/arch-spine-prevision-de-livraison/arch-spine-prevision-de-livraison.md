@@ -228,7 +228,7 @@ erDiagram
 
 | Contract | Status | Owning epic | Canonical path |
 |---|---|---|---|
-| Format Prévision (JSON, versionné) | v5 livrée ; v6 conçue pour E07 ([arch-epic E07](../tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md), AD-13) | E01 (création), E05 (versions et import) ; chaque epic l'étend | `contract/forecast.schema.json` |
+| Format Prévision (JSON, versionné) | v6 livrée par la story 7.1 (annonce, US réalisées ; [arch-epic E07](../tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md), AD-13 ; `contract/adr-format-v6-affinage.md`) ; v1 à v5 figées | E01 (création), E05 (versions et import) ; chaque epic l'étend | `contract/forecast.schema.json` |
 
 ## Capability map
 
