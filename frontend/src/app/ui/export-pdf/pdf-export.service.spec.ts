@@ -87,6 +87,21 @@ describe('PdfExportService', () => {
     expect(pdfExport.canExport()).toBe(true);
   });
 
+  it('grise « PDF » avec la raison d’un historique plus court que celui de l’annonce (E07-REQ-25)', () => {
+    const pdfExport = TestBed.inject(PdfExportService);
+    const store = TestBed.inject(ForecastStore);
+    expect(pdfExport.blockedReason()).toBe("Complétez la prévision pour l'exporter en PDF.");
+    store.loadExample();
+    expect(pdfExport.blockedReason()).toBeNull();
+    const history = store.forecast().velocityHistory;
+    store.addFinishedSprint('21');
+    store.setVelocityHistory(history.replace(/[;\s]*\d+\s*$/, ''));
+    expect(pdfExport.canExport()).toBe(false);
+    expect(pdfExport.blockedReason()).toBe(
+      "L'historique a 1 sprint de moins que celui de l'annonce : remettez-les pour compter les sprints passés.",
+    );
+  });
+
   it('enregistre le PDF du jour et garde le nom en mémoire seulement (E05-REQ-16, 17)', async () => {
     TestBed.inject(ForecastStore).loadExample();
     // Le brouillon est écrit par un effet : le vider avant de lire le stockage.

@@ -37,12 +37,16 @@ function result(overrides: {
   deadline: number;
   distribution: { sprints: number; share: number }[];
   cappedTrials?: number;
+  pastSprints?: number;
+  announcedOn?: string | null;
 }): ForecastResult {
   const { cumulative, p50, p85, deadline, distribution, cappedTrials = 0 } = overrides;
   const atCap = cumulative[cumulative.length - 1];
   return {
     targetPoints: 128,
     deadline,
+    pastSprints: overrides.pastSprints ?? 0,
+    announcedOn: overrides.announcedOn ?? null,
     seed: 1,
     trials: 10_000,
     monteCarlo: {
@@ -623,3 +627,98 @@ function fakeContext(canvas: HTMLCanvasElement): object {
     },
   });
 }
+
+describe('graphique en sprints depuis l’annonce (E07-REQ-12, story 7.2)', () => {
+  /** Gauss et tirages décalés de 3 sprints passés, comme `buildResult` les rend. */
+  function refinedResult(pastSprints: number) {
+    const remaining = sketchCumulative(EXAMPLE_HISTORY, 86);
+    return result({
+      cumulative: [...new Array<number>(pastSprints).fill(0), ...remaining],
+      p50: 4 + pastSprints,
+      p85: 5 + pastSprints,
+      deadline: 9,
+      distribution: [
+        { sprints: 3 + pastSprints, share: 0.2 },
+        { sprints: 4 + pastSprints, share: 0.5 },
+        { sprints: 5 + pastSprints, share: 0.3 },
+      ],
+      pastSprints,
+      announcedOn: '2026-11-14',
+    });
+  }
+
+  it('part du sprint 1, sans courbe ni barre sur les sprints passés, axe titré depuis l’annonce', () => {
+    const data = toChartData(refinedResult(3));
+    expect(data.sprints[0]).toBe(1);
+    expect(data.pastSprints).toBe(3);
+    expect(data.axisTitle).toBe("Sprints depuis l'annonce du 14/11/2026");
+    expect(data.shares.slice(0, 3)).toEqual([0, 0, 0]);
+    expect(data.gauss.slice(0, 3).every((value) => Number.isNaN(value))).toBe(true);
+    expect(Number.isNaN(data.gauss[3])).toBe(false);
+    expect(data.deadline).toBe(9);
+    expect(data.sprints[data.deadlineIndex]).toBe(9);
+    // Échéance au numéro de sprint de l'annonce (E07-REQ-13).
+    expect(data.deadlineLabel).toBe('Échéance : sprint 9');
+  });
+
+  it('dit les tirages au-delà de l’axe au numéro de sprint pendant l’affinage', () => {
+    const base = refinedResult(3);
+    const data = toChartData({
+      ...base,
+      monteCarlo: {
+        ...base.monteCarlo,
+        distribution: [...base.monteCarlo.distribution, { sprints: 40, share: 0.004 }],
+      },
+    });
+    expect(data.beyondAxis).toBe(`0,4\u00a0% des tirages au-delà du sprint ${data.sprints.at(-1)}`);
+  });
+
+  it('garde le titre et l’axe d’avant sans annonce', () => {
+    const data = toChartData(
+      result({
+        cumulative: sketchCumulative(EXAMPLE_HISTORY, 128),
+        p50: 5,
+        p85: 6,
+        deadline: 5,
+        distribution: [{ sprints: 5, share: 1 }],
+      }),
+    );
+    expect(data.axisTitle).toBe('Nombre de sprints pour livrer la cible');
+    expect(data.deadlineLabel).toBe('Échéance : 5 sprints');
+    expect(data.pastSprints).toBe(0);
+    expect(data.gauss.some((value) => Number.isNaN(value))).toBe(false);
+  });
+
+  it('dit les sprints passés dans le texte de remplacement et l’axe du canevas', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {
+          // Rien à observer sans mise en page.
+        }
+        disconnect(): void {
+          // Idem.
+        }
+      },
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      return fakeContext(this) as unknown as RenderingContext;
+    } as never);
+    await TestBed.configureTestingModule({ imports: [HistogramChart] }).compileComponents();
+    const fixture = TestBed.createComponent(HistogramChart);
+    fixture.componentRef.setInput('result', refinedResult(3));
+    await fixture.whenStable();
+    const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
+    const label = canvas.getAttribute('aria-label') ?? fixture.nativeElement.textContent;
+    expect(label).toContain("Sprints comptés depuis l'annonce ; 3 sprints passés.");
+    expect(label).toContain('de chances de tenir le sprint 9');
+    const chart = Chart.getChart(canvas)!;
+    const x = chart.options.scales!['x'] as { title: { text: string } };
+    expect(x.title.text).toBe("Sprints depuis l'annonce du 14/11/2026");
+    fixture.destroy();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+});

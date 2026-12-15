@@ -52,7 +52,12 @@
               >{{ row.points }}</span
             >
           </th>
-          @if (row.p85 !== null) {
+          @if (row.p85 !== null && row.passedDeadline !== null) {
+            <td class="numeric comparison-p85" data-testid="comparison-p85">{{ row.p85 }}</td>
+            <td class="comparison-passed" colspan="2" data-testid="comparison-chances">
+              {{ row.passedDeadline }}
+            </td>
+          } @else if (row.p85 !== null) {
             <td class="numeric comparison-p85" data-testid="comparison-p85">{{ row.p85 }}</td>
             <td class="numeric comparison-chances" data-testid="comparison-chances">
               {{ row.chances }}

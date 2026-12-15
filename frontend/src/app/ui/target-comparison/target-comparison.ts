@@ -2,7 +2,13 @@ import { Component, computed, inject } from '@angular/core';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DeliveryTarget, formatSprintNumber } from '../../model';
-import { formatChances, formatPoints, formatSprints, pluralize } from '../format';
+import {
+  formatChances,
+  formatPoints,
+  formatSprints,
+  passedDeadlineText,
+  pluralize,
+} from '../format';
 import { targetLabel } from '../labels';
 
 /** Ligne affichée de la comparaison. */
@@ -23,6 +29,8 @@ interface ComparisonRow {
   readonly p85: string | null;
   readonly chances: string | null;
   readonly chancesWidth: number;
+  /** « échéance passée depuis 2 sprints » ou « échéance atteinte » à la place des chances. */
+  readonly passedDeadline: string | null;
   /** Chances Gauss, ou `null` pour une cible sans US. */
   readonly gaussChances: string | null;
 }
@@ -40,9 +48,16 @@ export class TargetComparison {
   private readonly store = inject(ForecastStore);
 
   protected readonly isNote = computed(() => this.service.forecast().technique === 'note');
-  protected readonly title = computed(
-    () => `Chances de tenir ${formatSprints(this.service.forecast().deadline)}, par cible`,
-  );
+  /**
+   * « Chances de tenir 6 sprints, par cible » ; pendant l'affinage, au numéro de l'annonce :
+   * « Chances de tenir le sprint 9, par cible » (E07-REQ-13).
+   */
+  protected readonly title = computed(() => {
+    const { deadline } = this.service.forecast();
+    return this.service.announcement() !== null
+      ? `Chances de tenir le sprint ${deadline}, par cible`
+      : `Chances de tenir ${formatSprints(deadline)}, par cible`;
+  });
 
   protected readonly rows = computed<ComparisonRow[]>(() => {
     const deadline = this.service.forecast().deadline;
@@ -50,6 +65,7 @@ export class TargetComparison {
     const refining = this.service.announcement() !== null;
     return (this.service.comparison() ?? []).map((row) => {
       const mc = row.monteCarlo;
+      const p85 = mc === null ? null : formatSprintNumber(mc.p85, mc.cappedTrials);
       return {
         key: `${row.target.kind}-${row.target.noteMax ?? ''}`,
         target: row.target,
@@ -58,7 +74,10 @@ export class TargetComparison {
           ? pluralize(row.remainingPoints, 'point restant', 'points restants')
           : formatPoints(row.points),
         active: row.active,
-        p85: mc === null ? null : formatSprintNumber(mc.p85, mc.cappedTrials),
+        // P85 en sprints depuis l'annonce pendant l'affinage (AD-20) : « sprint 8 ».
+        p85: p85 !== null && refining ? `sprint ${p85}` : p85,
+        // Échéance de l'annonce atteinte ou passée : le texte remplace les chances (E07-REQ-36).
+        passedDeadline: passedDeadlineText(deadline, row.pastSprints),
         chances: mc === null ? null : formatChances(mc.chancesWithinDeadline, mc.p85 > deadline),
         chancesWidth: mc === null ? 0 : mc.chancesWithinDeadline * 100,
         gaussChances: row.gauss === null ? null : formatChances(row.gauss.chancesWithinDeadline),

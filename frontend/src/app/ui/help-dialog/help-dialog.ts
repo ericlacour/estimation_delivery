@@ -30,8 +30,10 @@ import {
   formatRunPercent,
   formatSprints,
   hazardContributionsText,
+  passedDeadlineText,
   pluralize,
   spellOut,
+  TEAM_CHANGE_PASSED_NOTE,
 } from '../format';
 import { missingInputsText } from '../labels';
 
@@ -56,7 +58,8 @@ interface Bell {
   readonly meanX: number;
   readonly meanLabel: string;
   readonly chancesX: number;
-  readonly chances: string;
+  /** Chances Gauss sous la courbe ; `null` une fois l'échéance atteinte ou passée. */
+  readonly chances: string | null;
 }
 
 /**
@@ -113,8 +116,31 @@ export class HelpDialog {
   protected readonly bellWidth = BELL_WIDTH;
   protected readonly bellHeight = BELL_HEIGHT;
 
-  protected readonly figures = computed(() => {
+  /**
+   * Résultat ramené aux sprints restants : l'aide explique le calcul sur le reste à faire, comme
+   * ses futurs d'illustration, tirés sans les sprints passés (E07, story 7.2).
+   */
+  private readonly remaining = computed(() => {
     const result = this.service.result();
+    return result === null ? null : remainingResult(result);
+  });
+
+  /**
+   * Échéance atteinte ou passée pendant l'affinage : « échéance passée depuis 2 sprints » remplace
+   * les chances, qu'il n'y a plus à lire ; `null` tant qu'il reste des sprints (E07-REQ-36).
+   */
+  private readonly passedDeadline = computed(() => {
+    const result = this.service.result();
+    return result === null ? null : passedDeadlineText(result.deadline, result.pastSprints);
+  });
+
+  /** Changement d'équipe déjà passé : l'aide dit la limite d'AD-19 (E07-REQ-28). */
+  protected readonly teamChangePassedNote = computed(() =>
+    this.service.teamChangePassedSince() !== null ? TEAM_CHANGE_PASSED_NOTE : null,
+  );
+
+  protected readonly figures = computed(() => {
+    const result = this.remaining();
     const futures = this.service.illustrativeFutures();
     if (!result || !futures) {
       return null;
@@ -135,6 +161,7 @@ export class HelpDialog {
     return {
       history: `${formatSprints(stats.count)}, ${formatPoints(stats.mean)} en moyenne`,
       target: formatPoints(result.targetPoints),
+      passedDeadline: this.passedDeadline(),
       chances: formatChances(
         result.monteCarlo.chancesWithinDeadline,
         result.monteCarlo.p85 > result.deadline,
@@ -148,7 +175,7 @@ export class HelpDialog {
 
   /** Colonne Gauss : μ, σ, P50, P85 et chances de la carte Gauss, et la courbe en cloche. */
   protected readonly gauss = computed(() => {
-    const result = this.service.result();
+    const result = this.remaining();
     if (!result) {
       return null;
     }
@@ -157,7 +184,8 @@ export class HelpDialog {
       history: formatSprints(this.service.velocityStats().count),
       mean: formatPoints(gauss.mean),
       standardDeviation: formatNumber(gauss.standardDeviation),
-      deadline: formatSprints(result.deadline),
+      deadline: formatSprints(bellSprintsOf(result)),
+      passedDeadline: this.passedDeadline(),
       chances: formatChances(gauss.chancesWithinDeadline, gauss.p85 > result.deadline),
       monteCarloChances: formatChances(
         result.monteCarlo.chancesWithinDeadline,
@@ -214,7 +242,13 @@ export class HelpDialog {
     return {
       run,
       feedback,
-      contributions: contributions ? hazardContributionsText(contributions) : null,
+      // L'aide compte en sprints restants : le P85 de base perd les sprints passés (AD-20).
+      contributions: contributions
+        ? hazardContributionsText({
+            ...contributions,
+            baseP85: contributions.baseP85 - (result?.pastSprints ?? 0),
+          })
+        : null,
     };
   });
 
@@ -269,9 +303,11 @@ export class HelpDialog {
    */
   protected readonly why = computed(() => {
     const gauss = this.gauss();
-    const here = gauss
-      ? ` Ici : ${gauss.monteCarloChances} en Monte Carlo, ${gauss.chances} par Gauss, en ${gauss.deadline}.`
-      : '';
+    const here = !gauss
+      ? ''
+      : gauss.passedDeadline
+        ? ` Ici : ${gauss.passedDeadline}.`
+        : ` Ici : ${gauss.monteCarloChances} en Monte Carlo, ${gauss.chances} par Gauss, en ${gauss.deadline}.`;
     const { runStartPercent, runEndPercent, feedbackPerReview } = this.service.forecast();
     const teamChanged = this.service.teamOutlook() !== null;
     const causes: string[] = [];
@@ -341,6 +377,35 @@ export class HelpDialog {
   }
 }
 
+/**
+ * Résultat compté en sprints restants : P50, P85, distributions et échéance moins les sprints
+ * passés. Sans sprint passé, le Résultat tel quel.
+ */
+function remainingResult(result: ForecastResult): ForecastResult {
+  const past = result.pastSprints;
+  if (past <= 0) {
+    return result;
+  }
+  const { monteCarlo, gauss } = result;
+  return {
+    ...result,
+    deadline: result.deadline - past,
+    pastSprints: 0,
+    monteCarlo: {
+      ...monteCarlo,
+      p50: monteCarlo.p50 - past,
+      p85: monteCarlo.p85 - past,
+      distribution: monteCarlo.distribution.map((bin) => ({ ...bin, sprints: bin.sprints - past })),
+    },
+    gauss: {
+      ...gauss,
+      p50: gauss.p50 - past,
+      p85: gauss.p85 - past,
+      cumulative: gauss.cumulative.slice(past),
+    },
+  };
+}
+
 /** « le run, le feedback et le changement d'équipe ». */
 function listWithAnd(items: readonly string[]): string {
   return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} et ${items.at(-1)}`;
@@ -359,14 +424,24 @@ function listWithOr(items: readonly string[]): string {
 }
 
 /**
+ * Sprints de la courbe en cloche : l'échéance, en sprints restants ; une fois l'échéance atteinte
+ * ou passée, le P50 Gauss restant (au moins 1), pour ne jamais dessiner zéro sprint ni moins.
+ */
+function bellSprintsOf(result: ForecastResult): number {
+  return result.deadline > 0 ? result.deadline : Math.max(1, result.gauss.p50);
+}
+
+/**
  * Courbe en cloche des points livrés en N sprints (N = échéance) : moyenne N·μ, écart-type σ·√N,
  * comme la loi de Gauss du moteur. La part à droite de la cible est F(N), les chances Gauss.
+ * Échéance atteinte ou passée : N est le P50 restant, sans part colorée ni chances (E07-REQ-36).
  * `Math.exp` sert ici au dessin seulement, pas au calcul de la prévision. `null` si σ est nul :
  * le moteur le rend exactement nul quand toutes les vélocités sont égales, même décimales.
  */
 function drawBell(result: ForecastResult): Bell | null {
   const { mean, standardDeviation, chancesWithinDeadline, p85 } = result.gauss;
-  const sprints = result.deadline;
+  const passed = result.deadline <= 0;
+  const sprints = bellSprintsOf(result);
   const center = sprints * mean;
   const spread = standardDeviation * Math.sqrt(sprints);
   if (!(spread > 0)) {
@@ -388,7 +463,9 @@ function drawBell(result: ForecastResult): Bell | null {
   const targetX = x(target);
   return {
     curve: path(from, 80),
-    area: `${path(target, 60)}L${x(to).toFixed(1)},${baseY}L${targetX.toFixed(1)},${baseY}Z`,
+    area: passed
+      ? ''
+      : `${path(target, 60)}L${x(to).toFixed(1)},${baseY}L${targetX.toFixed(1)},${baseY}Z`,
     targetX,
     baseY,
     targetLabel: `Cible : ${formatPoints(result.targetPoints)}`,
@@ -396,17 +473,22 @@ function drawBell(result: ForecastResult): Bell | null {
     meanX: x(center),
     meanLabel: `moyenne × ${sprints} = ${formatPoints(Math.round(center))}`,
     chancesX: Math.min(BELL_WIDTH - 24, targetX + (BELL_WIDTH - targetX) / 2),
-    chances: formatChances(chancesWithinDeadline, p85 > result.deadline),
+    chances: passed ? null : formatChances(chancesWithinDeadline, p85 > result.deadline),
   };
 }
 
 /** Texte de remplacement de la courbe en cloche, chiffré (AD-3). */
 function bellText(result: ForecastResult): string {
   const { mean, chancesWithinDeadline, p85 } = result.gauss;
-  const sprints = formatSprints(result.deadline);
+  const count = bellSprintsOf(result);
+  const start =
+    `Courbe en cloche des points livrés en ${formatSprints(count)}, centrée sur ` +
+    `${formatPoints(Math.round(count * mean))}`;
+  if (result.deadline <= 0) {
+    return `${start} ; cible : ${formatPoints(result.targetPoints)}.`;
+  }
   return (
-    `Courbe en cloche des points livrés en ${sprints}, centrée sur ` +
-    `${formatPoints(Math.round(result.deadline * mean))} ; la part au-delà de la cible ` +
+    `${start} ; la part au-delà de la cible ` +
     `(${formatPoints(result.targetPoints)}) vaut ${formatChances(chancesWithinDeadline, p85 > result.deadline)}.`
   );
 }

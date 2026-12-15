@@ -84,3 +84,4 @@ Verify: Sur une Prévision affinée, exporter le PDF : la page 1 donne l'écart 
 
 - Decision: 2026-12-14 — même contenu dans le PDF qu'à l'écran, sur une page, Monte Carlo seul dans la comparaison (E07-OQ-3). Choix du PO.
 - Mesure d'OKR-2 et OKR-3 hors de l'outil, à la revue trimestrielle, à partir de ce PDF (INV-12 : aucune donnée d'usage collectée).
+- Depuis la story 7.2, le Résultat (ForecastResult.pastSprints, announcedOn) est compté depuis l'annonce : forecast-report.ts écrit encore ces chiffres comme des durées (« en N sprints »), sans « échéance passée depuis {n} sprints » ni la limite d'AD-19 dans les hypothèses ; à reprendre avec la page 1.

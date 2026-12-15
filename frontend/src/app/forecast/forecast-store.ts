@@ -1,6 +1,11 @@
 import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
-import { pasteToRawUserStories } from '../backlog-import';
 import {
+  parseFinishedSprintVelocity,
+  parseVelocityHistory,
+  pasteToRawUserStories,
+} from '../backlog-import';
+import {
+  Announcement,
   COMPARISON_NOTE_MAXES,
   DEADLINE_MAX,
   DEADLINE_MIN,
@@ -16,6 +21,7 @@ import {
   RUN_START_MAX,
   RUN_STEP,
   RawUserStory,
+  SPRINTS_WITHOUT_DELIVERY_MAX,
   TEAM_CHANGE_SPRINT_MAX,
   TEAM_CHANGE_SPRINT_MIN,
   TeamComposition,
@@ -32,6 +38,7 @@ import {
   teamFieldError,
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
+import { refinementOf } from './forecast-calculation';
 
 /** Import refusé : sa raison, et un numéro propre à chaque refus. */
 export interface ImportRefusal {
@@ -208,11 +215,68 @@ export class ForecastStore {
     if (!story || story.done === done) {
       return;
     }
-    const announcement = current.announcement ?? announcementOf(current, localIsoDate(new Date()));
     this.update({
-      announcement,
+      announcement: this.keptAnnouncement(),
       userStories: current.userStories.map((item, i) => (i === index ? { ...item, done } : item)),
     });
+  }
+
+  /**
+   * Ajoute la vélocité d'un sprint fini à la fin de l'historique, telle que tapée, après « ; »
+   * (E07-REQ-07, 08). Sans annonce, la Prévision d'avant l'ajout est d'abord gardée entière comme
+   * annonce (E07-REQ-01, AD-14). Une vélocité refusée (vide, nulle, négative, non numérique ou
+   * plusieurs valeurs) n'écrit rien (E07-REQ-09) : rend `false`.
+   */
+  addFinishedSprint(velocity: string): boolean {
+    const parsed = parseFinishedSprintVelocity(velocity);
+    if (!parsed.ok) {
+      return false;
+    }
+    const current = this.state();
+    // Séparateurs en fin de champ retirés : les valeurs de l'historique restent les mêmes.
+    const history = current.velocityHistory.replace(/[;\s]+$/, '');
+    this.update({
+      announcement: this.keptAnnouncement(),
+      velocityHistory: history === '' ? parsed.velocity : `${history} ; ${parsed.velocity}`,
+    });
+    return true;
+  }
+
+  /**
+   * Compte un sprint fini sans rien de livré, sans toucher l'historique (E07-REQ-35). Sans
+   * annonce, la Prévision d'avant est d'abord gardée comme annonce (E07-REQ-01, AD-14).
+   */
+  addSprintWithoutDelivery(): void {
+    const current = this.state();
+    if (current.sprintsWithoutDelivery >= SPRINTS_WITHOUT_DELIVERY_MAX) {
+      return;
+    }
+    this.update({
+      announcement: this.keptAnnouncement(),
+      sprintsWithoutDelivery: current.sprintsWithoutDelivery + 1,
+    });
+  }
+
+  /**
+   * Retire un sprint sans livraison compté depuis l'annonce (E07-REQ-35) ; jamais un de ceux de
+   * l'annonce. Sans annonce, rien à retirer.
+   */
+  removeSprintWithoutDelivery(): void {
+    const { announcement, sprintsWithoutDelivery } = this.state();
+    if (announcement === null || sprintsWithoutDelivery <= announcement.sprintsWithoutDelivery) {
+      return;
+    }
+    this.update({ sprintsWithoutDelivery: sprintsWithoutDelivery - 1 });
+  }
+
+  /**
+   * Annonce de la Prévision : la sienne, gardée ou réimportée, jamais remplacée (E07-REQ-03,
+   * 31) ; sinon la copie entière de la Prévision en cours, datée du jour, faite avant la mutation
+   * qui la demande (AD-14).
+   */
+  private keptAnnouncement(): Announcement {
+    const current = this.state();
+    return current.announcement ?? announcementOf(current, localIsoDate(new Date()));
   }
 
   removeUserStory(index: number): void {
@@ -314,13 +378,16 @@ export class ForecastStore {
    */
   setTeam(changes: Partial<TeamComposition>): void {
     const { changeSprint, bottleneck, ...counts } = changes;
+    const current = this.state();
     const next: { -readonly [K in keyof TeamComposition]: TeamComposition[K] } = {
-      ...this.state().team,
+      ...current.team,
     };
+    let newComposition = false;
     for (const [field, value] of Object.entries(counts) as [TeamCountField, number][]) {
       if (teamFieldError(field, value) !== null) {
         return;
       }
+      newComposition ||= next[field] !== value;
       next[field] = value;
     }
     if (bottleneck !== undefined) {
@@ -337,6 +404,15 @@ export class ForecastStore {
         TEAM_CHANGE_SPRINT_MAX,
         Math.max(TEAM_CHANGE_SPRINT_MIN, Math.round(changeSprint)),
       );
+    }
+    if (newComposition || changeSprint !== undefined) {
+      // Une composition ne s'applique jamais au passé (décision A du PO du 2026-12-15,
+      // E07-REQ-28) : pendant l'affinage, le changement part au plus tôt du prochain sprint,
+      // 12 au plus, qu'il vienne d'un nouvel effectif ou du curseur.
+      const { pastSprints } = refinementOf(current, parseVelocityHistory(current.velocityHistory));
+      if (pastSprints > 0 && next.changeSprint <= pastSprints) {
+        next.changeSprint = Math.min(TEAM_CHANGE_SPRINT_MAX, pastSprints + 1);
+      }
     }
     // Copie de l'équipe en cours : ses clés restent dans l'ordre du schéma.
     this.update({ team: next });

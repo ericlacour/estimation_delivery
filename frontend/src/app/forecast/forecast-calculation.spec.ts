@@ -1,15 +1,22 @@
-import { parseVelocityHistory, validateBacklog } from '../backlog-import';
-import { MonteCarloOutput, percentileFromCounts } from '../engine';
+import {
+  parseFinishedSprintVelocity,
+  parseVelocityHistory,
+  validateBacklog,
+} from '../backlog-import';
+import { MonteCarloOutput, chancesWithin, percentileFromCounts } from '../engine';
 import {
   DEFAULT_TEAM,
   MAX_SPRINTS,
   NO_HAZARDS,
   TeamComposition,
+  announcementOf,
   createExampleForecast,
   formatChances,
+  passedDeadlineText,
 } from '../model';
 import {
   Hazards,
+  NO_REFINEMENT,
   buildComparison,
   buildHazardContributions,
   buildResult,
@@ -19,6 +26,8 @@ import {
   hazardVariantKey,
   openStoryCountOf,
   progressOf,
+  recalibratedTeam,
+  refinementOf,
   runStartFor,
   sameHazardVariantInputs,
   sameSimulationInputs,
@@ -732,5 +741,191 @@ describe('ce que le changement d’équipe change à la prévision (story 4.2)',
       both: null,
       reinforce: false,
     });
+  });
+});
+
+describe('sprints depuis l’annonce (E07, story 7.2)', () => {
+  /** Prévision de l'exemple avec une annonce de 6 sprints d'historique, échéance 9. */
+  function refined(velocityHistory: string, sprintsWithoutDelivery = 0) {
+    const forecast = createExampleForecast();
+    const announcement = announcementOf(
+      { ...forecast, velocityHistory: '22 ; 19 ; 25 ; 17 ; 23 ; 20', deadline: 9 },
+      '2026-11-14',
+    );
+    return { ...forecast, velocityHistory, deadline: 9, sprintsWithoutDelivery, announcement };
+  }
+
+  it('ne compte rien sans annonce (AD-15)', () => {
+    const forecast = createExampleForecast();
+    expect(refinementOf(forecast, parseVelocityHistory(forecast.velocityHistory))).toEqual(
+      NO_REFINEMENT,
+    );
+  });
+
+  it('compte les sprints passés par différence avec l’annonce, valeurs invalides comprises (AD-15, E07-REQ-25)', () => {
+    const three = refined('22 ; 19 ; 25 ; 17 ; 23 ; 20 ; 21 ; 18 ; 24');
+    expect(refinementOf(three, parseVelocityHistory(three.velocityHistory))).toEqual({
+      pastSprints: 3,
+      addedSprints: 3,
+      withoutDelivery: 0,
+      missingSprints: 0,
+    });
+    // Une valeur corrigée en « abc » compte encore : rien n'est perdu (E07-REQ-08).
+    const typo = refined('22 ; 19 ; 25 ; 17 ; 23 ; 20 ; 21 ; abc', 1);
+    expect(refinementOf(typo, parseVelocityHistory(typo.velocityHistory))).toEqual({
+      pastSprints: 3,
+      addedSprints: 2,
+      withoutDelivery: 1,
+      missingSprints: 0,
+    });
+  });
+
+  it('dit les sprints manquants d’un historique raccourci, sans sprint passé (E07-REQ-25, INV-11)', () => {
+    const short = refined('22 ; 19 ; 25 ; 17 ; 23', 2);
+    expect(refinementOf(short, parseVelocityHistory(short.velocityHistory))).toEqual({
+      pastSprints: 0,
+      addedSprints: 0,
+      withoutDelivery: 2,
+      missingSprints: 1,
+    });
+  });
+
+  it('recale le sprint du changement d’équipe, à venir ou déjà passé (AD-17, E07-REQ-28)', () => {
+    const team = { ...DEFAULT_TEAM, developersAfter: 5, changeSprint: 5 };
+    expect(recalibratedTeam(team, 3)).toEqual({ ...team, changeSprint: 2 });
+    expect(recalibratedTeam({ ...team, changeSprint: 2 }, 3)!.changeSprint).toBe(-1);
+    expect(recalibratedTeam(team, 0)).toBe(team);
+    expect(recalibratedTeam(null, 3)).toBeNull();
+  });
+
+  /** Simulation de la cible Must de l'exemple et ses vélocités. */
+  function mustSimulation() {
+    const forecast = createExampleForecast();
+    const stories = validateBacklog(forecast.userStories, forecast.technique).userStories;
+    const velocities = parseVelocityHistory(forecast.velocityHistory).velocities;
+    const summary = summarizeTarget({ kind: 'must' }, stories);
+    const target = simulationTargetFor(summary, stories.length, NO_HAZARDS);
+    const output = simulateTargets(
+      simulationInputsFor(velocities, forecast.seed, NO_HAZARDS, [target]),
+    ).get(simulationKey(target))!;
+    return { forecast, stories, velocities, summary, output };
+  }
+
+  it('décale P50, P85, distribution et Gauss des sprints passés ; chances sur l’échéance moins eux (AD-20, E07-REQ-12, 13)', () => {
+    const { forecast, velocities, summary, output } = mustSimulation();
+    const remaining = buildResult({
+      output,
+      velocities,
+      targetPoints: summary.points,
+      deadline: 6,
+      seed: forecast.seed,
+    });
+    const shifted = buildResult({
+      output,
+      velocities,
+      targetPoints: summary.points,
+      deadline: 9,
+      seed: forecast.seed,
+      pastSprints: 3,
+      announcedOn: '2026-11-14',
+    });
+    expect(shifted.pastSprints).toBe(3);
+    expect(shifted.announcedOn).toBe('2026-11-14');
+    expect(shifted.deadline).toBe(9);
+    expect(shifted.monteCarlo.p50).toBe(remaining.monteCarlo.p50 + 3);
+    expect(shifted.monteCarlo.p85).toBe(remaining.monteCarlo.p85 + 3);
+    expect(shifted.monteCarlo.chancesWithinDeadline).toBe(
+      remaining.monteCarlo.chancesWithinDeadline,
+    );
+    expect(shifted.monteCarlo.chancesWithinDeadline).toBe(chancesWithin(output, 6));
+    expect(shifted.monteCarlo.distribution).toEqual(
+      remaining.monteCarlo.distribution.map((bin) => ({ ...bin, sprints: bin.sprints + 3 })),
+    );
+    // Gauss sur le reste, sans run, feedback ni équipe (INV-2), décalé comme Monte Carlo.
+    expect(shifted.gauss.p50).toBe(remaining.gauss.p50 + 3);
+    expect(shifted.gauss.p85).toBe(remaining.gauss.p85 + 3);
+    expect(shifted.gauss.chancesWithinDeadline).toBe(remaining.gauss.chancesWithinDeadline);
+    expect(shifted.gauss.cumulative.slice(0, 4)).toEqual([0, 0, 0, 0]);
+    expect(shifted.gauss.cumulative.slice(3)).toEqual(remaining.gauss.cumulative);
+    // Plafond : toujours dit sur la valeur décalée.
+    expect(shifted.gauss.p85Capped).toBe(remaining.gauss.p85Capped);
+  });
+
+  it('ne change rien sans sprint passé (Prévision sans annonce)', () => {
+    const { forecast, velocities, summary, output } = mustSimulation();
+    const input = { output, velocities, targetPoints: summary.points, deadline: 6, seed: 1 };
+    const before = buildResult(input);
+    expect(buildResult({ ...input, pastSprints: 0 })).toEqual(before);
+    expect(before.pastSprints).toBe(0);
+    expect(before.announcedOn).toBeNull();
+    expect(forecast.announcement).toBeNull();
+  });
+
+  it('lit les chances sur 1 sprint, puis 0 à l’échéance atteinte ou passée (E07-REQ-36)', () => {
+    const { velocities, summary, output } = mustSimulation();
+    const at = (pastSprints: number) =>
+      buildResult({
+        output,
+        velocities,
+        targetPoints: summary.points,
+        deadline: 9,
+        seed: 1,
+        pastSprints,
+      });
+    expect(at(8).monteCarlo.chancesWithinDeadline).toBe(chancesWithin(output, 1));
+    expect(at(9).monteCarlo.chancesWithinDeadline).toBe(0);
+    expect(at(9).gauss.chancesWithinDeadline).toBe(0);
+    expect(at(11).monteCarlo.chancesWithinDeadline).toBe(0);
+    expect(at(11).monteCarlo.p85).toBe(output.p85 + 11);
+    expect(passedDeadlineText(9, 8)).toBeNull();
+    expect(passedDeadlineText(9, 9)).toBe('échéance atteinte');
+    expect(passedDeadlineText(9, 11)).toBe('échéance passée depuis 2 sprints');
+    expect(passedDeadlineText(9, 10)).toBe('échéance passée depuis 1 sprint');
+  });
+
+  it('décale aussi le tableau des cibles et le P85 de base des ajouts (AD-20, E07-REQ-12)', () => {
+    const { forecast, stories, velocities, outputs, targets } = exampleInputs(
+      { runStartPercent: 10, runEndPercent: 30, feedbackPerReview: 0 },
+      null,
+    );
+    const hazards = { runStartPercent: 10, runEndPercent: 30, feedbackPerReview: 0 };
+    const common = {
+      targets,
+      current: forecast.target,
+      velocities,
+      openStoryCount: stories.length,
+      hazards,
+      outputs,
+    };
+    const remaining = buildComparison({ ...common, deadline: 6 });
+    const shifted = buildComparison({ ...common, deadline: 9, pastSprints: 3 });
+    shifted.forEach((row, i) => {
+      expect(row.pastSprints).toBe(3);
+      expect(row.monteCarlo!.p85).toBe(remaining[i].monteCarlo!.p85 + 3);
+      expect(row.monteCarlo!.chancesWithinDeadline).toBe(
+        remaining[i].monteCarlo!.chancesWithinDeadline,
+      );
+      expect(row.gauss!.chancesWithinDeadline).toBe(remaining[i].gauss!.chancesWithinDeadline);
+    });
+    const { variants, contributions } = exampleInputs(hazards, null);
+    const main = outputs.get(
+      simulationKey(
+        simulationTargetFor(summarizeTarget(forecast.target, stories), stories.length, hazards),
+      ),
+    )!;
+    const shiftedContributions = buildHazardContributions(hazards, variants, main, false, 3)!;
+    expect(shiftedContributions.baseP85).toBe(contributions!.baseP85 + 3);
+    expect(shiftedContributions.run).toEqual(contributions!.run);
+  });
+
+  it('lit une seule vélocité de sprint fini, et propose « Fini sans livraison » pour 0 (E07-REQ-09)', () => {
+    expect(parseFinishedSprintVelocity(' 21 ')).toEqual({ ok: true, velocity: '21' });
+    expect(parseFinishedSprintVelocity('20,5')).toEqual({ ok: true, velocity: '20,5' });
+    for (const text of ['', '-3', 'abc', '2 3', '2;3']) {
+      expect(parseFinishedSprintVelocity(text)).toMatchObject({ ok: false, zero: false });
+    }
+    const zero = parseFinishedSprintVelocity('0');
+    expect(zero).toMatchObject({ ok: false, zero: true });
+    expect(zero.ok ? '' : zero.reason).toContain('« Fini sans livraison »');
   });
 });

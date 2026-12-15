@@ -17,6 +17,7 @@ import {
   saveBlob,
 } from '../../export';
 import { ForecastService } from '../../forecast/forecast.service';
+import { shortHistoryText } from '../format';
 import { buildForecastReport } from './forecast-report';
 
 /** Chargement de jsPDF et de jspdf-autotable (AD-12) ; remplacé dans les tests. */
@@ -58,6 +59,21 @@ export class PdfExportService {
 
   /** Le PDF n'est proposé qu'une fois la prévision calculée (E05-REQ-18). */
   readonly canExport: Signal<boolean> = computed(() => this.service.result() !== null);
+
+  /**
+   * Pourquoi « PDF » est grisé : l'historique plus court que celui de l'annonce, avec le nombre de
+   * sprints manquants (E07-REQ-25), sinon la prévision incomplète (E05-REQ-18) ; `null` quand le
+   * PDF est proposé.
+   */
+  readonly blockedReason: Signal<string | null> = computed(() => {
+    if (this.canExport()) {
+      return null;
+    }
+    const missing = this.service.shortHistory();
+    return missing > 0
+      ? shortHistoryText(missing)
+      : "Complétez la prévision pour l'exporter en PDF.";
+  });
 
   /**
    * Construit et enregistre `prevision-AAAA-MM-JJ.pdf`. Toute erreur (chargement de jsPDF,

@@ -704,6 +704,115 @@ input[type='range']::-moz-range-thumb {
   font-weight: 600;
 }
 
+/* ---------- Affinage : sprints depuis l'annonce (E07, story 7.2) ---------- */
+
+/*
+ * Champ d'historique surligné : un calque, sous le champ au fond transparent, reprend son texte
+ * et ses marges, et marque en rose les valeurs ajoutées depuis l'annonce (E07-REQ-08). Il défile
+ * avec le champ.
+ */
+.history-field {
+  position: relative;
+}
+
+.history-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--rounded-sm);
+  background: var(--creme);
+  color: transparent;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.history-backdrop.field-invalid {
+  background: var(--danger-pale);
+}
+
+.history-backdrop mark {
+  border-radius: 3px;
+  background: var(--rose);
+  /* Halo de la même couleur : le surlignage déborde un peu, sans décaler le texte du champ. */
+  box-shadow: 0 0 0 3px var(--rose);
+  color: transparent;
+}
+
+.history-field-marked input[type='text'] {
+  position: relative;
+  background: transparent;
+}
+
+.since-announcement {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ble);
+  border-left: 4px solid var(--cavalier);
+  border-radius: var(--rounded-md);
+  background: var(--blanc);
+}
+
+.since-announcement h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--violine);
+}
+
+.since-announcement-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.since-announcement-row .field-label {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.since-announcement-row input[type='text'] {
+  width: 90px;
+  padding: 6px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.since-announcement-count {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--texte-teinte);
+}
+
+.button.button-discreet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--cavalier);
+}
+
+.link-button {
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cavalier);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.team-passed-note {
+  margin-top: 2px;
+  padding-left: 15px;
+}
+
+input[type='range']:disabled,
+.step-button:disabled {
+  cursor: not-allowed;
+}
+
 /*
  * Jauge du run (E08-REQ-19 à 22) : deux curseurs superposés sur une même piste de 0 à 60 %.
  * La piste, dessinée par le conteneur, remplit en Cavalier l'écart entre les poignées
@@ -980,6 +1089,32 @@ input[type='range']::-moz-range-thumb {
 
 .method-gauss .bar i {
   background: var(--cavalier);
+}
+
+/* Échéance de l'annonce atteinte ou passée : le texte remplace les chances (E07-REQ-36). */
+.comparison-passed {
+  font-weight: 700;
+  color: var(--erreur-texte);
+  text-align: right;
+}
+
+.chances-passed {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--erreur-texte);
+}
+
+/* Unité rappelée sous la carte Monte Carlo pendant l'affinage (E07-REQ-12). */
+.method-unit {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--texte-discret);
+}
+
+/* Légende de la zone des sprints passés : fond crème, bord Blé pointillé, comme au graphique. */
+.swatch-past-sprints {
+  background: var(--creme);
+  border: 1px dashed var(--ble);
 }
 
 .capped-note {
@@ -2210,4 +2345,11 @@ app-histogram-chart {
   .legend {
     gap: 2px 12px;
   }
+}
+
+/* Limite d'AD-19, sous l'exemple de l'équipe, quand le changement est déjà passé (E07-REQ-28). */
+.help-team-passed {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  color: var(--texte-teinte);
 }
