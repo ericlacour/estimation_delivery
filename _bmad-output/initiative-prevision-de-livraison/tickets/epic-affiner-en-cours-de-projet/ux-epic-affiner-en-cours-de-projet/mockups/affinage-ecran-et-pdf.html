@@ -92,6 +92,7 @@ main{padding-top:12px!important}
 .ann td{padding:2px 6px 2px 0;border-top:1px solid #F0E6D8}
 .ann td:first-child{color:var(--teinte)}.ann tr.now td{font-weight:700;color:var(--violine)}
 .ann .late{color:var(--erreur-texte)}
+.hcl{margin-top:4px;padding:2px 8px;border-left:3px solid var(--sable);color:var(--teinte);font-size:12px}
 .tgap{margin-top:4px;padding:3px 8px;background:var(--rose);color:var(--cavalier);font-size:12px;font-weight:600;border-radius:var(--r-sm)}
 #body{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
 #body>*{flex:none}
@@ -207,6 +208,7 @@ body.low .hyp{font-size:10.5px}
       <tr class="now"><td id="nLab">Aujourd'hui · 3 sprints passés</td><td id="n85">sprint 8</td><td id="n50">sprint 7</td><td id="nch">90 %</td></tr></tbody>
     </table>
     <div class="tgap" id="tgap" hidden>Cible : 120 → 128 points, +1 US depuis l'annonce</div>
+    <div class="hcl" id="hcl" hidden><b>8 points faits hors cible</b> depuis l'annonce · comptés dans la vélocité, pas dans la cible</div>
   </div>
   <div id="body">
     <div class="ftop">
@@ -253,7 +255,7 @@ body.low .hyp{font-size:10.5px}
 
 <div class="sk" id="sk" aria-label="États de la maquette">
   <button id="skt" title="Replier la barre des états">E07 ▾</button>
-  <button data-s="aff" class="on">Affinage</button><button data-s="err">Vélocité 0</button><button data-s="cible">Cible changée</button><button data-s="equipe">Équipe déjà changée</button><button data-s="run">Run modifié</button><button data-s="passee">Échéance passée</button><button data-s="livree">Cible livrée</button><button data-s="neuf">Jamais exportée</button><button data-s="dlg">Réannoncer</button><button data-s="pdf">PDF page 1</button>
+  <button data-s="aff" class="on">Affinage</button><button data-s="err">Vélocité 0</button><button data-s="cible">Cible changée</button><button data-s="equipe">Équipe déjà changée</button><button data-s="hors">Hors cible fait</button><button data-s="run">Run modifié</button><button data-s="passee">Échéance passée</button><button data-s="livree">Cible livrée</button><button data-s="neuf">Jamais exportée</button><button data-s="dlg">Réannoncer</button><button data-s="pdf">PDF page 1</button>
 </div>
 
 <script>
@@ -264,7 +266,7 @@ const $=id=>document.getElementById(id);
 const kpiHtml=[...document.querySelectorAll('.kpi')].map(k=>k.innerHTML);
 function setGap(big,l,late){$('gapBig').textContent=big;$('gapBig').className='big'+(late?' late':'');$('gapL').innerHTML=l}
 function setNow(lab,p85,p50,ch){$('nLab').textContent=lab;$('n85').textContent=p85;$('n50').textContent=p50;$('nch').innerHTML=ch;const a=document.querySelectorAll('#ann tbody tr')[0].children;$('gapLine').innerHTML=' · P85 '+a[1].textContent+' → '+p85.replace('sprint ','')+' · P50 '+a[2].textContent+' → '+p50.replace('sprint ','')+(ch?' · '+$('chH').textContent.toLowerCase()+' : '+a[3].textContent+' → <b>'+ch+'</b>':'')+' · '+lab.split(' · ')[1]}
-function reset(){document.querySelectorAll('.kpi').forEach((k,i)=>k.innerHTML=kpiHtml[i]);rows(false);$('verr').hidden=true;$('v').classList.remove('bad');$('v').value='';$('tgap').hidden=true;$('h19').hidden=true;$('hrun').hidden=true;$('runtxt').textContent="Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint";$('ptag').className='tag ok';$('ptag').textContent='Paramètres par défaut';$('teamtxt').textContent="dès le sprint 5 de l'annonce (dans 2 sprints)";$('veil').classList.remove('on');document.body.classList.remove('pdf-mode');setNe(6);
+function reset(){document.querySelectorAll('.kpi').forEach((k,i)=>k.innerHTML=kpiHtml[i]);rows(false);$('verr').hidden=true;$('v').classList.remove('bad');$('v').value='';$('tgap').hidden=true;$('hcl').hidden=true;$('h19').hidden=true;$('hrun').hidden=true;$('runtxt').textContent="Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint";$('ptag').className='tag ok';$('ptag').textContent='Paramètres par défaut';$('teamtxt').textContent="dès le sprint 5 de l'annonce (dans 2 sprints)";$('veil').classList.remove('on');document.body.classList.remove('pdf-mode');setNe(6);
  setGap('Annonce tenue','sprint 8 au P85, comme annoncé');setNow("Aujourd'hui · 3 sprints passés",'sprint 8','sprint 7','90 %');$('aLab').textContent='Annonce du 14/11/2026';$('chH').textContent='Chances de tenir le sprint 9';
  $('body').hidden=false;$('count').innerHTML='<b>3 sprints</b> depuis l\'annonce, dont 0 sans livraison';$('rest').textContent='86 points restants';$('restd').textContent='sur 120 · 5 US réalisées (34 points)';}
 const S={
@@ -272,6 +274,7 @@ const S={
  err(){$('v').value='0';$('v').classList.add('bad');$('verr').hidden=false},
  cible(){$('rows').insertAdjacentHTML('beforeend','<tr class="in added"><td class="c"><input type="checkbox" aria-label="US 13 réalisée"></td><td class="n">US 13</td><td class="t">Paiement fractionné</td><td class="p">8</td><td class="pr"><span class="prio">Must</span></td></tr>');$('rest').textContent='94 points restants';$('restd').textContent='sur 128 · 5 US réalisées (34 points)';$('tgap').hidden=false;setGap("1 sprint de retard sur l'annonce",'sprint 9 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 3 sprints passés",'sprint 9','sprint 8','81 %')},
  equipe(){$('teamtxt').textContent="au sprint 2 de l'annonce (déjà passé depuis 2 sprints)";$('h19').hidden=false},
+ hors(){const r=document.querySelectorAll('#rows tr')[5];r.classList.add('done');r.querySelector('input').checked=true;$('hcl').hidden=false},
  run(){$('runtxt').innerHTML="Run 10 % → <b>40 %</b> · <span style=\"color:var(--cavalier)\">modifié depuis l'annonce (était 10 % → 30 %)</span> · recalé à 28 % d'avancement · Feedback 1 US par sprint";$('hrun').hidden=false;$('ptag').className='tag';$('ptag').textContent='Paramètres modifiés : run';setGap("1 sprint de retard sur l'annonce",'sprint 9 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 3 sprints passés",'sprint 9','sprint 7','84 %')},
  passee(){$('count').innerHTML='<b>11 sprints</b> depuis l\'annonce, dont 1 sans livraison';setGap("4 sprints de retard sur l'annonce",'sprint 12 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 11 sprints passés",'sprint 12','sprint 12','<span class="late">échéance passée depuis 2 sprints</span>');
   document.querySelectorAll('.kpi').forEach(k=>{k.querySelector('.pc').parentElement.innerHTML='<b style="color:var(--erreur-texte)">Échéance passée depuis 2 sprints</b>'})},

@@ -100,7 +100,7 @@ En tête de la colonne de prévision, au-dessus des cartes de méthode : une car
 
    La ligne « Aujourd'hui » est en gras Violine. Une échéance passée remplace ses chances par « échéance passée depuis {n} sprints », en `{colors.erreur-texte}`.
 3. **Écart de cible** (E07-REQ-30), seulement si la cible a changé : une ligne sur fond `{colors.rose}`, « Cible : 120 → 128 points, +1 US depuis l'annonce ».
-4. **Travail hors cible** (E07-REQ-37), seulement si des US hors de la cible sont réalisées : une ligne discrète, « 13 points faits hors cible depuis l'annonce : capacité qui n'a pas servi la cible. » Le PO peut en tenir compte en montant le run à la main ; E09 le comptera dans le run observé.
+4. **Travail hors cible** (E07-REQ-37), seulement si des US hors de la cible sont réalisées : une ligne discrète à filet `{colors.sable}`, « **8 points faits hors cible** depuis l'annonce · comptés dans la vélocité, pas dans la cible ». Ce n'est ni du run ni du feedback : une US du backlog faite parce qu'elle s'est révélée nécessaire, ou parce qu'il restait du temps en fin de sprint et qu'elle était prête. Le PO juge s'il doit en tenir compte.
 
 Monte Carlo seul (E07-OQ-3). Le bandeau n'a pas de graphique.
 
