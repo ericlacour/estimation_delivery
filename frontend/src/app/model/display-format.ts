@@ -88,6 +88,35 @@ export function formatSprintCount(sprints: number, cappedTrials: number): string
     : formatSprints(sprints);
 }
 
+/** Date `AAAA-MM-JJ` écrite à la française : « 14/11/2026 ». */
+export function formatIsoDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+/**
+ * Échéance de l'annonce atteinte ou passée (E07-REQ-36) : « échéance atteinte » quand les sprints
+ * passés l'égalent, « échéance passée depuis 2 sprints » au-delà ; `null` tant qu'il reste au
+ * moins un sprint, les chances se lisent alors.
+ */
+export function passedDeadlineText(deadline: number, pastSprints: number): string | null {
+  const remaining = deadline - pastSprints;
+  if (remaining > 0) {
+    return null;
+  }
+  return remaining === 0
+    ? 'échéance atteinte'
+    : `échéance passée depuis ${formatSprints(pastSprints - deadline)}`;
+}
+
+/**
+ * Ce que disent les chances, après « 90 % de chances » : « en 6 sprints » sans annonce ; pendant
+ * l'affinage, « de tenir le sprint 9 », au numéro de l'annonce (E07-REQ-13).
+ */
+export function deadlineChancesLabel(deadline: number, refining: boolean): string {
+  return refining ? `de tenir le sprint ${deadline}` : `en ${formatSprints(deadline)}`;
+}
+
 /** « 6 », ou « plus de 200 » au plafond : le nombre seul, l'unité étant écrite à côté. */
 export function formatSprintNumber(sprints: number, cappedTrials: number): string {
   return isBeyondCap(sprints, cappedTrials) ? `plus de ${MAX_SPRINTS}` : String(sprints);

@@ -24,12 +24,16 @@ import {
 } from 'chart.js';
 import {
   ForecastResult,
+  deadlineChancesLabel,
   formatFinePercent,
   formatChances,
+  formatIsoDate,
   MAX_SPRINTS,
   formatSprintCount,
   formatSprintNumber,
   formatSprints,
+  passedDeadlineText,
+  pluralize,
 } from '../../model';
 
 Chart.register(
@@ -53,6 +57,9 @@ const VIOLINE = '#511227';
 const GRID = '#EFE5D6';
 const TEXT_DISCREET = '#6B5A5F';
 const TEXT_TINTED = '#4A3A3F';
+const TEXT_FADED = '#8A7A7F';
+const BLE = '#E2D3BF';
+const CREME = '#FBF8F4';
 const WHITE = '#FFFFFF';
 const FONT_FAMILY = 'Aptos, "Aptos Display", Arial, Helvetica, sans-serif';
 /** Résolution minimale du dessin (AD-3). */
@@ -86,7 +93,19 @@ export interface ChartData {
    * au-delà de 12 sprints » ; `null` si aucun tirage ne le dépasse.
    */
   readonly beyondAxis: string | null;
+  /**
+   * Étiquette du trait d'échéance : « Échéance : 9 sprints » ; pendant l'affinage, au numéro de
+   * l'annonce, « Échéance : sprint 9 » (E07-REQ-13).
+   */
+  readonly deadlineLabel: string;
+  /** Sprints passés depuis l'annonce : zone crème sans barre ni courbe, de 1 à N (E07-REQ-12). */
+  readonly pastSprints: number;
+  /** Titre de l'axe des sprints : « Sprints depuis l'annonce du 14/11/2026 » pendant l'affinage. */
+  readonly axisTitle: string;
 }
+
+/** Titre de l'axe hors affinage. */
+const AXIS_TITLE = 'Nombre de sprints pour livrer la cible';
 
 /**
  * Histogramme Monte Carlo : part des tirages finis en N sprints, barres Point, estompées au-delà
@@ -105,13 +124,21 @@ export class HistogramChart {
 
   /** Texte de remplacement chiffré du graphique. */
   protected readonly altText = computed(() => {
-    const { monteCarlo, gauss, deadline } = this.result();
+    const { monteCarlo, gauss, deadline, pastSprints, announcedOn } = this.result();
+    const refining = announcedOn !== null;
+    // Échéance de l'annonce atteinte ou passée : le texte remplace les chances (E07-REQ-36).
+    const passed = passedDeadlineText(deadline, pastSprints);
+    const chances = (share: number, p85: number, label: string) =>
+      passed ?? `${formatChances(share, p85 > deadline)} de chances${label}`;
     return (
       `Monte Carlo : P50 ${formatSprintCount(monteCarlo.p50, monteCarlo.cappedTrials)}, P85 ${formatSprintCount(monteCarlo.p85, monteCarlo.cappedTrials)}, ` +
-      `${formatChances(monteCarlo.chancesWithinDeadline, monteCarlo.p85 > deadline)} de chances en ${formatSprints(deadline)}. ` +
+      `${chances(monteCarlo.chancesWithinDeadline, monteCarlo.p85, ` ${deadlineChancesLabel(deadline, refining)}`)}. ` +
       `Loi de Gauss : P50 ${formatSprintCount(gauss.p50, gauss.p50Capped)}, P85 ${formatSprintCount(gauss.p85, gauss.p85Capped)}, ` +
-      `${formatChances(gauss.chancesWithinDeadline, gauss.p85 > deadline)} de chances.` +
-      (this.data().beyondAxis ? ` ${this.data().beyondAxis}.` : '')
+      `${chances(gauss.chancesWithinDeadline, gauss.p85, '')}.` +
+      (this.data().beyondAxis ? ` ${this.data().beyondAxis}.` : '') +
+      (refining
+        ? ` Sprints comptés depuis l'annonce ; ${pluralize(pastSprints, 'sprint passé', 'sprints passés')}.`
+        : '')
     );
   });
 
@@ -141,6 +168,10 @@ export class HistogramChart {
       chart.data.datasets[0].data = data.shares;
       chart.data.datasets[0].backgroundColor = data.colors;
       chart.data.datasets[1].data = data.gauss;
+      const xTitle = chart.options.scales?.['x']?.title;
+      if (xTitle) {
+        xTitle.text = data.axisTitle;
+      }
       deadlineOf.set(chart, data);
       chart.update('none');
     });
@@ -244,10 +275,19 @@ export function histogramConfiguration(
       scales: {
         x: {
           grid: { display: false },
-          ticks: { color: TEXT_TINTED, font: { family: FONT_FAMILY, size: 12 * scale } },
+          ticks: {
+            // Numéros des sprints passés estompés (E07-REQ-12).
+            color: (context) => {
+              const current = deadlineOf.get(context.chart) ?? data;
+              return current.sprints[context.index] <= current.pastSprints
+                ? TEXT_FADED
+                : TEXT_TINTED;
+            },
+            font: { family: FONT_FAMILY, size: 12 * scale },
+          },
           title: {
             display: true,
-            text: 'Nombre de sprints pour livrer la cible',
+            text: data.axisTitle,
             color: TEXT_DISCREET,
             font: { family: FONT_FAMILY, size: 12 * scale },
           },
@@ -310,6 +350,47 @@ const deadlineOf = new WeakMap<Chart, ChartData>();
 function deadlinePlugin(initial: ChartData, scale = 1): Plugin<HistogramType> {
   return {
     id: 'deadlineMarker',
+    /**
+     * Zone des sprints passés (E07-REQ-12), sous les barres et la courbe : fond crème, bord Blé
+     * pointillé, étiquetée « 3 sprints passés ». Dessinée dans le canevas, donc dans le PDF.
+     */
+    beforeDatasetsDraw(chart) {
+      const data = deadlineOf.get(chart) ?? initial;
+      const x = chart.scales['x'];
+      const area = chart.chartArea;
+      const last = data.sprints.findIndex((sprints) => sprints > data.pastSprints);
+      if (!x || data.pastSprints <= 0 || data.labels.length === 0) {
+        return;
+      }
+      // Dernière bande des sprints passés : celle avant le premier sprint à venir.
+      const lastPast = last === -1 ? data.labels.length - 1 : last - 1;
+      if (lastPast < 0) {
+        return;
+      }
+      const band = data.labels.length > 1 ? x.getPixelForValue(1) - x.getPixelForValue(0) : 0;
+      const left = x.getPixelForValue(0) - band / 2;
+      const right = x.getPixelForValue(lastPast) + band / 2;
+      const top = area.top - 14 * scale;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.fillStyle = CREME;
+      ctx.fillRect(left, top, right - left, area.bottom - top);
+      ctx.strokeStyle = BLE;
+      ctx.lineWidth = 1 * scale;
+      ctx.setLineDash([3 * scale, 3 * scale]);
+      ctx.strokeRect(left, top, right - left, area.bottom - top);
+      ctx.setLineDash([]);
+      ctx.font = `${11 * scale}px ${FONT_FAMILY}`;
+      ctx.fillStyle = TEXT_DISCREET;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(
+        pluralize(data.pastSprints, 'sprint passé', 'sprints passés'),
+        (left + right) / 2,
+        area.top + 6 * scale,
+      );
+      ctx.restore();
+    },
     afterDatasetsDraw(chart) {
       const data = deadlineOf.get(chart) ?? initial;
       const x = chart.scales['x'];
@@ -320,7 +401,7 @@ function deadlinePlugin(initial: ChartData, scale = 1): Plugin<HistogramType> {
       const center = x.getPixelForValue(data.deadlineIndex);
       const band = data.labels.length > 1 ? x.getPixelForValue(1) - x.getPixelForValue(0) : 0;
       const lineX = center + band / 2;
-      const label = `Échéance : ${formatSprints(data.deadline)}`;
+      const label = data.deadlineLabel;
       const onLeft = lineX > area.left + area.width / 2;
       const ctx = chart.ctx;
       ctx.save();
@@ -380,6 +461,7 @@ const MONTE_CARLO_AXIS_PERCENTILE = 0.99;
 export function toChartData(result: ForecastResult): ChartData {
   const distribution = result.monteCarlo.distribution;
   const deadline = result.deadline;
+  const pastSprints = result.pastSprints;
   const first = distribution.length > 0 ? distribution[0].sprints : deadline;
   const last =
     distribution.length > 0
@@ -387,7 +469,8 @@ export function toChartData(result: ForecastResult): ChartData {
       : deadline;
   const { gauss } = result;
   const cap = gauss.cumulative.length - 1;
-  const low = Math.max(1, Math.min(first, deadline, gauss.p50) - 1);
+  // Sprints passés depuis l'annonce : l'axe part du sprint 1, pour montrer leur zone (E07-REQ-12).
+  const low = pastSprints > 0 ? 1 : Math.max(1, Math.min(first, deadline, gauss.p50) - 1);
   const high = Math.min(cap, Math.max(last, deadline, gaussAxisEnd(gauss)) + 1);
   const shares = new Map(distribution.map((bin) => [bin.sprints, bin.share]));
   const labels: string[] = [];
@@ -400,6 +483,8 @@ export function toChartData(result: ForecastResult): ChartData {
   // barre Monte Carlo du plafond compte les tirages arrêtés.
   const gaussShare = (n: number) =>
     n === cap ? 1 - gauss.cumulative[cap - 1] : gauss.cumulative[n] - gauss.cumulative[n - 1];
+  // Pendant l'affinage, l'axe porte des numéros de sprint de l'annonce (E07-REQ-13).
+  const refining = result.announcedOn !== null;
   const beyond = distribution
     .filter((bin) => bin.sprints > high)
     .reduce((sum, bin) => sum + bin.share, 0);
@@ -407,7 +492,8 @@ export function toChartData(result: ForecastResult): ChartData {
     labels.push(formatSprintNumber(n, cappedTrials));
     sprints.push(n);
     values.push(Math.round((shares.get(n) ?? 0) * 1000) / 10);
-    gaussValues.push(Math.round(gaussShare(n) * 1000) / 10);
+    // Aucune courbe sur les sprints passés : la ligne y est coupée (E07-REQ-12).
+    gaussValues.push(n <= pastSprints ? Number.NaN : Math.round(gaussShare(n) * 1000) / 10);
     colors.push(n <= deadline ? POINT : POINT_FADED);
   }
   return {
@@ -422,8 +508,15 @@ export function toChartData(result: ForecastResult): ChartData {
     gaussBeyondCap: gauss.beyondCap,
     beyondAxis:
       beyond > 0
-        ? `${formatFinePercent(beyond)} des tirages au-delà de ${formatSprints(high)}`
+        ? `${formatFinePercent(beyond)} des tirages au-delà ${refining ? `du sprint ${high}` : `de ${formatSprints(high)}`}`
         : null,
+    deadlineLabel: refining
+      ? `Échéance : sprint ${deadline}`
+      : `Échéance : ${formatSprints(deadline)}`,
+    pastSprints,
+    axisTitle: !refining
+      ? AXIS_TITLE
+      : `Sprints depuis l'annonce du ${formatIsoDate(result.announcedOn)}`,
   };
 }
 

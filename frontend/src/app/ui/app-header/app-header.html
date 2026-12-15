@@ -84,9 +84,9 @@
               <b>PDF</b> — pour la direction de programme
             </button>
           </div>
-          @if (!canExportPdf()) {
+          @if (pdfBlockedReason(); as reason) {
             <p id="export-pdf-reason" class="export-menu-reason" data-testid="export-pdf-reason">
-              Complétez la prévision pour l'exporter en PDF.
+              {{ reason }}
             </p>
           }
         </div>

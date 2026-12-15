@@ -184,10 +184,23 @@ export interface FeedbackAverages {
   readonly points: number;
 }
 
-/** Résultat d'une prévision : recalculé, jamais stocké. */
+/**
+ * Résultat d'une prévision : recalculé, jamais stocké. Pendant l'affinage (E07), ses P50, P85,
+ * distributions et `gauss.cumulative` se comptent en sprints depuis l'annonce (AD-20) : les sprints
+ * passés y sont ajoutés, et les chances portent sur `deadline − pastSprints`.
+ */
 export interface ForecastResult {
+  /** Points restants de la cible, sur lesquels porte la simulation. */
   readonly targetPoints: number;
+  /** Échéance de la Prévision, comptée depuis l'annonce pendant l'affinage (AD-18). */
   readonly deadline: number;
+  /** Sprints passés depuis l'annonce (AD-15) ; 0 sans annonce. */
+  readonly pastSprints: number;
+  /**
+   * Date de l'annonce (AAAA-MM-JJ) : son export, sinon le jour où elle a été gardée ; `null` sans
+   * annonce. Titre l'axe du graphique (E07-REQ-12).
+   */
+  readonly announcedOn: string | null;
   readonly seed: number;
   readonly trials: number;
   readonly monteCarlo: {

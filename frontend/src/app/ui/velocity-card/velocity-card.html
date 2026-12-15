@@ -7,20 +7,49 @@
     Historique de vélocité
     <span class="field-label-note">· points livrés par sprint, du plus ancien au plus récent</span>
   </label>
-  <input
-    #historyInput
-    id="velocity-history"
-    type="text"
-    inputmode="decimal"
-    autocomplete="off"
-    [placeholder]="placeholder"
-    aria-describedby="velocity-help"
-    [value]="history()"
-    [class.field-invalid]="errors().length > 0"
-    [attr.aria-invalid]="errors().length > 0 ? true : null"
-    (change)="onHistoryChange(historyInput.value)"
-  />
+  <!-- Pendant l'affinage, un calque sous le champ surligne les valeurs ajoutées depuis l'annonce
+       (E07-REQ-08) ; il suit le texte tapé et le défilement du champ. -->
+  @let segments = historySegments();
+  <div class="history-field" [class.history-field-marked]="segments !== null">
+    @if (segments !== null) {
+      <div
+        #historyBackdrop
+        class="history-backdrop"
+        aria-hidden="true"
+        data-testid="history-backdrop"
+        [class.field-invalid]="errors().length > 0 || shortHistory() !== null"
+      >
+        @for (segment of segments; track $index) {
+          @if (segment.added) {
+            <mark data-testid="history-added">{{ segment.text }}</mark>
+          } @else {
+            <span>{{ segment.text }}</span>
+          }
+        }
+      </div>
+    }
+    <input
+      #historyInput
+      id="velocity-history"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      [placeholder]="placeholder"
+      aria-describedby="velocity-help"
+      [value]="history()"
+      [class.field-invalid]="errors().length > 0 || shortHistory() !== null"
+      [attr.aria-invalid]="errors().length > 0 || shortHistory() !== null ? true : null"
+      (change)="onHistoryChange(historyInput.value)"
+      (input)="onHistoryInput(historyInput)"
+      (scroll)="syncHistoryScroll(historyInput)"
+      (keyup)="syncHistoryScroll(historyInput)"
+      (click)="syncHistoryScroll(historyInput)"
+    />
+  </div>
   <div id="velocity-help">
+    @if (shortHistory(); as reason) {
+      <p class="field-error" role="alert" data-testid="short-history">{{ reason }}</p>
+    }
     @if (errors().length > 0) {
       <div class="alert" role="alert" data-testid="ignored-sprints">
         <p class="alert-title">{{ errorTitle() }}</p>
@@ -33,6 +62,75 @@
     }
     <p class="hint" data-testid="velocity-stats">{{ statsText() }}</p>
   </div>
+
+  <!-- Sprints depuis l'annonce (E07-REQ-07, 09, 26, 35) : visible dès qu'un historique existe,
+       même sans annonce : ajouter un sprint fini la garde. -->
+  @if (showSinceAnnouncement()) {
+    <section
+      class="since-announcement"
+      aria-labelledby="since-announcement-title"
+      data-testid="since-announcement"
+    >
+      <h3 id="since-announcement-title">Sprints depuis l'annonce</h3>
+      <div class="since-announcement-row">
+        <label class="field-label" for="finished-sprint">Vélocité du sprint fini</label>
+        <input
+          #finishedSprintInput
+          id="finished-sprint"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="ex. 20"
+          [class.field-invalid]="finishedSprintError() !== null"
+          [attr.aria-invalid]="finishedSprintError() !== null ? true : null"
+          [attr.aria-describedby]="finishedSprintError() !== null ? 'finished-sprint-error' : null"
+          (input)="finishedSprintError.set(null)"
+          (keydown.enter)="$event.preventDefault(); addFinishedSprint(finishedSprintInput)"
+        />
+        <button
+          type="button"
+          class="button button-primary button-small"
+          (click)="addFinishedSprint(finishedSprintInput)"
+        >
+          Ajouter
+        </button>
+        <button
+          type="button"
+          class="button button-discreet button-small"
+          (click)="addSprintWithoutDelivery(finishedSprintInput)"
+        >
+          Fini sans livraison
+        </button>
+      </div>
+      @if (finishedSprintError(); as reason) {
+        <p
+          class="field-error"
+          role="alert"
+          id="finished-sprint-error"
+          data-testid="finished-sprint-error"
+        >
+          {{ reason }}
+        </p>
+      }
+      <p class="since-announcement-count" aria-live="polite" data-testid="since-announcement-count">
+        @if (hasAnnouncement()) {
+          {{ sinceAnnouncement() }}
+        } @else {
+          Aucune annonce : ajouter un sprint fini garde la prévision actuelle comme annonce.
+        }
+      </p>
+      @if (refinement().withoutDelivery > 0) {
+        <button
+          type="button"
+          class="link-button"
+          data-testid="remove-without-delivery"
+          (click)="removeSprintWithoutDelivery()"
+        >
+          Retirer un sprint sans livraison
+        </button>
+      }
+    </section>
+  }
 
   <div class="deadline-heading">
     <label class="field-label" for="deadline">Échéance</label>
@@ -172,6 +270,11 @@
       }
     </button>
   </h3>
+  @if (teamChangePassed()) {
+    <p class="hint team-passed-note" data-testid="team-change-passed-note">
+      {{ teamChangePassedNote }}
+    </p>
+  }
   <div id="team-body" class="disclosure-body" [hidden]="!teamOpen()">
     <!-- Quatre effectifs (E04-REQ-01, 02) : un texte refusé reste dans le champ, en rouge avec sa
        raison, et Monte Carlo garde la dernière équipe valide. -->
@@ -248,7 +351,7 @@
       type="button"
       class="step-button"
       [attr.aria-label]="slider.lessLabel"
-      [disabled]="slider.value <= slider.min"
+      [disabled]="slider.disabled || slider.value <= slider.min"
       (click)="stepHazard(slider, -1)"
     >
       −
@@ -264,13 +367,14 @@
       [attr.aria-valuetext]="slider.valueText"
       [attr.aria-describedby]="slider.describedBy"
       [style.--fill]="slider.fill"
+      [disabled]="slider.disabled"
       (input)="onHazardInput(slider, hazardInput.value)"
     />
     <button
       type="button"
       class="step-button"
       [attr.aria-label]="slider.moreLabel"
-      [disabled]="slider.value >= slider.max"
+      [disabled]="slider.disabled || slider.value >= slider.max"
       (click)="stepHazard(slider, 1)"
     >
       +

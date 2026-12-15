@@ -20,7 +20,16 @@ import {
 } from '../model';
 
 // Règles partagées avec les graphiques, écrites une seule fois dans `model`.
-export { formatChances, formatNumber, formatPercent, formatSprints, pluralize } from '../model';
+export {
+  deadlineChancesLabel,
+  formatChances,
+  formatIsoDate,
+  formatNumber,
+  formatPercent,
+  formatSprints,
+  passedDeadlineText,
+  pluralize,
+} from '../model';
 
 const NBSP = '\u00a0';
 
@@ -189,9 +198,16 @@ function baseFactors(contributions: HazardContributions, team: string): string {
  * 1 sprint, le feedback 1 sprint, les deux ensemble 3 sprints : ils se renforcent. » ; « Sans
  * run, feedback ni changement d'équipe : P85 7 sprints. Le run ajoute 1 sprint, le feedback
  * 1 sprint, le changement d'équipe retire 1 sprint, les trois ensemble ajoutent 1 sprint. »
+ * Pendant l'affinage (`refining`), le P85 de base, décalé des sprints passés, se dit au numéro
+ * de sprint de l'annonce, comme les cartes (AD-20) : « Sans run ni feedback : P85 au sprint 8. »
  */
-export function hazardContributionsText(contributions: HazardContributions): string {
-  const base = formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
+export function hazardContributionsText(
+  contributions: HazardContributions,
+  refining = false,
+): string {
+  const base = refining
+    ? `au ${sprintNumberText(contributions)}`
+    : formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
   const withTeam = contributions.team !== null;
   const parts: string[] = [];
   let previous: HazardAddition | null = null;
@@ -225,8 +241,13 @@ export function hazardContributionsText(contributions: HazardContributions): str
  * feedback) : run +1, feedback +1, les deux +3 » ; « Ajouts au P85 (7 sprints sans run,
  * feedback ni équipe) : run +1, feedback +1, équipe −1, les trois +1 ».
  */
-export function hazardContributionsShortText(contributions: HazardContributions): string {
-  const base = formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
+export function hazardContributionsShortText(
+  contributions: HazardContributions,
+  refining = false,
+): string {
+  const base = refining
+    ? sprintNumberText(contributions)
+    : formatSprintCount(contributions.baseP85, contributions.baseCappedTrials);
   const withTeam = contributions.team !== null;
   const parts: string[] = [];
   if (contributions.run) {
@@ -243,6 +264,11 @@ export function hazardContributionsShortText(contributions: HazardContributions)
     parts.push(`${together} ${additionShort(contributions.both, withTeam)}`);
   }
   return `Ajouts au P85 (${base} sans ${baseFactors(contributions, 'équipe')}) : ${parts.join(', ')}`;
+}
+
+/** P85 de base au numéro de sprint : « sprint 8 », ou « sprint plus de 200 » au plafond. */
+function sprintNumberText(contributions: HazardContributions): string {
+  return `sprint ${formatSprintNumber(contributions.baseP85, contributions.baseCappedTrials)}`;
 }
 
 /** « 102 % » : capacité par rapport à l'historique, en pourcentage entier (comme l'ébauche). */
@@ -339,6 +365,51 @@ export function teamTag(team: TeamComposition): string {
     return `Équipe ${before} inchangée`;
   }
   return `Équipe ${before} → ${team.developersAfter} + ${team.testersAfter} dès le sprint ${team.changeSprint}`;
+}
+
+/**
+ * Rappel de l'équipe pendant l'affinage (E07-REQ-28), en sprints de l'annonce : « Équipe 4 + 1 →
+ * 5 + 1 dès le sprint 5 de l'annonce (dans 2 sprints) » ; passé : « … au sprint 2 de l'annonce
+ * (déjà passé depuis 2 sprints) », jamais un numéro de sprint négatif ou nul (« … déjà passé
+ * depuis 4 sprints »). Sans changement, comme `teamTag`.
+ */
+export function refinedTeamTag(team: TeamComposition, pastSprints: number): string {
+  if (teamChangeOf(team) === null) {
+    return teamTag(team);
+  }
+  const change = `Équipe ${team.developersBefore} + ${team.testersBefore} → ${team.developersAfter} + ${team.testersAfter}`;
+  const { changeSprint } = team;
+  const remaining = changeSprint - pastSprints;
+  if (remaining > 0) {
+    return `${change} dès le sprint ${changeSprint} de l'annonce (dans ${formatSprints(remaining)})`;
+  }
+  const since = formatSprints(pastSprints - changeSprint + 1);
+  return changeSprint >= 1
+    ? `${change} au sprint ${changeSprint} de l'annonce (déjà passé depuis ${since})`
+    : `${change}, changement déjà passé depuis ${since}`;
+}
+
+/**
+ * Limite d'AD-19, sous le rappel de l'équipe et dans l'aide, quand le changement d'équipe est déjà
+ * passé (E07-REQ-28, INV-6).
+ */
+export const TEAM_CHANGE_PASSED_NOTE =
+  'Quand le changement est déjà passé, les sprints ajoutés depuis sont comptés tels quels, sans correction : la prévision surestime un peu la vélocité de la nouvelle équipe.';
+
+/**
+ * Historique plus court que celui de l'annonce (E07-REQ-25) : sous le champ, à la place de la
+ * prévision et sous « PDF ».
+ */
+export function shortHistoryText(missingSprints: number): string {
+  return `L'historique a ${formatSprints(missingSprints)} de moins que celui de l'annonce : remettez-les pour compter les sprints passés.`;
+}
+
+/**
+ * Compteur du bloc « Sprints depuis l'annonce » (E07-REQ-26) : « 3 sprints depuis l'annonce, dont
+ * 0 sans livraison ».
+ */
+export function sinceAnnouncementText(pastSprints: number, withoutDelivery: number): string {
+  return `${formatSprints(pastSprints)} depuis l'annonce, dont ${formatNumber(withoutDelivery)} sans livraison`;
 }
 
 /**

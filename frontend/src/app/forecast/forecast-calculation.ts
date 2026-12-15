@@ -21,6 +21,7 @@ import {
   teamCapacities,
 } from '../engine';
 import {
+  Announcement,
   DeliveryTarget,
   FEEDBACK_SIZES,
   ForecastBody,
@@ -95,6 +96,11 @@ export interface TargetComparisonRow extends TargetOption {
   /** Cible affichée. */
   readonly active: boolean;
   /**
+   * Sprints passés depuis l'annonce, déjà ajoutés au P85 ; les chances portent sur l'échéance
+   * moins eux (AD-20). 0 sans annonce.
+   */
+  readonly pastSprints: number;
+  /**
    * Simulation Monte Carlo de la cible, run et feedback compris avec sa propre part de feedback
    * (E03-REQ-12), ou `null` si elle ne contient aucun point.
    */
@@ -162,6 +168,93 @@ export function sameTeamChange(a: TeamComposition | null, b: TeamComposition | n
     a.bottleneck === b.bottleneck &&
     a.changeSprint === b.changeSprint
   );
+}
+
+/**
+ * Avancement de l'affinage depuis l'annonce (AD-15), déduit par différence avec l'annonce : le PO
+ * ne saisit jamais les sprints passés. Tout à 0 sans annonce.
+ */
+export interface Refinement {
+  /**
+   * Sprints passés depuis l'annonce : sprints ajoutés à l'historique et sprints finis sans
+   * livraison (E07-REQ-25).
+   */
+  readonly pastSprints: number;
+  /** Valeurs ajoutées à l'historique depuis l'annonce, les dernières du champ (E07-REQ-08). */
+  readonly addedSprints: number;
+  /** Sprints finis sans livraison depuis l'annonce (E07-REQ-35). */
+  readonly withoutDelivery: number;
+  /**
+   * Valeurs qui manquent à l'historique pour retrouver celui de l'annonce : plus rien n'est
+   * calculé tant qu'il en manque (E07-REQ-25, INV-11).
+   */
+  readonly missingSprints: number;
+}
+
+/** Aucun affinage : Prévision sans annonce. */
+export const NO_REFINEMENT: Refinement = {
+  pastSprints: 0,
+  addedSprints: 0,
+  withoutDelivery: 0,
+  missingSprints: 0,
+};
+
+/**
+ * Sprints passés depuis l'annonce (AD-15) : valeurs de l'historique en cours moins celles de
+ * l'annonce, valides ou non (`entryCount`), plus les sprints sans livraison ajoutés depuis.
+ * `velocity` : l'historique en cours, déjà lu. Un historique plus court que celui de l'annonce ne
+ * compte aucun sprint passé et le dit par `missingSprints`.
+ */
+export function refinementOf(
+  forecast: ForecastBody & { readonly announcement?: Announcement | null },
+  velocity: ParsedVelocityHistory,
+): Refinement {
+  const announcement = forecast.announcement ?? null;
+  if (announcement === null) {
+    return NO_REFINEMENT;
+  }
+  const entries =
+    velocity.entryCount - parseVelocityHistory(announcement.velocityHistory).entryCount;
+  // Les sprints sans livraison ne se retirent qu'au-dessus de ceux de l'annonce (store) : un écart
+  // négatif ne vient que d'un fichier modifié à la main, et ne retire aucun sprint passé.
+  const withoutDelivery = Math.max(
+    0,
+    forecast.sprintsWithoutDelivery - announcement.sprintsWithoutDelivery,
+  );
+  if (entries < 0) {
+    return { pastSprints: 0, addedSprints: 0, withoutDelivery, missingSprints: -entries };
+  }
+  return {
+    pastSprints: entries + withoutDelivery,
+    addedSprints: entries,
+    withoutDelivery,
+    missingSprints: 0,
+  };
+}
+
+/** Même avancement : rien à recalculer (titre modifié, US cochée…). */
+export function sameRefinement(a: Refinement, b: Refinement): boolean {
+  return (
+    a.pastSprints === b.pastSprints &&
+    a.addedSprints === b.addedSprints &&
+    a.withoutDelivery === b.withoutDelivery &&
+    a.missingSprints === b.missingSprints
+  );
+}
+
+/**
+ * Changement d'équipe recalé pour le moteur (AD-17) : son sprint, compté depuis l'annonce dans la
+ * Prévision, moins les sprints passés. Une valeur ≤ 0 dit un changement déjà passé : le moteur part
+ * du rang `pastSprints − changeSprint + 1` de la rampe, sans changer son code.
+ */
+export function recalibratedTeam(
+  team: TeamComposition | null,
+  pastSprints: number,
+): TeamComposition | null {
+  if (team === null || pastSprints <= 0) {
+    return team;
+  }
+  return { ...team, changeSprint: team.changeSprint - pastSprints };
 }
 
 /**
@@ -473,30 +566,68 @@ export function simulateTargets({
   return outputs;
 }
 
-/** Résultat de la cible affichée, lu sur sa simulation ; l'échéance ne change que les chances. */
+/**
+ * Loi de Gauss sur le reste à faire, sans run, feedback ni équipe (INV-2), comptée depuis
+ * l'annonce comme Monte Carlo (AD-20) : chances sur l'échéance moins les sprints passés, P50, P85
+ * et `cumulative` décalés d'autant (F vaut 0 sur les sprints passés).
+ */
+function gaussSinceAnnouncement(
+  velocities: readonly number[],
+  targetPoints: number,
+  deadline: number,
+  pastSprints: number,
+): ForecastResult['gauss'] {
+  const gauss = computeGauss({
+    velocities,
+    targetPoints,
+    deadline: deadline - pastSprints,
+    maxSprints: MAX_SPRINTS,
+  });
+  if (pastSprints <= 0) {
+    return gauss;
+  }
+  return {
+    ...gauss,
+    p50: gauss.p50 + pastSprints,
+    p85: gauss.p85 + pastSprints,
+    cumulative: [...new Array<number>(pastSprints).fill(0), ...gauss.cumulative],
+  };
+}
+
+/**
+ * Résultat de la cible affichée, lu sur sa simulation ; l'échéance ne change que les chances.
+ * Pendant l'affinage, un seul décalage (AD-20) : la simulation reste sur le reste à faire, et le
+ * Résultat ajoute `pastSprints` aux P50, P85 et distributions des deux méthodes ; les chances
+ * portent sur `deadline − pastSprints`. Sans sprint passé, le Résultat d'avant E07.
+ */
 export function buildResult(input: {
   readonly output: MonteCarloOutput;
   readonly velocities: readonly number[];
   readonly targetPoints: number;
   readonly deadline: number;
   readonly seed: number;
+  readonly pastSprints?: number;
+  readonly announcedOn?: string | null;
 }): ForecastResult {
   const { output, velocities, targetPoints, deadline, seed } = input;
+  const pastSprints = input.pastSprints ?? 0;
   const distribution: SprintShare[] = [];
   output.sprintCounts.forEach((count, sprints) => {
     if (count > 0) {
-      distribution.push({ sprints, share: count / output.trials });
+      distribution.push({ sprints: sprints + pastSprints, share: count / output.trials });
     }
   });
   return {
     targetPoints,
     deadline,
+    pastSprints,
+    announcedOn: input.announcedOn ?? null,
     seed,
     trials: output.trials,
     monteCarlo: {
-      p50: output.p50,
-      p85: output.p85,
-      chancesWithinDeadline: chancesWithin(output, deadline),
+      p50: output.p50 + pastSprints,
+      p85: output.p85 + pastSprints,
+      chancesWithinDeadline: chancesWithin(output, deadline - pastSprints),
       distribution,
       cappedTrials: output.cappedTrials,
       feedback: {
@@ -505,8 +636,16 @@ export function buildResult(input: {
         points: output.feedbackPoints / output.trials,
       },
     },
-    gauss: computeGauss({ velocities, targetPoints, deadline, maxSprints: MAX_SPRINTS }),
+    gauss: gaussSinceAnnouncement(velocities, targetPoints, deadline, pastSprints),
   };
+}
+
+/**
+ * Date de l'annonce lue à l'écran (E07-REQ-12) : celle de son export, sinon le jour où elle a été
+ * gardée ; `null` sans annonce.
+ */
+export function announcedOnOf(announcement: Announcement | null): string | null {
+  return announcement === null ? null : (announcement.exportedAt ?? announcement.announcedAt);
 }
 
 /**
@@ -522,26 +661,25 @@ export function buildComparison(input: {
   readonly openStoryCount: number;
   readonly hazards: Hazards;
   readonly outputs: SimulationOutputs;
+  /** Sprints passés depuis l'annonce (AD-20) ; 0 sans annonce. */
+  readonly pastSprints?: number;
 }): TargetComparisonRow[] {
   const { targets, current, deadline, velocities, openStoryCount, hazards, outputs } = input;
+  const pastSprints = input.pastSprints ?? 0;
   return targets.map((row) => {
     const output = outputs.get(simulationKey(simulationTargetFor(row, openStoryCount, hazards)));
     // Mêmes entrées que la carte Gauss : la ligne affichée a les mêmes chances qu'elle.
     const gauss = output
-      ? computeGauss({
-          velocities,
-          targetPoints: row.remainingPoints,
-          deadline,
-          maxSprints: MAX_SPRINTS,
-        })
+      ? gaussSinceAnnouncement(velocities, row.remainingPoints, deadline, pastSprints)
       : null;
     return {
       ...row,
       active: isSameTarget(row.target, current),
+      pastSprints,
       monteCarlo: output
         ? {
-            p85: output.p85,
-            chancesWithinDeadline: chancesWithin(output, deadline),
+            p85: output.p85 + pastSprints,
+            chancesWithinDeadline: chancesWithin(output, deadline - pastSprints),
             cappedTrials: output.cappedTrials,
           }
         : null,
@@ -751,6 +889,7 @@ export function buildHazardContributions(
   variants: HazardVariantOutputs,
   main: MonteCarloOutput,
   teamChanged = false,
+  pastSprints = 0,
 ): HazardContributions | null {
   const run = hasRun(hazards);
   const feedback = hasFeedback(hazards);
@@ -792,7 +931,8 @@ export function buildHazardContributions(
   const said = (value: HazardAddition, mayRemove: boolean): number =>
     mayRemove ? value.sprints : Math.max(0, value.sprints);
   return {
-    baseP85: base.p85,
+    // Compté depuis l'annonce, comme le P85 des cartes (AD-20) ; les ajouts sont des écarts.
+    baseP85: base.p85 + pastSprints,
     baseCappedTrials: base.cappedTrials,
     run: runAddition,
     feedback: feedbackAddition,
@@ -843,14 +983,25 @@ function progressFor(inTarget: readonly UserStory[]): TargetProgress {
  * Résultat de la cible affichée d'une Prévision, rejoué à partir de ses seules saisies, de sa graine
  * et de ses paramètres (E07-REQ-02, INV-7) : validation du backlog, historique, cible et une
  * simulation, sur son reste à faire. Sert au Résultat de l'annonce ; pour une Prévision, il égale
- * celui de `ForecastService`. `null` tant qu'une saisie manque ou si la cible est livrée.
+ * celui de `ForecastService`, sprints passés depuis son annonce compris (AD-15, AD-17, AD-20) ; une
+ * annonce n'a pas d'annonce, donc aucun sprint passé. `null` tant qu'une saisie manque, si la
+ * cible est livrée, ou si l'historique est plus court que celui de l'annonce (E07-REQ-25).
  */
-export function forecastResultOf(forecast: ForecastBody): ForecastResult | null {
+export function forecastResultOf(
+  forecast: ForecastBody & { readonly announcement?: Announcement | null },
+): ForecastResult | null {
   const backlog = validateBacklog(forecast.userStories, forecast.technique);
   const velocity = parseVelocityHistory(forecast.velocityHistory);
   const summary = summarizeTarget(forecast.target, backlog.userStories);
   const missing = missingInputsFor(backlog, summary, velocity);
-  if (missing.backlog || missing.target || missing.velocity || summary.delivered) {
+  const refinement = refinementOf(forecast, velocity);
+  if (
+    missing.backlog ||
+    missing.target ||
+    missing.velocity ||
+    summary.delivered ||
+    refinement.missingSprints > 0
+  ) {
     return null;
   }
   const hazards = hazardsOf(forecast);
@@ -861,7 +1012,7 @@ export function forecastResultOf(forecast: ForecastBody): ForecastResult | null 
       forecast.seed,
       hazards,
       [target],
-      teamChangeOf(forecast.team),
+      recalibratedTeam(teamChangeOf(forecast.team), refinement.pastSprints),
     ),
   ).get(simulationKey(target));
   if (!output) {
@@ -873,6 +1024,8 @@ export function forecastResultOf(forecast: ForecastBody): ForecastResult | null 
     targetPoints: summary.remainingPoints,
     deadline: forecast.deadline,
     seed: forecast.seed,
+    pastSprints: refinement.pastSprints,
+    announcedOn: announcedOnOf(forecast.announcement ?? null),
   });
 }
 

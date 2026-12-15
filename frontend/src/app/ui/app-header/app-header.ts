@@ -45,6 +45,8 @@ export class AppHeader {
 
   /** « PDF » grisé tant que la prévision n'est pas calculée ; « JSON » reste actif (E05-REQ-18). */
   protected readonly canExportPdf = this.pdfExport.canExport;
+  /** Raison sous « PDF » grisé (E05-REQ-18, E07-REQ-25). */
+  protected readonly pdfBlockedReason = this.pdfExport.blockedReason;
 
   protected readonly parametersLabel = PARAMETERS_LABEL;
 

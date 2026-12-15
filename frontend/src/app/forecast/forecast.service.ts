@@ -20,12 +20,14 @@ import {
   Hazards,
   IgnoredInputs,
   MissingInputs,
+  Refinement,
   SimulationInputs,
   SimulationOutputs,
   TargetComparisonRow,
   TargetOption,
   TargetSummary,
   TeamOutlook,
+  announcedOnOf,
   buildComparison,
   buildHazardContributions,
   buildResult,
@@ -37,7 +39,10 @@ import {
   hazardVariantInputsFor,
   hazardsOf,
   openStoryCountOf,
+  recalibratedTeam,
+  refinementOf,
   sameHazardVariantInputs,
+  sameRefinement,
   sameSimulationInputs,
   sameTeamChange,
   simulateHazardVariants,
@@ -137,21 +142,56 @@ export class ForecastService {
   private readonly hazards: Signal<Hazards> = computed(() => hazardsOf(this.forecast()));
 
   /**
-   * Changement d'équipe (E04) ; `null` pour une équipe inchangée, quels que soient le goulot et le
-   * sprint (E04-REQ-05). Monte Carlo seulement (INV-2).
+   * Avancement depuis l'annonce (AD-15) : sprints passés, valeurs ajoutées à l'historique, sprints
+   * sans livraison et sprints manquants à l'historique ; tout à 0 sans annonce.
    */
-  private readonly teamChange: Signal<TeamComposition | null> = computed(
+  readonly refinement: Signal<Refinement> = computed(
+    () => refinementOf(this.forecast(), this.velocity()),
+    { equal: sameRefinement },
+  );
+
+  /**
+   * Historique plus court que celui de l'annonce (E07-REQ-25) : le nombre de sprints qui lui
+   * manquent ; aucune prévision n'est alors calculée (INV-11). 0 sinon.
+   */
+  readonly shortHistory: Signal<number> = computed(() => this.refinement().missingSprints);
+
+  /** Changement d'équipe saisi, compté depuis l'annonce ; `null` pour une équipe inchangée. */
+  private readonly enteredTeamChange: Signal<TeamComposition | null> = computed(
     () => teamChangeOf(this.forecast().team),
     { equal: sameTeamChange },
   );
 
   /**
+   * Changement d'équipe passé au moteur (E04), recalé sur les sprints passés (AD-17) ; `null` pour
+   * une équipe inchangée, quels que soient le goulot et le sprint (E04-REQ-05). Monte Carlo
+   * seulement (INV-2).
+   */
+  private readonly teamChange: Signal<TeamComposition | null> = computed(
+    () => recalibratedTeam(this.enteredTeamChange(), this.refinement().pastSprints),
+    { equal: sameTeamChange },
+  );
+
+  /**
    * Capacité sprint par sprint et goulot à venir de l'équipe saisie (E04-REQ-17, 18), pour l'écran,
-   * le PDF et l'aide ; `null` pour une équipe inchangée.
+   * le PDF et l'aide, en sprints de l'annonce ; `null` pour une équipe inchangée.
    */
   readonly teamOutlook: Signal<TeamOutlook | null> = computed(() => {
-    const change = this.teamChange();
+    const change = this.enteredTeamChange();
     return change === null ? null : teamOutlookOf(change);
+  });
+
+  /**
+   * Changement d'équipe déjà passé (E07-REQ-28) : depuis combien de sprints, `n − c + 1` ; `null`
+   * à venir, ou pour une équipe inchangée.
+   */
+  readonly teamChangePassedSince: Signal<number | null> = computed(() => {
+    const change = this.enteredTeamChange();
+    const { pastSprints } = this.refinement();
+    if (change === null || change.changeSprint - pastSprints > 0) {
+      return null;
+    }
+    return pastSprints - change.changeSprint + 1;
   });
 
   /**
@@ -224,7 +264,13 @@ export class ForecastService {
       simulationKey(simulationTargetFor(this.targetSummary(), this.openStoryCount(), hazards)),
     );
     return main
-      ? buildHazardContributions(hazards, this.hazardVariants(), main, this.teamChange() !== null)
+      ? buildHazardContributions(
+          hazards,
+          this.hazardVariants(),
+          main,
+          this.teamChange() !== null,
+          this.refinement().pastSprints,
+        )
       : null;
   });
 
@@ -240,7 +286,12 @@ export class ForecastService {
     // (E07-REQ-06) ; la ligne livrée n'a pas de chiffres.
     if (this.result() === null) {
       const missing = this.missingInputs();
-      if (!this.targetSummary().delivered || missing.backlog || missing.velocity) {
+      if (
+        !this.targetSummary().delivered ||
+        missing.backlog ||
+        missing.velocity ||
+        this.shortHistory() > 0
+      ) {
         return null;
       }
     }
@@ -253,17 +304,25 @@ export class ForecastService {
       openStoryCount: this.openStoryCount(),
       hazards: this.hazards(),
       outputs: this.simulations(),
+      pastSprints: this.refinement().pastSprints,
     });
   });
 
   /**
-   * Résultat calculé sur le reste à faire de la cible (E07-REQ-10), ou `null` tant qu'une saisie
-   * manque, ou quand la cible est livrée (E07-REQ-06).
+   * Résultat calculé sur le reste à faire de la cible (E07-REQ-10), en sprints depuis l'annonce
+   * pendant l'affinage (AD-20), ou `null` tant qu'une saisie manque, quand la cible est livrée
+   * (E07-REQ-06), ou quand l'historique est plus court que celui de l'annonce (E07-REQ-25).
    */
   readonly result: Signal<ForecastResult | null> = computed(() => {
     const missing = this.missingInputs();
     const summary = this.targetSummary();
-    if (missing.backlog || missing.target || missing.velocity || summary.delivered) {
+    if (
+      missing.backlog ||
+      missing.target ||
+      missing.velocity ||
+      summary.delivered ||
+      this.shortHistory() > 0
+    ) {
       return null;
     }
     const { seed, deadline } = this.forecast();
@@ -280,6 +339,8 @@ export class ForecastService {
       targetPoints,
       deadline,
       seed,
+      pastSprints: this.refinement().pastSprints,
+      announcedOn: announcedOnOf(this.forecast().announcement),
     });
   });
 

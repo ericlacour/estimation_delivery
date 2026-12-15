@@ -17,21 +17,40 @@
               <i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo
               <span class="method-detail">{{ trialCount }} tirages</span>
             </p>
-            <p class="key-figure">
-              <span data-testid="p85">{{ mc.p85 }}</span>&ngsp;
-              <small
-                >{{ mc.p85Unit }} au P85 · P50 : <span data-testid="p50">{{ mc.p50 }}</span></small
-              >
-            </p>
-            <div class="chances">
-              <span class="chances-value" data-testid="chances">{{ mc.chances }}</span>
-              <span class="chances-label">de chances en {{ mc.deadline }}</span>
-              <div class="bar" aria-hidden="true">
-                <i [style.width.%]="mc.chancesWidth"></i>
+            @if (refining()) {
+              <p class="key-figure">
+                Sprint <span data-testid="p85">{{ mc.p85Number }}</span>&ngsp;
+                <small
+                  >au P85 · P50 : sprint <span data-testid="p50">{{ mc.p50Number }}</span></small
+                >
+              </p>
+            } @else {
+              <p class="key-figure">
+                <span data-testid="p85">{{ mc.p85 }}</span>&ngsp;
+                <small
+                  >{{ mc.p85Unit }} au P85 · P50 :
+                  <span data-testid="p50">{{ mc.p50 }}</span></small
+                >
+              </p>
+            }
+            @if (mc.passedDeadline; as passed) {
+              <p class="chances chances-passed" data-testid="chances">{{ passed }}</p>
+            } @else {
+              <div class="chances">
+                <span class="chances-value" data-testid="chances">{{ mc.chances }}</span>
+                <span class="chances-label">de chances {{ mc.deadline }}</span>
+                <div class="bar" aria-hidden="true">
+                  <i [style.width.%]="mc.chancesWidth"></i>
+                </div>
               </div>
-            </div>
+            }
             @if (mc.capped) {
               <p class="capped-note">{{ mc.capped }}</p>
+            }
+            @if (refining()) {
+              <p class="method-unit" data-testid="since-announcement-unit">
+                en sprints depuis l'annonce
+              </p>
             }
           </div>
           @if (gauss(); as ga) {
@@ -39,20 +58,34 @@
               <p class="method-name">
                 <i class="swatch swatch-gauss" aria-hidden="true"></i>Loi de Gauss
               </p>
-              <p class="key-figure">
-                <span data-testid="gauss-p85">{{ ga.p85 }}</span>&ngsp;
-                <small
-                  >{{ ga.p85Unit }} au P85 · P50 :
-                  <span data-testid="gauss-p50">{{ ga.p50 }}</span></small
-                >
-              </p>
-              <div class="chances">
-                <span class="chances-value" data-testid="gauss-chances">{{ ga.chances }}</span>
-                <span class="chances-label">de chances en {{ ga.deadline }}</span>
-                <div class="bar" aria-hidden="true">
-                  <i [style.width.%]="ga.chancesWidth"></i>
+              @if (refining()) {
+                <p class="key-figure">
+                  Sprint <span data-testid="gauss-p85">{{ ga.p85Number }}</span>&ngsp;
+                  <small
+                    >au P85 · P50 : sprint
+                    <span data-testid="gauss-p50">{{ ga.p50Number }}</span></small
+                  >
+                </p>
+              } @else {
+                <p class="key-figure">
+                  <span data-testid="gauss-p85">{{ ga.p85 }}</span>&ngsp;
+                  <small
+                    >{{ ga.p85Unit }} au P85 · P50 :
+                    <span data-testid="gauss-p50">{{ ga.p50 }}</span></small
+                  >
+                </p>
+              }
+              @if (ga.passedDeadline; as passed) {
+                <p class="chances chances-passed" data-testid="gauss-chances">{{ passed }}</p>
+              } @else {
+                <div class="chances">
+                  <span class="chances-value" data-testid="gauss-chances">{{ ga.chances }}</span>
+                  <span class="chances-label">de chances {{ ga.deadline }}</span>
+                  <div class="bar" aria-hidden="true">
+                    <i [style.width.%]="ga.chancesWidth"></i>
+                  </div>
                 </div>
-              </div>
+              }
             </div>
           }
         </div>
@@ -76,6 +109,11 @@
             {{ trialCount }} tirages finis en N sprints</span
           >
           <span><i class="swatch swatch-gauss-line" aria-hidden="true"></i>Loi de Gauss</span>
+          @if (pastSprints() > 0) {
+            <span data-testid="legend-past-sprints"
+              ><i class="swatch swatch-past-sprints" aria-hidden="true"></i>Sprints passés</span
+            >
+          }
           <span
             ><i class="swatch swatch-deadline" aria-hidden="true"></i>Échéance ; au-delà, barres
             estompées</span
@@ -90,6 +128,12 @@
         <li class="gauss-note" data-testid="gauss-note">{{ gaussNote }}</li>
       </ul>
     }
+  } @else if (shortHistory(); as reason) {
+    <!-- Historique plus court que celui de l'annonce : aucun chiffre faux (E07-REQ-25, INV-11). -->
+    <div class="alert" role="alert" data-testid="short-history-alert">
+      <p class="alert-title">Prévision impossible</p>
+      <p>{{ reason }}</p>
+    </div>
   } @else if (delivered()) {
     @if (ignoredText()) {
       <div class="alert partial-banner" role="status" data-testid="partial-banner">

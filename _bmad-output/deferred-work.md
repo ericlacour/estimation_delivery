@@ -24,3 +24,9 @@
 - source_plan: `_bmad-output/initiative-prevision-de-livraison/tickets/epic-retours-du-po/tickets/story-les-chances-s-accordent-au-p85-et-une-us-peut-valoir-0-point-plan.md`
   summary: Le test Playwright E03-REQ-25 (`frontend/e2e/run-feedback.spec.ts:306`, et ceux des lignes 122 et 196) échoue par intermittence sous charge.
   evidence: Il lit les chiffres avant que les curseurs du run et du feedback aient fini de recalculer ; échecs vus pendant les stories 8.1 et 8.2, y compris sur `baseline_revision` sans leurs changements, et passages sur relance ciblée. Correctif : attendre la fin du recalcul avant de lire.
+- source_plan: `_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/tickets/story-le-po-ajoute-les-sprints-finis-et-la-prevision-se-compte-depuis-l-annonce-plan.md`
+  summary: Pendant l'affinage, le PDF écrit les P85 et l'échéance décalés comme des durées (« 85 % de chances en 14 sprints ») et n'affiche pas « échéance passée depuis {n} sprints » (`frontend/src/app/ui/export-pdf/forecast-report.ts`).
+  evidence: Depuis la story 7.2, le Résultat est compté depuis l'annonce ; `forecast-report.ts` garde les libellés d'avant E07. Le ticket 7.2 exclut le PDF ; la story 7.4 le reprend.
+- source_plan: `_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/tickets/story-le-po-ajoute-les-sprints-finis-et-la-prevision-se-compte-depuis-l-annonce-plan.md`
+  summary: La limite d'AD-19 (équipe déjà changée, sprints ajoutés non corrigés) manque aux hypothèses du PDF et à l'infobulle de la pastille d'équipe.
+  evidence: La story 7.2 la dit sous le rappel de l'équipe et dans l'aide ; AD-19 la demande aussi dans les hypothèses de l'écran et du PDF (stories 7.3 et 7.4).

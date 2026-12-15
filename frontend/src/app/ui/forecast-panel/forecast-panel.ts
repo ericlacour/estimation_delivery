@@ -3,10 +3,13 @@ import { HistogramChart } from '../../charts/histogram-chart/histogram-chart';
 import { ImportJson } from '../import-json/import-json';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
-import { MAX_SPRINTS, TRIAL_COUNT } from '../../model';
+import { MAX_SPRINTS, TRIAL_COUNT, formatSprintNumber } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import {
+  deadlineChancesLabel,
+  passedDeadlineText,
+  shortHistoryText,
   feedbackAveragesText,
   feedbackHypothesis,
   feedbackTag,
@@ -20,6 +23,7 @@ import {
   ignoredInputsParts,
   methodFigures,
   pluralize,
+  refinedTeamTag,
   runHypothesis,
   runTag,
   teamHypothesis,
@@ -72,10 +76,19 @@ export class ForecastPanel {
           : `${targetLabel(forecast.target)} · ${formatPoints(result.targetPoints)}`,
       ),
       tag(`${pluralize(sprints, 'sprint')} d'historique`),
-      tag(`Échéance ${formatSprints(result.deadline)}`),
+      tag(
+        this.service.announcement() !== null
+          ? `Échéance : sprint ${result.deadline} de l'annonce`
+          : `Échéance ${formatSprints(result.deadline)}`,
+      ),
       tag(runTag(forecast), runHypothesis(forecast)),
       tag(feedbackTag(forecast.feedbackPerReview), feedbackHypothesis(forecast.feedbackPerReview)),
-      tag(teamTag(forecast.team), teamHypothesis(forecast.team)),
+      tag(
+        this.service.announcement() !== null
+          ? refinedTeamTag(forecast.team, result.pastSprints)
+          : teamTag(forecast.team),
+        teamHypothesis(forecast.team),
+      ),
       tag(`Graine ${result.seed}`),
     ];
   });
@@ -96,6 +109,24 @@ export class ForecastPanel {
     return parts.length > 0 ? `Prévision calculée sans ${parts.join(' et ')}` : '';
   });
 
+  /**
+   * Historique plus court que celui de l'annonce : alerte à la place de la prévision (E07-REQ-25,
+   * INV-11) ; `null` sinon.
+   */
+  protected readonly shortHistory = computed(() => {
+    const missing = this.service.shortHistory();
+    return missing > 0 ? shortHistoryText(missing) : null;
+  });
+
+  /**
+   * Pendant l'affinage, P50 et P85 s'écrivent « Sprint 8 », en sprints depuis l'annonce, et les
+   * chances « de tenir le sprint 9 » (AD-20, E07-REQ-12, 13).
+   */
+  protected readonly refining = computed(() => this.service.announcement() !== null);
+
+  /** Sprints passés au graphique : la légende ajoute « Sprints passés » (E07-REQ-12). */
+  protected readonly pastSprints = computed(() => this.result()?.pastSprints ?? 0);
+
   protected readonly monteCarlo = computed(() => {
     const result = this.result();
     if (!result) {
@@ -109,9 +140,11 @@ export class ForecastPanel {
         p50Capped: mc.cappedTrials,
         p85Capped: mc.cappedTrials,
       }),
+      ...this.sprintNumbers(mc.p50, mc.p85, mc.cappedTrials, mc.cappedTrials),
       chances: formatChances(mc.chancesWithinDeadline, mc.p85 > result.deadline),
       chancesWidth: mc.chancesWithinDeadline * 100,
-      deadline: formatSprints(result.deadline),
+      deadline: deadlineChancesLabel(result.deadline, this.refining()),
+      passedDeadline: passedDeadlineText(result.deadline, result.pastSprints),
       capped:
         mc.cappedTrials > 0
           ? `${formatPercent(mc.cappedTrials / result.trials)} des tirages n'ont pas livré la cible en ${MAX_SPRINTS} sprints.`
@@ -131,7 +164,7 @@ export class ForecastPanel {
       return null;
     }
     return {
-      contributions: hazardContributionsText(contributions),
+      contributions: hazardContributionsText(contributions, this.refining()),
       feedback:
         contributions.feedback !== null ? feedbackAveragesText(result.monteCarlo.feedback) : null,
     };
@@ -146,9 +179,27 @@ export class ForecastPanel {
     const gauss = result.gauss;
     return {
       ...methodFigures(gauss),
+      ...this.sprintNumbers(gauss.p50, gauss.p85, gauss.p50Capped, gauss.p85Capped),
       chances: formatChances(gauss.chancesWithinDeadline, gauss.p85 > result.deadline),
       chancesWidth: gauss.chancesWithinDeadline * 100,
-      deadline: formatSprints(result.deadline),
+      deadline: deadlineChancesLabel(result.deadline, this.refining()),
+      passedDeadline: passedDeadlineText(result.deadline, result.pastSprints),
     };
   });
+
+  /**
+   * P85 et P50 seuls, pour « Sprint 8 au P85 · P50 : sprint 7 » pendant l'affinage ; « plus de
+   * 200 » au plafond (INV-1).
+   */
+  private sprintNumbers(
+    p50: number,
+    p85: number,
+    p50Capped: number,
+    p85Capped: number,
+  ): { p85Number: string; p50Number: string } {
+    return {
+      p85Number: formatSprintNumber(p85, p85Capped),
+      p50Number: formatSprintNumber(p50, p50Capped),
+    };
+  }
 }

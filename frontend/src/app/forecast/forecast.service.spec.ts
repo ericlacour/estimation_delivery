@@ -1923,3 +1923,316 @@ describe('affinage en cours de projet (E07, story 7.1)', () => {
     }, 10_000);
   });
 });
+
+describe('sprints finis et prévision depuis l’annonce (E07, story 7.2)', () => {
+  let store: ForecastStore;
+  let service: ForecastService;
+
+  /**
+   * `valide-v6-affinee.json` avant l'affinage, échéance 9 : Must de 120 points, historique de 6
+   * sprints, changement d'équipe au sprint 3 (4 + 1 → 5 + 1), sans annonce ni US cochée.
+   */
+  const ANNOUNCED: Forecast = (() => {
+    const parsed = parseForecastText(
+      readFileSync(
+        join(resolve(process.cwd(), '..', 'contract'), 'examples', 'valide-v6-affinee.json'),
+        'utf8',
+      ),
+    );
+    if (!parsed.ok) {
+      throw new Error(parsed.reason);
+    }
+    return {
+      ...parsed.forecast,
+      exportedAt: '2026-11-14',
+      deadline: 9,
+      userStories: parsed.forecast.userStories.map((story) => ({ ...story, done: false })),
+      announcement: null,
+    };
+  })();
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: DRAFT_STORAGE, useValue: new MemoryStorage() }],
+    });
+    store = TestBed.inject(ForecastStore);
+    service = TestBed.inject(ForecastService);
+  });
+
+  /** Changement d'équipe passé au moteur, lu dans les entrées des simulations. */
+  function engineTeam(): TeamComposition | null {
+    return (service['simulationInputs']() as SimulationInputs).team;
+  }
+
+  describe('ajouter les sprints finis (E07-REQ-01, 07, 08, 35)', () => {
+    it('garde la Prévision d’avant le premier sprint fini comme annonce, puis l’ajoute (E07-REQ-01, 07, 08)', () => {
+      store.load(ANNOUNCED);
+      expect(store.addFinishedSprint('21')).toBe(true);
+      const forecast = service.forecast();
+      expect(forecast.announcement).toEqual(announcementOf(ANNOUNCED, localIsoDate(new Date())));
+      expect(forecast.announcement!.velocityHistory).toBe('22 ; 19 ; 25 ; 17 ; 23 ; 20');
+      expect(forecast.velocityHistory).toBe('22 ; 19 ; 25 ; 17 ; 23 ; 20 ; 21');
+      expect(forecast.announcement!.exportedAt).toBe('2026-11-14');
+      expect(forecast.exportedAt).toBeNull();
+      store.addFinishedSprint('18');
+      store.addFinishedSprint(' 24 ');
+      expect(service.forecast().announcement).toBe(forecast.announcement);
+      expect(service.forecast().velocityHistory).toBe('22 ; 19 ; 25 ; 17 ; 23 ; 20 ; 21 ; 18 ; 24');
+      expect(service.refinement()).toEqual({
+        pastSprints: 3,
+        addedSprints: 3,
+        withoutDelivery: 0,
+        missingSprints: 0,
+      });
+    });
+
+    it('garde l’annonce avant de compter le premier sprint sans livraison, historique inchangé (E07-REQ-01, 35)', () => {
+      store.load(ANNOUNCED);
+      store.addSprintWithoutDelivery();
+      const forecast = service.forecast();
+      expect(forecast.announcement).toEqual(announcementOf(ANNOUNCED, localIsoDate(new Date())));
+      expect(forecast.announcement!.sprintsWithoutDelivery).toBe(0);
+      expect(forecast.sprintsWithoutDelivery).toBe(1);
+      expect(forecast.velocityHistory).toBe(ANNOUNCED.velocityHistory);
+      expect(service.refinement().pastSprints).toBe(1);
+      expect(service.refinement().withoutDelivery).toBe(1);
+    });
+
+    it('retire un sprint sans livraison, jamais sous ceux de l’annonce (E07-REQ-35)', () => {
+      store.load(ANNOUNCED);
+      store.removeSprintWithoutDelivery();
+      expect(service.forecast()).toEqual(ANNOUNCED);
+      store.addSprintWithoutDelivery();
+      store.removeSprintWithoutDelivery();
+      expect(service.refinement().withoutDelivery).toBe(0);
+      const before = service.forecast();
+      store.removeSprintWithoutDelivery();
+      expect(service.forecast()).toBe(before);
+    });
+
+    it('n’écrit rien pour une vélocité vide, nulle, négative, non numérique ou multiple (E07-REQ-09)', () => {
+      store.load(ANNOUNCED);
+      const before = service.forecast();
+      for (const text of ['', '0', '-3', 'abc', '2 3']) {
+        expect(store.addFinishedSprint(text)).toBe(false);
+      }
+      expect(service.forecast()).toBe(before);
+    });
+
+    it('recalcule la prévision sur le reste, graine inchangée, à chaque sprint ajouté (E07-REQ-10)', () => {
+      store.load(ANNOUNCED);
+      const before = service.result()!;
+      store.addFinishedSprint('21');
+      const after = service.result()!;
+      expect(service.forecast().seed).toBe(ANNOUNCED.seed);
+      expect(after.seed).toBe(ANNOUNCED.seed);
+      expect(after.pastSprints).toBe(1);
+      expect(after).not.toEqual(before);
+      expect(forecastResultOf(service.forecast())).toEqual(after);
+    });
+  });
+
+  describe('historique raccourci (E07-REQ-25, INV-11)', () => {
+    it('ne calcule rien et dit les sprints manquants quand l’historique est plus court que celui de l’annonce', () => {
+      store.load(ANNOUNCED);
+      store.addFinishedSprint('21');
+      store.setVelocityHistory('22 ; 19 ; 25 ; 17 ; 23');
+      expect(service.shortHistory()).toBe(1);
+      expect(service.refinement().pastSprints).toBe(0);
+      expect(service.result()).toBeNull();
+      expect(service.comparison()).toBeNull();
+      expect(service.hazardContributions()).toBeNull();
+      expect(forecastResultOf(service.forecast())).toBeNull();
+      store.setVelocityHistory('22 ; 19 ; 25 ; 17 ; 23 ; 20');
+      expect(service.shortHistory()).toBe(0);
+      expect(service.result()).not.toBeNull();
+    });
+  });
+
+  describe('prévision en sprints depuis l’annonce (AD-20, E07-REQ-12, 13, 36)', () => {
+    /**
+     * Même Prévision, ramenée à son reste : sans annonce, échéance moins les sprints passés,
+     * changement d'équipe recalé. Ses chiffres, plus les sprints passés, doivent être ceux du
+     * service.
+     */
+    function remainingOf(forecast: Forecast, pastSprints: number): Forecast {
+      return {
+        ...forecast,
+        deadline: forecast.deadline - pastSprints,
+        team: { ...forecast.team, changeSprint: forecast.team.changeSprint - pastSprints },
+        announcement: null,
+      };
+    }
+
+    it('rejoue l’exemple du PRD : 120 points, 34 réalisés, 21, 18, 24, échéance 9 (E07-UJ-1)', () => {
+      store.load(ANNOUNCED);
+      for (const index of [0, 1, 2]) {
+        store.setStoryDone(index, true);
+      }
+      for (const velocity of ['21', '18', '24']) {
+        store.addFinishedSprint(velocity);
+      }
+      expect(service.targetSummary()).toMatchObject({ points: 120, donePoints: 34 });
+      const result = service.result()!;
+      const remaining = forecastResultOf(remainingOf(service.forecast(), 3))!;
+      expect(result.pastSprints).toBe(3);
+      expect(result.deadline).toBe(9);
+      expect(result.targetPoints).toBe(86);
+      expect(result.announcedOn).toBe('2026-11-14');
+      expect(result.monteCarlo.p50).toBe(remaining.monteCarlo.p50 + 3);
+      expect(result.monteCarlo.p85).toBe(remaining.monteCarlo.p85 + 3);
+      expect(result.monteCarlo.chancesWithinDeadline).toBe(
+        remaining.monteCarlo.chancesWithinDeadline,
+      );
+      // Gauss sur le reste, sans run, feedback ni équipe, décalé de même (INV-2).
+      expect(result.gauss.p85).toBe(remaining.gauss.p85 + 3);
+      expect(result.gauss.chancesWithinDeadline).toBe(remaining.gauss.chancesWithinDeadline);
+      const rows = service.comparison()!;
+      const must = rows.find((row) => row.active)!;
+      expect(must.pastSprints).toBe(3);
+      expect(must.monteCarlo!.p85).toBe(result.monteCarlo.p85);
+      expect(must.monteCarlo!.chancesWithinDeadline).toBe(result.monteCarlo.chancesWithinDeadline);
+      expect(must.gauss!.chancesWithinDeadline).toBe(result.gauss.chancesWithinDeadline);
+      expect(service.hazardContributions()!.baseP85).toBeGreaterThan(3);
+    });
+
+    it('garde les chiffres d’une Prévision sans annonce au chiffre près', () => {
+      store.load(ANNOUNCED);
+      const result = service.result()!;
+      expect(result.pastSprints).toBe(0);
+      expect(result.announcedOn).toBeNull();
+      expect(service.refinement()).toEqual({
+        pastSprints: 0,
+        addedSprints: 0,
+        withoutDelivery: 0,
+        missingSprints: 0,
+      });
+      expect(engineTeam()!.changeSprint).toBe(3);
+    });
+
+    it('lit les chances sur 1 sprint à 8 passés, rien à 9 et 11 passés ; P50 et P85 restent (E07-REQ-36)', () => {
+      store.load(ANNOUNCED);
+      for (let i = 0; i < 8; i++) {
+        store.addSprintWithoutDelivery();
+      }
+      const eight = service.result()!;
+      expect(eight.pastSprints).toBe(8);
+      expect(eight.monteCarlo.chancesWithinDeadline).toBe(
+        forecastResultOf(remainingOf(service.forecast(), 8))!.monteCarlo.chancesWithinDeadline,
+      );
+      store.addSprintWithoutDelivery();
+      expect(service.result()!.monteCarlo.chancesWithinDeadline).toBe(0);
+      store.addSprintWithoutDelivery();
+      store.addSprintWithoutDelivery();
+      const eleven = service.result()!;
+      expect(eleven.pastSprints).toBe(11);
+      expect(eleven.monteCarlo.p85).toBeGreaterThan(11);
+      expect(eleven.gauss.p50).toBeGreaterThan(11);
+    });
+  });
+
+  describe('équipe recalée (AD-17, E07-REQ-28)', () => {
+    function withThreePast(changeSprint: number): void {
+      store.load({ ...ANNOUNCED, team: { ...ANNOUNCED.team, changeSprint } });
+      for (const velocity of ['21', '18', '24']) {
+        store.addFinishedSprint(velocity);
+      }
+    }
+
+    it('passe au moteur le sprint du changement moins les sprints passés, à venir (E07-REQ-28)', () => {
+      withThreePast(5);
+      expect(engineTeam()!.changeSprint).toBe(2);
+      expect(service.forecast().team.changeSprint).toBe(5);
+      expect(service.teamChangePassedSince()).toBeNull();
+      // Capacité dite en sprints de l'annonce.
+      expect(service.teamOutlook()!.changeSprint).toBe(5);
+    });
+
+    it('part du rang de rampe atteint pour un changement déjà passé (E07-REQ-28)', () => {
+      withThreePast(2);
+      expect(engineTeam()!.changeSprint).toBe(-1);
+      expect(service.teamChangePassedSince()).toBe(2);
+      expect(forecastResultOf(service.forecast())).toEqual(service.result());
+    });
+
+    it('place une nouvelle composition au prochain sprint, jamais au passé (décision A du PO)', () => {
+      withThreePast(2);
+      store.setTeam({ developersAfter: 6 });
+      expect(service.forecast().team.changeSprint).toBe(4);
+      expect(service.teamChangePassedSince()).toBeNull();
+      // Même effectif : pas de nouvelle composition, le sprint ne bouge pas. Le curseur ne remet
+      // plus le changement au passé : un fichier rechargé le fait.
+      const placed = service.forecast();
+      store.load({ ...placed, team: { ...placed.team, changeSprint: 2 } });
+      expect(service.refinement().pastSprints).toBe(3);
+      store.setTeam({ developersAfter: 6 });
+      expect(service.forecast().team.changeSprint).toBe(2);
+      // Au-delà de 11 sprints passés, le changement reste passé.
+      for (let i = 0; i < 9; i++) {
+        store.addSprintWithoutDelivery();
+      }
+      store.setTeam({ developersAfter: 7 });
+      expect(service.forecast().team.changeSprint).toBe(12);
+      expect(service.teamChangePassedSince()).toBe(1);
+    });
+
+    it('ne laisse pas le curseur placer le changement au passé pendant l’affinage (décision A du PO)', () => {
+      withThreePast(5);
+      store.setTeam({ changeSprint: 2 });
+      expect(service.forecast().team.changeSprint).toBe(4);
+      expect(service.teamChangePassedSince()).toBeNull();
+      store.setTeam({ changeSprint: 1 });
+      expect(service.forecast().team.changeSprint).toBe(4);
+      store.setTeam({ changeSprint: 7 });
+      expect(service.forecast().team.changeSprint).toBe(7);
+      // Sans sprint passé, le curseur reste libre de 1 à 12.
+      store.load({ ...ANNOUNCED, team: { ...ANNOUNCED.team, changeSprint: 5 } });
+      store.setTeam({ changeSprint: 1 });
+      expect(service.forecast().team.changeSprint).toBe(1);
+    });
+  });
+
+  it('calcule en moins de 500 ms le meilleur de cinq calculs d’une Prévision affinée, Note, cinq cibles, run, feedback, équipe et 3 sprints passés (E07-REQ-39, OKR-5)', () => {
+    const notes = Array.from({ length: 40 }, (_, i) => `US ${i + 1};${(i % 8) + 1};${i * 2 + 1}`);
+    store.replaceBacklogFromPaste(notes.join('\n'));
+    store.setTechnique('note');
+    store.setNoteMax(70);
+    store.setRunStart(20);
+    store.setRunEnd(40);
+    store.setFeedback(2);
+    store.setTeam({ developersAfter: 5, changeSprint: 5 });
+    store.setVelocityHistory(EXAMPLE_HISTORY);
+    for (const index of [0, 1, 2, 3]) {
+      store.setStoryDone(index, true);
+    }
+    for (const velocity of ['21', '18', '24']) {
+      store.addFinishedSprint(velocity);
+    }
+    const refined = service.forecast();
+    expect(service.refinement().pastSprints).toBe(3);
+    const durations: number[] = [];
+    for (let run = 0; run < 5; run++) {
+      // Un historique différent à chaque calcul, dans la Prévision et dans son annonce : les
+      // tirages des deux prévisions sont relancés ; les 3 sprints passés restent.
+      store.load({
+        ...refined,
+        velocityHistory: `${refined.velocityHistory} ; ${20 + run}`,
+        announcement: {
+          ...refined.announcement!,
+          velocityHistory: `${refined.announcement!.velocityHistory} ; ${20 + run}`,
+        },
+      });
+      const start = performance.now();
+      const rows = service.comparison()!;
+      const result = service.result()!;
+      const contributions = service.hazardContributions()!;
+      const announced = service.announcementResult()!;
+      durations.push(performance.now() - start);
+      expect(rows).toHaveLength(5);
+      expect(result.pastSprints).toBe(3);
+      expect(contributions.team).not.toBeNull();
+      expect(announced.pastSprints).toBe(0);
+    }
+    expect(Math.min(...durations)).toBeLessThanOrEqual(500);
+  }, 10_000);
+});

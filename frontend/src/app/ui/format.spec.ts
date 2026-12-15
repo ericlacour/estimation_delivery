@@ -4,6 +4,9 @@ import {
   formatCapacity,
   hazardContributionsShortText,
   hazardContributionsText,
+  refinedTeamTag,
+  shortHistoryText,
+  sinceAnnouncementText,
   teamCapacityShortText,
   teamCapacityText,
   teamHypothesis,
@@ -129,6 +132,14 @@ describe('ajouts au P85 avec le changement d’équipe (E04-REQ-19, 26)', () => 
     expect(hazardContributionsShortText(contributions)).toBe(
       'Ajouts au P85 (7 sprints sans run, feedback ni équipe) : run +1, feedback +1, équipe −1, les trois +1',
     );
+    // Pendant l'affinage, le P85 de base se dit au numéro de sprint, comme les cartes (AD-20).
+    expect(hazardContributionsText(contributions, true)).toBe(
+      "Sans run, feedback ni changement d'équipe : P85 au sprint 7. Le run ajoute 1 sprint, le " +
+        "feedback 1 sprint, le changement d'équipe retire 1 sprint, les trois ensemble ajoutent 1 sprint.",
+    );
+    expect(hazardContributionsShortText(contributions, true)).toBe(
+      'Ajouts au P85 (sprint 7 sans run, feedback ni équipe) : run +1, feedback +1, équipe −1, les trois +1',
+    );
   });
 
   it('dit « retirent » pour un ensemble qui compte l’équipe, jamais pour le run seul', () => {
@@ -177,6 +188,32 @@ describe('ajouts au P85 avec le changement d’équipe (E04-REQ-19, 26)', () => 
     );
     expect(hazardContributionsShortText(contributions)).toBe(
       'Ajouts au P85 (6 sprints sans run ni feedback) : run +1, feedback +1, les deux +3',
+    );
+  });
+});
+
+describe('affinage depuis l’annonce (E07, story 7.2)', () => {
+  const CHANGE: TeamComposition = { ...DEFAULT_TEAM, developersAfter: 5, changeSprint: 5 };
+
+  it('rappelle l’équipe en sprints de l’annonce, à venir ou déjà passée (E07-REQ-28)', () => {
+    expect(refinedTeamTag(CHANGE, 3)).toBe(
+      "Équipe 4 + 1 → 5 + 1 dès le sprint 5 de l'annonce (dans 2 sprints)",
+    );
+    expect(refinedTeamTag({ ...CHANGE, changeSprint: 2 }, 3)).toBe(
+      "Équipe 4 + 1 → 5 + 1 au sprint 2 de l'annonce (déjà passé depuis 2 sprints)",
+    );
+    // Après une réannonce : jamais un numéro de sprint nul ou négatif.
+    expect(refinedTeamTag({ ...CHANGE, changeSprint: -1 }, 2)).toBe(
+      'Équipe 4 + 1 → 5 + 1, changement déjà passé depuis 4 sprints',
+    );
+    expect(refinedTeamTag(DEFAULT_TEAM, 3)).toBe(teamTag(DEFAULT_TEAM));
+  });
+
+  it('compte les sprints depuis l’annonce et dit l’historique raccourci (E07-REQ-25, 26)', () => {
+    expect(sinceAnnouncementText(3, 0)).toBe("3 sprints depuis l'annonce, dont 0 sans livraison");
+    expect(sinceAnnouncementText(1, 1)).toBe("1 sprint depuis l'annonce, dont 1 sans livraison");
+    expect(shortHistoryText(1)).toBe(
+      "L'historique a 1 sprint de moins que celui de l'annonce : remettez-les pour compter les sprints passés.",
     );
   });
 });

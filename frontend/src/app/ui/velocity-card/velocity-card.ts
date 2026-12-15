@@ -1,4 +1,14 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
@@ -19,14 +29,19 @@ import {
   isBottleneck,
   teamFieldError,
 } from '../../model';
+import { parseFinishedSprintVelocity, parseVelocityHistory } from '../../backlog-import';
 import {
+  TEAM_CHANGE_PASSED_NOTE,
   feedbackTag,
   formatFeedback,
   formatNumber,
   formatRunPercent,
   formatSprints,
+  refinedTeamTag,
   runProgressTag,
   runTag,
+  shortHistoryText,
+  sinceAnnouncementText,
   spellOut,
   teamCapacityText,
   teamTag,
@@ -59,7 +74,35 @@ interface HazardSlider {
   readonly lessLabel: string;
   readonly moreLabel: string;
   readonly ticks: readonly Tick[];
+  /** Curseur désactivé : changement d'équipe déjà passé (E07-REQ-28). */
+  readonly disabled: boolean;
   readonly set: (value: number) => void;
+}
+
+/** Morceau du champ d'historique, surligné s'il a été ajouté depuis l'annonce (E07-REQ-08). */
+interface HistorySegment {
+  readonly text: string;
+  readonly added: boolean;
+}
+
+/**
+ * Découpe l'historique tel que tapé en valeurs et séparateurs, comme `parseVelocityHistory` :
+ * les valeurs de rang `announcedEntries` et au-delà sont celles ajoutées depuis l'annonce.
+ */
+function splitHistory(text: string, announcedEntries: number): HistorySegment[] {
+  const segments: HistorySegment[] = [];
+  let entry = 0;
+  for (const part of text.split(/([;\s]+)/)) {
+    if (part === '') {
+      continue;
+    }
+    const separator = /^[;\s]+$/.test(part);
+    segments.push({ text: part, added: !separator && entry >= announcedEntries });
+    if (!separator) {
+      entry++;
+    }
+  }
+  return segments;
 }
 
 /** 0, un tiers, deux tiers et le maximum du curseur. */
@@ -136,6 +179,8 @@ function readTeamCount(text: string): number {
 export class VelocityCard {
   private readonly service = inject(ForecastService);
   private readonly store = inject(ForecastStore);
+  private readonly injector = inject(Injector);
+  private readonly historyBackdrop = viewChild<ElementRef<HTMLElement>>('historyBackdrop');
 
   protected readonly placeholder = `28 ; 35 ; 22 ; 31 (au moins ${spellOut(MIN_VELOCITY_SPRINTS)} sprints)`;
   protected readonly deadlineMin = DEADLINE_MIN;
@@ -163,8 +208,56 @@ export class VelocityCard {
     return parts.join(' · ');
   });
 
-  /** « Équipe 4 + 1 → 5 + 1 dès le sprint 2 », dans le titre de la section repliée. */
-  protected readonly teamSummary = computed(() => teamTag(this.service.forecast().team));
+  /**
+   * « Équipe 4 + 1 → 5 + 1 dès le sprint 2 », dans le titre de la section repliée ; pendant
+   * l'affinage, en sprints de l'annonce : « … dès le sprint 5 de l'annonce (dans 2 sprints) »
+   * (E07-REQ-28).
+   */
+  protected readonly teamSummary = computed(() => {
+    const { team } = this.service.forecast();
+    return this.service.announcement() === null
+      ? teamTag(team)
+      : refinedTeamTag(team, this.service.refinement().pastSprints);
+  });
+
+  /** Bloc « Sprints depuis l'annonce » : visible dès qu'un historique existe (E07-REQ-07). */
+  protected readonly showSinceAnnouncement = computed(() => this.service.velocity().entryCount > 0);
+  protected readonly hasAnnouncement = computed(() => this.service.announcement() !== null);
+  protected readonly refinement = this.service.refinement;
+  /** « 3 sprints depuis l'annonce, dont 0 sans livraison » (E07-REQ-26). */
+  protected readonly sinceAnnouncement = computed(() => {
+    const { pastSprints, withoutDelivery } = this.refinement();
+    return sinceAnnouncementText(pastSprints, withoutDelivery);
+  });
+
+  /** Raison du refus de la vélocité saisie (E07-REQ-09) ; effacée à la frappe suivante. */
+  protected readonly finishedSprintError = signal<string | null>(null);
+
+  /**
+   * Historique plus court que celui de l'annonce (E07-REQ-25) : la raison, sous le champ ; `null`
+   * sinon.
+   */
+  protected readonly shortHistory = computed(() => {
+    const missing = this.service.shortHistory();
+    return missing > 0 ? shortHistoryText(missing) : null;
+  });
+
+  /** Historique tel que tapé, pour le calque qui surligne les valeurs ajoutées (E07-REQ-08). */
+  protected readonly typedHistory = linkedSignal(() => this.history());
+
+  /** Valeurs de l'historique de l'annonce : celles d'après sont surlignées. */
+  private readonly announcedEntries = computed(() => {
+    const announcement = this.service.announcement();
+    return announcement === null
+      ? null
+      : parseVelocityHistory(announcement.velocityHistory).entryCount;
+  });
+
+  /** Calque sous le champ d'historique ; `null` sans annonce, rien n'est surligné. */
+  protected readonly historySegments = computed(() => {
+    const announced = this.announcedEntries();
+    return announced === null ? null : splitHistory(this.typedHistory(), announced);
+  });
 
   protected readonly runMax = RUN_END_MAX;
   protected readonly runStep = RUN_STEP;
@@ -196,6 +289,9 @@ export class VelocityCard {
     }
     if (stats.count < MIN_VELOCITY_SPRINTS) {
       parts.push(`au moins ${MIN_VELOCITY_SPRINTS} sprints`);
+    }
+    if (this.service.refinement().addedSprints > 0) {
+      parts.push("en rose, les sprints ajoutés depuis l'annonce");
     }
     return parts.join(' · ');
   });
@@ -252,6 +348,7 @@ export class VelocityCard {
         lessLabel: `${formatNumber(FEEDBACK_STEP)} US de feedback en moins`,
         moreLabel: `${formatNumber(FEEDBACK_STEP)} US de feedback en plus`,
         ticks: this.feedbackTicks,
+        disabled: false,
         set: (value) => this.store.setFeedback(value),
       },
     ];
@@ -307,21 +404,40 @@ export class VelocityCard {
     return testersBefore > 0 && testersAfter === 0;
   });
 
-  /** Curseur du sprint du changement, de 1 à 12, réglé comme l'échéance (E04-REQ-04). */
+  /** Changement d'équipe déjà passé (E07-REQ-28) : la limite d'AD-19 est dite sous le rappel. */
+  protected readonly teamChangePassed = computed(
+    () => this.service.teamChangePassedSince() !== null,
+  );
+  protected readonly teamChangePassedNote = TEAM_CHANGE_PASSED_NOTE;
+
+  /**
+   * Curseur du sprint du changement, de 1 à 12, réglé comme l'échéance (E04-REQ-04), compté depuis
+   * l'annonce pendant l'affinage. Changement déjà passé : « passé », désactivé ; une nouvelle
+   * composition le réactive (E07-REQ-28).
+   */
   protected readonly teamSprintSlider = computed((): HazardSlider => {
     const { changeSprint } = this.team();
+    const passed = this.teamChangePassed();
+    const shown = Math.min(TEAM_CHANGE_SPRINT_MAX, Math.max(TEAM_CHANGE_SPRINT_MIN, changeSprint));
     return {
       id: 'team-change-sprint',
       label: 'Nouvelle équipe à partir du sprint n°',
-      hint: 'Le sprint 1 est le premier sprint à venir.',
+      hint: passed
+        ? 'Changement déjà passé : saisissez une nouvelle composition pour en prévoir un autre.'
+        : this.service.announcement() !== null
+          ? "Compté depuis l'annonce : le sprint 1 est le premier sprint après l'annonce."
+          : 'Le sprint 1 est le premier sprint à venir.',
       describedBy: 'team-change-sprint-hint',
       min: TEAM_CHANGE_SPRINT_MIN,
       max: TEAM_CHANGE_SPRINT_MAX,
       step: 1,
-      value: changeSprint,
-      text: String(changeSprint),
-      valueText: `Nouvelle équipe à partir du sprint ${changeSprint}`,
-      fill: fill(changeSprint, TEAM_CHANGE_SPRINT_MIN, TEAM_CHANGE_SPRINT_MAX),
+      value: shown,
+      text: passed ? 'passé' : String(changeSprint),
+      valueText: passed
+        ? "Changement d'équipe déjà passé"
+        : `Nouvelle équipe à partir du sprint ${changeSprint}`,
+      fill: fill(shown, TEAM_CHANGE_SPRINT_MIN, TEAM_CHANGE_SPRINT_MAX),
+      disabled: passed,
       lessLabel: 'Changement un sprint plus tôt',
       moreLabel: 'Changement un sprint plus tard',
       ticks: this.teamSprintTicks,
@@ -384,6 +500,53 @@ export class VelocityCard {
   /** Historique : recalcul quand on quitte le champ. */
   protected onHistoryChange(text: string): void {
     this.store.setVelocityHistory(text);
+  }
+
+  /** Frappe dans l'historique : le calque suit le texte et son défilement (E07-REQ-08). */
+  protected onHistoryInput(input: HTMLInputElement): void {
+    this.typedHistory.set(input.value);
+    this.syncHistoryScroll(input);
+    // Le calque est redessiné après la frappe : son défilement suit au prochain rendu.
+    afterNextRender(() => this.syncHistoryScroll(input), { injector: this.injector });
+  }
+
+  /** Le calque défile avec le champ : chaque surlignage reste sous sa valeur. */
+  protected syncHistoryScroll(input: HTMLInputElement): void {
+    const backdrop = this.historyBackdrop()?.nativeElement;
+    if (backdrop) {
+      backdrop.scrollLeft = input.scrollLeft;
+    }
+  }
+
+  /**
+   * « Ajouter » ou Entrée : la vélocité est ajoutée à la fin de l'historique, le champ se vide et
+   * garde le focus (E07-REQ-07) ; refusée, le champ passe en rouge avec la raison (E07-REQ-09).
+   */
+  protected addFinishedSprint(input: HTMLInputElement): void {
+    const parsed = parseFinishedSprintVelocity(input.value);
+    if (!parsed.ok) {
+      this.finishedSprintError.set(parsed.reason);
+      input.focus();
+      return;
+    }
+    this.store.addFinishedSprint(parsed.velocity);
+    this.finishedSprintError.set(null);
+    input.value = '';
+    input.focus();
+  }
+
+  /** « Fini sans livraison » : un sprint passé de plus, historique inchangé (E07-REQ-35). */
+  protected addSprintWithoutDelivery(input: HTMLInputElement): void {
+    this.store.addSprintWithoutDelivery();
+    // La vélocité 0 refusée est remplacée par le sprint sans livraison qu'elle proposait.
+    if (this.finishedSprintError() !== null) {
+      this.finishedSprintError.set(null);
+      input.value = '';
+    }
+  }
+
+  protected removeSprintWithoutDelivery(): void {
+    this.store.removeSprintWithoutDelivery();
   }
 
   /** Curseur : recalcul pendant le glissement. */

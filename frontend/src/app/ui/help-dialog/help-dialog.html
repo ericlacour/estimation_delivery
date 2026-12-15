@@ -46,10 +46,17 @@
             <li>
               Il les additionne jusqu'à livrer la cible ({{ f.target }}) : c'est un futur possible.
             </li>
-            <li>
-              Il recommence {{ trialCount }} fois et compte : <b>{{ f.chances }}</b> des futurs
-              livrent en {{ f.deadline }}.
-            </li>
+            @if (f.passedDeadline) {
+              <li data-testid="help-passed-deadline">
+                Il recommence {{ trialCount }} fois et compte la part des futurs qui livrent dans
+                l'échéance : ici, <b>{{ f.passedDeadline }}</b>.
+              </li>
+            } @else {
+              <li>
+                Il recommence {{ trialCount }} fois et compte : <b>{{ f.chances }}</b> des futurs
+                livrent en {{ f.deadline }}.
+              </li>
+            }
           </ol>
         } @else {
           <ol data-testid="help-steps">
@@ -87,7 +94,9 @@
                 [attr.aria-label]="g.bellText"
                 data-testid="help-bell"
               >
-                <path [attr.d]="b.area" fill="#82072A" opacity="0.22" />
+                @if (b.area) {
+                  <path [attr.d]="b.area" fill="#82072A" opacity="0.22" />
+                }
                 <path [attr.d]="b.curve" fill="none" stroke="#82072A" stroke-width="2.5" />
                 <line
                   [attr.x1]="b.targetX"
@@ -120,14 +129,16 @@
                 >
                   {{ b.meanLabel }}
                 </text>
-                <text
-                  [attr.x]="b.chancesX"
-                  [attr.y]="b.baseY - 8"
-                  text-anchor="middle"
-                  class="bell-chances"
-                >
-                  {{ b.chances }}
-                </text>
+                @if (b.chances) {
+                  <text
+                    [attr.x]="b.chancesX"
+                    [attr.y]="b.baseY - 8"
+                    text-anchor="middle"
+                    class="bell-chances"
+                  >
+                    {{ b.chances }}
+                  </text>
+                }
               </svg>
             } @else {
               <p class="bell-flat">
@@ -143,10 +154,17 @@
             <li>
               Une formule en déduit la courbe en cloche des points livrés en {{ g.deadline }}.
             </li>
-            <li>
-              La part de la courbe au-delà de la cible donne la probabilité :
-              <b>{{ g.chances }}</b>.
-            </li>
+            @if (g.passedDeadline) {
+              <li data-testid="help-gauss-passed-deadline">
+                La part de la courbe au-delà de la cible donne la probabilité de tenir l'échéance :
+                ici, <b>{{ g.passedDeadline }}</b>.
+              </li>
+            } @else {
+              <li>
+                La part de la courbe au-delà de la cible donne la probabilité :
+                <b>{{ g.chances }}</b>.
+              </li>
+            }
           </ol>
           <p class="help-gauss-figures" data-testid="help-gauss-figures">
             P50 : {{ g.p50 }} · P85 : {{ g.p85 }}
@@ -196,6 +214,9 @@
           }
         </div>
       </div>
+      @if (teamChangePassedNote(); as note) {
+        <p class="help-team-passed" data-testid="help-team-passed">{{ note }}</p>
+      }
     </section>
 
     <dl class="help-reading">
