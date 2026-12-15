@@ -1,0 +1,67 @@
+# Stories de E07, dans l'ordre de construction. Un seul couloir de code : model, contract, forecast, ui, charts et export.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Le PO marque les US réalisées et l'annonce est gardée"
+description = "Depuis un JSON réimporté, le PO coche et décoche les US réalisées ; l'outil garde l'annonce entière et recalcule la prévision sur le reste à faire, run recalé. Le JSON v6 fait l'aller-retour avec l'annonce, et un JSON v5 s'ouvre converti."
+verify = "Avec `npm run preview`, importer `contract/examples/valide-v5-equipe.json`, cocher deux US de la cible : elles restent barrées, les points restants baissent, la prévision change ; exporter le JSON, recharger la page, le réimporter : marques, annonce et chiffres reviennent à l'identique."
+covers = ["E07-REQ-01", "E07-REQ-02", "E07-REQ-03", "E07-REQ-04", "E07-REQ-05", "E07-REQ-06", "E07-REQ-10", "E07-REQ-14", "E07-REQ-15", "E07-REQ-16", "E07-REQ-17", "E07-REQ-18", "E07-REQ-22", "E07-REQ-23", "E07-REQ-24", "E07-REQ-27", "E07-REQ-31", "E07-REQ-34", "E07-REQ-38", "E07-REQ-39"]
+okrs = ["OKR-5"]
+invariants = ["INV-1", "INV-5", "INV-7", "INV-8", "INV-9", "INV-10"]
+context = ["_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md", "contract/forecast.schema.json", "contract/adr-format-v5-equipe.md"]
+references = ["architecture — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md (AD-13, AD-14, AD-16 ; Data schema and migrations ; Story seam contracts)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#component-patterns (colonne « réalisée », résumé de la cible)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "architecture — _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md (AD-1, AD-2, AD-4, AD-5, AD-6, AD-11)", "contract — contract/forecast.schema.json"]
+after = ["epic-export-reimport"]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Le PO ajoute les sprints finis et la prévision se compte depuis l'annonce"
+description = "Le PO ajoute la vélocité des sprints finis, ou un sprint fini sans livraison ; l'outil compte les sprints passés, recale l'équipe et exprime la prévision, les cibles et le graphique en sprints depuis l'annonce, sur l'échéance de l'annonce."
+verify = "Sur une Prévision annoncée avec une échéance de 9 sprints, ajouter 21, 18 et 24 : le compteur dit « 3 sprints depuis l'annonce, dont 0 sans livraison », le P85 s'écrit « Sprint n » depuis l'annonce, les chances portent sur le sprint 9, et le graphique grise les 3 sprints passés."
+covers = ["E07-REQ-01", "E07-REQ-07", "E07-REQ-08", "E07-REQ-09", "E07-REQ-10", "E07-REQ-12", "E07-REQ-13", "E07-REQ-25", "E07-REQ-26", "E07-REQ-28", "E07-REQ-35", "E07-REQ-36", "E07-REQ-39"]
+okrs = ["OKR-5"]
+invariants = ["INV-1", "INV-2", "INV-6", "INV-11"]
+context = ["_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md"]
+references = ["architecture — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md (AD-15, AD-17, AD-19, AD-20 ; Story seam contracts)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#component-patterns (bloc « Sprints depuis l'annonce », rappel de l'équipe, cartes de méthode, comparaison des cibles, graphique)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Le PO compare la prévision à l'annonce et peut réannoncer"
+description = "En tête de la colonne de prévision, qui ne défile plus pendant l'affinage, le bandeau « Depuis l'annonce » donne l'écart à l'annonce, l'annonce et aujourd'hui côte à côte, l'écart de cible et le travail fait hors cible. « Run et feedback » signale ce qui a changé depuis l'annonce, et « Réannoncer… » remplace l'annonce après confirmation."
+verify = "Sur une Prévision affinée, le bandeau dit « Annonce tenue » ou l'écart en sprints, avec P85, P50 et chances de l'annonce et d'aujourd'hui ; à 1160 × 630 la colonne de prévision ne défile pas ; « Réannoncer… » avec la nouvelle échéance remet le bandeau à « 0 sprint passé »."
+covers = ["E07-REQ-06", "E07-REQ-11", "E07-REQ-20", "E07-REQ-25", "E07-REQ-29", "E07-REQ-30", "E07-REQ-32", "E07-REQ-33", "E07-REQ-36", "E07-REQ-37"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-5"]
+context = ["_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md"]
+references = ["architecture — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md (AD-18 ; Story seam contracts, comparaison)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#component-patterns (bandeau « Depuis l'annonce », tenir sans défilement, hypothèses, fenêtre « Réannoncer la prévision ? », run et feedback pendant l'affinage)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#state-patterns", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#accessibility-floor", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html", "design — _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md"]
+after = [2]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "La comparaison à l'annonce part dans le PDF"
+description = "Le PDF d'une Prévision affinée porte sur sa page 1 la même comparaison qu'à l'écran, avec la date de l'annonce, pour que la direction de programme lise l'écart d'une revue à l'autre."
+verify = "Sur une Prévision affinée, exporter le PDF : la page 1 donne l'écart à l'annonce datée, le tableau Annonce · Aujourd'hui (P85, P50, chances, cible), le graphique d'aujourd'hui et les hypothèses, sur une seule page."
+covers = ["E07-REQ-19", "E07-REQ-20", "E07-REQ-21", "E07-REQ-22", "E07-REQ-37"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-5", "INV-6"]
+context = ["_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md", "_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md", "_bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md"]
+references = ["design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#component-patterns (PDF, page 1)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md#state-patterns (colonne PDF)", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html", "design — _bmad-output/initiative-prevision-de-livraison/tickets/epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md#component-patterns (page 1 — synthèse)", "architecture — _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md (Story seam contracts, comparaison ; AD-12 hérité)"]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true

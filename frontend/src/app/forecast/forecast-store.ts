@@ -20,12 +20,14 @@ import {
   TEAM_CHANGE_SPRINT_MIN,
   TeamComposition,
   TeamCountField,
+  announcementOf,
   createEmptyForecast,
   createExampleForecast,
   defaultTargetFor,
   isSameForecast,
   isBottleneck,
   isTargetOf,
+  localIsoDate,
   parseForecastText,
   teamFieldError,
 } from '../model';
@@ -37,8 +39,8 @@ export interface ImportRefusal {
   readonly reason: string;
 }
 
-/** Case modifiable d'une US. */
-export type UserStoryField = keyof RawUserStory;
+/** Case modifiable d'une US ; la marque « réalisée » se change par `setStoryDone`. */
+export type UserStoryField = Exclude<keyof RawUserStory, 'done'>;
 
 /**
  * Seul code qui modifie la Prévision (AD-11) : mutations nommées, mémoire des N, brouillon local
@@ -181,10 +183,35 @@ export class ForecastStore {
     });
   }
 
-  /** Ajoute une US vide en bas du backlog ; elle est ignorée sans message tant qu'elle est vide. */
+  /**
+   * Ajoute une US vide, non cochée (E07-REQ-18), en bas du backlog ; elle est ignorée sans message
+   * tant qu'elle est vide.
+   */
   addUserStory(): void {
     this.update({
-      userStories: [...this.state().userStories, { title: '', points: '', priority: '' }],
+      userStories: [
+        ...this.state().userStories,
+        { title: '', points: '', priority: '', done: false },
+      ],
+    });
+  }
+
+  /**
+   * Coche ou décoche l'US `index` (E07-REQ-04, 34). Sans annonce, la Prévision d'avant la marque
+   * est d'abord gardée entière comme annonce, datée du jour (E07-REQ-01, AD-14) : la copie précède
+   * la marque et l'effacement de la date d'export (E07-REQ-24). Une annonce présente, gardée ou
+   * réimportée, n'est jamais remplacée (E07-REQ-03, 31).
+   */
+  setStoryDone(index: number, done: boolean): void {
+    const current = this.state();
+    const story = current.userStories[index];
+    if (!story || story.done === done) {
+      return;
+    }
+    const announcement = current.announcement ?? announcementOf(current, localIsoDate(new Date()));
+    this.update({
+      announcement,
+      userStories: current.userStories.map((item, i) => (i === index ? { ...item, done } : item)),
     });
   }
 
@@ -320,11 +347,16 @@ export class ForecastStore {
     this.refusal.set({ id: ++this.refusalCount, reason });
   }
 
+  /**
+   * Seule écriture d'une mutation. Un vrai changement efface la date d'export de la Prévision en
+   * cours, jamais celle de l'annonce (E07-REQ-24) : la Prévision n'est plus celle du fichier.
+   */
   private update(changes: Partial<Forecast>): void {
-    const next = { ...this.state(), ...changes };
+    let next: Forecast = { ...this.state(), ...changes };
     // Une mutation sans effet garde le brouillon plus récent et son message (E05-REQ-12). L'état
     // reçoit quand même un nouvel objet : les champs de l'écran se resynchronisent (E02-REQ-22).
     if (!isSameForecast(next, this.state())) {
+      next = { ...next, exportedAt: null };
       this.keepNewerDraft = false;
       this.notice.set(null);
     }
@@ -381,7 +413,7 @@ export class ForecastStore {
       if (!this.storage) {
         throw new Error('stockage local inaccessible');
       }
-      if (isSameForecast(forecast, createEmptyForecast())) {
+      if (JSON.stringify(forecast) === JSON.stringify(createEmptyForecast())) {
         this.storage.removeItem(DRAFT_KEY);
       } else {
         this.storage.setItem(DRAFT_KEY, JSON.stringify(forecast));

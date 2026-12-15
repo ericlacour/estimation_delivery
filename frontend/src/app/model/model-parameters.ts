@@ -83,6 +83,15 @@ export const TEAM_TESTERS_MAX = 15;
 /** Sprint de l'unique changement d'équipe, réglé comme l'échéance. */
 export const TEAM_CHANGE_SPRINT_MIN = 1;
 export const TEAM_CHANGE_SPRINT_MAX = 12;
+/**
+ * Plus petit sprint du changement accepté par le format v6 : compté depuis l'annonce, il vaut 0 ou
+ * moins quand le changement est déjà passé, après une réannonce (AD-17, AD-18). L'écran garde ses
+ * bornes de 1 à 12.
+ */
+export const TEAM_CHANGE_SPRINT_FORMAT_MIN = -MAX_SPRINTS;
+
+/** Sprints finis sans livraison (E07-REQ-35, format v6) : de 0 au plafond des tirages. */
+export const SPRINTS_WITHOUT_DELIVERY_MAX = MAX_SPRINTS;
 
 /**
  * Montée en compétence d'un arrivant (E04-REQ-07, INV-4) : part d'un collègue qu'il vaut sur ses

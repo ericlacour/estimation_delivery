@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
-import { teamOutlookOf } from '../../forecast/forecast-calculation';
+import { openStoryCountOf, teamOutlookOf } from '../../forecast/forecast-calculation';
 import {
   DEFAULT_TEAM,
   FEEDBACK_SIZES,
@@ -192,8 +192,10 @@ export class HelpDialog {
           `réglée au départ et en fin de projet, et qui suit l'avancement de la cible ; ${runRule} Ici, aucun run n'est réglé.`;
     const sizes = `${listWithOr(FEEDBACK_SIZES.map((size) => formatNumber(size)))} points`;
     const draw = `leur nombre est tiré au hasard (loi de Poisson), et chacune fait ${sizes}`;
+    // Même part que le moteur : US non réalisées de la cible sur celles du backlog (E07-REQ-38).
+    const openStoryCount = openStoryCountOf(this.service.backlog().userStories);
     const share =
-      summary.backlogStoryCount > 0 ? summary.storyCount / summary.backlogStoryCount : null;
+      openStoryCount > 0 ? (summary.storyCount - summary.doneStoryCount) / openStoryCount : null;
     let feedback: string;
     if (feedbackPerReview > 0) {
       const inTarget =

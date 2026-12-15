@@ -19,6 +19,8 @@ import {
   RUN_END_MAX,
   RUN_START_MAX,
   RUN_STEP,
+  SPRINTS_WITHOUT_DELIVERY_MAX,
+  TEAM_CHANGE_SPRINT_FORMAT_MIN,
   TEAM_CHANGE_SPRINT_MAX,
   TEAM_CHANGE_SPRINT_MIN,
   TEAM_DEVELOPERS_BEFORE_MIN,
@@ -37,15 +39,19 @@ const schemaV1 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v1.
 const schemaV2 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v2.json'), 'utf8'));
 const schemaV3 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v3.json'), 'utf8'));
 const schemaV4 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v4.json'), 'utf8'));
+const schemaV5 = JSON.parse(readFileSync(join(CONTRACT_DIR, 'forecast.schema.v5.json'), 'utf8'));
+/** Corps commun de la v6 : la Prévision en cours et son annonce (AD-13). */
+const body = schema.$defs.forecastBody;
 const ajv = new Ajv2020({ allErrors: true });
-const validateV5 = ajv.compile(schema);
+const validateV6 = ajv.compile(schema);
+const validateV5 = ajv.compile(schemaV5);
 const validateV4 = ajv.compile(schemaV4);
 const validateV3 = ajv.compile(schemaV3);
 const validateV2 = ajv.compile(schemaV2);
 const validateV1 = ajv.compile(schemaV1);
 
 /**
- * Validateur d'ajv de la version du fichier : schémas figés pour `schemaVersion` 1 à 4, schéma
+ * Validateur d'ajv de la version du fichier : schémas figés pour `schemaVersion` 1 à 5, schéma
  * courant sinon (une version inconnue ou plus récente y est refusée).
  */
 function validatorFor(value: unknown) {
@@ -53,13 +59,14 @@ function validatorFor(value: unknown) {
     typeof value === 'object' && value !== null
       ? (value as Record<string, unknown>)['schemaVersion']
       : undefined;
-  const frozen: Record<number, typeof validateV5> = {
+  const frozen: Record<number, typeof validateV6> = {
     1: validateV1,
     2: validateV2,
     3: validateV3,
     4: validateV4,
+    5: validateV5,
   };
-  return frozen[version as number] ?? validateV5;
+  return frozen[version as number] ?? validateV6;
 }
 
 function validate(value: unknown): boolean {
@@ -75,6 +82,23 @@ const examples = readdirSync(EXAMPLES_DIR).filter((name) => name.endsWith('.json
 
 function readExample(name: string): unknown {
   return JSON.parse(readFileSync(join(EXAMPLES_DIR, name), 'utf8'));
+}
+
+/**
+ * Prévision v5 (ou convertie en v5) passée en v6 : US non cochées, aucun sprint fini sans
+ * livraison, aucune annonce, clés dans l'ordre du schéma (E07-REQ-16, INV-10).
+ */
+function asV6(forecast: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...forecast,
+    schemaVersion: 6,
+    userStories: (forecast['userStories'] as Record<string, unknown>[]).map((story) => ({
+      ...story,
+      done: false,
+    })),
+    sprintsWithoutDelivery: 0,
+    announcement: null,
+  };
 }
 
 describe('contrat Prévision (forecast.schema.json)', () => {
@@ -100,20 +124,22 @@ describe('contrat Prévision (forecast.schema.json)', () => {
   });
 
   it('suit la version, la graine et les bornes du modèle', () => {
-    expect(schema.properties.schemaVersion.const).toBe(SCHEMA_VERSION);
+    expect(body.properties.schemaVersion.const).toBe(SCHEMA_VERSION);
     expect(schemaV1.properties.schemaVersion.const).toBe(1);
     expect(schemaV2.properties.schemaVersion.const).toBe(2);
     expect(schemaV3.properties.schemaVersion.const).toBe(3);
     expect(schemaV4.properties.schemaVersion.const).toBe(4);
-    expect(schema.properties.trials.const).toBe(TRIAL_COUNT);
+    expect(schemaV5.properties.schemaVersion.const).toBe(5);
+    expect(body.properties.trials.const).toBe(TRIAL_COUNT);
     expect(schema.required).toEqual(Object.keys(createEmptyForecast()));
-    expect(schema.properties.deadline.minimum).toBe(DEADLINE_MIN);
-    expect(schema.properties.deadline.maximum).toBe(DEADLINE_MAX);
+    expect(body.required).toEqual(schema.required.filter((key: string) => key !== 'announcement'));
+    expect(body.properties.deadline.minimum).toBe(DEADLINE_MIN);
+    expect(body.properties.deadline.maximum).toBe(DEADLINE_MAX);
     expect(createEmptyForecast().seed).toBe(DEFAULT_SEED);
   });
 
   it('suit les bornes et les pas des curseurs du run et du feedback (E03-REQ-01 à 03)', () => {
-    const { runStartPercent, runEndPercent, feedbackPerReview } = schema.properties;
+    const { runStartPercent, runEndPercent, feedbackPerReview } = body.properties;
     expect([runStartPercent.minimum, runStartPercent.maximum, runStartPercent.multipleOf]).toEqual([
       0,
       RUN_START_MAX,
@@ -137,7 +163,7 @@ describe('contrat Prévision (forecast.schema.json)', () => {
   });
 
   it('suit les bornes de l’équipe, son goulot et sa valeur par défaut (E04-REQ-02 à 06)', () => {
-    const team = schema.properties.team;
+    const team = body.properties.team;
     expect(team.required).toEqual(Object.keys(DEFAULT_TEAM));
     const bounds = (field: string) => [
       team.properties[field].minimum,
@@ -147,7 +173,14 @@ describe('contrat Prévision (forecast.schema.json)', () => {
     expect(bounds('developersAfter')).toEqual([0, TEAM_DEVELOPERS_MAX]);
     expect(bounds('testersBefore')).toEqual([0, TEAM_TESTERS_MAX]);
     expect(bounds('testersAfter')).toEqual([0, TEAM_TESTERS_MAX]);
-    expect(bounds('changeSprint')).toEqual([TEAM_CHANGE_SPRINT_MIN, TEAM_CHANGE_SPRINT_MAX]);
+    // Format v6 : jusqu'à −200, un changement déjà passé (AD-17) ; la v5 figée garde 1 à 12.
+    expect(bounds('changeSprint')).toEqual([TEAM_CHANGE_SPRINT_FORMAT_MIN, TEAM_CHANGE_SPRINT_MAX]);
+    expect(TEAM_CHANGE_SPRINT_FORMAT_MIN).toBe(-200);
+    const v5Sprint = schemaV5.properties.team.properties.changeSprint;
+    expect([v5Sprint.minimum, v5Sprint.maximum]).toEqual([
+      TEAM_CHANGE_SPRINT_MIN,
+      TEAM_CHANGE_SPRINT_MAX,
+    ]);
     expect(team.properties.bottleneck.enum).toEqual(BOTTLENECKS);
     expect(DEFAULT_TEAM).toEqual({
       developersBefore: 4,
@@ -174,6 +207,10 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
   const v4 = readExample('valide-v4-jira.json') as Record<string, unknown>;
   const v5 = readExample('valide-v5-equipe.json') as Record<string, unknown>;
   const team = v5['team'] as Record<string, unknown>;
+  const v6 = readExample('valide-v6-affinee.json') as Record<string, unknown>;
+  const announcement = v6['announcement'] as Record<string, unknown>;
+  const v6Team = v6['team'] as Record<string, unknown>;
+  const v6Stories = v6['userStories'] as Record<string, unknown>[];
   const variants: [string, unknown][] = [
     ...examples.map((name): [string, unknown] => [name, readExample(name)]),
     ['texte', 'abc'],
@@ -199,6 +236,7 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     ['version 0', { ...base, schemaVersion: 0 }],
     ['version texte', { ...base, schemaVersion: '2' }],
     ['version décimale', { ...base, schemaVersion: 1.5 }],
+    ['version 7 nue', { schemaVersion: 7 }],
     ['version 6 nue', { schemaVersion: 6 }],
     ['version 5 nue', { schemaVersion: 5 }],
     ['version 4 nue', { schemaVersion: 4 }],
@@ -298,6 +336,72 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     ['v5 champ en trop', { ...v5, extra: 1 }],
     ['v5 MVP', { ...v5, technique: 'mvp', target: { kind: 'mvp' } }],
     ['v5 run hors cran', { ...v5, runStartPercent: 12 }],
+    ['v5 avec annonce', { ...v5, announcement: null }],
+    ['v5 sprint −1', { ...v5, team: { ...team, changeSprint: -1 } }],
+    [
+      'v5 US réalisée',
+      { ...v5, userStories: [{ title: 'A', points: '3', priority: 'M', done: true }] },
+    ],
+    ['v6 sans annonce', { ...v6, announcement: null }],
+    ['v6 annonce absente', { ...v6, announcement: undefined }],
+    ['v6 sans sprints sans livraison', { ...v6, sprintsWithoutDelivery: undefined }],
+    ['v6 sprints sans livraison 200', { ...v6, sprintsWithoutDelivery: 200 }],
+    ['v6 sprints sans livraison 201', { ...v6, sprintsWithoutDelivery: 201 }],
+    ['v6 sprints sans livraison −1', { ...v6, sprintsWithoutDelivery: -1 }],
+    ['v6 sprints sans livraison 1,5', { ...v6, sprintsWithoutDelivery: 1.5 }],
+    ['v6 US sans marque', { ...v6, userStories: [{ title: 'A', points: '3', priority: 'M' }] }],
+    [
+      'v6 marque en texte',
+      { ...v6, userStories: [{ title: 'A', points: '3', priority: 'M', done: 'oui' }] },
+    ],
+    [
+      'v6 marque nulle',
+      { ...v6, userStories: [{ title: 'A', points: '3', priority: 'M', done: null }] },
+    ],
+    [
+      'v6 US réalisées',
+      { ...v6, userStories: v6Stories.map((story) => ({ ...story, done: true })) },
+    ],
+    ['v6 sprint −1', { ...v6, team: { ...v6Team, changeSprint: -1 } }],
+    ['v6 sprint 0', { ...v6, team: { ...v6Team, changeSprint: 0 } }],
+    ['v6 sprint −200', { ...v6, team: { ...v6Team, changeSprint: -200 } }],
+    ['v6 sprint −201', { ...v6, team: { ...v6Team, changeSprint: -201 } }],
+    ['v6 sprint 13', { ...v6, team: { ...v6Team, changeSprint: 13 } }],
+    ['v6 champ en trop', { ...v6, extra: 1 }],
+    ['v6 date de copie à la racine', { ...v6, announcedAt: '2026-12-01' }],
+    [
+      'v6 annonce sans date de copie',
+      { ...v6, announcement: { ...announcement, announcedAt: undefined } },
+    ],
+    ['v6 annonce datée null', { ...v6, announcement: { ...announcement, announcedAt: null } }],
+    [
+      'v6 annonce datée avec heure',
+      { ...v6, announcement: { ...announcement, announcedAt: '2026-12-01T10:00:00Z' } },
+    ],
+    ['v6 annonce jamais exportée', { ...v6, announcement: { ...announcement, exportedAt: null } }],
+    ['v6 annonce en v5', { ...v6, announcement: { ...announcement, schemaVersion: 5 } }],
+    ['v6 annonce tableau', { ...v6, announcement: [] }],
+    ['v6 annonce texte', { ...v6, announcement: 'annonce' }],
+    ['v6 annonce vide', { ...v6, announcement: {} }],
+    [
+      'v6 annonce imbriquée nulle',
+      { ...v6, announcement: { ...announcement, announcement: null } },
+    ],
+    ['v6 annonce avec champ en trop', { ...v6, announcement: { ...announcement, extra: 1 } }],
+    ['v6 annonce sans graine', { ...v6, announcement: { ...announcement, seed: undefined } }],
+    [
+      'v6 annonce sprint −1',
+      { ...v6, announcement: { ...announcement, team: { ...v6Team, changeSprint: -1 } } },
+    ],
+    [
+      'v6 annonce sprint −201',
+      { ...v6, announcement: { ...announcement, team: { ...v6Team, changeSprint: -201 } } },
+    ],
+    ['v6 annonce Jira cible Must', { ...v6, announcement: { ...announcement, technique: 'jira' } }],
+    [
+      'v6 annonce MVP',
+      { ...v6, announcement: { ...announcement, technique: 'mvp', target: { kind: 'mvp' } } },
+    ],
   ];
 
   for (const [name, value] of variants) {
@@ -340,11 +444,12 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
       reason: "il vient d'une version plus récente de l'outil (version 9)",
       newerVersion: 9,
     });
-    expect(parseForecast({ schemaVersion: 6 })).toEqual({
+    expect(parseForecast({ schemaVersion: 7 })).toEqual({
       ok: false,
-      reason: "il vient d'une version plus récente de l'outil (version 6)",
-      newerVersion: 6,
+      reason: "il vient d'une version plus récente de l'outil (version 7)",
+      newerVersion: 7,
     });
+    expect(parseForecast({ schemaVersion: 6 })).not.toHaveProperty('newerVersion');
     expect(parseForecast({ schemaVersion: 5 })).not.toHaveProperty('newerVersion');
     expect(parseForecast({ schemaVersion: 4 })).not.toHaveProperty('newerVersion');
   });
@@ -376,7 +481,7 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     });
   });
 
-  it('convertit valide-moscow.json (v1) en v5 : mêmes saisies et même graine, run et feedback à zéro, équipe par défaut (E05-REQ-10, E03-REQ-23, E04-REQ-23, INV-10)', () => {
+  it('convertit valide-moscow.json (v1) en v6 : mêmes saisies et même graine, run et feedback à zéro, équipe par défaut, sans annonce ni US réalisée (E05-REQ-10, E03-REQ-23, E04-REQ-23, E07-REQ-16, INV-10)', () => {
     const parsed = parseForecast(base);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
@@ -390,44 +495,51 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
       runEndPercent,
       feedbackPerReview,
       team,
+      sprintsWithoutDelivery,
+      announcement,
+      userStories,
       ...inputs
     } = parsed.forecast;
-    expect(schemaVersion).toBe(5);
+    expect(schemaVersion).toBe(6);
+    expect(sprintsWithoutDelivery).toBe(0);
+    expect(announcement).toBeNull();
     expect(exportedAt).toBeNull();
     expect(trials).toBe(TRIAL_COUNT);
     expect([runStartPercent, runEndPercent, feedbackPerReview]).toEqual([0, 0, 0]);
     expect(team).toEqual(DEFAULT_TEAM);
     const v1Inputs = { ...base };
     delete v1Inputs['schemaVersion'];
+    delete v1Inputs['userStories'];
     expect(inputs).toEqual(v1Inputs);
+    expect(userStories).toEqual(asV6(base)['userStories']);
+    expect(userStories.every((story) => !story.done)).toBe(true);
     expect(Object.keys(parsed.forecast)).toEqual(schema.required);
-    expect(validateV5(parsed.forecast), JSON.stringify(validateV5.errors)).toBe(true);
+    expect(validateV6(parsed.forecast), JSON.stringify(validateV6.errors)).toBe(true);
     expect(parsed).not.toHaveProperty('conversion');
   });
 
-  it('convertit valide-v2-export.json en v5 : mêmes saisies et même date, run et feedback à zéro, équipe par défaut (E03-REQ-23, INV-10)', () => {
+  it('convertit valide-v2-export.json en v6 : mêmes saisies et même date, run et feedback à zéro, équipe par défaut (E03-REQ-23, INV-10)', () => {
     const parsed = parseForecast(v2);
     expect(parsed).toEqual({
       ok: true,
-      forecast: {
+      forecast: asV6({
         ...v2,
-        schemaVersion: 5,
         runStartPercent: 0,
         runEndPercent: 0,
         feedbackPerReview: 0,
         team: DEFAULT_TEAM,
-      },
+      }),
     });
     expect(parsed.ok && Object.keys(parsed.forecast)).toEqual(schema.required);
-    expect(parsed.ok && validateV5(parsed.forecast)).toBe(true);
+    expect(parsed.ok && validateV6(parsed.forecast)).toBe(true);
   });
 
-  it('convertit valide-v3-run-feedback.json et valide-v3-note.json en v5, saisies inchangées, équipe par défaut (E08-REQ-12, INV-10)', () => {
+  it('convertit valide-v3-run-feedback.json et valide-v3-note.json en v6, saisies inchangées, équipe par défaut (E08-REQ-12, INV-10)', () => {
     for (const name of ['valide-v3-run-feedback.json', 'valide-v3-note.json']) {
       const v3File = readExample(name) as Record<string, unknown>;
       expect(parseForecast(v3File), name).toEqual({
         ok: true,
-        forecast: { ...v3File, schemaVersion: 5, team: DEFAULT_TEAM },
+        forecast: asV6({ ...v3File, team: DEFAULT_TEAM }),
       });
     }
   });
@@ -438,26 +550,27 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     if (!parsed.ok) {
       return;
     }
-    expect(parsed.forecast).toEqual({
-      ...v3Mvp,
-      schemaVersion: 5,
-      team: DEFAULT_TEAM,
-      technique: 'moscow',
-      userStories: [
-        { title: 'Connexion SSO', points: '8', priority: 'M' },
-        { title: 'Calcul P50 / P85', points: '13', priority: 'M' },
-        { title: 'Saisie de la vélocité', points: '5', priority: 'M' },
-        { title: 'Export PDF du rapport', points: '8', priority: 'W' },
-        { title: 'Mode sombre', points: '3', priority: 'W' },
-        // Priorité MVP non reconnue : gardée telle quelle, toujours ignorée (INV-11).
-        { title: 'Application mobile', points: '21', priority: 'peut-être' },
-      ],
-      target: { kind: 'must' },
-    });
+    expect(parsed.forecast).toEqual(
+      asV6({
+        ...v3Mvp,
+        team: DEFAULT_TEAM,
+        technique: 'moscow',
+        userStories: [
+          { title: 'Connexion SSO', points: '8', priority: 'M' },
+          { title: 'Calcul P50 / P85', points: '13', priority: 'M' },
+          { title: 'Saisie de la vélocité', points: '5', priority: 'M' },
+          { title: 'Export PDF du rapport', points: '8', priority: 'W' },
+          { title: 'Mode sombre', points: '3', priority: 'W' },
+          // Priorité MVP non reconnue : gardée telle quelle, toujours ignorée (INV-11).
+          { title: 'Application mobile', points: '21', priority: 'peut-être' },
+        ],
+        target: { kind: 'must' },
+      }),
+    );
     expect(parsed.conversion).toBe(
       "Cette prévision était en MVP : elle s'ouvre en MoSCoW, « Oui » devenu Must et « Non » devenu Won't, et la cible « Le MVP » devenue « Les Must ». Les chiffres ne changent pas.",
     );
-    expect(validateV5(parsed.forecast), JSON.stringify(validateV5.errors)).toBe(true);
+    expect(validateV6(parsed.forecast), JSON.stringify(validateV6.errors)).toBe(true);
     expect(Object.keys(parsed.forecast)).toEqual(schema.required);
   });
 
@@ -477,9 +590,9 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     expect(parsed.ok && parsed.forecast.technique).toBe('moscow');
     expect(parsed.ok && parsed.forecast.target).toEqual({ kind: 'all' });
     expect(parsed.ok && parsed.forecast.userStories).toEqual([
-      { title: 'A', points: '3', priority: 'M' },
-      empty,
-      { title: 'B', points: '5', priority: 'W' },
+      { title: 'A', points: '3', priority: 'M', done: false },
+      { ...empty, done: false },
+      { title: 'B', points: '5', priority: 'W', done: false },
     ]);
     expect(parsed.ok && parsed.conversion).toBe(
       "Cette prévision était en MVP : elle s'ouvre en MoSCoW, « Oui » devenu Must et « Non » devenu Won't, avec la même cible « Tout le backlog ». Les chiffres ne changent pas.",
@@ -508,16 +621,107 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
     expect(two.ok && two.conversion).not.toContain('Les chiffres ne changent pas.');
   });
 
-  it('convertit valide-v4-jira.json en v5 : mêmes saisies, équipe par défaut, sans message (E04-REQ-23, INV-10)', () => {
-    const expected = { ok: true, forecast: { ...v4, schemaVersion: 5, team: DEFAULT_TEAM } };
+  it('convertit valide-v4-jira.json en v6 : mêmes saisies, équipe par défaut, sans message (E04-REQ-23, INV-10)', () => {
+    const expected = { ok: true, forecast: asV6({ ...v4, team: DEFAULT_TEAM }) };
     expect(parseForecast(v4)).toEqual(expected);
     expect(parseForecastText(JSON.stringify(v4))).toEqual(expected);
     expect(Object.keys(expected.forecast)).toEqual(schema.required);
   });
 
-  it('relit un JSON v5 avec son équipe à l’identique, sans message (E04-REQ-22, INV-8)', () => {
-    expect(parseForecast(v5)).toEqual({ ok: true, forecast: v5 });
-    expect(parseForecastText(JSON.stringify(v5))).toEqual({ ok: true, forecast: v5 });
+  it('convertit un JSON v5 en v6 avec son équipe, sans annonce, sans US réalisée, sans message (E04-REQ-22, E07-REQ-16, INV-10)', () => {
+    const expected = { ok: true, forecast: asV6(v5) };
+    expect(parseForecast(v5)).toEqual(expected);
+    expect(parseForecastText(JSON.stringify(v5))).toEqual(expected);
+    expect(
+      parseForecast(v5).ok && JSON.stringify((parseForecast(v5) as { forecast: unknown }).forecast),
+    ).toBe(JSON.stringify(asV6(v5)));
+  });
+
+  it('relit un JSON v6 affiné à l’identique : marques, sprints sans livraison et annonce entière (E07-REQ-14, 15, INV-8)', () => {
+    expect(parseForecast(v6)).toEqual({ ok: true, forecast: v6 });
+    expect(parseForecastText(JSON.stringify(v6))).toEqual({ ok: true, forecast: v6 });
+    const parsed = parseForecast(v6);
+    expect(parsed.ok && JSON.stringify(parsed.forecast)).toBe(JSON.stringify(v6));
+    expect(parsed.ok && parsed.forecast.announcement).toMatchObject({
+      seed: 20261215,
+      trials: TRIAL_COUNT,
+      runStartPercent: 10,
+      runEndPercent: 30,
+      feedbackPerReview: 1,
+      team: v6Team,
+      exportedAt: '2026-11-14',
+      announcedAt: '2026-12-01',
+    });
+  });
+
+  it('refuse une annonce abîmée ou imbriquée, avec une raison préfixée « annonce : » (E07-REQ-17, INV-9)', () => {
+    expect(parseForecast(readExample('invalide-v6-annonce-abimee.json'))).toEqual({
+      ok: false,
+      reason: 'annonce : le run au départ doit valoir de 0 à 30 %, par pas de 5 %',
+    });
+    expect(parseForecast(readExample('invalide-v6-annonce-imbriquee.json'))).toEqual({
+      ok: false,
+      reason: "annonce : une annonce ne peut pas contenir d'annonce",
+    });
+    expect(parseForecast({ ...v6, announcement: { ...announcement, schemaVersion: 5 } })).toEqual({
+      ok: false,
+      reason: 'annonce : version 5 : une annonce est toujours en version 6',
+    });
+    expect(parseForecast({ ...v6, announcement: { ...announcement, extra: 1 } })).toEqual({
+      ok: false,
+      reason: 'annonce : champ « extra » inconnu',
+    });
+    expect(
+      parseForecast({ ...v6, announcement: { ...announcement, announcedAt: '01/12/2026' } }),
+    ).toEqual({
+      ok: false,
+      reason: "annonce : la date de l'annonce doit être une date AAAA-MM-JJ",
+    });
+    expect(parseForecast({ ...v6, announcement: [] })).toEqual({
+      ok: false,
+      reason: "annonce : l'annonce doit être un objet ou null",
+    });
+  });
+
+  it('accepte en v6 un sprint du changement déjà passé, jusqu’à −200, et refuse au-delà (INV-9, AD-17)', () => {
+    const at = (changeSprint: number) =>
+      parseForecast({ ...v6, team: { ...v6Team, changeSprint } });
+    expect(at(-1).ok).toBe(true);
+    expect(
+      at(-1).ok &&
+        (at(-1) as { forecast: { team: { changeSprint: number } } }).forecast.team.changeSprint,
+    ).toBe(-1);
+    expect(at(-200).ok).toBe(true);
+    expect(at(-201)).toEqual({
+      ok: false,
+      reason: 'le sprint du changement doit être un nombre entier de -200 à 12',
+    });
+    // En v5, le sprint du changement garde ses bornes de 1 à 12.
+    expect(parseForecast({ ...v5, team: { ...team, changeSprint: -1 } })).toEqual({
+      ok: false,
+      reason: 'le sprint du changement doit être un nombre entier de 1 à 12',
+    });
+  });
+
+  it('refuse des sprints sans livraison ou une marque « réalisée » hors format, avec la raison (INV-9)', () => {
+    expect(
+      parseForecast({ ...v6, sprintsWithoutDelivery: SPRINTS_WITHOUT_DELIVERY_MAX + 1 }),
+    ).toEqual({
+      ok: false,
+      reason: 'les sprints finis sans livraison doivent être un nombre entier de 0 à 200',
+    });
+    expect(
+      parseForecast({
+        ...v6,
+        userStories: [{ title: 'A', points: '3', priority: 'M', done: 'oui' }],
+      }),
+    ).toEqual({ ok: false, reason: 'US 1 : la marque « réalisée » doit valoir true ou false' });
+    expect(
+      parseForecast({ ...v6, userStories: [{ title: 'A', points: '3', priority: 'M' }] }),
+    ).toEqual({
+      ok: false,
+      reason: 'US 1 : titre, points et priorité doivent être du texte, avec la marque « réalisée »',
+    });
   });
 
   it('refuse une équipe, un goulot ou un sprint hors bornes, avec sa raison (E04-REQ-24, INV-9)', () => {
@@ -549,6 +753,9 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
       ok: false,
       reason: 'champ « team » manquant',
     });
+    expect(parseForecast(readExample('invalide-v5-sprint-hors-bornes.json'))).not.toHaveProperty(
+      'newerVersion',
+    );
   });
 
   it('partage avec l’écran la règle de chaque champ de l’équipe (E04-REQ-02)', () => {
@@ -591,12 +798,20 @@ describe('parseForecast, validateur du brouillon sans ajv', () => {
   });
 
   it('rend la Prévision avec ses clés dans l’ordre du schéma, quel que soit l’ordre du fichier', () => {
-    const shuffled = Object.fromEntries(
-      Object.entries({ ...v5, team: Object.fromEntries(Object.entries(team).reverse()) }).reverse(),
-    );
-    const parsed = parseForecast(shuffled);
-    expect(parsed).toEqual({ ok: true, forecast: v5 });
-    expect(parsed.ok && JSON.stringify(parsed.forecast)).toBe(JSON.stringify(v5));
+    const reversed = (value: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(value).reverse());
+    const shuffledV5 = reversed({ ...v5, team: reversed(team) });
+    const parsedV5 = parseForecast(shuffledV5);
+    expect(parsedV5).toEqual({ ok: true, forecast: asV6(v5) });
+    expect(parsedV5.ok && JSON.stringify(parsedV5.forecast)).toBe(JSON.stringify(asV6(v5)));
+    const shuffledV6 = reversed({
+      ...v6,
+      userStories: v6Stories.map(reversed),
+      team: reversed(v6Team),
+      announcement: reversed({ ...announcement, team: reversed(v6Team) }),
+    });
+    const parsedV6 = parseForecast(shuffledV6);
+    expect(parsedV6.ok && JSON.stringify(parsedV6.forecast)).toBe(JSON.stringify(v6));
   });
 });
 
@@ -613,7 +828,7 @@ describe('parseForecastText, seule lecture du texte JSON (E05-REQ-11)', () => {
     expect(parseForecastText('')).toEqual({ ok: false, reason: "ce n'est pas du JSON" });
   });
 
-  it('convertit un texte v1 en v5 (INV-10)', () => {
+  it('convertit un texte v1 en v6 (INV-10)', () => {
     const text = readFileSync(join(EXAMPLES_DIR, 'valide-moscow.json'), 'utf8');
     const parsed = parseForecastText(text);
     expect(parsed.ok && parsed.forecast.schemaVersion).toBe(SCHEMA_VERSION);

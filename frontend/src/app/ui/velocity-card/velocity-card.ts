@@ -2,6 +2,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { NgTemplateOutlet } from '@angular/common';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
+import { progressOf } from '../../forecast/forecast-calculation';
 import {
   DEADLINE_MAX,
   DEADLINE_MIN,
@@ -24,6 +25,7 @@ import {
   formatNumber,
   formatRunPercent,
   formatSprints,
+  runProgressTag,
   runTag,
   spellOut,
   teamCapacityText,
@@ -147,7 +149,18 @@ export class VelocityCard {
   /** Réglages rappelés dans le titre d'une section repliée : « Run 10 % → 30 % · Feedback 1 US par sprint ». */
   protected readonly hazardsSummary = computed(() => {
     const forecast = this.service.forecast();
-    return `${runTag(forecast)} · ${feedbackTag(forecast.feedbackPerReview)}`;
+    // Run recalé sur l'avancement de la cible affichée (E07-REQ-27, AD-16) :
+    // « Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint ».
+    const summary = this.service.targetSummary();
+    const progress = progressOf(summary);
+    const hasRun = forecast.runStartPercent > 0 || forecast.runEndPercent > 0;
+    const parts = [runTag(forecast)];
+    // Cible livrée : plus rien n'est calculé, donc pas de run recalé.
+    if (hasRun && progress > 0 && !summary.delivered) {
+      parts.push(runProgressTag(progress));
+    }
+    parts.push(feedbackTag(forecast.feedbackPerReview));
+    return parts.join(' · ');
   });
 
   /** « Équipe 4 + 1 → 5 + 1 dès le sprint 2 », dans le titre de la section repliée. */

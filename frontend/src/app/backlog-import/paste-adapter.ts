@@ -25,7 +25,7 @@ export function splitPastedText(text: string): RawBacklogLine[] {
 }
 
 /**
- * Transforme le collage en US brutes, dans l'ordre du collage.
+ * Transforme le collage en US brutes, dans l'ordre du collage, non cochées.
  * Une première ligne dont les points ne sont pas un nombre est une ligne d'en-tête :
  * elle est ignorée sans message.
  */
@@ -38,6 +38,8 @@ export function pasteToRawUserStories(text: string): RawUserStory[] {
     title: cells[0] ?? '',
     points: cells[1] ?? '',
     priority: cells[2] ?? '',
+    // Une US collée arrive non cochée (E07-REQ-18).
+    done: false,
   }));
 }
 

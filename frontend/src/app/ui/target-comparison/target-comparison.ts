@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { DeliveryTarget, formatSprintNumber } from '../../model';
-import { formatChances, formatPoints, formatSprints } from '../format';
+import { formatChances, formatPoints, formatSprints, pluralize } from '../format';
 import { targetLabel } from '../labels';
 
 /** Ligne affichée de la comparaison. */
@@ -46,13 +46,17 @@ export class TargetComparison {
 
   protected readonly rows = computed<ComparisonRow[]>(() => {
     const deadline = this.service.forecast().deadline;
+    // Pendant l'affinage, les points restants : ceux sur lesquels portent P85 et chances (E07-REQ-05).
+    const refining = this.service.announcement() !== null;
     return (this.service.comparison() ?? []).map((row) => {
       const mc = row.monteCarlo;
       return {
         key: `${row.target.kind}-${row.target.noteMax ?? ''}`,
         target: row.target,
         ...splitLabel(targetLabel(row.target)),
-        points: formatPoints(row.points),
+        points: refining
+          ? pluralize(row.remainingPoints, 'point restant', 'points restants')
+          : formatPoints(row.points),
         active: row.active,
         p85: mc === null ? null : formatSprintNumber(mc.p85, mc.cappedTrials),
         chances: mc === null ? null : formatChances(mc.chancesWithinDeadline, mc.p85 > deadline),

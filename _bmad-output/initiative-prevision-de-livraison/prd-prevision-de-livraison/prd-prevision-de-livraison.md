@@ -5,7 +5,7 @@ label: "Initiative PRD"
 version: 1.10.0
 status: final
 created: "2026-12-08"
-updated: "2026-12-14"
+updated: "2026-12-15"
 sources: [README.md, docs/ebauche/prevision-de-livraison.html, docs/charte-graphique-ovia.md, AGENTS.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-retours-du-po/epic-retours-du-po.md]
 ---
 
@@ -44,7 +44,7 @@ Le PO et la direction de programme jugent la livraison. Le programme compte troi
 | ID | Mesure | Aujourd'hui | Passable | Bon | Excellent | Comment et quand on mesure | Epics |
 |---|---|---|---|---|---|---|---|
 | **OKR-1 — Calibration du P85** | Part des cibles livrées au plus tard au P85 annoncé | Inconnu (l'Excel ne donne pas de probabilité) | ≥ 75 % sur au moins 10 cibles | 80 à 90 % sur au moins 10 cibles | 80 à 90 % sur au moins 30 cibles | Le PO garde l'export JSON de la prévision au moment de l'annonce ; la direction de programme compare au sprint de livraison réel, à chaque revue trimestrielle | E01, E03, E04 |
-| **OKR-2 — Écart au P50** | Écart médian entre le sprint réel de livraison et le P50 annoncé | Inconnu | ≤ 2 sprints | ≤ 1 sprint | ≤ 1 sprint, sans biais (autant d'avance que de retard) | Même relevé que OKR-1 | E01, E03, E04 |
+| **OKR-2 — Écart au P50** | Écart médian entre le sprint réel de livraison et le P50 annoncé | Inconnu | ≤ 2 sprints | ≤ 1 sprint | ≤ 1 sprint, sans biais (autant d'avance que de retard) | Même relevé que OKR-1 | E01, E03, E04, E09 |
 
 **Objectif 2 — Un outil de simulation qui remplace l'Excel :** les arbitrages de date et de périmètre se font avec l'outil.
 
@@ -180,14 +180,14 @@ flowchart LR
 | CAP-1 | **Backlog et cible livrée** | E01, E06, E08 | OKR-3, OKR-4 |
 | CAP-2 | **Simulation Monte Carlo** | E01, E03, E04, E08 | OKR-1, OKR-2, OKR-5 |
 | CAP-3 | **Référence Gauss** | E02, E08 | OKR-4 |
-| CAP-4 | **Aléas (run et feedback)** | E03, E08 | OKR-1, OKR-2, OKR-4 |
+| CAP-4 | **Aléas (run et feedback)** | E03, E08, E09 | OKR-1, OKR-2, OKR-4 |
 | CAP-5 | **Évolution de l'équipe** | E04 | OKR-1, OKR-2, OKR-4 |
 | CAP-6 | **Export, réimport et traçabilité** | E05 | OKR-1, OKR-3 |
 | CAP-7 | **Suivi en cours de projet** | E07 | OKR-2, OKR-3 |
 
 ## Epic map
 
-Ordre de livraison : E01, E05, E03, E02, E08, E04, E07, E06. E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. E08 reprend les retours du PO du 2026-12-12 sur l'outil livré et passe avant E04, E06 et E07. Le PO a confirmé E03 et E04 (OQ-6, tranchée). E06 passe en dernier, après E07 (choix du PO du 2026-12-14) : la confidentialité et la sécurité d'un export Jira restent à investiguer (OQ-7).
+Ordre de livraison : E01, E05, E03, E02, E08, E04, E07, E09, E06. E01 vient d'abord : c'est le cœur, et il remplace déjà le calcul de l'Excel. E05 suit, pour que chaque prévision annoncée soit vérifiable (OKR-1) et parce qu'E07 en dépend. E08 reprend les retours du PO du 2026-12-12 sur l'outil livré et passe avant E04, E06 et E07. Le PO a confirmé E03 et E04 (OQ-6, tranchée). E06 passe en dernier, après E07 (choix du PO du 2026-12-14) : la confidentialité et la sécurité d'un export Jira restent à investiguer (OQ-7). E09 suit E07, dont il prolonge l'affinage (choix du PO du 2026-12-15).
 
 ### E01: Première prévision
 - CAP-1, CAP-2. Le PO colle son backlog depuis Excel, choisit la technique de priorisation et la cible livrée, saisit vélocité et échéance.
@@ -244,6 +244,14 @@ Saved for this epic:
 - CAP-1, CAP-2, CAP-3, CAP-4. Les retours du PO du 2026-12-12, après E03 : priorisation en MoSCoW, Prio Jira ou Points Jira (MVP retiré), US à 0 point, chances arrondies vers le bas pour s'accorder au P85, échéance plus visible sur le graphique, une seule jauge pour le run.
 - Vérifiable : un backlog collé en Prio Jira donne cinq cibles cumulées, comparées à l'écran et dans le PDF ; un ancien JSON en MVP s'ouvre en MoSCoW avec les mêmes P50, P85 et probabilités.
 - Fait bouger OKR-4. Dépend de E03 ; passe avant E04, E06 et E07 (choix du PO du 2026-12-12).
+
+### E09: Run et feedback observés
+- CAP-4. Pendant l'affinage, le PO indique la part de run de chaque sprint fini et marque les US nées du feedback ; l'outil compare le run et le feedback observés aux hypothèses, et le PO reprend ou non les valeurs observées.
+- Vérifiable : après trois sprints saisis, l'écran montre le run et le feedback observés à côté des hypothèses, et « Reprendre les valeurs observées » recalcule la prévision avec les paramètres signalés modifiés.
+- Fait bouger OKR-2. Dépend de E07.
+
+Saved for this epic:
+- La vélocité saisie est la capacité totale de l'équipe, run compris (décision du PO du 2026-12-15) : le moteur a raison d'en retirer le run.
 
 ## Deferred decisions and risks
 

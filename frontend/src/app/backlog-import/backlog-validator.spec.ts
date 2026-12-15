@@ -5,6 +5,7 @@ const us = (title: string, points: string, priority: string): RawUserStory => ({
   title,
   points,
   priority,
+  done: false,
 });
 
 describe('validateBacklog', () => {
@@ -12,8 +13,30 @@ describe('validateBacklog', () => {
     const { userStories, errors } = validateBacklog([us('Login', '2,5', 'M')], 'moscow');
     expect(errors).toEqual([]);
     expect(userStories).toEqual([
-      { number: 1, title: 'Login', points: 2.5, priority: { technique: 'moscow', value: 'M' } },
+      {
+        number: 1,
+        title: 'Login',
+        points: 2.5,
+        priority: { technique: 'moscow', value: 'M' },
+        done: false,
+      },
     ]);
+  });
+
+  it('porte la marque « réalisée » de l’US sans changer sa validité (E07-REQ-04)', () => {
+    const { userStories, invalidNumbers } = validateBacklog(
+      [
+        { ...us('A', '3', 'M'), done: true },
+        us('B', '5', 'S'),
+        { ...us('C', '8?', 'M'), done: true },
+      ],
+      'moscow',
+    );
+    expect(userStories.map((story) => [story.number, story.done])).toEqual([
+      [1, true],
+      [2, false],
+    ]);
+    expect([...invalidNumbers]).toEqual([3]);
   });
 
   it('signale des points non numériques avec le numéro de l’US, et l’exclut', () => {

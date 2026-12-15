@@ -1,10 +1,7 @@
-import { Forecast, ParsedForecast, parseForecastText } from '../model';
+import { Forecast, ParsedForecast, localIsoDate, parseForecastText } from '../model';
 
-/** Date locale `AAAA-MM-JJ` : celle que le PO lit sur son calendrier, pas la date UTC. */
-export function localIsoDate(date: Date): string {
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
+/** Date locale `AAAA-MM-JJ`, définie par `model` : le store y date aussi l'annonce (E07-REQ-01). */
+export { localIsoDate };
 
 /** Nom du fichier exporté : `prevision-AAAA-MM-JJ.json`, daté du jour de l'export (E05-REQ-01). */
 export function exportFileName(date: Date): string {

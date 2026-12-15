@@ -1,5 +1,5 @@
 /**
- * Types de la Prévision (format v5, `contract/forecast.schema.json`) et du Résultat.
+ * Types de la Prévision (format v6, `contract/forecast.schema.json`) et du Résultat.
  */
 
 /**
@@ -18,7 +18,15 @@ export interface RawUserStory {
   readonly title: string;
   readonly points: string;
   readonly priority: string;
+  /**
+   * US marquée réalisée par le PO (E07-REQ-04, format v6). La marque tient à la ligne, pas à sa
+   * priorité : elle reste quand la technique change.
+   */
+  readonly done: boolean;
 }
+
+/** Cases d'une US saisies au clavier ou collées : tout sauf la marque « réalisée ». */
+export type UserStoryText = Omit<RawUserStory, 'done'>;
 
 export type MoscowPriority = 'M' | 'S' | 'C' | 'W';
 
@@ -60,6 +68,8 @@ export interface UserStory {
   readonly title: string;
   readonly points: number;
   readonly priority: Priority;
+  /** US marquée réalisée (E07-REQ-04) : ses points sortent du reste à faire de sa cible. */
+  readonly done: boolean;
 }
 
 export type DeliveryTargetKind =
@@ -97,13 +107,19 @@ export interface TeamComposition {
   readonly developersAfter: number;
   readonly testersAfter: number;
   readonly bottleneck: Bottleneck;
-  /** Premier sprint à venir de la nouvelle équipe, de 1 à 12. */
+  /**
+   * Premier sprint de la nouvelle équipe, compté depuis l'annonce : de 1 à 12 à l'écran ; le format
+   * v6 accepte jusqu'à −200, un changement déjà passé après une réannonce (AD-17, AD-18).
+   */
   readonly changeSprint: number;
 }
 
-/** Prévision en cours, au format v5. */
-export interface Forecast {
-  readonly schemaVersion: 5;
+/**
+ * Corps d'une Prévision au format v6 : commun à la Prévision en cours et à son annonce (AD-13).
+ * Clés dans l'ordre du schéma.
+ */
+export interface ForecastBody {
+  readonly schemaVersion: 6;
   /**
    * Date locale de l'export (AAAA-MM-JJ) ; `null` dans la Prévision vide et dans un brouillon jamais
    * importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export.
@@ -126,6 +142,21 @@ export interface Forecast {
   readonly feedbackPerReview: number;
   /** Composition de l'équipe et son changement (E04) ; Monte Carlo seulement (INV-2). */
   readonly team: TeamComposition;
+  /** Sprints finis sans rien de livré, ajoutés pendant l'affinage (E07-REQ-35), de 0 à 200. */
+  readonly sprintsWithoutDelivery: number;
+}
+
+/**
+ * Annonce : copie entière de la Prévision gardée au premier affinage (AD-13, AD-14), sans annonce
+ * imbriquée, avec la date locale de sa copie (AAAA-MM-JJ). Rejouable seule (INV-7).
+ */
+export interface Announcement extends ForecastBody {
+  readonly announcedAt: string;
+}
+
+/** Prévision en cours, au format v6 : son corps, puis son annonce, `null` avant l'affinage. */
+export interface Forecast extends ForecastBody {
+  readonly announcement: Announcement | null;
 }
 
 /** Erreur de saisie, montrée à l'utilisateur (INV-11). */

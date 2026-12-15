@@ -74,6 +74,7 @@ describe('isInTarget en Prio Jira', () => {
     title: `US ${value}`,
     points: 1,
     priority: { technique: 'jira', value },
+    done: false,
   });
   const stories = ([1, 2, 3, 4, 5] as const).map(story);
   const ranksIn = (kind: 'critical' | 'upToHigh' | 'upToMedium' | 'upToLow' | 'all') =>

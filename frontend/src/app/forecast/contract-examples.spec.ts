@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
-import { parseForecastText } from '../model';
+import { Forecast, ForecastResult, parseForecastText } from '../model';
 import { DRAFT_STORAGE } from './draft-storage';
 import { ForecastStore } from './forecast-store';
 import { ForecastService } from './forecast.service';
@@ -9,7 +9,8 @@ import { ForecastService } from './forecast.service';
 /**
  * Chiffres des exemples du contrat, relevés avant la version 4 du format (story 8.1) : chaque
  * fichier v1 à v3, converti en v4 puis en v5, doit redonner les mêmes P50, P85 et chances (INV-7,
- * INV-10). Ceux du fichier v4 sont relevés avant la version 5 (story 4.1).
+ * INV-10). Ceux du fichier v4 sont relevés avant la version 5 (story 4.1), ceux du fichier v5 avant
+ * la version 6 (story 7.1).
  */
 const EXAMPLES_DIR = join(resolve(process.cwd(), '..', 'contract'), 'examples');
 
@@ -116,6 +117,49 @@ const JIRA_BEFORE_V5: Figures = {
   ],
 };
 
+/** `valide-v5-equipe.json` avant la story 7.1, relevé sur le code d'avant le format v6. */
+const EQUIPE_BEFORE_V6: Figures = {
+  result: { p50: 1, p85: 2, monteCarlo: 1, gaussP50: 1, gaussP85: 2, gauss: 1, points: 26 },
+  comparison: [
+    { target: { kind: 'critical' }, points: 8, p85: 1, monteCarlo: 1, gauss: 1 },
+    { target: { kind: 'upToHigh' }, points: 21, p85: 2, monteCarlo: 1, gauss: 1 },
+    { target: { kind: 'upToMedium' }, points: 26, p85: 2, monteCarlo: 1, gauss: 1 },
+    { target: { kind: 'upToLow' }, points: 34, p85: 2, monteCarlo: 1, gauss: 1 },
+    { target: { kind: 'all' }, points: 37, p85: 3, monteCarlo: 0.9985, gauss: 1 },
+  ],
+};
+
+/**
+ * `valide-v6-affinee.json` (story 7.1) : chiffres de l'annonce (Must, 120 points) et d'aujourd'hui
+ * (US 1 et 2 cochées, 99 points restants, run recalé), notés dans
+ * `contract/adr-format-v6-affinage.md` ; les stories 7.2 à 7.4 s'en servent.
+ */
+const REFINED_FIGURES = {
+  announcement: {
+    p50: 9,
+    p85: 12,
+    monteCarlo: 0.3116,
+    gaussP50: 6,
+    gaussP85: 7,
+    gauss: 0.999999997612991,
+    points: 120,
+  },
+  today: { p50: 8, p85: 10, monteCarlo: 0.644, gaussP50: 5, gaussP85: 6, gauss: 1, points: 99 },
+};
+
+/** Chiffres d'un Résultat, comme ceux relevés. */
+function resultFigures(result: ForecastResult): Figures['result'] {
+  return {
+    p50: result.monteCarlo.p50,
+    p85: result.monteCarlo.p85,
+    monteCarlo: result.monteCarlo.chancesWithinDeadline,
+    gaussP50: result.gauss.p50,
+    gaussP85: result.gauss.p85,
+    gauss: result.gauss.chancesWithinDeadline,
+    points: result.targetPoints,
+  };
+}
+
 function figuresOf(name: string): Figures & { readonly conversion: string | undefined } {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({ providers: [{ provide: DRAFT_STORAGE, useValue: null }] });
@@ -129,15 +173,7 @@ function figuresOf(name: string): Figures & { readonly conversion: string | unde
   const result = service.result()!;
   return {
     conversion: parsed.conversion,
-    result: {
-      p50: result.monteCarlo.p50,
-      p85: result.monteCarlo.p85,
-      monteCarlo: result.monteCarlo.chancesWithinDeadline,
-      gaussP50: result.gauss.p50,
-      gaussP85: result.gauss.p85,
-      gauss: result.gauss.chancesWithinDeadline,
-      points: result.targetPoints,
-    },
+    result: resultFigures(result),
     comparison: service.comparison()!.map((row) => ({
       target: row.target,
       points: row.points,
@@ -188,5 +224,51 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
     const { conversion, ...after } = figuresOf('valide-v4-jira.json');
     expect(after).toEqual(JIRA_BEFORE_V5);
     expect(conversion).toBeUndefined();
+  });
+
+  it('redonne les chiffres de valide-v5-equipe.json, converti en v6 (E07-REQ-16, INV-10)', () => {
+    const { conversion, ...after } = figuresOf('valide-v5-equipe.json');
+    expect(after).toEqual(EQUIPE_BEFORE_V6);
+    expect(conversion).toBeUndefined();
+  });
+
+  it('ouvre chaque exemple v1 à v5 sans annonce, sans US cochée ni sprint sans livraison (E07-REQ-16)', () => {
+    const legacy = readdirSync(EXAMPLES_DIR).filter(
+      (name) => name.startsWith('valide-') && !name.startsWith('valide-v6'),
+    );
+    expect(legacy.length).toBeGreaterThanOrEqual(10);
+    for (const name of legacy) {
+      const parsed = parseForecastText(readFileSync(join(EXAMPLES_DIR, name), 'utf8'));
+      expect(parsed.ok, name).toBe(true);
+      if (parsed.ok) {
+        expect(parsed.forecast.schemaVersion, name).toBe(6);
+        expect(parsed.forecast.announcement, name).toBeNull();
+        expect(parsed.forecast.sprintsWithoutDelivery, name).toBe(0);
+        expect(
+          parsed.forecast.userStories.some((story) => story.done),
+          name,
+        ).toBe(false);
+      }
+    }
+  });
+
+  it('donne les chiffres de valide-v6-affinee.json, à l’annonce et aujourd’hui (E07-REQ-02, 10, 14)', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: DRAFT_STORAGE, useValue: null }] });
+    const store = TestBed.inject(ForecastStore);
+    const service = TestBed.inject(ForecastService);
+    const parsed = parseForecastText(
+      readFileSync(join(EXAMPLES_DIR, 'valide-v6-affinee.json'), 'utf8'),
+    );
+    expect(parsed.ok).toBe(true);
+    store.load((parsed as { forecast: Forecast }).forecast);
+    expect(resultFigures(service.announcementResult()!)).toEqual(REFINED_FIGURES.announcement);
+    expect(resultFigures(service.result()!)).toEqual(REFINED_FIGURES.today);
+    expect(service.targetSummary()).toMatchObject({
+      points: 120,
+      donePoints: 21,
+      doneStoryCount: 2,
+      remainingPoints: 99,
+    });
   });
 });

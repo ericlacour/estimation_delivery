@@ -17,6 +17,9 @@ import {
   hazardVariantInputsFor,
   hazardVariantsOf,
   hazardVariantKey,
+  openStoryCountOf,
+  progressOf,
+  runStartFor,
   sameHazardVariantInputs,
   sameSimulationInputs,
   sameTeamChange,
@@ -61,7 +64,7 @@ function exampleInputs(hazards: Hazards = NO_HAZARDS, team: TeamComposition | nu
     current: forecast.target,
     deadline: forecast.deadline,
     velocities,
-    backlogStoryCount: stories.length,
+    openStoryCount: stories.length,
     hazards,
     outputs,
   });
@@ -160,7 +163,7 @@ describe('forecast-calculation', () => {
 
   it('garde une cible sans US sans simulation ni loi de Gauss', () => {
     const stories = validateBacklog(
-      [{ title: 'A', points: '3', priority: 'S' }],
+      [{ title: 'A', points: '3', priority: 'S', done: false }],
       'moscow',
     ).userStories;
     const velocities = [10, 10, 10];
@@ -173,13 +176,13 @@ describe('forecast-calculation', () => {
       NO_HAZARDS,
       targets.map((row) => simulationTargetFor(row, stories.length, NO_HAZARDS)),
     );
-    expect(inputs.targets).toEqual([{ points: 3, feedbackShare: 0 }]);
+    expect(inputs.targets).toEqual([{ points: 3, feedbackShare: 0, runStart: 0 }]);
     const rows = buildComparison({
       targets,
       current: { kind: 'all' },
       deadline: 5,
       velocities,
-      backlogStoryCount: stories.length,
+      openStoryCount: stories.length,
       hazards: NO_HAZARDS,
       outputs: simulateTargets(inputs),
     });
@@ -190,7 +193,8 @@ describe('forecast-calculation', () => {
   });
 
   it('donne la même clé de tirages quels que soient l’ordre et les doublons des totaux, une autre selon la graine ou les vélocités', () => {
-    const totals = (points: number[]) => points.map((p) => ({ points: p, feedbackShare: 0 }));
+    const totals = (points: number[]) =>
+      points.map((p) => ({ points: p, feedbackShare: 0, runStart: 0 }));
     const a = simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, totals([8, 3, 8, 0]));
     const b = simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, totals([3, 8]));
     expect(a.targets.map((target) => target.points)).toEqual([3, 8]);
@@ -217,7 +221,7 @@ describe('forecast-calculation', () => {
     expect(sameTeamChange(plusOne, { ...plusOne })).toBe(true);
     expect(sameTeamChange(plusOne, { ...plusOne, changeSprint: 2 })).toBe(false);
     expect(sameTeamChange(plusOne, { ...plusOne, bottleneck: 'developers' })).toBe(false);
-    const totals = [{ points: 8, feedbackShare: 0 }];
+    const totals = [{ points: 8, feedbackShare: 0, runStart: 0 }];
     const a = simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, totals, plusOne);
     expect(a.team).toBe(plusOne);
     expect(sameSimulationInputs(a, simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, totals))).toBe(
@@ -232,19 +236,103 @@ describe('forecast-calculation', () => {
     // Mêmes points, mêmes tirages jusqu'au sprint du changement, puis le dév de plus avance la cible.
     const outputs = (team: typeof plusOne | null) =>
       simulateTargets(
-        simulationInputsFor([10, 12, 11], 7, NO_HAZARDS, [{ points: 60, feedbackShare: 0 }], team),
-      ).get('60|0')!;
+        simulationInputsFor(
+          [10, 12, 11],
+          7,
+          NO_HAZARDS,
+          [{ points: 60, feedbackShare: 0, runStart: 0 }],
+          team,
+        ),
+      ).get('60|0|0')!;
     expect(outputs(plusOne).p85).toBeLessThanOrEqual(outputs(null).p85);
     expect(outputs(plusOne).sprintCounts).not.toEqual(outputs(null).sprintCounts);
   });
 
+  describe('reste à faire (E07, story 7.1)', () => {
+    const RUN = { runStartPercent: 10, runEndPercent: 30, feedbackPerReview: 0 };
+
+    it('recale le run de départ sur l’avancement, exactement celui d’E03 sans marque (AD-16, E07-REQ-27)', () => {
+      expect(runStartFor(RUN, 0)).toBe(0.1);
+      expect(runStartFor(RUN, 34 / 120)).toBe(0.1 + 0.2 * (34 / 120));
+      expect(Math.round(progressOf({ points: 120, donePoints: 34 }) * 100)).toBe(28);
+      expect(progressOf({ points: 0, donePoints: 0 })).toBe(0);
+      expect(progressOf({ points: 13 })).toBe(0);
+      expect(runStartFor(NO_HAZARDS, 0.5)).toBe(0);
+    });
+
+    it('simule les points restants, part de feedback et clé sans les US cochées (E07-REQ-10, 38)', () => {
+      const withFeedback = { ...RUN, feedbackPerReview: 1 };
+      // 10 US valides ; cible de 6 US dont 2 cochées : part 4 / 8.
+      const target = { points: 120, storyCount: 6, donePoints: 34, doneStoryCount: 2 };
+      const simulation = simulationTargetFor(target, 8, withFeedback);
+      expect(simulation).toEqual({
+        points: 86,
+        feedbackShare: 0.5,
+        runStart: 0.1 + 0.2 * (34 / 120),
+      });
+      expect(simulationKey(simulation)).toBe(`86|0.5|${0.1 + 0.2 * (34 / 120)}`);
+      // Sans marque : la simulation d'E03.
+      expect(simulationTargetFor({ points: 120, storyCount: 6 }, 10, withFeedback)).toEqual({
+        points: 120,
+        feedbackShare: 0.6,
+        runStart: 0.1,
+      });
+    });
+
+    it('compte l’avancement de chaque cible, sans les US cochées hors cible (E07-REQ-05)', () => {
+      const raw = createExampleForecast().userStories.map((story, index) => ({
+        ...story,
+        // US 1 (Must, 8) et US 8 (Should, 13) cochées.
+        done: index === 0 || index === 7,
+      }));
+      const stories = validateBacklog(raw, 'moscow').userStories;
+      expect(openStoryCountOf(stories)).toBe(16);
+      expect(summarizeTarget({ kind: 'must' }, stories)).toMatchObject({
+        points: 81,
+        donePoints: 8,
+        doneStoryCount: 1,
+        remainingPoints: 73,
+        delivered: false,
+      });
+      const options = comparisonTargetsWithPoints('moscow', { kind: 'must' }, null, stories);
+      expect(options.map((option) => [option.points, option.remainingPoints])).toEqual([
+        [81, 73],
+        [128, 107],
+        [157, 136],
+        [183, 162],
+      ]);
+    });
+
+    it('dit la cible livrée quand toutes ses US à points sont cochées (E07-REQ-06)', () => {
+      const stories = validateBacklog(
+        [
+          { title: 'A', points: '5', priority: 'M', done: true },
+          { title: 'B', points: '3', priority: 'M', done: true },
+          { title: 'C', points: '8', priority: 'S', done: false },
+        ],
+        'moscow',
+      ).userStories;
+      expect(summarizeTarget({ kind: 'must' }, stories)).toMatchObject({
+        remainingPoints: 0,
+        delivered: true,
+      });
+      expect(summarizeTarget({ kind: 'all' }, stories).delivered).toBe(false);
+      expect(summarizeTarget({ kind: 'mustShouldCould' }, [])).toMatchObject({ delivered: false });
+    });
+  });
+
   it('ignore la part de feedback quand le feedback est nul, la garde sinon', () => {
     const target = { points: 13, storyCount: 2 };
-    expect(simulationTargetFor(target, 4, NO_HAZARDS)).toEqual({ points: 13, feedbackShare: 0 });
+    expect(simulationTargetFor(target, 4, NO_HAZARDS)).toEqual({
+      points: 13,
+      feedbackShare: 0,
+      runStart: 0,
+    });
     const withFeedback = { ...NO_HAZARDS, feedbackPerReview: 1 };
     expect(simulationTargetFor(target, 4, withFeedback)).toEqual({
       points: 13,
       feedbackShare: 0.5,
+      runStart: 0,
     });
     // Deux cibles de mêmes points et de parts différentes : deux simulations avec feedback.
     const targets = [target, { points: 13, storyCount: 3 }];

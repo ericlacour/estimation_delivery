@@ -68,14 +68,21 @@
       (click)="listOpen.set(!listOpen())"
     >
       Liste des US
+      @if (!listOpen() && listRecap()) {
+        <span class="disclosure-summary" data-testid="backlog-recap">{{ listRecap() }}</span>
+      }
     </button>
     <div id="backlog-list" class="backlog-table-wrap" [hidden]="!listOpen()">
       <table class="backlog-table backlog-table-editable">
         <caption class="visually-hidden">
-          US du backlog, modifiables sur place ; en gras, les US de la cible livrée
+          US du backlog, modifiables sur place ; en gras, les US de la cible livrée ; barrées, les
+          US réalisées
         </caption>
         <thead>
           <tr>
+            <th scope="col" class="row-done" title="Réalisée">
+              <span aria-hidden="true">✓</span><span class="visually-hidden">Réalisée</span>
+            </th>
             <th scope="col"><span class="visually-hidden">Numéro</span></th>
             <th scope="col">US</th>
             <th scope="col" class="numeric">Points</th>
@@ -89,8 +96,20 @@
               [class.in-target]="row.inTarget"
               [class.out-of-target]="!row.inTarget"
               [class.invalid]="row.invalidFields.size > 0"
+              [class.done]="row.done"
               [attr.data-us]="row.number"
             >
+              <td class="row-done">
+                <input
+                  #doneInput
+                  type="checkbox"
+                  class="done-checkbox"
+                  [id]="'us-done-' + row.number"
+                  [checked]="row.done"
+                  [attr.aria-label]="'US ' + row.number + ' réalisée'"
+                  (change)="onDoneChange(i, doneInput.checked)"
+                />
+              </td>
               <th scope="row" class="row-number">US {{ row.number }}</th>
               <td>
                 <input
@@ -170,6 +189,10 @@
           }
         </tbody>
       </table>
+      <p class="hint backlog-done-hint" data-testid="done-hint">
+        Cochez une US quand elle est finie. Une US livrée en partie ne se coche pas : elle compte
+        quand elle est finie.
+      </p>
     </div>
   }
 

@@ -1,0 +1,57 @@
+---
+type: epic
+title: "Run et feedback observés"
+parent: initiative-prevision-de-livraison
+covers: [E09, CAP-4]
+okrs: [OKR-2]
+invariants: [INV-2, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-10, INV-11]
+sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livraison/prd-prevision-de-livraison.md]
+companions: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md]
+after: [epic-affiner-en-cours-de-projet]
+refined: false
+risk: medium
+---
+
+# Run et feedback observés
+
+## Description
+
+Pendant l'affinage, le PO indique la part de run de chaque sprint fini et marque les US nées du feedback ; l'outil compare le run et le feedback observés aux hypothèses, et le PO reprend ou non les valeurs observées. Epic E09 de l'[Epic map du PRD](../../prd-prevision-de-livraison/prd-prevision-de-livraison.md#epic-map). Exigences détaillées : [PRD d'epic E09](prd-epic-run-et-feedback-observes/prd-epic-run-et-feedback-observes.md).
+
+## Outcome
+
+Les hypothèses de run et de feedback de la prévision se rapprochent de ce que vit l'équipe.
+
+## OKRs
+
+Ligne OKR-2 du [ticket de l'initiative](../../initiative-prevision-de-livraison.md#okrs).
+
+## Invariants
+
+INV-2, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 : voir le [ticket de l'initiative](../../initiative-prevision-de-livraison.md#invariants).
+
+## Done when
+
+- Après trois sprints saisis, l'écran montre le run et le feedback observés à côté des hypothèses.
+- « Reprendre les valeurs observées » recalcule la prévision, avec le run et le feedback signalés modifiés à l'écran et dans les exports.
+
+## Boundaries
+
+- Non-goal: part de run des sprints d'avant la première annonce.
+- Non-goal: recalage automatique des hypothèses.
+- Non-goal: changement des tailles d'US de feedback (3, 5, 8, 13).
+
+## References
+
+- parent — _bmad-output/initiative-prevision-de-livraison/initiative-prevision-de-livraison.md, section Capabilities
+- prd — _bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livraison/prd-prevision-de-livraison.md, section Epic map
+- prd-epic — _bmad-output/initiative-prevision-de-livraison/tickets/epic-run-et-feedback-observes/prd-epic-run-et-feedback-observes/prd-epic-run-et-feedback-observes.md
+
+## Notes
+
+- Decision: 2026-12-15 — epic de suite d'E07 : E07 garde l'ajustement manuel du run et du feedback ; le calcul de l'observé vient ici. Livré après E07, avant E06. Choix du PO.
+- Decision: 2026-12-15 — la vélocité saisie est la capacité totale du sprint, run compris ; la part de run se saisit en points, pour les sprints ajoutés depuis l'annonce seulement. Choix du PO.
+- Decision: 2026-12-15 — feedback observé en nombre d'US et en points réels par revue ; US rattachée au dernier sprint fini ; observé affiché dès un sprint, avec un avertissement en dessous de trois. Choix du PO.
+- Decision: 2026-12-15 — « Reprendre les valeurs observées » décale la rampe de run et règle le nombre d'US de feedback ; les points réels sont affichés seulement. Recalage automatique écarté. Choix du PO.
+- Decision: 2026-12-15 — les points des US hors cible réalisées depuis l'annonce s'affichent à part, hors du run observé et non repris par le bouton : ce n'est ni du run ni du feedback (US faite par nécessité ou avec du temps restant en fin de sprint). Écartée : les compter dans le run observé. Choix du PO.
+- Decision: 2026-12-15 — l'observé porte sur tous les sprints qui ont une part de run, réannonces comprises. Choix du PO.
