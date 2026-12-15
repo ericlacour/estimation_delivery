@@ -262,44 +262,44 @@ body.low .hyp{font-size:10.5px}
 const us=[["Connexion SSO",8,"Must",1],["Panier",8,"Must",1],["Paiement CB",8,"Must",1],["Suivi de commande",5,"Must",1],["Mot de passe oublié",5,"Must",1],["Avis clients",8,"Should",0],["Factures PDF",21,"Must",0],["Export comptable",21,"Must",0],["Recherche",13,"Must",0],["Retours produit",13,"Must",0],["Notifications",18,"Must",0],["Fidélité",5,"Could",0]];
 const pts=us.map(u=>u[1]);
 function rows(all){document.getElementById('rows').innerHTML=us.map((u,i)=>{const done=all||u[3];const inT=u[2]==='Must';return `<tr class="${inT?'in':'out'} ${done&&inT||u[3]?'done':''}"><td class="c"><input type="checkbox" aria-label="US ${i+1} réalisée" ${done&&(inT||u[3])?'checked':''}></td><td class="n">US ${i+1}</td><td class="t">${u[0]}</td><td class="p">${pts[i]}</td><td class="pr"><span class="prio">${u[2]}</span></td></tr>`}).join('')}
-const $=id=>document.getElementById(id);
+const byId=id=>document.getElementById(id);
 const kpiHtml=[...document.querySelectorAll('.kpi')].map(k=>k.innerHTML);
-function setGap(big,l,late){$('gapBig').textContent=big;$('gapBig').className='big'+(late?' late':'');$('gapL').innerHTML=l}
-function setNow(lab,p85,p50,ch,late){const mk=()=>{const s=document.createElement("span");s.textContent=ch;if(late)s.className="late";return s};$('nLab').textContent=lab;$('n85').textContent=p85;$('n50').textContent=p50;$('nch').replaceChildren(mk());const a=document.querySelectorAll('#ann tbody tr')[0].children;const g=$('gapLine');g.textContent=' · P85 '+a[1].textContent+' → '+p85.replace('sprint ','')+' · P50 '+a[2].textContent+' → '+p50.replace('sprint ','');if(ch){g.append(' · '+$('chH').textContent.toLowerCase()+' : '+a[3].textContent+' → ');const b=document.createElement('b');b.append(mk());g.append(b)}g.append(' · '+lab.split(' · ')[1])}
-function reset(){document.querySelectorAll('.kpi').forEach((k,i)=>k.innerHTML=kpiHtml[i]);rows(false);$('verr').hidden=true;$('v').classList.remove('bad');$('v').value='';$('tgap').hidden=true;$('hcl').hidden=true;$('h19').hidden=true;$('hrun').hidden=true;$('runtxt').textContent="Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint";$('ptag').className='tag ok';$('ptag').textContent='Paramètres par défaut';$('teamtxt').textContent="dès le sprint 5 de l'annonce (dans 2 sprints)";$('veil').classList.remove('on');document.body.classList.remove('pdf-mode');setNe(6);
- setGap('Annonce tenue','sprint 8 au P85, comme annoncé');setNow("Aujourd'hui · 3 sprints passés",'sprint 8','sprint 7','90 %');$('aLab').textContent='Annonce du 14/11/2026';$('chH').textContent='Chances de tenir le sprint 9';
- $('body').hidden=false;$('count').innerHTML='<b>3 sprints</b> depuis l\'annonce, dont 0 sans livraison';$('rest').textContent='86 points restants';$('restd').textContent='sur 120 · 5 US réalisées (34 points)';}
+function setGap(big,l,late){byId('gapBig').textContent=big;byId('gapBig').className='big'+(late?' late':'');byId('gapL').textContent=l}
+function setNow(lab,p85,p50,ch,late){const mk=()=>{const s=document.createElement("span");s.textContent=ch;if(late)s.className="late";return s};byId('nLab').textContent=lab;byId('n85').textContent=p85;byId('n50').textContent=p50;byId('nch').replaceChildren(mk());const a=document.querySelectorAll('#ann tbody tr')[0].children;const g=byId('gapLine');g.textContent=' · P85 '+a[1].textContent+' → '+p85.replace('sprint ','')+' · P50 '+a[2].textContent+' → '+p50.replace('sprint ','');if(ch){g.appendChild(document.createTextNode(' · '+byId('chH').textContent.toLowerCase()+' : '+a[3].textContent+' → '));const b=document.createElement('b');b.appendChild(mk());g.appendChild(b)}g.appendChild(document.createTextNode(' · '+lab.split(' · ')[1]))}
+function reset(){document.querySelectorAll('.kpi').forEach((k,i)=>k.innerHTML=kpiHtml[i]);rows(false);byId('verr').hidden=true;byId('v').classList.remove('bad');byId('v').value='';byId('tgap').hidden=true;byId('hcl').hidden=true;byId('h19').hidden=true;byId('hrun').hidden=true;byId('runtxt').textContent="Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint";byId('ptag').className='tag ok';byId('ptag').textContent='Paramètres par défaut';byId('teamtxt').textContent="dès le sprint 5 de l'annonce (dans 2 sprints)";byId('veil').classList.remove('on');document.body.classList.remove('pdf-mode');setNe(6);
+ setGap('Annonce tenue','sprint 8 au P85, comme annoncé');setNow("Aujourd'hui · 3 sprints passés",'sprint 8','sprint 7','90 %');byId('aLab').textContent='Annonce du 14/11/2026';byId('chH').textContent='Chances de tenir le sprint 9';
+ byId('body').hidden=false;byId('count').innerHTML='<b>3 sprints</b> depuis l\'annonce, dont 0 sans livraison';byId('rest').textContent='86 points restants';byId('restd').textContent='sur 120 · 5 US réalisées (34 points)';}
 const S={
  aff(){},
- err(){$('v').value='0';$('v').classList.add('bad');$('verr').hidden=false},
- cible(){$('rows').insertAdjacentHTML('beforeend','<tr class="in added"><td class="c"><input type="checkbox" aria-label="US 13 réalisée"></td><td class="n">US 13</td><td class="t">Paiement fractionné</td><td class="p">8</td><td class="pr"><span class="prio">Must</span></td></tr>');$('rest').textContent='94 points restants';$('restd').textContent='sur 128 · 5 US réalisées (34 points)';$('tgap').hidden=false;setGap("1 sprint de retard sur l'annonce",'sprint 9 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 3 sprints passés",'sprint 9','sprint 8','81 %')},
- equipe(){$('teamtxt').textContent="au sprint 2 de l'annonce (déjà passé depuis 2 sprints)";$('h19').hidden=false},
- hors(){const r=document.querySelectorAll('#rows tr')[5];r.classList.add('done');r.querySelector('input').checked=true;$('hcl').hidden=false},
- run(){$('runtxt').innerHTML="Run 10 % → <b>40 %</b> · <span style=\"color:var(--cavalier)\">modifié depuis l'annonce (était 10 % → 30 %)</span> · recalé à 28 % d'avancement · Feedback 1 US par sprint";$('hrun').hidden=false;$('ptag').className='tag';$('ptag').textContent='Paramètres modifiés : run';setGap("1 sprint de retard sur l'annonce",'sprint 9 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 3 sprints passés",'sprint 9','sprint 7','84 %')},
- passee(){$('count').innerHTML='<b>11 sprints</b> depuis l\'annonce, dont 1 sans livraison';setGap("4 sprints de retard sur l'annonce",'sprint 12 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 11 sprints passés",'sprint 12','sprint 12','échéance passée depuis 2 sprints',true);
+ err(){byId('v').value='0';byId('v').classList.add('bad');byId('verr').hidden=false},
+ cible(){byId('rows').insertAdjacentHTML('beforeend','<tr class="in added"><td class="c"><input type="checkbox" aria-label="US 13 réalisée"></td><td class="n">US 13</td><td class="t">Paiement fractionné</td><td class="p">8</td><td class="pr"><span class="prio">Must</span></td></tr>');byId('rest').textContent='94 points restants';byId('restd').textContent='sur 128 · 5 US réalisées (34 points)';byId('tgap').hidden=false;setGap("1 sprint de retard sur l'annonce",'sprint 9 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 3 sprints passés",'sprint 9','sprint 8','81 %')},
+ equipe(){byId('teamtxt').textContent="au sprint 2 de l'annonce (déjà passé depuis 2 sprints)";byId('h19').hidden=false},
+ hors(){const r=document.querySelectorAll('#rows tr')[5];r.classList.add('done');r.querySelector('input').checked=true;byId('hcl').hidden=false},
+ run(){byId('runtxt').innerHTML="Run 10 % → <b>40 %</b> · <span style=\"color:var(--cavalier)\">modifié depuis l'annonce (était 10 % → 30 %)</span> · recalé à 28 % d'avancement · Feedback 1 US par sprint";byId('hrun').hidden=false;byId('ptag').className='tag';byId('ptag').textContent='Paramètres modifiés : run';setGap("1 sprint de retard sur l'annonce",'sprint 9 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 3 sprints passés",'sprint 9','sprint 7','84 %')},
+ passee(){byId('count').innerHTML='<b>11 sprints</b> depuis l\'annonce, dont 1 sans livraison';setGap("4 sprints de retard sur l'annonce",'sprint 12 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 11 sprints passés",'sprint 12','sprint 12','échéance passée depuis 2 sprints',true);
   document.querySelectorAll('.kpi').forEach(k=>{k.querySelector('.pc').parentElement.innerHTML='<b style="color:var(--erreur-texte)">Échéance passée depuis 2 sprints</b>'})},
- livree(){rows(true);$('rest').textContent='Cible livrée';$('restd').textContent='120 points sur 120 · 10 US réalisées';setGap('Cible livrée au sprint 8','annoncée au sprint 8 au P85, sprint 7 au P50');$('chH').textContent='';setNow("Livrée",'sprint 8','—','');$('body').hidden=true},
- neuf(){$('aLab').textContent='Annonce non exportée, gardée le 05/12/2026';setNow("Aujourd'hui · 0 sprint passé",'sprint 8','sprint 7','92 %')},
- dlg(){$('veil').classList.add('on');$('ok').focus()},
+ livree(){rows(true);byId('rest').textContent='Cible livrée';byId('restd').textContent='120 points sur 120 · 10 US réalisées';setGap('Cible livrée au sprint 8','annoncée au sprint 8 au P85, sprint 7 au P50');byId('chH').textContent='';setNow("Livrée",'sprint 8','—','');byId('body').hidden=true},
+ neuf(){byId('aLab').textContent='Annonce non exportée, gardée le 05/12/2026';setNow("Aujourd'hui · 0 sprint passé",'sprint 8','sprint 7','92 %')},
+ dlg(){byId('veil').classList.add('on');byId('ok').focus()},
  pdf(){document.body.classList.add('pdf-mode')}
 };
 document.querySelectorAll('.sk button[data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sk button[data-s]').forEach(x=>x.classList.remove('on'));b.classList.add('on');reset();S[b.dataset.s]()});
-function setNe(v){v=Math.max(2,Math.min(20,v|0||2));$('ne').value=v;$('neo').innerHTML='soit le sprint <b>'+(v+3)+'</b> de l\'annonce du 14/11/2026'}
-$('nem').onclick=()=>setNe(+$('ne').value-1);$('nep').onclick=()=>setNe(+$('ne').value+1);$('ne').onchange=()=>setNe(+$('ne').value);
-$('addus').onclick=()=>document.querySelector('.sk button[data-s=cible]').click();
-$('reann').onclick=()=>{$('veil').classList.add('on');$('ok').focus()};$('cancel').onclick=()=>$('veil').classList.remove('on');$('ok').onclick=()=>$('veil').classList.remove('on');
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('veil').classList.remove('on')});
-$('lt').onclick=()=>{const o=$('lt').getAttribute('aria-expanded')==='true';$('lt').setAttribute('aria-expanded',!o);$('ulist').hidden=o;$('lrecap').hidden=!o};
+function setNe(v){v=Math.max(2,Math.min(20,v|0||2));byId('ne').value=v;byId('neo').innerHTML='soit le sprint <b>'+(v+3)+'</b> de l\'annonce du 14/11/2026'}
+byId('nem').onclick=()=>setNe(+byId('ne').value-1);byId('nep').onclick=()=>setNe(+byId('ne').value+1);byId('ne').onchange=()=>setNe(+byId('ne').value);
+byId('addus').onclick=()=>document.querySelector('.sk button[data-s=cible]').click();
+byId('reann').onclick=()=>{byId('veil').classList.add('on');byId('ok').focus()};byId('cancel').onclick=()=>byId('veil').classList.remove('on');byId('ok').onclick=()=>byId('veil').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')byId('veil').classList.remove('on')});
+byId('lt').onclick=()=>{const o=byId('lt').getAttribute('aria-expanded')==='true';byId('lt').setAttribute('aria-expanded',!o);byId('ulist').hidden=o;byId('lrecap').hidden=!o};
 function fit(){const k=Math.min(1,innerWidth/1280);const r=document.documentElement.style;r.setProperty('--k',k);r.setProperty('--sw',(innerWidth/k)+'px');r.setProperty('--vh',(innerHeight/k)+'px');document.body.classList.toggle('low',innerHeight/k<700)}
 addEventListener('resize',fit);fit();
 /* Seule la colonne de gauche défile : tout autre défilement (saut de focus) est remis à zéro. */
 addEventListener('scroll',e=>{const t=e.target===document?document.scrollingElement:e.target;if(t.classList&&t.classList.contains('left'))return;if(document.body.classList.contains('pdf-mode')&&t.id==='stage')return;if(t.scrollTop)t.scrollTop=0},true);
-$('skt').onclick=e=>{e.stopPropagation();$('sk').classList.toggle('min');$('skt').textContent=$('sk').classList.contains('min')?'E07 ▸ états':'E07 ▾'};
+byId('skt').onclick=e=>{e.stopPropagation();byId('sk').classList.toggle('min');byId('skt').textContent=byId('sk').classList.contains('min')?'E07 ▸ états':'E07 ▾'};
 reset();
 /* Distribution d'exemple, en sprints depuis l'annonce : 3 sprints passés, P50 7, P85 8, 90 % dans le sprint 9. */
 const DIST={4:1,5:5,6:18,7:30,8:32,9:4,10:6,11:3,12:1};
 function drawChart(id,opt){
-  const el=$(id); if(!el) return;
+  const el=byId(id); if(!el) return;
   const W=640,H=200,L=34,R=10,T=18,B=30,max=12,past=opt.past,dl=opt.deadline,top=35;
   const x=n=>L+(n-0.5)*(W-L-R)/max, bw=(W-L-R)/max*0.7, y=v=>H-B-(v/top)*(H-B-T);
   let g='';
