@@ -87,7 +87,7 @@ Saisie
 Observé
 - **E09-REQ-07 — Affichage :** WHILE au moins un sprint observé existe, l'écran doit afficher le run et le feedback observés à côté des hypothèses.
 - **E09-REQ-08 — Run observé :** L'outil doit diviser la somme des parts de run par la somme des vélocités des sprints qui ont une part de run.
-- **E09-REQ-23 — Hors cible compté en run :** L'outil doit ajouter aux parts de run les points des US hors cible réalisées depuis l'annonce.
+- **E09-REQ-23 — Hors cible à part :** L'écran doit afficher les points des US hors cible réalisées depuis l'annonce, à côté du run et du feedback observés, hors du run observé.
 - **E09-REQ-09 — Feedback observé :** L'outil doit calculer le nombre moyen d'US de feedback et leurs points moyens par sprint review depuis l'annonce.
 - **E09-REQ-10 — Comparaison :** L'écran doit afficher, à côté de chaque observé, la valeur de l'hypothèse et le nombre de sprints observés.
 - **E09-REQ-22 — Après une réannonce :** WHEN le PO réannonce, l'outil doit garder dans l'observé tous les sprints qui ont une part de run.
@@ -114,7 +114,7 @@ Mesure
 |---|---|---|
 | Part de run plus grande que la vélocité du sprint | Refuse la saisie et dit pourquoi ; rien n'est ajouté | E09-REQ-04 |
 | Part de run vide, négative ou non numérique | Vide : sprint sans part de run, hors du run observé. Négative ou texte : refusée, raison affichée | E09-REQ-03, E09-REQ-04 |
-| US hors cible réalisée depuis l'annonce | Ses points s'ajoutent au run observé : capacité qui n'a pas servi la cible (décision du PO du 2026-12-15) | E09-REQ-23 |
+| US hors cible réalisée depuis l'annonce | Affichée à part (« Hors cible : 8 points sur 3 sprints »), ni dans le run observé ni reprise par le bouton : ni run ni feedback, faite par nécessité ou avec du temps restant en fin de sprint ; le PO juge (décision du PO du 2026-12-15) | E09-REQ-23 |
 | Part de run à 0 | Acceptée : sprint sans run, compté dans le run observé | E09-REQ-03 |
 | Sprint fini sans livraison | Hors du run observé (sa capacité n'est pas dans l'historique) ; sa revue compte pour le feedback | E09-REQ-08, E09-REQ-09 |
 | US de feedback ajoutée avant le premier sprint fini depuis l'annonce | Case « vient du feedback » indisponible : aucune revue n'a encore eu lieu | E09-REQ-05 |

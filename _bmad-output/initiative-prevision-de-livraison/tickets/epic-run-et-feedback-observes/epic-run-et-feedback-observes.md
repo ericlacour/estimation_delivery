@@ -53,5 +53,5 @@ INV-2, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 : voir le [ticke
 - Decision: 2026-12-15 — la vélocité saisie est la capacité totale du sprint, run compris ; la part de run se saisit en points, pour les sprints ajoutés depuis l'annonce seulement. Choix du PO.
 - Decision: 2026-12-15 — feedback observé en nombre d'US et en points réels par revue ; US rattachée au dernier sprint fini ; observé affiché dès un sprint, avec un avertissement en dessous de trois. Choix du PO.
 - Decision: 2026-12-15 — « Reprendre les valeurs observées » décale la rampe de run et règle le nombre d'US de feedback ; les points réels sont affichés seulement. Recalage automatique écarté. Choix du PO.
-- Decision: 2026-12-15 — les points des US hors cible réalisées depuis l'annonce comptent dans le run observé (E07 les affiche seulement). Choix du PO.
+- Decision: 2026-12-15 — les points des US hors cible réalisées depuis l'annonce s'affichent à part, hors du run observé et non repris par le bouton : ce n'est ni du run ni du feedback (US faite par nécessité ou avec du temps restant en fin de sprint). Écartée : les compter dans le run observé. Choix du PO.
 - Decision: 2026-12-15 — l'observé porte sur tous les sprints qui ont une part de run, réannonces comprises. Choix du PO.
