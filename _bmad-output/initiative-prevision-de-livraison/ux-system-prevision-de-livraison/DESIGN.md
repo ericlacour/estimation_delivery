@@ -2,7 +2,7 @@
 name: Prévision de livraison
 description: Outil autonome de prévision de livraison agile (Monte Carlo et loi de Gauss), habillé de la charte OVIA. Ce DESIGN.md applique la charte à l'outil ; il n'en crée pas une nouvelle.
 status: final
-updated: "2026-12-08"
+updated: "2026-12-15"
 sources: [../../../docs/charte-graphique-ovia.md, esquisses/ecran-principal.html]
 colors:
   # Palette OVIA (charte, §1). Jamais de bleu, ni sarcelle, ni cyan.
@@ -158,7 +158,7 @@ Contrastes vérifiés (texte courant, seuil 4,5:1) :
 | Rouge Monte Carlo et erreur | Blanc / Rose / Rouge pâle | 7,1 / 5,8 / 6,1 |
 | Vert « par défaut » | Vert pâle | 5,5 |
 
-Le gris estompé `{colors.texte-estompe}` (4,1:1) est réservé aux US hors de la cible, qui restent lisibles mais passent au second plan.
+Le gris estompé `{colors.texte-estompe}` (4,1:1) est réservé aux US hors de la cible, qui restent lisibles mais passent au second plan, et, barré, aux US réalisées pendant l'affinage (E07).
 
 ### Graphique
 

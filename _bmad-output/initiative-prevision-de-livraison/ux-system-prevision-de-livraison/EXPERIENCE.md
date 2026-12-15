@@ -1,7 +1,7 @@
 ---
 name: Prévision de livraison
 status: final
-updated: "2026-12-11"
+updated: "2026-12-15"
 sources:
   - ../prd-prevision-de-livraison/prd-prevision-de-livraison.md
   - ../arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md
@@ -32,7 +32,7 @@ Un seul écran, en deux colonnes, sous un bandeau.
 | Droite · La prévision | Indicateurs Monte Carlo et Gauss, comparaison des cibles, graphique, hypothèses | E01 (Monte Carlo), E02 (Gauss) |
 | Fenêtre d'aide | Les deux méthodes expliquées avec les chiffres en cours | E01 |
 
-Les saisies des epics à venir occupent un emplacement réservé et replié, déjà à sa place dans la colonne de gauche. E07 (affiner en cours de projet) ajoutera le marquage des US réalisées dans le tableau du backlog et la prévision initiale à côté de la nouvelle.
+Les saisies des epics à venir occupent un emplacement réservé et replié, déjà à sa place dans la colonne de gauche. E07 (affiner en cours de projet) ajoute le marquage des US réalisées dans le tableau du backlog, le bloc « Sprints depuis l'annonce » et le bandeau « Depuis l'annonce » : voir le [contrat UX E07](../tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md).
 
 Une seule fenêtre à la fois au-dessus de l'écran (l'aide, une confirmation). Jamais une fenêtre sur une autre.
 
@@ -97,6 +97,8 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 - l'état des paramètres du modèle.
 
 Une note rappelle que Gauss est calculée sans run, feedback ni équipe (INV-2). Tout paramètre modifié est nommé avec sa valeur par défaut et sa nouvelle valeur (INV-5).
+
+Pendant l'affinage (E07), les pastilles ne s'affichent pas : le bandeau « Depuis l'annonce » prend leur place, pour que la colonne de prévision tienne sans défilement. Chaque information garde une place visible ailleurs ; voir le [contrat UX E07](../tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md), « Hypothèses ».
 
 **Aide « Comment ça marche ? ».** Une fenêtre en deux colonnes, avec les chiffres de la prévision en cours.
 - Monte Carlo : trois futurs tirés dans l'historique, puis le compte sur 10 000 futurs.

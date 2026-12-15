@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affiner une prévision en cours de projet — maquette (E07)</title>
+<style>
+/* Maquette de Sally, epic E07. Charte OVIA : couleurs, typographie, formes. Aucun bleu, aucune police web, aucun appel réseau.
+   Monte Carlo en Point #FF2822, Gauss en Cavalier #82072A. Le contrat EXPERIENCE.md prime sur cette maquette. */
+:root{--violine:#511227;--cavalier:#82072A;--point:#FF2822;--sable:#C8B39F;--ble:#E2D3BF;--page:#F7F2EA;--blanc:#FFF;
+--teinte:#4A3A3F;--discret:#6B5A5F;--estompe:#8A7A7F;--sur-cavalier:#F3E9DC;--rose:#F8E1E8;--creme:#FBF8F4;--danger-pale:#FFE9E8;--erreur-texte:#B0130E;
+--r:14px;--r-sm:10px;--r-md:12px}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:Aptos,Arial,Helvetica,sans-serif;background:var(--page);color:#000;font-size:14px;line-height:1.45}
+button,input{font:inherit;color:inherit}
+.sk{position:fixed;left:12px;bottom:12px;z-index:30;background:rgba(43,43,43,.96);color:#eee;font-size:12px;display:flex;gap:6px;align-items:center;padding:8px 12px;border-radius:14px;flex-wrap:wrap;max-width:calc(100vw - 24px)}
+.sk.min>:not(#skt){display:none}.sk{font-size:11px;padding:6px 10px;max-width:min(560px,calc(100vw - 24px))}#skt{background:#fff!important;color:#000!important;font-weight:700}
+.sk button{background:#444;border:0;color:#eee;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}.sk button.on{background:var(--point);color:#fff}
+header.bd{background:#fff;border-bottom:1px solid var(--ble)}header.bd::after{content:"";display:block;height:3px;background:linear-gradient(90deg,#511227,#82072A 70%,#FF2822)}
+.bd .in{max-width:1440px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.rub{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cavalier)}
+h1{margin:0;font-size:22px;color:var(--violine)}
+.act{margin-left:auto;display:flex;gap:8px}
+.btn{border-radius:999px;padding:7px 15px;border:1px solid var(--ble);background:#fff;cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap}
+.btn.pri{background:var(--cavalier);color:var(--sur-cavalier);border-color:var(--cavalier)}
+.btn.dis{background:transparent;border-color:transparent;color:var(--cavalier)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--cavalier);outline-offset:2px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--rose);color:var(--cavalier)}
+.tag.ok{background:#E6F4EC;color:#1F6E40}
+main{max-width:1440px;margin:0 auto;padding:22px 28px 70px;display:grid;grid-template-columns:minmax(400px,470px) 1fr;gap:20px;align-items:start}
+.left{display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--ble);border-radius:var(--r);padding:16px 20px}
+.card h2{margin:0 0 2px;font-size:16px;color:var(--violine)}.sub{margin:0 0 10px;color:var(--discret);font-size:12px}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--violine);color:#fff;font-size:12px;font-weight:700;margin-right:8px}
+table.ed{width:100%;border-collapse:collapse;font-size:13px}
+table.ed th{text-align:left;color:var(--discret);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:6px 4px;border-bottom:1px solid var(--ble)}
+table.ed td{padding:5px 4px;border-bottom:1px solid #F0E6D8}
+table.ed td.n{color:var(--discret);font-size:11px;width:40px}
+table.ed tr.in td.n{color:var(--cavalier);font-weight:700;box-shadow:inset 3px 0 0 var(--cavalier)}
+table.ed tr.in td.t{font-weight:600}
+table.ed tr.out td{color:var(--estompe)}
+table.ed td.p{text-align:right;font-variant-numeric:tabular-nums;width:50px}
+table.ed td.c{width:30px;text-align:center}
+table.ed input[type=checkbox]{width:16px;height:16px;accent-color:var(--cavalier);cursor:pointer}
+table.ed tr.done td.t,table.ed tr.done td.p,table.ed tr.done td.pr{text-decoration:line-through;color:var(--estompe);font-weight:400}
+table.ed tr.done td.n{box-shadow:inset 3px 0 0 var(--sable);color:var(--estompe)}
+.prio{font-size:11px;border-radius:999px;padding:1px 8px;background:var(--page);border:1px solid var(--ble)}
+.sum{display:flex;gap:12px;align-items:baseline;margin-top:10px;padding:10px 12px;background:var(--page);border-radius:var(--r-md);flex-wrap:wrap}
+.sum b{font-size:20px;color:var(--violine)}
+.hist{font-family:Consolas,"Courier New",monospace;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm);padding:8px 10px;font-size:12.5px}
+.hist .new{background:var(--rose);border-radius:4px;padding:0 3px;color:var(--cavalier);font-weight:700}
+.since{margin-top:12px;border:1px solid var(--ble);border-left:4px solid var(--cavalier);border-radius:var(--r-md);padding:10px 12px;background:#fff}
+.since h3{margin:0 0 6px;font-size:13px;color:var(--violine)}
+.since .rowf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.since input[type=text]{width:90px;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm);padding:6px 8px;text-align:right}
+.since input.bad{border-color:var(--point);background:var(--danger-pale);color:var(--erreur-texte);font-weight:700}
+.count{margin-top:8px;font-size:13px;color:var(--teinte)}.count b{color:var(--violine);font-size:16px}
+.errl{color:var(--erreur-texte);font-size:12px;margin-top:6px}
+.hint{font-size:12px;color:var(--discret);margin:6px 0 0}
+.seg{display:inline-flex;background:var(--page);border:1px solid var(--ble);border-radius:999px;padding:3px;gap:2px;margin-bottom:8px}.seg button{border:0;background:transparent;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px;color:var(--teinte)}.seg button.on{background:var(--cavalier);color:var(--sur-cavalier);font-weight:600}
+.tools{display:flex;gap:8px;margin-top:10px}
+table.ed tr.added td{background:var(--creme)}
+.collapsed{border:1px solid var(--ble);border-radius:var(--r-md);padding:8px 12px;margin-top:10px;font-size:13px;color:var(--teinte)}
+.collapsed b{color:var(--violine)}
+/* Colonne de prévision : collée sous le bandeau, tient entière dans la fenêtre, sans défilement (système UX). */
+main{align-items:start}
+/* Écran d'application : le bandeau reste en haut, seule la colonne de gauche défile ; la colonne de prévision n'a jamais de défilement. */
+#stage{display:flex;flex-direction:column;overflow:hidden!important}
+#stage>header.bd{flex:none}
+#stage>main{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box;align-items:stretch!important;padding-bottom:12px!important}
+.left{overflow-y:auto;min-height:0;padding-right:6px;align-content:start;padding-bottom:60px}
+.right{position:static;height:auto;min-height:0}
+html,body{height:100%;overflow:hidden}
+#stage{width:var(--sw,100vw);height:var(--vh,100vh);overflow:auto;transform:scale(var(--k,1));transform-origin:0 0}
+.lt{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--cavalier);font-weight:600;cursor:pointer;padding:4px 0;margin-top:6px}
+.lt::before{content:"";width:7px;height:7px;border-right:2px solid var(--point);border-bottom:2px solid var(--point);transform:rotate(45deg);transition:transform .18s}
+.lt[aria-expanded=false]::before{transform:rotate(-45deg)}
+.lrecap{font-size:12.5px;color:var(--teinte);margin-left:8px}
+.right{min-width:0}.ftop>*{min-width:0}
+.ann .line{flex:1 1 300px;min-width:0}
+
+main{padding-top:12px!important}
+.right .card{height:100%;display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:14px 18px}
+.right .card>*{flex:none}
+.ann{border:1px solid var(--ble);border-left:5px solid var(--violine);border-radius:var(--r-md);padding:8px 12px}
+.ann .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ann .big{font-size:20px;font-weight:700;color:var(--violine)}.ann .big.late{color:var(--erreur-texte)}
+.ann .l{color:var(--teinte)}
+.ann .btn{margin-left:auto;padding:4px 12px;font-size:12px}
+.ann table{width:100%;border-collapse:collapse;margin-top:4px;font-size:13px;font-variant-numeric:tabular-nums}
+.ann th{font-size:11px;font-weight:600;color:var(--discret);text-align:left;padding:2px 6px 2px 0}
+.ann td{padding:2px 6px 2px 0;border-top:1px solid #F0E6D8}
+.ann td:first-child{color:var(--teinte)}.ann tr.now td{font-weight:700;color:var(--violine)}
+.ann .late{color:var(--erreur-texte)}
+.tgap{margin-top:4px;padding:3px 8px;background:var(--rose);color:var(--cavalier);font-size:12px;font-weight:600;border-radius:var(--r-sm)}
+#body{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
+#body>*{flex:none}
+.ftop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+.kpis{display:grid;gap:8px}
+.kpi{border:1px solid var(--ble);border-radius:var(--r-md);padding:6px 12px 6px 14px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}.kpi.mc::before{background:var(--point)}.kpi.ga::before{background:var(--cavalier)}
+.kpi .m{font-size:12px;font-weight:700;color:var(--teinte)}
+.kpi .big{font-size:24px;font-weight:700;color:var(--violine);line-height:1.1}.kpi .big small{font-size:13px;color:var(--teinte)}
+.kpi .pc{font-size:16px;font-weight:700}.kpi.mc .pc{color:var(--erreur-texte)}.kpi.ga .pc{color:var(--cavalier)}
+.kpi .why{font-size:11px;color:var(--discret)}
+.cmp{border:1px solid var(--ble);border-radius:var(--r-md);padding:6px 10px;font-size:12.5px}
+.cmp h4{margin:0 0 4px;font-size:12px;color:var(--teinte)}
+.cmp table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.cmp th{font-size:10.5px;color:var(--discret);font-weight:600;text-align:left}
+.cmp td{padding:3px 4px;border-top:1px solid #F0E6D8}.cmp tr.on td{background:var(--rose);font-weight:700}
+.cmp .mc{color:var(--erreur-texte)}.cmp .ga{color:var(--cavalier)}
+.hyp{display:flex;gap:5px;flex-wrap:wrap;font-size:11.5px}
+.chart{flex:1 1 auto!important;min-height:120px;margin:0}.chart svg{width:100%;height:100%;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--teinte)}.legend span{display:inline-flex;align-items:center;gap:6px}.sw{display:inline-block;width:14px;height:10px;border-radius:3px}
+/* Fenêtre basse (< 700 px) : le bandeau tient sur une ligne, les cartes se resserrent, le graphique descend à 120 px. */
+.ann .line{display:none;font-size:12.5px;color:var(--teinte);font-variant-numeric:tabular-nums}
+/* Fenêtre basse : classe posée par fit() selon la hauteur de la scène (comme @media (max-height:700px) dans l'outil). */
+body.low .right .card{gap:6px;padding:10px 14px}
+body.low .right .card>h2{display:none}
+body.low .ann{padding:5px 10px}
+body.low .ann table{display:none}
+body.low .ann .line{display:inline}
+body.low .ann .big{font-size:16px}
+body.low .ann #gapL{display:none}
+body.low .kpi{padding:3px 10px 3px 12px}
+body.low .kpi .big{font-size:18px}
+body.low .kpi .why{display:none}
+body.low .kpi .pc{font-size:14px}
+body.low .cmp{padding:4px 8px;font-size:11.5px}
+body.low .cmp h4{display:none}
+body.low .cmp td{padding:1px 4px}
+body.low .legend{font-size:11px}
+body.low .hyp{font-size:10.5px}
+.delivered{padding:22px;text-align:center}
+.delivered h3{margin:0 0 4px;color:var(--violine);font-size:20px}
+/* Fenêtre */
+.veil{position:fixed;inset:0;background:rgba(81,18,39,.45);display:none;place-items:center;z-index:20}
+.veil.on{display:grid}
+.dlg{background:#fff;border-radius:20px;max-width:520px;padding:22px 24px;box-shadow:0 16px 32px rgba(81,18,39,.25)}
+.dlg h2{margin:0 0 8px;color:var(--violine);font-size:18px}
+.dlg p{margin:0 0 10px;color:var(--teinte)}
+.dlg label{display:block;font-weight:600;color:var(--teinte);font-size:12px;margin:10px 0 4px}
+.dlg .stepper{display:flex;gap:8px;align-items:center}
+.dlg .stepper input{width:70px;text-align:center;background:var(--creme);border:1px solid var(--ble);border-radius:var(--r-sm);padding:6px}
+.dlg .stepper button{width:34px;height:34px;border-radius:50%;border:1px solid var(--ble);background:#fff;color:var(--cavalier);font-weight:700;cursor:pointer}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+/* PDF */
+#pdf{display:none;max-width:1120px;margin:22px auto 80px;background:#fff;aspect-ratio:297/210;padding:28px 34px;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:12px}
+.pdf-mode #stage{overflow:auto!important;display:block}.pdf-mode main{display:none}.pdf-mode #pdf{display:block}
+#pdf .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid;border-image:linear-gradient(90deg,#511227,#82072A 70%,#FF2822) 1;padding-bottom:8px}
+#pdf h2{margin:2px 0 0;color:var(--violine);font-size:20px}
+#pdf .ans{font-size:17px;margin:14px 0 4px}#pdf .ans b{color:var(--erreur-texte)}
+#pdf .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:12px}
+#pdf .box{border:1px solid var(--ble);border-radius:var(--r-md);padding:10px 12px}
+#pdf table{width:100%;border-collapse:collapse}#pdf td,#pdf th{padding:4px 6px;border-bottom:1px solid #F0E6D8;text-align:left}
+#pdf th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--discret)}
+#pdf .foot{margin-top:14px;color:var(--discret);font-size:10px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div id="stage">
+<header class="bd"><div class="in">
+  <div><div class="rub">OVIA · Pilotage agile</div><h1>Prévision de livraison</h1></div>
+  <div class="act"><span class="tag ok" id="ptag">Paramètres par défaut</span><button class="btn dis">Comment ça marche ?</button><button class="btn">Nouvelle prévision</button><button class="btn">Importer un JSON</button><button class="btn pri">Exporter</button></div>
+</div></header>
+
+<main>
+<div class="left">
+  <section class="card">
+    <h2><span class="num">1</span>Backlog</h2><p class="sub">12 US valides · 133 points · en gras, les US de la cible livrée · barrées, les US réalisées</p>
+    <p class="hint" style="margin:0 0 4px;font-weight:600;color:var(--teinte)">Technique de priorisation</p>
+    <div class="seg"><button class="on">MoSCoW</button><button>Prio Jira</button><button>Points Jira</button></div>
+    <button class="lt" id="lt" aria-expanded="true" aria-controls="ulist">Liste des US</button><span class="lrecap" id="lrecap" hidden>12 US · 5 réalisées (34 points) · 86 points restants dans la cible</span>
+    <table class="ed" id="ulist">
+      <thead><tr><th class="c" title="Réalisée">✓</th><th>US</th><th>Titre</th><th class="p">Points</th><th>Priorité</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="tools"><button class="btn" id="addus">+ Ajouter une US</button><button class="btn dis">Coller depuis Excel</button></div>
+    <p class="hint">Cochez une US quand elle est finie. Une US livrée en partie ne se coche pas : elle compte quand elle est finie.</p>
+  </section>
+  <section class="card">
+    <h2><span class="num">2</span>Cible livrée</h2>
+    <div class="sum"><span>Les Must</span><b id="rest">86 points restants</b><span id="restd">sur 120 · 5 US réalisées (34 points)</span></div>
+  </section>
+  <section class="card">
+    <h2><span class="num">3</span>Vélocité et échéance</h2>
+    <div class="hist">22 ; 19 ; 25 ; 17 ; 23 ; 20 ; <span class="new">21 ; 18 ; 24</span></div>
+    <p class="hint">9 sprints · moyenne 21,0 · écart-type 2,6 — en rose, les sprints ajoutés depuis l'annonce</p>
+    <div class="since">
+      <h3>Sprints depuis l'annonce</h3>
+      <div class="rowf"><label for="v">Vélocité du sprint fini</label><input id="v" type="text" value="" placeholder="ex. 20"><button class="btn pri">Ajouter</button><button class="btn dis">Fini sans livraison</button></div>
+      <div class="errl" id="verr" hidden>« 0 » n'est pas une vélocité : utilisez « Fini sans livraison » pour un sprint sans rien de livré.</div>
+      <div class="count" id="count"><b>3 sprints</b> depuis l'annonce, dont 0 sans livraison</div>
+    </div>
+    <p class="hint" style="margin-top:12px">Échéance de l'annonce : <b>sprint 9</b>, soit 6 sprints restants</p>
+    <div class="collapsed"><b>Run et feedback</b> — <span id="runtxt">Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint</span><div class="hint" id="hrun" hidden>Vélocité : capacité totale du sprint, run compris. Le calcul du run et du feedback observés viendra avec l'epic E09.</div></div>
+    <div class="collapsed"><b>Composition de l'équipe</b> — Équipe 4 + 1 → 5 + 1 <span id="teamtxt">dès le sprint 5 de l'annonce (dans 2 sprints)</span><div class="hint" id="h19" hidden>Les sprints ajoutés depuis le changement sont comptés tels quels : la prévision surestime un peu la vélocité de la nouvelle équipe.</div></div>
+  </section>
+</div>
+
+<div class="right"><section class="card">
+  <h2 style="margin:0">La prévision</h2>
+  <div class="ann" id="ann" role="region" aria-label="Écart à l'annonce">
+    <div class="top"><span class="big" id="gapBig"></span><span class="l" id="gapL"></span><span class="line" id="gapLine"></span><button class="btn" id="reann">Réannoncer…</button></div>
+    <table>
+      <thead><tr><th></th><th>P85</th><th>P50</th><th id="chH">Chances de tenir le sprint 9</th></tr></thead>
+      <tbody><tr><td id="aLab">Annonce du 14/11/2026</td><td>sprint 8</td><td>sprint 7</td><td>92 %</td></tr>
+      <tr class="now"><td id="nLab">Aujourd'hui · 3 sprints passés</td><td id="n85">sprint 8</td><td id="n50">sprint 7</td><td id="nch">90 %</td></tr></tbody>
+    </table>
+    <div class="tgap" id="tgap" hidden>Cible : 120 → 128 points, +1 US depuis l'annonce</div>
+  </div>
+  <div id="body">
+    <div class="ftop">
+      <div class="kpis">
+        <div class="kpi mc"><div class="m">Monte Carlo</div><div class="big">Sprint 8 <small>P85 · sprint 7 au P50</small></div><div><span class="pc">90 %</span> de tenir le sprint 9</div></div>
+        <div class="kpi ga"><div class="m">Loi de Gauss</div><div class="big">Sprint 8 <small>P85 · sprint 7 au P50</small></div><div><span class="pc">88 %</span> de tenir le sprint 9</div><div class="why">sans run, feedback ni équipe</div></div>
+      </div>
+      <div class="cmp"><h4>Chances de tenir le sprint 9, par cible</h4><table><thead><tr><th>Cible</th><th>P85 MC</th><th>MC</th><th>Gauss</th></tr></thead><tbody>
+        <tr class="on"><td>Les Must · 86 pts</td><td>sprint 8</td><td class="mc">90 %</td><td class="ga">88 %</td></tr>
+        <tr><td>Must + Should · 94 pts</td><td>sprint 9</td><td class="mc">81 %</td><td class="ga">79 %</td></tr>
+        <tr><td>Must + Should + Could · 99 pts</td><td>sprint 9</td><td class="mc">74 %</td><td class="ga">71 %</td></tr>
+        <tr><td>Tout le backlog · 99 pts</td><td>sprint 9</td><td class="mc">74 %</td><td class="ga">71 %</td></tr></tbody></table></div>
+    </div>
+    <figure class="chart" id="chart-ecran"></figure>
+    <div class="legend"><span><i class="sw" style="background:#FF2822"></i>Monte Carlo : part des 10 000 tirages</span><span><i class="sw" style="background:none;border-top:2px dotted #82072A;height:0"></i>Loi de Gauss</span><span><i class="sw" style="background:#FBF8F4;border:1px solid #E2D3BF"></i>Sprints passés</span><span><i class="sw" style="background:#511227;width:2px"></i>Échéance</span></div>
+  </div>
+</section></div>
+</main>
+
+<div class="veil" id="veil"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">
+  <h2 id="dt">Réannoncer la prévision ?</h2>
+  <p>La prévision d'aujourd'hui devient l'annonce. L'annonce du 14/11/2026 (sprint 8 au P85) sera perdue : exportez le JSON avant si vous voulez la garder.</p>
+  <label for="ne">Nouvelle échéance, en sprints à partir d'aujourd'hui</label>
+  <div class="stepper"><button id="nem" aria-label="Un sprint de moins">−</button><input id="ne" value="6" inputmode="numeric" aria-describedby="neo"><button id="nep" aria-label="Un sprint de plus">+</button><span>sprints à partir d'aujourd'hui</span></div>
+  <p class="hint" id="neo" aria-live="polite">soit le sprint <b>9</b> de l'annonce du 14/11/2026</p>
+  <div class="acts"><button class="btn" id="cancel">Annuler</button><button class="btn pri" id="ok">Réannoncer</button></div>
+</div></div>
+
+<section id="pdf" aria-label="Page 1 du PDF">
+  <div class="ph"><div><div class="rub">Prévision de livraison</div><h2>Équipe Atlas — Projet Portail client</h2></div><div style="text-align:right;color:var(--discret)">Prévision du 05/12/2026<br>Page 1 / 2</div></div>
+  <p class="ans"><b style="color:var(--violine)">Annonce du 14/11/2026 tenue</b> : sprint 8 au P85, comme annoncé · chances de tenir le sprint 9 : 92 % à l'annonce → <b>90 %</b> aujourd'hui</p>
+  <div style="color:var(--teinte)">3 sprints passés depuis l'annonce · Les Must : 86 points restants sur 120, 5 US réalisées · Monte Carlo, 10 000 tirages</div>
+  <div class="grid">
+    <div class="box"><table><thead><tr><th></th><th>Annonce · 14/11/2026</th><th>Aujourd'hui</th></tr></thead><tbody>
+      <tr><td>P85</td><td>sprint 8</td><td>sprint 8 (3 + 5)</td></tr><tr><td>P50</td><td>sprint 7</td><td>sprint 7 (3 + 4)</td></tr>
+      <tr><td>Chances de tenir le sprint 9</td><td>92 %</td><td>90 %</td></tr><tr><td>Cible</td><td>Les Must, 120 points</td><td>Les Must, 120 points</td></tr></tbody></table>
+      <figure class="chart" id="chart-pdf" style="margin:10px 0 0;height:150px"></figure></div>
+    <div class="box"><b style="color:var(--violine)">Hypothèses</b><ul style="margin:6px 0 0;padding-left:16px;color:var(--teinte)">
+      <li>Historique : 9 sprints, dont 3 depuis l'annonce (21 ; 18 ; 24)</li><li>Échéance : sprint 9 de l'annonce</li><li>Run : 10 % → 30 %, recalé à 28 % d'avancement</li><li>Équipe : 4 + 1 → 5 + 1 au sprint 5 de l'annonce</li><li>Graine 20261208 · paramètres du modèle par défaut</li><li>Gauss d'aujourd'hui : sprint 8 au P85, 88 % (sans run, feedback ni équipe)</li></ul></div>
+  </div>
+  <div class="foot"><span>Calculé sur le poste du PO avec l'outil Prévision de livraison. Le JSON garde l'annonce et la prévision d'aujourd'hui.</span><span>OVIA · Pilotage agile</span></div>
+</section>
+</div>
+
+<div class="sk" id="sk" aria-label="États de la maquette">
+  <button id="skt" title="Replier la barre des états">E07 ▾</button>
+  <button data-s="aff" class="on">Affinage</button><button data-s="err">Vélocité 0</button><button data-s="cible">Cible changée</button><button data-s="equipe">Équipe déjà changée</button><button data-s="run">Run modifié</button><button data-s="passee">Échéance passée</button><button data-s="livree">Cible livrée</button><button data-s="neuf">Jamais exportée</button><button data-s="dlg">Réannoncer</button><button data-s="pdf">PDF page 1</button>
+</div>
+
+<script>
+const us=[["Connexion SSO",8,"Must",1],["Panier",8,"Must",1],["Paiement CB",8,"Must",1],["Suivi de commande",5,"Must",1],["Mot de passe oublié",5,"Must",1],["Avis clients",8,"Should",0],["Factures PDF",21,"Must",0],["Export comptable",21,"Must",0],["Recherche",13,"Must",0],["Retours produit",13,"Must",0],["Notifications",18,"Must",0],["Fidélité",5,"Could",0]];
+const pts=us.map(u=>u[1]);
+function rows(all){document.getElementById('rows').innerHTML=us.map((u,i)=>{const done=all||u[3];const inT=u[2]==='Must';return `<tr class="${inT?'in':'out'} ${done&&inT||u[3]?'done':''}"><td class="c"><input type="checkbox" aria-label="US ${i+1} réalisée" ${done&&(inT||u[3])?'checked':''}></td><td class="n">US ${i+1}</td><td class="t">${u[0]}</td><td class="p">${pts[i]}</td><td class="pr"><span class="prio">${u[2]}</span></td></tr>`}).join('')}
+const $=id=>document.getElementById(id);
+const kpiHtml=[...document.querySelectorAll('.kpi')].map(k=>k.innerHTML);
+function setGap(big,l,late){$('gapBig').textContent=big;$('gapBig').className='big'+(late?' late':'');$('gapL').innerHTML=l}
+function setNow(lab,p85,p50,ch){$('nLab').textContent=lab;$('n85').textContent=p85;$('n50').textContent=p50;$('nch').innerHTML=ch;const a=document.querySelectorAll('#ann tbody tr')[0].children;$('gapLine').innerHTML=' · P85 '+a[1].textContent+' → '+p85.replace('sprint ','')+' · P50 '+a[2].textContent+' → '+p50.replace('sprint ','')+(ch?' · '+$('chH').textContent.toLowerCase()+' : '+a[3].textContent+' → <b>'+ch+'</b>':'')+' · '+lab.split(' · ')[1]}
+function reset(){document.querySelectorAll('.kpi').forEach((k,i)=>k.innerHTML=kpiHtml[i]);rows(false);$('verr').hidden=true;$('v').classList.remove('bad');$('v').value='';$('tgap').hidden=true;$('h19').hidden=true;$('hrun').hidden=true;$('runtxt').textContent="Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint";$('ptag').className='tag ok';$('ptag').textContent='Paramètres par défaut';$('teamtxt').textContent="dès le sprint 5 de l'annonce (dans 2 sprints)";$('veil').classList.remove('on');document.body.classList.remove('pdf-mode');setNe(6);
+ setGap('Annonce tenue','sprint 8 au P85, comme annoncé');setNow("Aujourd'hui · 3 sprints passés",'sprint 8','sprint 7','90 %');$('aLab').textContent='Annonce du 14/11/2026';$('chH').textContent='Chances de tenir le sprint 9';
+ $('body').hidden=false;$('count').innerHTML='<b>3 sprints</b> depuis l\'annonce, dont 0 sans livraison';$('rest').textContent='86 points restants';$('restd').textContent='sur 120 · 5 US réalisées (34 points)';}
+const S={
+ aff(){},
+ err(){$('v').value='0';$('v').classList.add('bad');$('verr').hidden=false},
+ cible(){$('rows').insertAdjacentHTML('beforeend','<tr class="in added"><td class="c"><input type="checkbox" aria-label="US 13 réalisée"></td><td class="n">US 13</td><td class="t">Paiement fractionné</td><td class="p">8</td><td class="pr"><span class="prio">Must</span></td></tr>');$('rest').textContent='94 points restants';$('restd').textContent='sur 128 · 5 US réalisées (34 points)';$('tgap').hidden=false;setGap("1 sprint de retard sur l'annonce",'sprint 9 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 3 sprints passés",'sprint 9','sprint 8','81 %')},
+ equipe(){$('teamtxt').textContent="au sprint 2 de l'annonce (déjà passé depuis 2 sprints)";$('h19').hidden=false},
+ run(){$('runtxt').innerHTML="Run 10 % → <b>40 %</b> · <span style=\"color:var(--cavalier)\">modifié depuis l'annonce (était 10 % → 30 %)</span> · recalé à 28 % d'avancement · Feedback 1 US par sprint";$('hrun').hidden=false;$('ptag').className='tag';$('ptag').textContent='Paramètres modifiés : run';setGap("1 sprint de retard sur l'annonce",'sprint 9 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 3 sprints passés",'sprint 9','sprint 7','84 %')},
+ passee(){$('count').innerHTML='<b>11 sprints</b> depuis l\'annonce, dont 1 sans livraison';setGap("4 sprints de retard sur l'annonce",'sprint 12 au P85 au lieu du sprint 8',true);setNow("Aujourd'hui · 11 sprints passés",'sprint 12','sprint 12','<span class="late">échéance passée depuis 2 sprints</span>');
+  document.querySelectorAll('.kpi').forEach(k=>{k.querySelector('.pc').parentElement.innerHTML='<b style="color:var(--erreur-texte)">Échéance passée depuis 2 sprints</b>'})},
+ livree(){rows(true);$('rest').textContent='Cible livrée';$('restd').textContent='120 points sur 120 · 10 US réalisées';setGap('Cible livrée au sprint 8','annoncée au sprint 8 au P85, sprint 7 au P50');$('chH').textContent='';setNow("Livrée",'sprint 8','—','');$('body').hidden=true},
+ neuf(){$('aLab').textContent='Annonce non exportée, gardée le 05/12/2026';setNow("Aujourd'hui · 0 sprint passé",'sprint 8','sprint 7','92 %')},
+ dlg(){$('veil').classList.add('on');$('ok').focus()},
+ pdf(){document.body.classList.add('pdf-mode')}
+};
+document.querySelectorAll('.sk button[data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sk button[data-s]').forEach(x=>x.classList.remove('on'));b.classList.add('on');reset();S[b.dataset.s]()});
+function setNe(v){v=Math.max(2,Math.min(20,v|0||2));$('ne').value=v;$('neo').innerHTML='soit le sprint <b>'+(v+3)+'</b> de l\'annonce du 14/11/2026'}
+$('nem').onclick=()=>setNe(+$('ne').value-1);$('nep').onclick=()=>setNe(+$('ne').value+1);$('ne').onchange=()=>setNe(+$('ne').value);
+$('addus').onclick=()=>document.querySelector('.sk button[data-s=cible]').click();
+$('reann').onclick=()=>{$('veil').classList.add('on');$('ok').focus()};$('cancel').onclick=()=>$('veil').classList.remove('on');$('ok').onclick=()=>$('veil').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('veil').classList.remove('on')});
+$('lt').onclick=()=>{const o=$('lt').getAttribute('aria-expanded')==='true';$('lt').setAttribute('aria-expanded',!o);$('ulist').hidden=o;$('lrecap').hidden=!o};
+function fit(){const k=Math.min(1,innerWidth/1280);const r=document.documentElement.style;r.setProperty('--k',k);r.setProperty('--sw',(innerWidth/k)+'px');r.setProperty('--vh',(innerHeight/k)+'px');document.body.classList.toggle('low',innerHeight/k<700)}
+addEventListener('resize',fit);fit();
+/* Seule la colonne de gauche défile : tout autre défilement (saut de focus) est remis à zéro. */
+addEventListener('scroll',e=>{const t=e.target===document?document.scrollingElement:e.target;if(t.classList&&t.classList.contains('left'))return;if(document.body.classList.contains('pdf-mode')&&t.id==='stage')return;if(t.scrollTop)t.scrollTop=0},true);
+$('skt').onclick=e=>{e.stopPropagation();$('sk').classList.toggle('min');$('skt').textContent=$('sk').classList.contains('min')?'E07 ▸ états':'E07 ▾'};
+reset();
+/* Distribution d'exemple, en sprints depuis l'annonce : 3 sprints passés, P50 7, P85 8, 90 % dans le sprint 9. */
+const DIST={4:1,5:5,6:18,7:30,8:32,9:4,10:6,11:3,12:1};
+function drawChart(id,opt){
+  const el=$(id); if(!el) return;
+  const W=640,H=200,L=34,R=10,T=18,B=30,max=12,past=opt.past,dl=opt.deadline,top=35;
+  const x=n=>L+(n-0.5)*(W-L-R)/max, bw=(W-L-R)/max*0.7, y=v=>H-B-(v/top)*(H-B-T);
+  let g='';
+  g+=`<rect x="${x(0.5)}" y="${T-8}" width="${x(past+0.5)-x(0.5)}" height="${H-B-T+8}" fill="#FBF8F4" stroke="#E2D3BF" stroke-dasharray="3 3"/>`;
+  g+=`<text x="${(x(0.5)+x(past+0.5))/2}" y="${T+6}" text-anchor="middle" font-size="11" fill="#6B5A5F">${past} sprints passés</text>`;
+  for(const v of [0,10,20,30]){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#F0E6D8"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="#6B5A5F">${v} %</text>`}
+  for(const [n,v] of Object.entries(DIST)){g+=`<rect x="${x(+n)-bw/2}" y="${y(v)}" width="${bw}" height="${H-B-y(v)}" rx="3" fill="#FF2822"><title>Sprint ${n} : ${v} % des tirages</title></rect>`}
+  // Gauss : courbe en pointillés (sans run, feedback ni équipe), légèrement plus resserrée.
+  let d='';for(let t=past+0.5;t<=max+0.5;t+=0.1){const v=31*Math.exp(-((t-7.2)**2)/(2*1.15**2));d+=(d?'L':'M')+x(t).toFixed(1)+','+y(v).toFixed(1)}
+  g+=`<path d="${d}" fill="none" stroke="#82072A" stroke-width="2" stroke-dasharray="2 4"/>`;
+  g+=`<line x1="${x(dl+0.5)}" x2="${x(dl+0.5)}" y1="${T-8}" y2="${H-B}" stroke="#511227" stroke-width="2"/><text x="${x(dl+0.5)+4}" y="${T+6}" font-size="11" font-weight="700" fill="#511227">Échéance : sprint ${dl}</text>`;
+  for(let n=1;n<=max;n++){g+=`<text x="${x(n)}" y="${H-B+14}" text-anchor="middle" font-size="10" fill="${n<=past?'#8A7A7F':'#4A3A3F'}">${n}</text>`}
+  g+=`<text x="${(L+W-R)/2}" y="${H-3}" text-anchor="middle" font-size="10" fill="#6B5A5F">Sprints depuis l'annonce du 14/11/2026</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monte Carlo : P50 au sprint 7, P85 au sprint 8, 90 % de chances de tenir le sprint 9 ; Gauss : P85 au sprint 8, 88 %. Sprints comptés depuis l'annonce ; 3 sprints passés.">${g}</svg>`;
+}
+drawChart('chart-ecran',{past:3,deadline:9});drawChart('chart-pdf',{past:3,deadline:9});
+
+</script>
+</body>
+</html>
