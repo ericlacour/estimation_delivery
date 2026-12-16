@@ -132,7 +132,7 @@ test('E05-REQ-01, 02 : l’export enregistre un fichier daté, valide, avec la d
   expect(download.suggestedFilename()).toBe(`prevision-${today()}.json`);
   const file = JSON.parse(await readDownload(download));
   expect(validate(file), JSON.stringify(validate.errors)).toBe(true);
-  expect(file.schemaVersion).toBe(7);
+  expect(file.schemaVersion).toBe(8);
   expect(file.exportedAt).toBe(today());
   expect(file.trials).toBe(10000);
   expect(file.seed).toBe(20261208);
@@ -268,6 +268,8 @@ const INVALID_REASONS: Record<string, string> = {
   'invalide-v6-annonce-abimee.json':
     'annonce : le run au départ doit valoir de 0 à 30 %, par pas de 5 %',
   'invalide-v6-annonce-imbriquee.json': "annonce : une annonce ne peut pas contenir d'annonce",
+  'invalide-v8-run-nombre.json':
+    'sprint 7 : le nom doit être du texte, et la part de run du texte ou null',
 };
 
 test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé avec sa raison', async ({
@@ -289,7 +291,7 @@ test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé ave
   }
 });
 
-test('E05-REQ-10, INV-10 : un fichier v1 est converti en v7 et accepté', async ({ page }) => {
+test('E05-REQ-10, INV-10 : un fichier v1 est converti en v8 et accepté', async ({ page }) => {
   await importFile(headerImport(page), exampleFile('valide-moscow.json'));
   await expect(backlogRows(page)).toHaveCount(4);
   await expect(page.getByTestId('import-refusal')).toHaveCount(0);
@@ -298,7 +300,7 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v7 et accepté', async 
   await expect(page.getByTestId('deadline-value')).toHaveText('6 sprints');
   const draft = JSON.parse((await readDraft(page))!);
   expect(draft).toMatchObject({
-    schemaVersion: 7,
+    schemaVersion: 8,
     trials: 10000,
     exportedAt: null,
     seed: 20261208,
@@ -312,15 +314,12 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v7 et accepté', async 
   expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
 });
 
-test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v7, équipe par défaut, et revient à l’identique', async ({
+test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v8, équipe par défaut, et revient à l’identique', async ({
   page,
 }) => {
   await importFile(headerImport(page), exampleFile('valide-v4-jira.json'));
   await expect(backlogRows(page)).toHaveCount(6);
-  await expect(page.getByRole('button', { name: 'Prio Jira' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByLabel('Technique de priorisation')).toHaveValue('jira');
   await expect(page.locator('#target-select')).toHaveValue('upToMedium');
   await expect(page.locator('#us-priority-2')).toHaveValue('Haute');
   // La priorité inconnue reste, en rouge, avec sa raison (E08-REQ-04, INV-11).
@@ -336,7 +335,7 @@ test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v
   const original = JSON.parse(readFileSync(join(EXAMPLES_DIR, 'valide-v4-jira.json'), 'utf8'));
   expect(file).toEqual({
     ...original,
-    schemaVersion: 7,
+    schemaVersion: 8,
     exportedAt: today(),
     userStories: original.userStories.map((story: object) => ({
       ...story,
@@ -352,6 +351,7 @@ test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v
       changeSprint: 1,
     },
     sprintsWithoutDelivery: 0,
+    sprintDetails: [],
     announcement: null,
   });
 
@@ -374,10 +374,7 @@ test('E08-REQ-09 à 11, INV-10 : un fichier v3 en MVP s’ouvre en MoSCoW, « Le
     .getByRole('button', { name: 'Remplacer' })
     .click();
   await expect(backlogRows(page)).toHaveCount(6);
-  await expect(page.getByRole('button', { name: 'MoSCoW' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByLabel('Technique de priorisation')).toHaveValue('moscow');
   await expect(page.locator('#target-select')).toHaveValue('must');
   await expect(page.locator('#us-priority-1')).toHaveValue('M');
   await expect(page.locator('#us-priority-4')).toHaveValue('W');
@@ -390,7 +387,7 @@ test('E08-REQ-09 à 11, INV-10 : un fichier v3 en MVP s’ouvre en MoSCoW, « Le
   await expect(page.getByTestId('p50')).toHaveText('1 sprint');
   await expect(page.getByTestId('p85')).toHaveText('2');
   const draft = JSON.parse((await readDraft(page))!);
-  expect(draft).toMatchObject({ schemaVersion: 7, technique: 'moscow', target: { kind: 'must' } });
+  expect(draft).toMatchObject({ schemaVersion: 8, technique: 'moscow', target: { kind: 'must' } });
   expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
 
   // La première saisie efface le message.
@@ -403,10 +400,7 @@ test('E08-REQ-07, 12 : un fichier v3 en Note s’ouvre en Points Jira, mêmes no
 }) => {
   await importFile(headerImport(page), exampleFile('valide-v3-note.json'));
   await expect(backlogRows(page)).toHaveCount(4);
-  await expect(page.getByRole('button', { name: 'Points Jira' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByLabel('Technique de priorisation')).toHaveValue('note');
   await expect(page.locator('#us-priority-2')).toHaveValue('20');
   await expect(page.locator('#note-max')).toHaveValue('30');
   await expect(page.getByTestId('draft-notice')).toHaveCount(0);

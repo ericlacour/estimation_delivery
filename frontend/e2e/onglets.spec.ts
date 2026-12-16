@@ -16,7 +16,7 @@ function tab(page: Page, name: 'Nouvelle prévision' | 'Suivi') {
   return page.getByRole('tab', { name, exact: true });
 }
 
-async function importExample(page: Page, name: string): Promise<void> {
+async function importExample(page: Page, name: string, replace = false): Promise<void> {
   const chooserPromise = page.waitForEvent('filechooser');
   await page.locator('app-header').getByRole('button', { name: 'Importer un JSON' }).click();
   await (
@@ -26,6 +26,9 @@ async function importExample(page: Page, name: string): Promise<void> {
     mimeType: 'application/json',
     buffer: readFileSync(join(EXAMPLES_DIR, name)),
   });
+  if (replace) {
+    await page.locator('app-header').getByRole('button', { name: 'Remplacer' }).click();
+  }
   await expect(page.getByTestId('p85')).not.toBeEmpty();
 }
 
@@ -92,8 +95,14 @@ test('une Prévision annoncée s’ouvre sur « Suivi » ; « Effacer » ramène
   await expect(tab(page, 'Nouvelle prévision')).toHaveAttribute('aria-selected', 'true');
 });
 
-test('une Prévision sans annonce s’ouvre sur « Nouvelle prévision »', async ({ page }) => {
-  await openTracking(page);
+test('importer une Prévision sans annonce garde l’onglet ouvert (retour du PO du 2026-12-16)', async ({
+  page,
+}) => {
   await importExample(page, 'valide-v5-equipe.json');
   await expect(tab(page, 'Nouvelle prévision')).toHaveAttribute('aria-selected', 'true');
+
+  await openTracking(page);
+  await importExample(page, 'valide-v4-jira.json', true);
+  await expect(page.getByLabel('Technique de priorisation')).toHaveValue('jira');
+  await expect(tab(page, 'Suivi')).toHaveAttribute('aria-selected', 'true');
 });

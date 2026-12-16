@@ -1,8 +1,10 @@
 import { Injectable, Signal, computed, inject } from '@angular/core';
 import {
+  HistorySprint,
   ParsedVelocityHistory,
   ValidatedBacklog,
   parseVelocityHistory,
+  readHistorySprints,
   validateBacklog,
 } from '../backlog-import';
 import { VelocityStats, computeVelocityStats } from '../engine';
@@ -22,6 +24,7 @@ import {
   Hazards,
   IgnoredInputs,
   MissingInputs,
+  ObservedRun,
   Refinement,
   SimulationInputs,
   SimulationOutputs,
@@ -42,7 +45,9 @@ import {
   missingInputsFor,
   hazardVariantInputsFor,
   hazardsOf,
+  observedRunOf,
   openStoryCountOf,
+  progressOf,
   recalibratedTeam,
   refinementOf,
   sameHazardVariantInputs,
@@ -116,6 +121,20 @@ export class ForecastService {
 
   readonly targetSummary: Signal<TargetSummary> = computed(() =>
     summarizeTarget(this.forecast().target, this.backlog().userStories),
+  );
+
+  /** Sprints de l'historique, avec leur nom et leur part de run (format v8). */
+  readonly historySprints: Signal<readonly HistorySprint[]> = computed(() => {
+    const { velocityHistory, sprintDetails } = this.forecast();
+    return readHistorySprints(velocityHistory, sprintDetails);
+  });
+
+  /**
+   * Run observé sur les sprints finis, comparé au run estimé à l'avancement actuel de la cible
+   * (E09-REQ-07 à 10) ; `null` sans part de run saisie. Aucune prévision ne le lit (E09-REQ-20).
+   */
+  readonly observedRun: Signal<ObservedRun | null> = computed(() =>
+    observedRunOf(this.historySprints(), this.forecast(), progressOf(this.targetSummary())),
   );
 
   /** US valides non réalisées : celles qui règlent la part de feedback (E07-REQ-38). */

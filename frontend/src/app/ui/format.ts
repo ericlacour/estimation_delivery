@@ -6,6 +6,7 @@ import {
   ComparedForecast,
   HazardAddition,
   HazardContributions,
+  ObservedRun,
   TeamOutlook,
   teamChangeOf,
 } from '../forecast/forecast-calculation';
@@ -13,6 +14,7 @@ import {
   Bottleneck,
   FeedbackAverages,
   MAX_SPRINTS,
+  OBSERVED_RUN_DECISIVE_SPRINTS,
   formatChances,
   formatIsoDate,
   formatNumber,
@@ -442,7 +444,7 @@ export const TEAM_CHANGE_PASSED_SHORT_NOTE =
  * totale de l'équipe, dont le moteur retire le run (décision du PO du 2026-12-15).
  */
 export const VELOCITY_CAPACITY_NOTE =
-  "Vélocité : capacité totale du sprint, run compris. Le calcul du run et du feedback observés viendra avec l'epic E09.";
+  "Vélocité : capacité totale du sprint, run compris. Le calcul du feedback observé viendra avec l'epic E09.";
 
 /**
  * Historique plus court que celui de l'annonce (E07-REQ-25) : sous le champ, à la place de la
@@ -458,6 +460,38 @@ export function shortHistoryText(missingSprints: number): string {
  */
 export function sinceAnnouncementText(pastSprints: number, withoutDelivery: number): string {
   return `${formatSprints(pastSprints)} depuis l'annonce, dont ${formatNumber(withoutDelivery)} sans livraison`;
+}
+
+/**
+ * Run observé à côté du run estimé (E09-REQ-07, 10, 11) : les deux chiffres, leur détail, la
+ * question à se poser et, sous trois sprints, l'avertissement. L'écart est celui des pourcentages
+ * affichés.
+ */
+export function observedRunText(run: ObservedRun): {
+  readonly observed: string;
+  readonly observedDetail: string;
+  readonly estimated: string;
+  readonly estimatedDetail: string;
+  readonly question: string;
+  readonly notDecisive: string | null;
+} {
+  const gap = Math.abs(Math.round(run.share * 100) - Math.round(run.estimatedShare * 100));
+  const gapText = `${pluralize(gap, 'point')} de pourcentage`;
+  return {
+    observed: formatPercent(run.share),
+    observedDetail: `${formatPoints(roundToTenth(run.runPoints))} de run sur ${formatNumber(run.velocity)}, en ${formatSprints(run.sprintCount)}`,
+    estimated: formatPercent(run.estimatedShare),
+    estimatedDetail: `à ${formatPercent(run.progress)} d'avancement`,
+    question: {
+      raise: `Le run observé dépasse l'estimation de ${gapText} : faut-il augmenter la part de run ?`,
+      lower: `Le run observé est sous l'estimation de ${gapText} : faut-il réduire la part de run ?`,
+      same: "Le run observé est proche de l'estimation : rien à ajuster.",
+    }[run.advice],
+    notDecisive:
+      run.sprintCount < OBSERVED_RUN_DECISIVE_SPRINTS
+        ? `Observé sur ${formatSprints(run.sprintCount)} : pas encore décisif, il en faut 2 à 3 pour juger.`
+        : null,
+  };
 }
 
 /**

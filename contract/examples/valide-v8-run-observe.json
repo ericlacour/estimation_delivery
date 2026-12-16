@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 8,
+  "exportedAt": "2026-12-15",
+  "trials": 10000,
+  "seed": 20261215,
+  "technique": "moscow",
+  "userStories": [
+    { "title": "Connexion SSO", "points": "8", "priority": "Must", "done": true, "actualPoints": null },
+    { "title": "Panier", "points": "13", "priority": "Must", "done": true, "actualPoints": null },
+    { "title": "Paiement CB", "points": "13", "priority": "Must", "done": false, "actualPoints": null },
+    { "title": "Suivi de commande", "points": "8", "priority": "Must", "done": false, "actualPoints": null },
+    { "title": "Mot de passe oublié", "points": "5", "priority": "Must", "done": false, "actualPoints": null },
+    { "title": "Avis clients", "points": "8", "priority": "Should", "done": false, "actualPoints": null },
+    { "title": "Factures PDF", "points": "21", "priority": "Must", "done": false, "actualPoints": null },
+    { "title": "Export comptable", "points": "21", "priority": "Must", "done": false, "actualPoints": null },
+    { "title": "Recherche", "points": "13", "priority": "Must", "done": false, "actualPoints": null },
+    { "title": "Retours produit", "points": "13", "priority": "Must", "done": false, "actualPoints": null },
+    { "title": "Notifications", "points": "5", "priority": "Must", "done": false, "actualPoints": null },
+    { "title": "Fidélité", "points": "5", "priority": "Could", "done": false, "actualPoints": null }
+  ],
+  "target": { "kind": "must" },
+  "velocityHistory": "22 ; 19 ; 25 ; 17 ; 23 ; 20 ; 26 ; 24 ; 25",
+  "deadline": 8,
+  "runStartPercent": 10,
+  "runEndPercent": 30,
+  "feedbackPerReview": 1,
+  "team": {
+    "developersBefore": 4,
+    "testersBefore": 1,
+    "developersAfter": 5,
+    "testersAfter": 1,
+    "bottleneck": "developers",
+    "changeSprint": 3
+  },
+  "sprintsWithoutDelivery": 0,
+  "sprintDetails": [
+    { "name": "PI 4 - Sprint 1", "runPoints": null },
+    { "name": "PI 4 - Sprint 2", "runPoints": null },
+    { "name": "", "runPoints": null },
+    { "name": "", "runPoints": null },
+    { "name": "", "runPoints": null },
+    { "name": "", "runPoints": null },
+    { "name": "PI 5 - Sprint 1", "runPoints": "6" },
+    { "name": "PI 5 - Sprint 2", "runPoints": "7" },
+    { "name": "PI 5 - Sprint 3", "runPoints": "6" }
+  ],
+  "announcement": {
+    "schemaVersion": 8,
+    "exportedAt": "2026-11-14",
+    "trials": 10000,
+    "seed": 20261215,
+    "technique": "moscow",
+    "userStories": [
+      { "title": "Connexion SSO", "points": "8", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Panier", "points": "13", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Paiement CB", "points": "13", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Suivi de commande", "points": "8", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Mot de passe oublié", "points": "5", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Avis clients", "points": "8", "priority": "Should", "done": false, "actualPoints": null },
+      { "title": "Factures PDF", "points": "21", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Export comptable", "points": "21", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Recherche", "points": "13", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Retours produit", "points": "13", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Notifications", "points": "5", "priority": "Must", "done": false, "actualPoints": null },
+      { "title": "Fidélité", "points": "5", "priority": "Could", "done": false, "actualPoints": null }
+    ],
+    "target": { "kind": "must" },
+    "velocityHistory": "22 ; 19 ; 25 ; 17 ; 23 ; 20",
+    "deadline": 8,
+    "runStartPercent": 10,
+    "runEndPercent": 30,
+    "feedbackPerReview": 1,
+    "team": {
+      "developersBefore": 4,
+      "testersBefore": 1,
+      "developersAfter": 5,
+      "testersAfter": 1,
+      "bottleneck": "developers",
+      "changeSprint": 3
+    },
+    "sprintsWithoutDelivery": 0,
+    "sprintDetails": [
+      { "name": "PI 4 - Sprint 1", "runPoints": null },
+      { "name": "PI 4 - Sprint 2", "runPoints": null }
+    ],
+    "announcedAt": "2026-12-01"
+  }
+}

@@ -65,7 +65,7 @@ test('un réel non modifié suit l’estimé changé dans « Nouvelle prévision
   await expect(page.getByTestId('target-reestimate')).toHaveCount(0);
 });
 
-test('les points réels partent dans le JSON v7 et reviennent à l’import', async ({ page }) => {
+test('les points réels partent dans le JSON v8 et reviennent à l’import', async ({ page }) => {
   await openTracking(page);
   await setActual(page, 2, '20');
   await page.getByRole('button', { name: 'Exporter', exact: true }).click();
@@ -73,7 +73,7 @@ test('les points réels partent dans le JSON v7 et reviennent à l’import', as
   await page.getByRole('menuitem', { name: 'JSON — prévision rejouable' }).click();
   const text = readFileSync(await (await downloadPromise).path(), 'utf8');
   const file = JSON.parse(text);
-  expect(file.schemaVersion).toBe(7);
+  expect(file.schemaVersion).toBe(8);
   expect(file.userStories[1].actualPoints).toBe('20');
   expect(file.userStories[0].actualPoints).toBeNull();
   // Réestimer garde l'annonce, sans les points réels.

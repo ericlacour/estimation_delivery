@@ -4,6 +4,7 @@
  * TestBed. `ForecastService` décide quand rappeler ces fonctions.
  */
 import {
+  HistorySprint,
   ParsedVelocityHistory,
   ValidatedBacklog,
   parseVelocityHistory,
@@ -34,6 +35,7 @@ import {
   NO_HAZARDS,
   PrioritizationTechnique,
   RUN_CAP,
+  RUN_STEP,
   RUN_VARIATION_MAX,
   RUN_VARIATION_MIN,
   SprintShare,
@@ -377,6 +379,63 @@ export function runStartFor(hazards: Hazards, progress: number): number {
   }
   const end = hazards.runEndPercent / 100;
   return start + (end - start) * progress;
+}
+
+/** Run observé sur les sprints finis, à côté du run estimé (E09-REQ-07, 08, 10). */
+export interface ObservedRun {
+  /** Sprints qui ont une part de run : les seuls comptés. */
+  readonly sprintCount: number;
+  /** Somme des parts de run, en points, et somme des vélocités de ces sprints. */
+  readonly runPoints: number;
+  readonly velocity: number;
+  /** Run observé, de 0 à 1 : la première somme divisée par la seconde. */
+  readonly share: number;
+  /** Run estimé à l'avancement actuel de la cible, de 0 à 1 : celui du moteur (AD-16). */
+  readonly estimatedShare: number;
+  /** Avancement de la cible, de 0 à 1. */
+  readonly progress: number;
+  /**
+   * Sens de l'ajustement qui rapprocherait l'estimation de l'observé : `same` quand l'écart,
+   * arrondi au pas du curseur, est nul.
+   */
+  readonly advice: 'raise' | 'lower' | 'same';
+}
+
+/**
+ * Run observé (E09-REQ-08) : somme des parts de run divisée par celle des vélocités, sur tous les
+ * sprints qui ont une part de run, réannonces comprises (E09-REQ-22) ; `null` s'il n'y en a aucun.
+ * Comparé au run estimé à l'avancement actuel. Rien n'est recalé : le PO décide.
+ */
+export function observedRunOf(
+  sprints: readonly HistorySprint[],
+  hazards: Hazards,
+  progress: number,
+): ObservedRun | null {
+  let sprintCount = 0;
+  let runPoints = 0;
+  let velocity = 0;
+  for (const sprint of sprints) {
+    if (sprint.runPoints !== null && sprint.velocity !== null) {
+      sprintCount++;
+      runPoints += sprint.runPoints;
+      velocity += sprint.velocity;
+    }
+  }
+  if (sprintCount === 0) {
+    return null;
+  }
+  const share = runPoints / velocity;
+  const estimatedShare = runStartFor(hazards, progress);
+  const steps = Math.round(((share - estimatedShare) * 100) / RUN_STEP);
+  return {
+    sprintCount,
+    runPoints,
+    velocity,
+    share,
+    estimatedShare,
+    progress,
+    advice: steps > 0 ? 'raise' : steps < 0 ? 'lower' : 'same',
+  };
 }
 
 /**

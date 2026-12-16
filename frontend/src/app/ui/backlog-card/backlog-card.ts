@@ -12,7 +12,7 @@ import { ForecastStore, UserStoryField } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { ScreenTabService } from '../screen-tabs/screen-tab.service';
 import { parsePriority, pasteToRawUserStories } from '../../backlog-import';
-import { JIRA_PRIORITY_NAMES, PrioritizationTechnique, Priority, TECHNIQUES } from '../../model';
+import { JIRA_PRIORITY_NAMES, Priority, TECHNIQUES } from '../../model';
 import { formatPoints, pluralize } from '../format';
 import {
   PRIORITY_CHOICES,
@@ -196,8 +196,11 @@ export class BacklogCard {
     ].join(' · ');
   });
 
-  protected selectTechnique(technique: PrioritizationTechnique): void {
-    this.store.setTechnique(technique);
+  protected selectTechnique(value: string): void {
+    const technique = TECHNIQUES.find((id) => id === value);
+    if (technique !== undefined) {
+      this.store.setTechnique(technique);
+    }
   }
 
   /**

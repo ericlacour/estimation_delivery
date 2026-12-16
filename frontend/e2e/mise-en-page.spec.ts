@@ -82,7 +82,7 @@ const SCENARIOS: { name: string; setUp: (page: Page) => Promise<void>; rows: num
     name: 'Prio Jira, cinq lignes de comparaison',
     rows: 5,
     setUp: async (page) => {
-      await page.getByRole('button', { name: 'Prio Jira', exact: true }).click();
+      await page.getByLabel('Technique de priorisation').selectOption({ label: 'Prio Jira' });
       await pasteBacklog(page, JIRA_BACKLOG);
       await typeHistory(page, EXAMPLE_HISTORY);
     },
@@ -91,7 +91,7 @@ const SCENARIOS: { name: string; setUp: (page: Page) => Promise<void>; rows: num
     name: 'Points Jira, cinq lignes de comparaison',
     rows: 5,
     setUp: async (page) => {
-      await page.getByRole('button', { name: 'Points Jira', exact: true }).click();
+      await page.getByLabel('Technique de priorisation').selectOption({ label: 'Points Jira' });
       await pasteBacklog(page, NOTE_BACKLOG);
       await typeHistory(page, EXAMPLE_HISTORY);
       const noteMax = page.locator('#note-max');

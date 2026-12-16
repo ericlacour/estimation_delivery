@@ -14,6 +14,7 @@ import {
   formatCapacity,
   hazardContributionsShortText,
   hazardContributionsText,
+  observedRunText,
   outOfTargetText,
   refinedTeamCapacityText,
   refinedTeamTag,
@@ -373,5 +374,39 @@ describe('écart à l’annonce (E07, story 7.3)', () => {
     expect(changedHazardsLabel({ run: null, feedback: 0 })).toBe('Paramètres modifiés : feedback');
     expect(changedHazardsLabel({ run, feedback: 1 })).toBe('Paramètres modifiés : run et feedback');
     expect(changedSinceAnnouncement('1')).toBe("modifié depuis l'annonce (était 1)");
+  });
+});
+
+describe('observedRunText (E09-REQ-07, 10, 11)', () => {
+  const plain = (text: string | null) => text?.replace(/\u00a0/g, ' ');
+  const run = {
+    sprintCount: 3,
+    runPoints: 19,
+    velocity: 75,
+    share: 19 / 75,
+    estimatedShare: 0.16,
+    progress: 0.3,
+    advice: 'raise',
+  } as const;
+
+  it('donne les deux chiffres et la question ; l’écart est celui des pourcentages affichés', () => {
+    const text = observedRunText(run);
+    expect(plain(text.observed)).toBe('25 %');
+    expect(text.observedDetail).toBe('19 points de run sur 75, en 3 sprints');
+    expect(plain(text.estimated)).toBe('16 %');
+    expect(plain(text.estimatedDetail)).toBe("à 30 % d'avancement");
+    expect(text.question).toBe(
+      "Le run observé dépasse l'estimation de 9 points de pourcentage : faut-il augmenter la part de run ?",
+    );
+    expect(text.notDecisive).toBeNull();
+  });
+
+  it('propose de réduire sous l’estimation, et prévient sous trois sprints', () => {
+    const text = observedRunText({ ...run, sprintCount: 1, share: 0.06, advice: 'lower' });
+    expect(text.question).toContain('faut-il réduire la part de run ?');
+    expect(text.notDecisive).toBe(
+      'Observé sur 1 sprint : pas encore décisif, il en faut 2 à 3 pour juger.',
+    );
+    expect(observedRunText({ ...run, advice: 'same' }).question).toContain('rien à ajuster');
   });
 });

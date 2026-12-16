@@ -10,8 +10,10 @@ export type ScreenTab = 'forecast' | 'tracking';
 
 /**
  * Onglet ouvert, en mémoire seulement : hors Prévision, il ne part ni dans le brouillon ni dans
- * le JSON. À chaque Prévision chargée (brouillon au lancement, « Effacer », exemple, réimport),
- * l'écran ouvre « Suivi » si elle a une annonce, sinon « Nouvelle prévision ».
+ * le JSON. Une Prévision chargée (brouillon au lancement, exemple, réimport) ouvre « Suivi » si elle
+ * a une annonce ; sinon l'onglet ouvert reste : importer un JSON depuis « Suivi » n'en fait pas
+ * sortir (retour du PO du 2026-12-16). Une Prévision vide (« Effacer ») ouvre « Nouvelle
+ * prévision ».
  */
 @Injectable({ providedIn: 'root' })
 export class ScreenTabService {
@@ -24,8 +26,13 @@ export class ScreenTabService {
   constructor() {
     effect(() => {
       this.service.loads();
-      const announced = untracked(() => this.service.announcement() !== null);
-      this.current.set(announced ? 'tracking' : 'forecast');
+      untracked(() => {
+        if (this.service.announcement() !== null) {
+          this.current.set('tracking');
+        } else if (this.service.isBlank()) {
+          this.current.set('forecast');
+        }
+      });
     });
   }
 

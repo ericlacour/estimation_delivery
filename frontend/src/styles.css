@@ -370,31 +370,10 @@ input.field-invalid {
   background: var(--point);
 }
 
-/* ---------- Choix segmenté ---------- */
-.segmented {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--page);
-  border: 1px solid var(--ble);
-  border-radius: var(--rounded-full);
-}
-
-.segmented button {
-  border: 0;
-  background: transparent;
-  border-radius: var(--rounded-full);
-  padding: 5px 13px;
-  font-size: 13px;
-  color: var(--texte-teinte);
-  cursor: pointer;
-  transition: background-color 0.18s ease;
-}
-
-.segmented button.active {
-  background: var(--cavalier);
-  color: var(--texte-sur-cavalier);
-  font-weight: 600;
+/* Technique de priorisation : liste de valeurs, à la largeur de ses libellés. */
+.technique-select {
+  width: auto;
+  min-width: 180px;
 }
 
 /* ---------- Collage ---------- */
@@ -849,20 +828,131 @@ input[type='range']::-moz-range-thumb {
 .since-announcement-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
 }
 
 .since-announcement-row .field-label {
-  flex-basis: 100%;
-  margin: 0;
+  margin: 0 0 4px;
 }
 
-.since-announcement-row input[type='text'] {
-  width: 90px;
+.finished-sprint-field input[type='text'] {
+  width: 80px;
   padding: 6px 8px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.finished-sprint-name {
+  flex: 1 1 130px;
+}
+
+.finished-sprint-name input[type='text'] {
+  width: 100%;
+  text-align: left;
+}
+
+/* ---------- Sprints de l'historique : nom et part de run (format v8) ---------- */
+.sprint-table-wrap {
+  max-height: 215px;
+  overflow: auto;
+  border: 1px solid var(--ble);
+  border-radius: var(--rounded-sm);
+}
+
+.sprint-table-wrap[hidden] {
+  display: none;
+}
+
+.sprint-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sprint-table th[scope='col'] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 8px;
+  background: var(--creme);
+  font-size: 11.5px;
+  text-align: left;
+  color: var(--texte-teinte);
+}
+
+.sprint-table td,
+.sprint-table th[scope='row'] {
+  padding: 2px 8px;
+  border-top: 1px solid var(--ble);
+}
+
+.sprint-table .row-number {
+  width: 1%;
+  font-weight: 400;
+  color: var(--texte-discret);
+}
+
+.sprint-table th.numeric,
+.sprint-table td.numeric {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sprint-table tr.sprint-added .row-number {
+  color: var(--cavalier);
+  font-weight: 700;
+}
+
+/* ---------- Run observé face au run estimé (E09) ---------- */
+.observed-run {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--rounded-sm);
+  background: var(--creme);
+}
+
+.observed-run.observed-run-gap {
+  background: var(--danger-pale);
+}
+
+.observed-run h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--violine);
+}
+
+.observed-run-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 16px;
+  margin: 6px 0;
+}
+
+.observed-run-figures dt {
+  font-size: 12px;
+  color: var(--texte-teinte);
+}
+
+.observed-run-figures dd {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texte-teinte);
+}
+
+.observed-run-figures b {
+  display: block;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cavalier);
+}
+
+.observed-run-question {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .since-announcement-count {
@@ -1552,7 +1642,8 @@ app-histogram-chart {
   padding: 2px 3px;
 }
 
-.backlog-table-editable .cell-input {
+.backlog-table-editable .cell-input,
+.sprint-table .cell-input {
   width: 100%;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -1563,20 +1654,24 @@ app-histogram-chart {
   color: inherit;
 }
 
-.backlog-table-editable .cell-input:hover {
+.backlog-table-editable .cell-input:hover,
+.sprint-table .cell-input:hover {
   border-color: var(--ble);
   background: var(--creme);
 }
 
 .backlog-table-editable .cell-input:focus-visible,
-.backlog-table-editable .cell-input:focus {
+.sprint-table .cell-input:focus-visible,
+.backlog-table-editable .cell-input:focus,
+.sprint-table .cell-input:focus {
   outline: none;
   border-color: var(--cavalier);
   background: var(--blanc);
   box-shadow: var(--focus-halo);
 }
 
-.backlog-table-editable .cell-points {
+.backlog-table-editable .cell-points,
+.sprint-table .cell-points {
   width: 60px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1598,6 +1693,7 @@ app-histogram-chart {
 }
 
 .backlog-table-editable .cell-input.cell-invalid,
+.sprint-table .cell-input.cell-invalid,
 .backlog-table-editable tr.invalid td .cell-input.cell-invalid {
   border-color: var(--point);
   background: var(--danger-pale);
@@ -1855,6 +1951,7 @@ app-histogram-chart {
 
 /* Une case en rouge garde un focus visible. */
 .backlog-table-editable .cell-input.cell-invalid:focus,
+.sprint-table .cell-input.cell-invalid:focus,
 .backlog-table-editable tr.invalid td .cell-input.cell-invalid:focus {
   outline: 2px solid var(--cavalier);
   outline-offset: 1px;
