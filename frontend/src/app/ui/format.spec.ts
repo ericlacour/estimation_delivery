@@ -14,7 +14,10 @@ import {
   formatCapacity,
   hazardContributionsShortText,
   hazardContributionsText,
+  observedAdoptionText,
+  observedFeedbackHypothesis,
   observedFeedbackText,
+  observedRunHypothesis,
   observedRunText,
   outOfTargetText,
   outOfTargetWorkText,
@@ -388,6 +391,7 @@ describe('observedRunText (E09-REQ-07, 10, 11)', () => {
     share: 19 / 75,
     estimatedShare: 0.16,
     progress: 0.3,
+    gapPercent: 10,
     advice: 'raise',
   } as const;
 
@@ -401,6 +405,7 @@ describe('observedRunText (E09-REQ-07, 10, 11)', () => {
       "Le run observé dépasse l'estimation de 9 points de pourcentage : faut-il augmenter la part de run ?",
     );
     expect(text.notDecisive).toBeNull();
+    expect(plain(observedRunHypothesis(run))).toBe('observé : 25 % sur 3 sprints');
   });
 
   it('propose de réduire sous l’estimation, et prévient sous trois sprints', () => {
@@ -410,6 +415,46 @@ describe('observedRunText (E09-REQ-07, 10, 11)', () => {
       'Observé sur 1 sprint : pas encore décisif, il en faut 2 à 3 pour juger.',
     );
     expect(observedRunText({ ...run, advice: 'same' }).question).toContain('rien à ajuster');
+  });
+});
+
+describe('observedAdoptionText (E09-REQ-12 à 15)', () => {
+  const plain = (text: string | null) => text?.replace(/\u00a0/g, ' ');
+  const before = { runStartPercent: 10, runEndPercent: 30, feedbackPerReview: 1 };
+
+  it('donne les nouvelles valeurs et celles qu’elles remplacent', () => {
+    const text = observedAdoptionText({
+      hazards: { runStartPercent: 20, runEndPercent: 40, feedbackPerReview: 1.5 },
+      before,
+      changes: true,
+      clamped: [],
+      feedbackKept: false,
+    });
+    expect(plain(text.changes)).toBe(
+      'run 20 % → 40 % au lieu de 10 % → 30 % ; feedback 1,5 US au lieu de 1 US',
+    );
+    expect(text.notes).toBe('');
+  });
+
+  it('dit les valeurs ramenées à une borne, et le feedback gardé', () => {
+    const text = observedAdoptionText({
+      hazards: before,
+      before,
+      changes: false,
+      clamped: [
+        { field: 'runStartPercent', limit: 0 },
+        { field: 'runEndPercent', limit: 60 },
+        { field: 'feedbackPerReview', limit: 3 },
+      ],
+      feedbackKept: true,
+    });
+    expect(text.changes).toBeNull();
+    expect(plain(text.notes)).toBe(
+      'Run au départ ramené à 0 %, le minimum du curseur. ' +
+        'Run en fin de projet ramené à 60 %, le maximum du curseur. ' +
+        'Feedback ramené à 3 US par sprint, le maximum du curseur. ' +
+        'Feedback gardé : aucune US cochée « vient du feedback ».',
+    );
   });
 });
 
@@ -451,6 +496,12 @@ describe('observedFeedbackText (E09-REQ-07, 09, 10, 11)', () => {
     expect(observedFeedbackText({ ...feedback, advice: 'lower' }).question).toContain('réduire');
     expect(observedFeedbackText({ ...feedback, advice: 'same' }).question).toContain(
       'rien à ajuster',
+    );
+  });
+
+  it('donne l’observé dans les hypothèses du PDF (E09-REQ-19)', () => {
+    expect(observedFeedbackHypothesis(feedback)).toBe(
+      'observé : 1,7 US et 10,7 points par sprint review sur 3 sprints',
     );
   });
 

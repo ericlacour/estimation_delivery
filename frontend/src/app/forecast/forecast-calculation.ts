@@ -27,6 +27,7 @@ import {
   FEEDBACK_SIZES,
   FEEDBACK_STEP,
   Forecast,
+  FEEDBACK_MAX,
   ForecastBody,
   ForecastHazards,
   ForecastResult,
@@ -36,6 +37,8 @@ import {
   NO_HAZARDS,
   PrioritizationTechnique,
   RUN_CAP,
+  RUN_END_MAX,
+  RUN_START_MAX,
   RUN_STEP,
   RUN_VARIATION_MAX,
   RUN_VARIATION_MIN,
@@ -418,6 +421,8 @@ export interface ObservedRun {
   readonly estimatedShare: number;
   /** Avancement de la cible, de 0 à 1. */
   readonly progress: number;
+  /** Écart observé − estimé, en points de pourcentage, arrondi au pas du curseur (E09-REQ-13). */
+  readonly gapPercent: number;
   /**
    * Sens de l'ajustement qui rapprocherait l'estimation de l'observé : `same` quand l'écart,
    * arrondi au pas du curseur, est nul.
@@ -458,6 +463,7 @@ export function observedRunOf(
     share,
     estimatedShare,
     progress,
+    gapPercent: steps * RUN_STEP,
     advice: steps > 0 ? 'raise' : steps < 0 ? 'lower' : 'same',
   };
 }
@@ -506,6 +512,74 @@ export function observedFeedbackOf(
     estimatedStories,
     estimatedPoints: estimatedStories * meanSize,
     advice: steps > 0 ? 'raise' : steps < 0 ? 'lower' : 'same',
+  };
+}
+
+/** Réglages que « Reprendre les valeurs observées » donnerait (E09-REQ-12 à 15). */
+export interface ObservedAdoption {
+  readonly hazards: Hazards;
+  /** Réglages d'aujourd'hui, que la reprise remplace. */
+  readonly before: Hazards;
+  /** Au moins un réglage changerait. */
+  readonly changes: boolean;
+  /** Valeurs ramenées à une borne de leur curseur (E09-REQ-14, 15). */
+  readonly clamped: readonly ClampedHazard[];
+  /** Aucune US n'est marquée « vient du feedback » : le feedback est gardé tel quel. */
+  readonly feedbackKept: boolean;
+}
+
+/** Réglage ramené à la borne `limit` de son curseur. */
+export interface ClampedHazard {
+  readonly field: 'runStartPercent' | 'runEndPercent' | 'feedbackPerReview';
+  readonly limit: number;
+}
+
+/**
+ * Valeurs observées à reprendre : la rampe du run décalée de l'écart entre l'observé et l'estimé à
+ * l'avancement actuel (E09-REQ-13, E09-OQ-2), le feedback réglé sur le nombre moyen d'US observé
+ * (E09-REQ-15), arrondis au pas du curseur et ramenés à ses bornes. Les tailles du feedback ne
+ * changent pas (INV-4). Un aléa non observé garde son réglage ; `null` si aucun ne l'est.
+ */
+export function observedAdoptionOf(
+  hazards: Hazards,
+  run: ObservedRun | null,
+  feedback: ObservedFeedback | null,
+): ObservedAdoption | null {
+  if (run === null && feedback === null) {
+    return null;
+  }
+  const clamped: ClampedHazard[] = [];
+  const bounded = (field: ClampedHazard['field'], value: number, max: number): number => {
+    const limit = Math.min(max, Math.max(0, value));
+    if (limit !== value) {
+      clamped.push({ field, limit });
+    }
+    return limit;
+  };
+  const { runStartPercent, runEndPercent, feedbackPerReview } = hazards;
+  const gap = run?.gapPercent ?? 0;
+  const observed = feedback !== null && feedback.storyCount > 0 ? feedback.storiesPerReview : null;
+  const next: Hazards = {
+    runStartPercent: bounded('runStartPercent', runStartPercent + gap, RUN_START_MAX),
+    runEndPercent: bounded('runEndPercent', runEndPercent + gap, RUN_END_MAX),
+    feedbackPerReview:
+      observed === null
+        ? feedbackPerReview
+        : bounded(
+            'feedbackPerReview',
+            Math.round(observed / FEEDBACK_STEP) * FEEDBACK_STEP,
+            FEEDBACK_MAX,
+          ),
+  };
+  return {
+    hazards: next,
+    before: { runStartPercent, runEndPercent, feedbackPerReview },
+    changes:
+      next.runStartPercent !== runStartPercent ||
+      next.runEndPercent !== runEndPercent ||
+      next.feedbackPerReview !== feedbackPerReview,
+    clamped,
+    feedbackKept: observed === null,
   };
 }
 

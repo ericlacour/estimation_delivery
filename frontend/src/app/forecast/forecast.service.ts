@@ -24,6 +24,7 @@ import {
   Hazards,
   IgnoredInputs,
   MissingInputs,
+  ObservedAdoption,
   ObservedFeedback,
   ObservedRun,
   OutOfTargetWork,
@@ -48,6 +49,7 @@ import {
   hazardVariantInputsFor,
   hazardsOf,
   finishedSprintsOf,
+  observedAdoptionOf,
   observedFeedbackOf,
   observedRunOf,
   openStoryCountOf,
@@ -151,6 +153,11 @@ export class ForecastService {
    */
   readonly observedFeedback: Signal<ObservedFeedback | null> = computed(() =>
     observedFeedbackOf(this.forecast(), this.backlog().userStories, this.observedRun() !== null),
+  );
+
+  /** Réglages de « Reprendre les valeurs observées » (E09-REQ-12 à 15) ; `null` sans observé. */
+  readonly observedAdoption: Signal<ObservedAdoption | null> = computed(() =>
+    observedAdoptionOf(this.forecast(), this.observedRun(), this.observedFeedback()),
   );
 
   /** Points des US hors cible réalisées depuis l'annonce, à part (E09-REQ-23). */

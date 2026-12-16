@@ -20,6 +20,7 @@ import {
   DEADLINE_MIN,
   FEEDBACK_MAX,
   FEEDBACK_STEP,
+  Forecast,
   MIN_VELOCITY_SPRINTS,
   RUN_END_MAX,
   RUN_START_MAX,
@@ -48,6 +49,7 @@ import {
   formatRunPercent,
   formatSprints,
   ObservedText,
+  observedAdoptionText,
   observedFeedbackText,
   observedRunText,
   outOfTargetWorkText,
@@ -359,6 +361,34 @@ export class VelocityCard {
       });
     }
     return blocks;
+  });
+
+  /** Dernière reprise et la Prévision qu'elle a donnée : le message s'efface au changement suivant. */
+  private readonly adopted = signal<{ readonly forecast: Forecast; readonly text: string } | null>(
+    null,
+  );
+
+  /** « Valeurs reprises : run 20 % → 40 % au lieu de 10 % → 30 %… » ; vide hors d'une reprise. */
+  protected readonly adoptedText = computed(() => {
+    const adopted = this.adopted();
+    return adopted !== null && adopted.forecast === this.service.forecast() ? adopted.text : '';
+  });
+
+  /**
+   * Bouton « Reprendre les valeurs observées » (E09-REQ-12) et ce qu'il changerait, bornes
+   * comprises (E09-REQ-14) ; `null` tant que rien n'est observé.
+   */
+  protected readonly adoption = computed(() => {
+    const adoption = this.service.observedAdoption();
+    if (adoption === null) {
+      return null;
+    }
+    const { changes, notes } = observedAdoptionText(adoption);
+    const preview =
+      changes === null
+        ? "Rien à reprendre : le run et le feedback sont déjà au plus près de l'observé."
+        : `Donnerait : ${changes}.`;
+    return { changes: adoption.changes, preview: `${preview} ${notes}`.trim() };
   });
 
   /** « Hors cible : 8 points sur 3 sprints », à part de l'observé (E09-REQ-23) ; `null` sans. */
@@ -706,6 +736,20 @@ export class VelocityCard {
       () => this.host.nativeElement.querySelector<HTMLElement>(`#${sliderId}`)?.focus(),
       { injector: this.injector },
     );
+  }
+
+  /** Reprend les valeurs observées et dit ce qui a changé, anciennes valeurs comprises. */
+  protected adoptObserved(): void {
+    const adoption = this.service.observedAdoption();
+    if (!adoption?.changes) {
+      return;
+    }
+    const { changes, notes } = observedAdoptionText(adoption);
+    this.store.setHazards(adoption.hazards);
+    this.adopted.set({
+      forecast: this.service.forecast(),
+      text: `Valeurs reprises : ${changes}. ${notes}`.trim(),
+    });
   }
 
   /** « Fini sans livraison » : un sprint passé de plus, historique inchangé (E07-REQ-35). */

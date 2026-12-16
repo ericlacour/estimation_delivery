@@ -955,6 +955,23 @@ input[type='range']::-moz-range-thumb {
   font-weight: 600;
 }
 
+.observed-adoption {
+  margin-top: 10px;
+}
+
+.observed-adoption p {
+  margin: 6px 0 0;
+}
+
+.observed-adoption p:empty {
+  display: none;
+}
+
+.adopted-text {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .observed-out-of-target {
   margin: 8px 0 0;
   font-size: 13px;
@@ -1616,7 +1633,7 @@ app-histogram-chart {
   font-size: 12.5px;
 }
 
-.button:hover:not(:disabled) {
+.button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--rose);
 }
 
@@ -1636,7 +1653,8 @@ app-histogram-chart {
   color: var(--texte-teinte);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   cursor: not-allowed;
   color: var(--texte-estompe);
   background: var(--creme);

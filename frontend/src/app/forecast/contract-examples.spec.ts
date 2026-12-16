@@ -360,5 +360,22 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
     expect(feedback.storiesPerReview).toBeCloseTo(5 / 3, 10);
     expect(feedback.pointsPerReview).toBeCloseTo(32 / 3, 10);
     expect(service.outOfTargetWork()).toEqual({ points: 3, sprintCount: 3 });
+
+    // « Reprendre les valeurs observées » (E09-REQ-12 à 16, 20) : 20 % → 40 % et 1,5 US.
+    const before = service.result()!;
+    TestBed.inject(ForecastStore).setHazards(service.observedAdoption()!.hazards);
+    expect(service.forecast()).toMatchObject({
+      runStartPercent: 20,
+      runEndPercent: 40,
+      feedbackPerReview: 1.5,
+    });
+    expect(service.changedHazards()).toEqual({
+      run: { runStartPercent: 10, runEndPercent: 30 },
+      feedback: 1,
+    });
+    expect(service.result()!.gauss).toEqual(before.gauss);
+    expect(service.result()!.monteCarlo.p85).toBeGreaterThanOrEqual(before.monteCarlo.p85);
+    // Repris, l'observé ne demande plus rien : un second clic ne décale pas la rampe.
+    expect(service.observedAdoption()).toMatchObject({ changes: false });
   });
 });

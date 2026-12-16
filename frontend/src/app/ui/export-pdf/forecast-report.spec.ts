@@ -621,6 +621,8 @@ describe('buildForecastReport pendant l’affinage (E07, story 7.4)', () => {
         comparison,
         refinement,
         changedHazards: { run: null, feedback: null },
+        observedRun: null,
+        observedFeedback: null,
         teamChangePassed: false,
         ...changes,
       },
@@ -682,6 +684,57 @@ describe('buildForecastReport pendant l’affinage (E07, story 7.4)', () => {
     );
     expect(lines[3]).toMatch(/^Run : 10\s% → 30\s% à l'annonce, .* → 40\s% aujourd'hui$/);
     expect(lines[4]).toMatch(/^Feedback : 1 US par sprint review à l'annonce, .* aujourd'hui$/);
+  });
+
+  it('donne l’hypothèse de l’annonce, l’observé et la valeur d’aujourd’hui (E09-REQ-19, 21)', () => {
+    const observed = {
+      observedRun: {
+        sprintCount: 3,
+        runPoints: 19,
+        velocity: 75,
+        share: 19 / 75,
+        estimatedShare: 0.16,
+        progress: 0.3,
+        gapPercent: 10,
+        advice: 'raise',
+      },
+      observedFeedback: {
+        reviewCount: 3,
+        storyCount: 5,
+        storiesPerReview: 5 / 3,
+        pointsPerReview: 32 / 3,
+        estimatedStories: 1,
+        estimatedPoints: 7.25,
+        advice: 'raise',
+      },
+    } as const;
+    const adopted = announced({ runStartPercent: 20, runEndPercent: 40, feedbackPerReview: 1.5 });
+    const lines = (report: ReturnType<typeof refinedReport>) =>
+      texts(report).map((text) => text.replace(/\u00a0/g, ' '));
+    const changed = lines(
+      refinedReport(
+        {
+          ...observed,
+          changedHazards: { run: { runStartPercent: 10, runEndPercent: 30 }, feedback: 1 },
+        },
+        inputFor(adopted),
+      ),
+    );
+    expect(changed).toContain(
+      "Run : 10 % → 30 % à l'annonce, 20 % → 40 % aujourd'hui ; observé : 25 % sur 3 sprints",
+    );
+    expect(changed).toContain(
+      "Feedback : 1 US par sprint review à l'annonce, 1,5 US aujourd'hui ; " +
+        'observé : 1,7 US et 10,7 points par sprint review sur 3 sprints',
+    );
+    // Rien de repris : l'hypothèse reste celle de l'annonce, et le PDF le dit.
+    const kept = lines(refinedReport(observed, inputFor(adopted)));
+    expect(kept).toContain(
+      "Run : 20 % au départ, 40 % en fin de projet, comme à l'annonce ; observé : 25 % sur 3 sprints",
+    );
+    expect(kept.find((text) => text.startsWith('Feedback'))).toContain(
+      "1,5 US par sprint review, comme à l'annonce ; observé : 1,7 US",
+    );
   });
 
   it('ne compte pas une vélocité ignorée parmi celles depuis l’annonce (INV-11)', () => {

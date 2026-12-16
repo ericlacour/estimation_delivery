@@ -18,6 +18,7 @@ import {
   FEEDBACK_MAX,
   FEEDBACK_STEP,
   Forecast,
+  ForecastHazards,
   NOTE_MAX,
   NOTE_MIN,
   PrioritizationTechnique,
@@ -528,6 +529,19 @@ export class ForecastStore {
     const feedbackPerReview = snapToStep(perReview, FEEDBACK_MAX, FEEDBACK_STEP);
     if (feedbackPerReview !== null) {
       this.update({ feedbackPerReview });
+    }
+  }
+
+  /**
+   * Règle le run et le feedback d'un seul coup, aux mêmes crans que les curseurs : « Reprendre les
+   * valeurs observées » (E09-REQ-12 à 15). Une valeur qui n'est pas un nombre n'écrit rien.
+   */
+  setHazards(hazards: ForecastHazards): void {
+    const runStartPercent = snapToStep(hazards.runStartPercent, RUN_START_MAX, RUN_STEP);
+    const runEndPercent = snapToStep(hazards.runEndPercent, RUN_END_MAX, RUN_STEP);
+    const feedbackPerReview = snapToStep(hazards.feedbackPerReview, FEEDBACK_MAX, FEEDBACK_STEP);
+    if (runStartPercent !== null && runEndPercent !== null && feedbackPerReview !== null) {
+      this.update({ runStartPercent, runEndPercent, feedbackPerReview });
     }
   }
 
