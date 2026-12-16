@@ -14,8 +14,10 @@ import {
   formatCapacity,
   hazardContributionsShortText,
   hazardContributionsText,
+  observedFeedbackText,
   observedRunText,
   outOfTargetText,
+  outOfTargetWorkText,
   refinedTeamCapacityText,
   refinedTeamTag,
   shortHistoryText,
@@ -408,5 +410,53 @@ describe('observedRunText (E09-REQ-07, 10, 11)', () => {
       'Observé sur 1 sprint : pas encore décisif, il en faut 2 à 3 pour juger.',
     );
     expect(observedRunText({ ...run, advice: 'same' }).question).toContain('rien à ajuster');
+  });
+});
+
+describe('observedFeedbackText (E09-REQ-07, 09, 10, 11)', () => {
+  const feedback = {
+    reviewCount: 3,
+    storyCount: 5,
+    storiesPerReview: 5 / 3,
+    pointsPerReview: 32 / 3,
+    estimatedStories: 1,
+    estimatedPoints: 7.25,
+    advice: 'raise',
+  } as const;
+
+  it('donne l’exemple du PRD : 1,7 US et 10,7 points face à 1 US, environ 7 points', () => {
+    const text = observedFeedbackText(feedback);
+    expect(text.observed).toBe('1,7 US');
+    expect(text.observedDetail).toBe('10,7 points par sprint review, en 3 sprints');
+    expect(text.estimated).toBe('1 US');
+    expect(text.estimatedDetail).toBe('environ 7 points par sprint review');
+    expect(text.question).toBe(
+      "Le feedback observé dépasse l'estimation de 0,7 US par sprint review : faut-il augmenter le feedback ?",
+    );
+    expect(text.notDecisive).toBeNull();
+  });
+
+  it('prévient sous trois sprints, et rappelle la case sans US marquée', () => {
+    const none = observedFeedbackText({
+      ...feedback,
+      reviewCount: 2,
+      storyCount: 0,
+      storiesPerReview: 0,
+      pointsPerReview: 0,
+      advice: 'lower',
+    });
+    expect(none.observed).toBe('0 US');
+    expect(none.question).toContain('Aucune US cochée « vient du feedback »');
+    expect(none.notDecisive).toContain('Observé sur 2 sprints : pas encore décisif');
+    expect(observedFeedbackText({ ...feedback, advice: 'lower' }).question).toContain('réduire');
+    expect(observedFeedbackText({ ...feedback, advice: 'same' }).question).toContain(
+      'rien à ajuster',
+    );
+  });
+
+  it('écrit le travail hors cible à part (E09-REQ-23)', () => {
+    expect(outOfTargetWorkText({ points: 8, sprintCount: 3 })).toBe(
+      'Hors cible : 8 points sur 3 sprints',
+    );
   });
 });

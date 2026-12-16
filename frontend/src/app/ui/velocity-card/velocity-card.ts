@@ -47,7 +47,10 @@ import {
   formatPercent,
   formatRunPercent,
   formatSprints,
+  ObservedText,
+  observedFeedbackText,
   observedRunText,
+  outOfTargetWorkText,
   refinedTeamTag,
   runProgressTag,
   runRange,
@@ -95,6 +98,18 @@ interface HazardSlider {
 interface HistorySegment {
   readonly text: string;
   readonly added: boolean;
+}
+
+/** Un observé face à son hypothèse : le run ou le feedback (E09-REQ-07). */
+interface ObservedBlock {
+  readonly id: 'run' | 'feedback';
+  readonly title: string;
+  readonly text: ObservedText;
+  /** L'écart mérite un réglage : fond rosé et lien vers le curseur. */
+  readonly gap: boolean;
+  readonly settingsLabel: string;
+  /** Curseur que le lien ouvre. */
+  readonly settingsId: string;
 }
 
 /** Ligne de la liste des sprints de l'historique. */
@@ -207,7 +222,7 @@ export class VelocityCard {
   private readonly store = inject(ForecastStore);
   private readonly injector = inject(Injector);
   private readonly historyBackdrop = viewChild<ElementRef<HTMLElement>>('historyBackdrop');
-  private readonly runStartInput = viewChild<ElementRef<HTMLInputElement>>('runStartInput');
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   private readonly sprintList = viewChild<ElementRef<HTMLElement>>('sprintList');
 
@@ -318,10 +333,38 @@ export class VelocityCard {
       : [],
   );
 
-  /** Run observé et estimé, avec leurs textes ; `null` sans part de run saisie (E09-REQ-07). */
-  protected readonly observedRun = computed(() => {
+  /** Run puis feedback observés, face à leur hypothèse ; vide tant que rien n'est observé (E09-REQ-07). */
+  protected readonly observedBlocks = computed((): ObservedBlock[] => {
     const run = this.service.observedRun();
-    return run === null ? null : { advice: run.advice, text: observedRunText(run) };
+    const feedback = this.service.observedFeedback();
+    const blocks: ObservedBlock[] = [];
+    if (run !== null) {
+      blocks.push({
+        id: 'run',
+        title: 'Part de run : observée et estimée',
+        text: observedRunText(run),
+        gap: run.advice !== 'same',
+        settingsLabel: 'Régler la part de run',
+        settingsId: 'run-start',
+      });
+    }
+    if (feedback !== null) {
+      blocks.push({
+        id: 'feedback',
+        title: 'Feedback : observé et estimé',
+        text: observedFeedbackText(feedback),
+        gap: feedback.advice !== 'same' && feedback.storyCount > 0,
+        settingsLabel: 'Régler le feedback',
+        settingsId: 'feedback',
+      });
+    }
+    return blocks;
+  });
+
+  /** « Hors cible : 8 points sur 3 sprints », à part de l'observé (E09-REQ-23) ; `null` sans. */
+  protected readonly outOfTargetWork = computed(() => {
+    const work = this.service.outOfTargetWork();
+    return work === null ? null : outOfTargetWorkText(work);
   });
 
   /** Raison du refus de la part de run du sprint fini (E09-REQ-04) ; effacée à la frappe suivante. */
@@ -656,10 +699,13 @@ export class VelocityCard {
     name.focus();
   }
 
-  /** « Régler la part de run » : ouvre « Run et feedback » sur la jauge du run. */
-  protected openRunSettings(): void {
+  /** « Régler la part de run », « Régler le feedback » : ouvre « Run et feedback » sur le curseur. */
+  protected openHazardSettings(sliderId: string): void {
     this.hazardsOpen.set(true);
-    afterNextRender(() => this.runStartInput()?.nativeElement.focus(), { injector: this.injector });
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>(`#${sliderId}`)?.focus(),
+      { injector: this.injector },
+    );
   }
 
   /** « Fini sans livraison » : un sprint passé de plus, historique inchangé (E07-REQ-35). */

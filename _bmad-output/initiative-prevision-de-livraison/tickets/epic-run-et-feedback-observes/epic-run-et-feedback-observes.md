@@ -57,3 +57,10 @@ INV-2, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 : voir le [ticke
 - Decision: 2026-12-15 — l'observé porte sur tous les sprints qui ont une part de run, réannonces comprises. Choix du PO.
 - Decision: 2026-12-16 — retours du PO après essai : chaque sprint de l'historique a un nom ; un sprint fini s'ajoute avec son nom, sa vélocité et sa part de run en points ; « Suivi » compare le run observé au run estimé et pose la question « faut-il augmenter ou réduire la part de run ? ». Livré en avance sur la story S1, sans le feedback : E09-REQ-01 à 04, 07, 08, 10, 11, 20 et 22 pour le run, 17 et 18 pour la part de run (format v8). Restent la marque et le feedback observé, le hors cible à part, puis S2 (« Reprendre les valeurs observées », PDF).
 - Decision: 2026-12-16 — E09-OQ-2 : l'observé est comparé au run estimé à l'avancement actuel, comme dans E09-UJ-1. Écartée : la moyenne de la rampe sur les sprints observés. Choix du PO.
+- Decision: 2026-12-16 — fin de la story S1 (format v9) : E09-REQ-05, 06, 07, 09, 10, 11, 17, 18 et 23 pour le feedback et le hors cible. Reste la story S2. Choix faits pendant la réalisation, à confirmer par le PO :
+  - la case « vient du feedback » n'apparaît que dans « Suivi », sous le titre des US ajoutées après un sprint fini ; une US rattachée le reste au sprint de son ajout, même cochée plus tard ;
+  - le feedback observé compte les revues depuis la première annonce, réannonces comprises, comme le run ;
+  - sans aucune part de run ni US cochée, aucun feedback observé n'est affiché ; avec une part de run mais aucune US cochée, l'écran donne « 0 US » et rappelle la case ;
+  - les points d'une US de feedback sont ses points réels s'ils sont saisis, sinon ses points estimés ;
+  - une US de feedback réalisée hors cible compte aussi dans la ligne « Hors cible », pour donner le même chiffre que le bandeau d'écart ;
+  - le feedback pose la même question que le run (« faut-il augmenter le feedback ? »), avec un lien vers son curseur.

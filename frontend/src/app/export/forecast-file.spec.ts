@@ -54,8 +54,24 @@ describe('fichier JSON de la Prévision', () => {
       ...createEmptyForecast(),
       technique: 'note',
       userStories: [
-        { title: 'A', points: '3?', priority: '5', done: false, actualPoints: null },
-        { title: '', points: '', priority: '', done: false, actualPoints: null },
+        {
+          title: 'A',
+          points: '3?',
+          priority: '5',
+          done: false,
+          actualPoints: null,
+          feedback: false,
+          addedAfterSprint: null,
+        },
+        {
+          title: '',
+          points: '',
+          priority: '',
+          done: false,
+          actualPoints: null,
+          feedback: false,
+          addedAfterSprint: null,
+        },
       ],
       target: { kind: 'notesUpTo', noteMax: 37 },
       velocityHistory: '20 ; abc ; 25',
@@ -76,10 +92,10 @@ describe('fichier JSON de la Prévision', () => {
 
   it('refuse un JSON hors schéma avec sa raison (E05-REQ-08, INV-9)', () => {
     expect(readForecastFile('[]')).toEqual({ ok: false, reason: "ce n'est pas un objet JSON" });
-    expect(readForecastFile('{"schemaVersion":9,"x":1}')).toEqual({
+    expect(readForecastFile('{"schemaVersion":10,"x":1}')).toEqual({
       ok: false,
-      reason: "il vient d'une version plus récente de l'outil (version 9)",
-      newerVersion: 9,
+      reason: "il vient d'une version plus récente de l'outil (version 10)",
+      newerVersion: 10,
     });
   });
 
@@ -87,7 +103,7 @@ describe('fichier JSON de la Prévision', () => {
     const texts = [
       serializeForecast(createExampleForecast(), EXPORT_DATE),
       readFileSync(join(CONTRACT_DIR, 'examples', 'valide-moscow.json'), 'utf8'),
-      '{"schemaVersion":9}',
+      '{"schemaVersion":10}',
       '{"schemaVersion":1}',
       '{abc',
     ];

@@ -40,6 +40,13 @@ interface BacklogRow {
   readonly inTarget: boolean;
   /** US cochée « réalisée » (E07-REQ-04) : barrée, estompée, à sa place. */
   readonly done: boolean;
+  /**
+   * Marque « vient du feedback » (E09-REQ-05) ; `null` quand la case n'est pas proposée : aucun sprint
+   * fini depuis l'annonce, ou US ajoutée avant le premier.
+   */
+  readonly feedback: boolean | null;
+  /** Sprint fini auquel l'US est rattachée (E09-REQ-06), compté depuis la première annonce. */
+  readonly addedAfterSprint: number | null;
   readonly invalidFields: ReadonlySet<string>;
 }
 
@@ -111,6 +118,7 @@ export class BacklogCard {
     const technique = this.technique();
     const backlog = this.service.backlog();
     const inTarget = this.service.targetSummary().storyNumbers;
+    const reviewed = this.service.finishedSprints() > 0;
     const invalidFields = new Map<number, Set<string>>();
     for (const error of backlog.errors) {
       const fields = invalidFields.get(error.line) ?? new Set<string>();
@@ -141,6 +149,8 @@ export class BacklogCard {
             ],
         inTarget: inTarget.has(number),
         done: raw.done,
+        feedback: reviewed && raw.addedAfterSprint !== null ? raw.feedback : null,
+        addedAfterSprint: raw.addedAfterSprint,
         invalidFields: invalidFields.get(number) ?? new Set<string>(),
       };
     });
@@ -238,6 +248,11 @@ export class BacklogCard {
    */
   protected onDoneChange(index: number, done: boolean): void {
     this.store.setStoryDone(index, done);
+  }
+
+  /** Case « vient du feedback » : le feedback observé suit, la prévision ne change pas. */
+  protected onFeedbackChange(index: number, feedback: boolean): void {
+    this.store.setStoryFeedback(index, feedback);
   }
 
   /** Case quittée après modification (Tab, Entrée, clic ailleurs) : la prévision suit. */

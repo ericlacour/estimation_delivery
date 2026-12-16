@@ -102,6 +102,7 @@
               [class.out-of-target]="!row.inTarget"
               [class.invalid]="row.invalidFields.size > 0"
               [class.done]="row.done"
+              [class.with-feedback-mark]="tracking() && row.feedback !== null"
               [attr.data-us]="row.number"
             >
               @if (tracking()) {
@@ -130,6 +131,25 @@
                   [attr.aria-label]="'Titre de l\'US ' + row.number"
                   (change)="onCellChange(i, 'title', titleInput.value)"
                 />
+                @if (tracking() && row.feedback !== null) {
+                  <label class="feedback-mark">
+                    <input
+                      #feedbackInput
+                      type="checkbox"
+                      class="done-checkbox"
+                      [id]="'us-feedback-' + row.number"
+                      [checked]="row.feedback"
+                      [attr.aria-label]="'US ' + row.number + ' vient du feedback'"
+                      (change)="onFeedbackChange(i, feedbackInput.checked)"
+                    />
+                    vient du feedback
+                    @if (row.feedback) {
+                      <span [attr.data-testid]="'us-feedback-sprint-' + row.number"
+                        >· sprint fini n° {{ row.addedAfterSprint }}</span
+                      >
+                    }
+                  </label>
+                }
               </td>
               <td class="numeric">
                 <input
@@ -216,7 +236,8 @@
       @if (tracking()) {
         <p class="hint backlog-done-hint" data-testid="done-hint">
           Cochez une US quand elle est finie. Une US livrée en partie ne se coche pas : elle compte
-          quand elle est finie. « Réel » réestime une US ; vide, elle revaut ses points estimés.
+          quand elle est finie. « Réel » réestime une US ; vide, elle revaut ses points estimés. Une
+          US ajoutée après un sprint fini peut venir du feedback : cochez-le sous son titre.
         </p>
       }
     </div>

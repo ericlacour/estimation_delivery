@@ -906,53 +906,59 @@ input[type='range']::-moz-range-thumb {
   font-weight: 700;
 }
 
-/* ---------- Run observé face au run estimé (E09) ---------- */
-.observed-run {
+/* ---------- Run et feedback observés face à leur hypothèse (E09) ---------- */
+.observed {
   margin-top: 10px;
   padding: 10px 12px;
   border-radius: var(--rounded-sm);
   background: var(--creme);
 }
 
-.observed-run.observed-run-gap {
+.observed.observed-gap {
   background: var(--danger-pale);
 }
 
-.observed-run h4 {
+.observed h4 {
   margin: 0;
   font-size: 13px;
   color: var(--violine);
 }
 
-.observed-run-figures {
+.observed-figures {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px 16px;
   margin: 6px 0;
 }
 
-.observed-run-figures dt {
+.observed-figures dt {
   font-size: 12px;
   color: var(--texte-teinte);
 }
 
-.observed-run-figures dd {
+.observed-figures dd {
   margin: 0;
   font-size: 12px;
   color: var(--texte-teinte);
 }
 
-.observed-run-figures b {
+.observed-figures b {
   display: block;
   font-size: 22px;
   font-variant-numeric: tabular-nums;
   color: var(--cavalier);
 }
 
-.observed-run-question {
+.observed-question {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
+}
+
+.observed-out-of-target {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--texte-teinte);
 }
 
 .since-announcement-count {
@@ -1746,6 +1752,35 @@ app-histogram-chart {
 
 .backlog-table-editable tr.in-target.done .row-done {
   box-shadow: inset 3px 0 0 var(--sable);
+}
+
+/* Marque « vient du feedback » (E09-REQ-05), sous le titre des US ajoutées après un sprint fini. La
+   colonne des titres est étroite : la marque déborde sous les points, calés en haut de la ligne. */
+.feedback-mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 0;
+  padding: 0 6px 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--texte-teinte);
+  cursor: pointer;
+}
+
+.feedback-mark .done-checkbox {
+  flex: none;
+}
+
+.backlog-table-editable tr.with-feedback-mark > * {
+  vertical-align: top;
+}
+
+.backlog-table-editable tr.with-feedback-mark > .row-number,
+.backlog-table-editable tr.with-feedback-mark > .row-done {
+  padding-top: 8px;
 }
 
 .backlog-done-hint {

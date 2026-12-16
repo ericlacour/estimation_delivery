@@ -253,14 +253,15 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
         name.startsWith('valide-') &&
         !name.startsWith('valide-v6') &&
         !name.startsWith('valide-v7') &&
-        !name.startsWith('valide-v8'),
+        !name.startsWith('valide-v8') &&
+        !name.startsWith('valide-v9'),
     );
     expect(legacy.length).toBeGreaterThanOrEqual(10);
     for (const name of legacy) {
       const parsed = parseForecastText(readFileSync(join(EXAMPLES_DIR, name), 'utf8'));
       expect(parsed.ok, name).toBe(true);
       if (parsed.ok) {
-        expect(parsed.forecast.schemaVersion, name).toBe(8);
+        expect(parsed.forecast.schemaVersion, name).toBe(9);
         expect(
           parsed.forecast.userStories.some((story) => story.actualPoints !== null),
           name,
@@ -342,5 +343,22 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
     store.load({ ...forecast, sprintDetails: [] });
     expect(service.observedRun()).toBeNull();
     expect(service.result()).toEqual(result);
+  });
+
+  it('donne le feedback observé de valide-v9-feedback-observe.json : 5 US et 32 points en 3 revues, l’exemple du PRD (E09-REQ-09, 23)', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: DRAFT_STORAGE, useValue: null }] });
+    const service = TestBed.inject(ForecastService);
+    const parsed = parseForecastText(
+      readFileSync(join(EXAMPLES_DIR, 'valide-v9-feedback-observe.json'), 'utf8'),
+    );
+    expect(parsed.ok).toBe(true);
+    TestBed.inject(ForecastStore).load((parsed as { forecast: Forecast }).forecast);
+    expect(resultFigures(service.announcementResult()!)).toEqual(REFINED_FIGURES.announcement);
+    const feedback = service.observedFeedback()!;
+    expect(feedback).toMatchObject({ reviewCount: 3, storyCount: 5, advice: 'raise' });
+    expect(feedback.storiesPerReview).toBeCloseTo(5 / 3, 10);
+    expect(feedback.pointsPerReview).toBeCloseTo(32 / 3, 10);
+    expect(service.outOfTargetWork()).toEqual({ points: 3, sprintCount: 3 });
   });
 });

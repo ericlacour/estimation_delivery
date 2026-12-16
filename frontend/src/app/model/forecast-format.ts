@@ -35,7 +35,7 @@ import {
 import { TARGET_KINDS } from './targets';
 
 /** Version courante du format Prévision (`contract/forecast.schema.json`). */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 /** Date locale `AAAA-MM-JJ` : celle que le PO lit sur son calendrier, pas la date UTC. */
 export function localIsoDate(date: Date): string {
@@ -79,11 +79,16 @@ export function createEmptyForecast(): Forecast {
 
 /**
  * Annonce d'une Prévision (AD-13, AD-14) : sa copie entière, sans son annonce, datée du jour de la
- * copie (`announcedAt`). Clés dans l'ordre du schéma : le corps, puis la date.
+ * copie (`announcedAt`). `firstAnnouncedSprints` : après une réannonce, valeurs de l'historique à la
+ * première annonce. Clés dans l'ordre du schéma : le corps, puis la date et ce nombre.
  */
-export function announcementOf(forecast: Forecast, announcedAt: string): Announcement {
+export function announcementOf(
+  forecast: Forecast,
+  announcedAt: string,
+  firstAnnouncedSprints: number | null = null,
+): Announcement {
   // L'annonce de la Prévision n'entre pas dans la copie : pas d'imbrication.
-  return { ...withoutKey(forecast, 'announcement'), announcedAt };
+  return { ...withoutKey(forecast, 'announcement'), announcedAt, firstAnnouncedSprints };
 }
 
 /**
@@ -91,7 +96,10 @@ export function announcementOf(forecast: Forecast, announcedAt: string): Announc
  * Résultat de l'annonce, qui ne lit que ses saisies, sa graine et ses paramètres (E07-REQ-02).
  */
 export function forecastOfAnnouncement(announcement: Announcement): Forecast {
-  return { ...withoutKey(announcement, 'announcedAt'), announcement: null };
+  return {
+    ...withoutKey(withoutKey(announcement, 'announcedAt'), 'firstAnnouncedSprints'),
+    announcement: null,
+  };
 }
 
 /** Copie d'un objet sans l'une de ses clés, les autres dans le même ordre. */
@@ -175,15 +183,19 @@ const FORECAST_V5_KEYS = [...FORECAST_V3_KEYS, 'team'];
  */
 const FORECAST_BODY_V6_KEYS = [...FORECAST_V5_KEYS, 'sprintsWithoutDelivery'];
 /**
- * Clés du corps v8 (`contract/forecast.schema.json`), dans l'ordre du schéma : le nom et la part de
- * run des sprints en plus.
+ * Clés du corps v8 et v9, dans l'ordre du schéma : le nom et la part de run des sprints en plus ; la
+ * v9 n'ajoute de champ que dans les US.
  */
 const FORECAST_BODY_V8_KEYS = [...FORECAST_BODY_V6_KEYS, 'sprintDetails'];
 /** Versions dont la Prévision a un corps et une annonce : la courante et celles d'avant, figées. */
-type AnnouncedVersion = 6 | 7 | typeof SCHEMA_VERSION;
+type AnnouncedVersion = 6 | 7 | 8 | typeof SCHEMA_VERSION;
 /** Clés du corps de la version ; suivent l'annonce, ou la date de sa copie dans une annonce. */
 function bodyKeysOf(version: AnnouncedVersion): readonly string[] {
-  return version === SCHEMA_VERSION ? FORECAST_BODY_V8_KEYS : FORECAST_BODY_V6_KEYS;
+  return version >= 8 ? FORECAST_BODY_V8_KEYS : FORECAST_BODY_V6_KEYS;
+}
+/** Clés propres à l'annonce : la date de sa copie, et en v9 l'historique de la première annonce. */
+function announcementKeysOf(version: AnnouncedVersion): readonly string[] {
+  return version >= 9 ? ['announcedAt', 'firstAnnouncedSprints'] : ['announcedAt'];
 }
 const SPRINT_DETAIL_KEYS: readonly (keyof SprintDetail)[] = ['name', 'runPoints'];
 /** Préfixe des raisons de refus d'une annonce (E07-REQ-17). */
@@ -199,11 +211,17 @@ const TEAM_KEYS: readonly (keyof TeamComposition)[] = [
 ];
 /**
  * Clés d'une US jusqu'à la v5, puis en v6, avec la marque « réalisée », puis en v7, avec les points
- * réels.
+ * réels, puis en v9, avec la marque de feedback et le sprint fini de l'ajout.
  */
 const STORY_KEYS = ['title', 'points', 'priority'];
 const STORY_V6_KEYS = [...STORY_KEYS, 'done'];
 const STORY_V7_KEYS = [...STORY_V6_KEYS, 'actualPoints'];
+const STORY_V9_KEYS = [...STORY_V7_KEYS, 'feedback', 'addedAfterSprint'];
+function storyKeysOf(version: AnnouncedVersion): readonly string[] {
+  return version === 6 ? STORY_V6_KEYS : version >= 9 ? STORY_V9_KEYS : STORY_V7_KEYS;
+}
+/** Marque de feedback d'une US d'avant la v9 : aucune (E09-REQ-18). */
+const NO_FEEDBACK_MARK = { feedback: false, addedAfterSprint: null } as const;
 const EXPORT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Espace insécable avant « % », comme à l'écran. */
 const NBSP = '\u00a0';
@@ -214,11 +232,11 @@ export type ForecastHazards = Pick<
   'runStartPercent' | 'runEndPercent' | 'feedbackPerReview'
 >;
 
-/** US lue : ses cases, sa marque « réalisée » à partir de la v6, ses points réels en v7. */
-type ReadUserStory = UserStoryText & {
-  readonly done?: boolean;
-  readonly actualPoints?: string | null;
-};
+/**
+ * US lue : ses cases, sa marque « réalisée » à partir de la v6, ses points réels en v7, sa marque de
+ * feedback en v9.
+ */
+type ReadUserStory = UserStoryText & Partial<Omit<RawUserStory, keyof UserStoryText>>;
 
 /**
  * Saisies communes aux versions 1 à 6 : tout sauf la version, les hypothèses de la v2, la v3, la
@@ -275,15 +293,16 @@ export const NO_HAZARDS: ForecastHazards = {
  * rendent le même verdict sur chaque exemple. Rien n'est corrigé : tout écart est refusé (INV-11).
  *
  * La version est lue avant tout autre champ (INV-9) : un fichier d'une version plus récente est
- * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1 à v7, validé contre son
- * schéma figé, est converti en v8 (INV-10) : run et feedback à zéro avant la v3, technique MVP
+ * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1 à v8, validé contre son
+ * schéma figé, est converti en v9 (INV-10) : run et feedback à zéro avant la v3, technique MVP
  * convertie en MoSCoW avec un message (E08-REQ-09 à 11), équipe par défaut avant la v5
  * (E04-REQ-23), puis, en fin de chaîne, ni annonce, ni US réalisée, ni sprint fini sans livraison
- * (E07-REQ-16), aucun point réel saisi avant la v7 : `actualPoints` à `null` sur chaque US, et, pour
- * tous, ni nom de sprint ni part de run, dans la Prévision comme dans son annonce. Une annonce est lue par la même lecture que la Prévision,
- * dans la version du fichier ; abîmée ou imbriquée,
- * elle refuse tout le fichier, avec une raison préfixée « annonce : » (E07-REQ-17). La Prévision
- * rendue a ses clés dans l'ordre du schéma.
+ * (E07-REQ-16), aucun point réel saisi avant la v7 : `actualPoints` à `null` sur chaque US, ni nom
+ * de sprint ni part de run avant la v8, et, pour tous, aucune US marquée « vient du feedback »
+ * (E09-REQ-18), dans la Prévision comme dans son annonce. Une annonce est lue par la même lecture
+ * que la Prévision, dans la version du fichier ; abîmée ou imbriquée, elle refuse tout le fichier,
+ * avec une raison préfixée « annonce : » (E07-REQ-17). La Prévision rendue a ses clés dans l'ordre
+ * du schéma.
  */
 export function parseForecast(value: unknown): ParsedForecast {
   if (!isRecord(value)) {
@@ -299,7 +318,7 @@ export function parseForecast(value: unknown): ParsedForecast {
       newerVersion: version as number,
     };
   }
-  if (version === 6 || version === 7 || version === SCHEMA_VERSION) {
+  if (version === 6 || version === 7 || version === 8 || version === SCHEMA_VERSION) {
     const body =
       checkKeys(value, [...bodyKeysOf(version), 'announcement']) ?? parseBody(value, version);
     if (!body.ok) {
@@ -377,7 +396,7 @@ function parseLegacyForecast(
   };
 }
 
-/** Contrôle le nombre de tirages et la date de l'export, communs aux versions 2 à 8. */
+/** Contrôle le nombre de tirages et la date de l'export, communs aux versions 2 à 9. */
 function parseHeader(
   value: Record<string, unknown>,
 ): { readonly ok: true; readonly exportedAt: string | null } | Refusal {
@@ -392,11 +411,11 @@ function parseHeader(
 }
 
 /**
- * Lit le corps d'une Prévision v6 à v8, clés déjà vérifiées : celui de la Prévision en cours comme
+ * Lit le corps d'une Prévision v6 à v9, clés déjà vérifiées : celui de la Prévision en cours comme
  * celui de son annonce (AD-13). Le sprint du changement va de −200 à 12 (AD-17) ; les sprints finis
- * sans livraison, de 0 à 200. Rend le corps en v8, clés dans l'ordre du schéma : une US v6 reçoit
- * `actualPoints` à `null`, aucun point réel saisi ; avant la v8, ni nom de sprint ni part de run
- * (INV-10).
+ * sans livraison, de 0 à 200. Rend le corps en v9, clés dans l'ordre du schéma : une US v6 reçoit
+ * `actualPoints` à `null`, aucun point réel saisi ; avant la v8, ni nom de sprint ni part de run ;
+ * avant la v9, aucune marque de feedback (INV-10).
  */
 function parseBody(
   value: Record<string, unknown>,
@@ -406,7 +425,7 @@ function parseBody(
   if (!header.ok) {
     return header;
   }
-  const inputs = parseInputs(value, TARGET_KINDS, version === 6 ? STORY_V6_KEYS : STORY_V7_KEYS);
+  const inputs = parseInputs(value, TARGET_KINDS, storyKeysOf(version));
   if (!inputs.ok) {
     return inputs;
   }
@@ -425,9 +444,7 @@ function parseBody(
     );
   }
   const details =
-    version === SCHEMA_VERSION
-      ? parseSprintDetails(value['sprintDetails'])
-      : { ok: true as const, details: [] };
+    version >= 8 ? parseSprintDetails(value['sprintDetails']) : { ok: true as const, details: [] };
   if (!details.ok) {
     return details;
   }
@@ -439,12 +456,22 @@ function parseBody(
       trials: TRIAL_COUNT,
       ...(inputs.inputs as ForecastInputs),
       userStories: inputs.inputs.userStories.map(
-        ({ title, points, priority, done, actualPoints }): RawUserStory => ({
+        ({
+          title,
+          points,
+          priority,
+          done,
+          actualPoints,
+          feedback,
+          addedAfterSprint,
+        }): RawUserStory => ({
           title,
           points,
           priority,
           done: done ?? false,
           actualPoints: actualPoints ?? null,
+          feedback: feedback ?? false,
+          addedAfterSprint: addedAfterSprint ?? null,
         }),
       ),
       ...hazards.hazards,
@@ -484,8 +511,8 @@ function parseSprintDetails(
 }
 
 /**
- * Lit l'annonce d'une Prévision v6 à v8 (E07-REQ-15, 17) : `null`, ou le corps d'une Prévision de
- * la même version avec la date de sa copie, sans annonce imbriquée, rendu en v8. Toute erreur
+ * Lit l'annonce d'une Prévision v6 à v9 (E07-REQ-15, 17) : `null`, ou le corps d'une Prévision de
+ * la même version avec la date de sa copie, sans annonce imbriquée, rendu en v9. Toute erreur
  * refuse le fichier entier, avec sa raison préfixée « annonce : ».
  */
 function parseAnnouncement(
@@ -507,7 +534,7 @@ function parseAnnouncement(
       `version ${JSON.stringify(value['schemaVersion'])} : une annonce est toujours en version ${version}`,
     );
   }
-  const keysRefusal = checkKeys(value, [...bodyKeysOf(version), 'announcedAt']);
+  const keysRefusal = checkKeys(value, [...bodyKeysOf(version), ...announcementKeysOf(version)]);
   if (keysRefusal !== null) {
     return refusal(keysRefusal.reason);
   }
@@ -519,13 +546,30 @@ function parseAnnouncement(
   if (typeof announcedAt !== 'string' || !EXPORT_DATE.test(announcedAt)) {
     return refusal("la date de l'annonce doit être une date AAAA-MM-JJ");
   }
-  return { ok: true, announcement: { ...body.body, announcedAt } };
+  // Avant la v9, l'annonce est lue comme la première : son historique compte seul.
+  const firstAnnouncedSprints = version >= 9 ? value['firstAnnouncedSprints'] : null;
+  if (
+    firstAnnouncedSprints !== null &&
+    !isIntegerBetween(firstAnnouncedSprints, 0, Number.MAX_SAFE_INTEGER)
+  ) {
+    return refusal(
+      'le nombre de sprints de la première annonce doit être un nombre entier positif ou nul, ou null',
+    );
+  }
+  return {
+    ok: true,
+    announcement: {
+      ...body.body,
+      announcedAt,
+      firstAnnouncedSprints: firstAnnouncedSprints as number | null,
+    },
+  };
 }
 
 /**
- * Conversion v5 → v8, en fin de chaîne (E07-REQ-16, INV-10) : aucune US réalisée, aucun point réel
- * saisi, aucun sprint fini sans livraison, ni nom de sprint ni part de run, aucune annonce. Rien n'est recalé : mêmes chiffres, sans
- * message de plus.
+ * Conversion v5 → v9, en fin de chaîne (E07-REQ-16, INV-10) : aucune US réalisée, aucun point réel
+ * saisi, aucune marque de feedback, aucun sprint fini sans livraison, ni nom de sprint ni part de
+ * run, aucune annonce. Rien n'est recalé : mêmes chiffres, sans message de plus.
  */
 function upgradeV5(forecast: ForecastV5): Forecast {
   return {
@@ -540,6 +584,7 @@ function upgradeV5(forecast: ForecastV5): Forecast {
       priority,
       done: false,
       actualPoints: null,
+      ...NO_FEEDBACK_MARK,
     })),
     target: forecast.target,
     velocityHistory: forecast.velocityHistory,
@@ -805,10 +850,11 @@ function checkKeys(
 }
 
 /**
- * Contrôle les saisies communes aux versions 1 à 8, clés déjà vérifiées, avec les techniques et les
+ * Contrôle les saisies communes aux versions 1 à 9, clés déjà vérifiées, avec les techniques et les
  * cibles de la version (`targetKinds`) et les clés de ses US (`storyKeys` : la marque
- * « réalisée », booléenne, à partir de la v6 ; les points réels, texte ou `null`, en v7). Rend les
- * saisies recopiées dans l'ordre du schéma.
+ * « réalisée », booléenne, à partir de la v6 ; les points réels, texte ou `null`, en v7 ; la
+ * marque de feedback et le sprint fini de l'ajout en v9). Rend les saisies recopiées dans l'ordre du
+ * schéma.
  */
 function parseInputs(
   value: Record<string, unknown>,
@@ -831,6 +877,7 @@ function parseInputs(
   }
   const withDone = storyKeys.includes('done');
   const withActual = storyKeys.includes('actualPoints');
+  const withFeedback = storyKeys.includes('feedback');
   for (const [index, story] of stories.entries()) {
     const valid =
       isRecord(story) &&
@@ -838,11 +885,13 @@ function parseInputs(
       STORY_KEYS.every((key) => typeof story[key] === 'string');
     if (!valid) {
       return refuse(
-        withActual
-          ? `US ${index + 1} : titre, points et priorité doivent être du texte, avec la marque « réalisée » et les points réels`
-          : withDone
-            ? `US ${index + 1} : titre, points et priorité doivent être du texte, avec la marque « réalisée »`
-            : `US ${index + 1} : titre, points et priorité doivent être du texte`,
+        withFeedback
+          ? `US ${index + 1} : titre, points et priorité doivent être du texte, avec la marque « réalisée », les points réels et la marque de feedback`
+          : withActual
+            ? `US ${index + 1} : titre, points et priorité doivent être du texte, avec la marque « réalisée » et les points réels`
+            : withDone
+              ? `US ${index + 1} : titre, points et priorité doivent être du texte, avec la marque « réalisée »`
+              : `US ${index + 1} : titre, points et priorité doivent être du texte`,
       );
     }
     if (withDone && typeof story['done'] !== 'boolean') {
@@ -850,6 +899,11 @@ function parseInputs(
     }
     if (withActual && story['actualPoints'] !== null && typeof story['actualPoints'] !== 'string') {
       return refuse(`US ${index + 1} : les points réels doivent être du texte ou null`);
+    }
+    if (withFeedback && !isFeedbackMark(story)) {
+      return refuse(
+        `US ${index + 1} : la marque de feedback doit valoir true ou false, et une US marquée doit être rattachée à un sprint fini, de numéro 1 ou plus`,
+      );
     }
   }
   const target = value['target'];
@@ -872,18 +926,31 @@ function parseInputs(
       seed: seed as number,
       technique,
       userStories: (stories as RawUserStory[]).map(
-        ({ title, points, priority, done, actualPoints }) =>
-          withActual
-            ? { title, points, priority, done, actualPoints }
-            : withDone
-              ? { title, points, priority, done }
-              : { title, points, priority },
+        ({ title, points, priority, done, actualPoints, feedback, addedAfterSprint }) =>
+          withFeedback
+            ? { title, points, priority, done, actualPoints, feedback, addedAfterSprint }
+            : withActual
+              ? { title, points, priority, done, actualPoints }
+              : withDone
+                ? { title, points, priority, done }
+                : { title, points, priority },
       ),
       target: kind === 'notesUpTo' ? { kind, noteMax } : { kind },
       velocityHistory,
       deadline: deadline as number,
     },
   };
+}
+
+/** Marque de feedback d'une US : jamais sans le sprint fini de son ajout (E09-REQ-05, 06). */
+function isFeedbackMark(story: Record<string, unknown>): boolean {
+  const { feedback, addedAfterSprint } = story;
+  return (
+    typeof feedback === 'boolean' &&
+    (addedAfterSprint === null
+      ? !feedback
+      : isIntegerBetween(addedAfterSprint, 1, Number.MAX_SAFE_INTEGER))
+  );
 }
 
 function checkTarget(target: unknown, kinds: readonly string[]): string | null {
@@ -951,6 +1018,7 @@ export function createExampleForecast(): Forecast {
       priority,
       done: false,
       actualPoints: null,
+      ...NO_FEEDBACK_MARK,
     })),
     target: { kind: 'mustShould' },
     velocityHistory: '28 ; 35 ; 22 ; 31 ; 40 ; 26 ; 33 ; 12 ; 30 ; 29',

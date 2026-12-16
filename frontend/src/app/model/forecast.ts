@@ -1,5 +1,5 @@
 /**
- * Types de la Prévision (format v8, `contract/forecast.schema.json`) et du Résultat.
+ * Types de la Prévision (format v9, `contract/forecast.schema.json`) et du Résultat.
  */
 
 /**
@@ -29,13 +29,24 @@ export interface RawUserStory {
    * changent (décision du PO du 2026-12-15).
    */
   readonly actualPoints: string | null;
+  /**
+   * US marquée « vient du feedback » par le PO (E09-REQ-05, format v9). Seule une US rattachée à un
+   * sprint fini (`addedAfterSprint`) peut l'être.
+   */
+  readonly feedback: boolean;
+  /**
+   * Dernier sprint fini au moment de l'ajout de l'US (E09-REQ-06, format v9) : son rang depuis la
+   * première annonce, sprints sans livraison compris, à partir de 1 ; `null` si aucun sprint n'était
+   * fini.
+   */
+  readonly addedAfterSprint: number | null;
 }
 
 /**
  * Cases d'une US saisies au clavier ou collées : titre, points estimés et priorité, sans la marque
- * « réalisée » ni les points réels.
+ * « réalisée », les points réels ni la marque de feedback.
  */
-export type UserStoryText = Omit<RawUserStory, 'done' | 'actualPoints'>;
+export type UserStoryText = Pick<RawUserStory, 'title' | 'points' | 'priority'>;
 
 export type MoscowPriority = 'M' | 'S' | 'C' | 'W';
 
@@ -85,6 +96,8 @@ export interface UserStory {
   readonly priority: Priority;
   /** US marquée réalisée (E07-REQ-04) : ses points sortent du reste à faire de sa cible. */
   readonly done: boolean;
+  /** US marquée « vient du feedback » (E09-REQ-05) : comptée dans le feedback observé. */
+  readonly feedback: boolean;
 }
 
 export type DeliveryTargetKind =
@@ -141,11 +154,11 @@ export interface SprintDetail {
 }
 
 /**
- * Corps d'une Prévision au format v8 : commun à la Prévision en cours et à son annonce (AD-13).
+ * Corps d'une Prévision au format v9 : commun à la Prévision en cours et à son annonce (AD-13).
  * Clés dans l'ordre du schéma.
  */
 export interface ForecastBody {
-  readonly schemaVersion: 8;
+  readonly schemaVersion: 9;
   /**
    * Date locale de l'export (AAAA-MM-JJ) ; `null` dans la Prévision vide et dans un brouillon jamais
    * importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export.
@@ -183,9 +196,15 @@ export interface ForecastBody {
  */
 export interface Announcement extends ForecastBody {
   readonly announcedAt: string;
+  /**
+   * Après une réannonce, valeurs de l'historique à la première annonce : le feedback observé compte
+   * les sprints finis depuis elle (E09-REQ-22, format v9). `null` tant que cette annonce est la
+   * première.
+   */
+  readonly firstAnnouncedSprints: number | null;
 }
 
-/** Prévision en cours, au format v8 : son corps, puis son annonce, `null` avant l'affinage. */
+/** Prévision en cours, au format v9 : son corps, puis son annonce, `null` avant l'affinage. */
 export interface Forecast extends ForecastBody {
   readonly announcement: Announcement | null;
 }

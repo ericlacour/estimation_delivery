@@ -132,7 +132,7 @@ test('E05-REQ-01, 02 : l’export enregistre un fichier daté, valide, avec la d
   expect(download.suggestedFilename()).toBe(`prevision-${today()}.json`);
   const file = JSON.parse(await readDownload(download));
   expect(validate(file), JSON.stringify(validate.errors)).toBe(true);
-  expect(file.schemaVersion).toBe(8);
+  expect(file.schemaVersion).toBe(9);
   expect(file.exportedAt).toBe(today());
   expect(file.trials).toBe(10000);
   expect(file.seed).toBe(20261208);
@@ -254,7 +254,7 @@ const INVALID_REASONS: Record<string, string> = {
   'invalide-points-nombre.json': 'US 1 : titre, points et priorité doivent être du texte',
   'invalide-version-inconnue.json': "il vient d'une version plus récente de l'outil (version 99)",
   'invalide-version-plus-recente.json':
-    "il vient d'une version plus récente de l'outil (version 9)",
+    "il vient d'une version plus récente de l'outil (version 10)",
   'invalide-v2-tirages.json': 'le nombre de tirages doit être 10 000',
   'invalide-v2-date-export.json': "la date de l'export doit être une date AAAA-MM-JJ ou null",
   'invalide-v3-run-hors-bornes.json': 'le run au départ doit valoir de 0 à 30 %, par pas de 5 %',
@@ -270,6 +270,8 @@ const INVALID_REASONS: Record<string, string> = {
   'invalide-v6-annonce-imbriquee.json': "annonce : une annonce ne peut pas contenir d'annonce",
   'invalide-v8-run-nombre.json':
     'sprint 7 : le nom doit être du texte, et la part de run du texte ou null',
+  'invalide-v9-feedback-sans-sprint.json':
+    'US 12 : la marque de feedback doit valoir true ou false, et une US marquée doit être rattachée à un sprint fini, de numéro 1 ou plus',
 };
 
 test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé avec sa raison', async ({
@@ -291,7 +293,7 @@ test('E05-REQ-08, 09, INV-9 : chaque exemple invalide du contrat est refusé ave
   }
 });
 
-test('E05-REQ-10, INV-10 : un fichier v1 est converti en v8 et accepté', async ({ page }) => {
+test('E05-REQ-10, INV-10 : un fichier v1 est converti en v9 et accepté', async ({ page }) => {
   await importFile(headerImport(page), exampleFile('valide-moscow.json'));
   await expect(backlogRows(page)).toHaveCount(4);
   await expect(page.getByTestId('import-refusal')).toHaveCount(0);
@@ -300,7 +302,7 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v8 et accepté', async 
   await expect(page.getByTestId('deadline-value')).toHaveText('6 sprints');
   const draft = JSON.parse((await readDraft(page))!);
   expect(draft).toMatchObject({
-    schemaVersion: 8,
+    schemaVersion: 9,
     trials: 10000,
     exportedAt: null,
     seed: 20261208,
@@ -314,7 +316,7 @@ test('E05-REQ-10, INV-10 : un fichier v1 est converti en v8 et accepté', async 
   expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
 });
 
-test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v8, équipe par défaut, et revient à l’identique', async ({
+test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v9, équipe par défaut, et revient à l’identique', async ({
   page,
 }) => {
   await importFile(headerImport(page), exampleFile('valide-v4-jira.json'));
@@ -335,12 +337,14 @@ test('E08-REQ-08, E04-REQ-23, INV-8 : une prévision Prio Jira v4 s’ouvre en v
   const original = JSON.parse(readFileSync(join(EXAMPLES_DIR, 'valide-v4-jira.json'), 'utf8'));
   expect(file).toEqual({
     ...original,
-    schemaVersion: 8,
+    schemaVersion: 9,
     exportedAt: today(),
     userStories: original.userStories.map((story: object) => ({
       ...story,
       done: false,
       actualPoints: null,
+      feedback: false,
+      addedAfterSprint: null,
     })),
     team: {
       developersBefore: 4,
@@ -387,7 +391,7 @@ test('E08-REQ-09 à 11, INV-10 : un fichier v3 en MVP s’ouvre en MoSCoW, « Le
   await expect(page.getByTestId('p50')).toHaveText('1 sprint');
   await expect(page.getByTestId('p85')).toHaveText('2');
   const draft = JSON.parse((await readDraft(page))!);
-  expect(draft).toMatchObject({ schemaVersion: 8, technique: 'moscow', target: { kind: 'must' } });
+  expect(draft).toMatchObject({ schemaVersion: 9, technique: 'moscow', target: { kind: 'must' } });
   expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
 
   // La première saisie efface le message.

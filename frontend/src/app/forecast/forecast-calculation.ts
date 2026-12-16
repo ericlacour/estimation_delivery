@@ -25,6 +25,7 @@ import {
   Announcement,
   DeliveryTarget,
   FEEDBACK_SIZES,
+  FEEDBACK_STEP,
   Forecast,
   ForecastBody,
   ForecastHazards,
@@ -240,6 +241,29 @@ export function refinementOf(
   };
 }
 
+/** Valeurs de l'historique à la première annonce, réannonces comprises (E09-REQ-22). */
+export function firstAnnouncedSprintsOf(announcement: Announcement): number {
+  return (
+    announcement.firstAnnouncedSprints ??
+    parseVelocityHistory(announcement.velocityHistory).entryCount
+  );
+}
+
+/**
+ * Sprints finis depuis la première annonce, réannonces comprises : autant de sprint reviews
+ * (E09-REQ-09, 22). Un sprint sans livraison en est un ; ils ne se comptent que pendant l'affinage,
+ * donc tous depuis la première annonce. 0 sans annonce.
+ */
+export function finishedSprintsOf(forecast: Forecast): number {
+  const { announcement, velocityHistory, sprintsWithoutDelivery } = forecast;
+  if (announcement === null) {
+    return 0;
+  }
+  const added =
+    parseVelocityHistory(velocityHistory).entryCount - firstAnnouncedSprintsOf(announcement);
+  return Math.max(0, added) + sprintsWithoutDelivery;
+}
+
 /** Même avancement : rien à recalculer (titre modifié, US cochée…). */
 export function sameRefinement(a: Refinement, b: Refinement): boolean {
   return (
@@ -436,6 +460,83 @@ export function observedRunOf(
     progress,
     advice: steps > 0 ? 'raise' : steps < 0 ? 'lower' : 'same',
   };
+}
+
+/** Feedback observé aux sprint reviews, à côté de l'hypothèse (E09-REQ-07, 09, 10). */
+export interface ObservedFeedback {
+  /** Sprint reviews depuis la première annonce : une par sprint fini, même sans livraison. */
+  readonly reviewCount: number;
+  /** US valides marquées « vient du feedback ». */
+  readonly storyCount: number;
+  /** US de feedback et leurs points, réels s'ils sont saisis, en moyenne par sprint review. */
+  readonly storiesPerReview: number;
+  readonly pointsPerReview: number;
+  /** Hypothèse : le curseur du feedback, et ses points d'après les tailles du modèle (INV-4). */
+  readonly estimatedStories: number;
+  readonly estimatedPoints: number;
+  /** Comme pour le run : `same` quand l'écart, arrondi au pas du curseur, est nul. */
+  readonly advice: 'raise' | 'lower' | 'same';
+}
+
+/**
+ * Feedback observé (E09-REQ-09) : US marquées « vient du feedback » et leurs points, divisés par le
+ * nombre de sprint reviews. `runObserved` : au moins un sprint a une part de run. Sans part de run ni
+ * US marquée, le PO n'a rien observé : `null`, plutôt qu'un « 0 US » qu'il n'a pas constaté (une
+ * Prévision convertie n'a donc aucun observé, E09-REQ-18).
+ */
+export function observedFeedbackOf(
+  forecast: Forecast,
+  stories: readonly UserStory[],
+  runObserved: boolean,
+): ObservedFeedback | null {
+  const reviewCount = finishedSprintsOf(forecast);
+  const marked = stories.filter((story) => story.feedback);
+  if (reviewCount === 0 || (marked.length === 0 && !runObserved)) {
+    return null;
+  }
+  const storiesPerReview = marked.length / reviewCount;
+  const estimatedStories = forecast.feedbackPerReview;
+  const steps = Math.round((storiesPerReview - estimatedStories) / FEEDBACK_STEP);
+  const meanSize = FEEDBACK_SIZES.reduce((sum, size) => sum + size, 0) / FEEDBACK_SIZES.length;
+  return {
+    reviewCount,
+    storyCount: marked.length,
+    storiesPerReview,
+    pointsPerReview: sumPoints(marked) / reviewCount,
+    estimatedStories,
+    estimatedPoints: estimatedStories * meanSize,
+    advice: steps > 0 ? 'raise' : steps < 0 ? 'lower' : 'same',
+  };
+}
+
+/** Travail fait hors de la cible depuis l'annonce, à part du run observé (E09-REQ-23). */
+export interface OutOfTargetWork {
+  readonly points: number;
+  readonly sprintCount: number;
+}
+
+/**
+ * Points des US hors cible réalisées depuis l'annonce, les mêmes que dans le bandeau (E07-REQ-37),
+ * sur les sprints passés ; `null` s'il n'y en a pas, ou avant le premier sprint fini.
+ */
+export function outOfTargetWorkOf(
+  forecast: Forecast,
+  stories: readonly UserStory[],
+  pastSprints: number,
+): OutOfTargetWork | null {
+  if (forecast.announcement === null || pastSprints === 0) {
+    return null;
+  }
+  const points = outOfTargetPointsOf(stories, forecast.announcement, forecast.target);
+  return points > 0 ? { points, sprintCount: pastSprints } : null;
+}
+
+function outOfTargetPointsOf(
+  stories: readonly UserStory[],
+  announcement: Announcement,
+  target: DeliveryTarget,
+): number {
+  return sumPoints(doneSince(stories, announcement).filter((story) => !isInTarget(story, target)));
 }
 
 /**
@@ -1185,9 +1286,7 @@ export function compareToAnnouncement(
       samePoints(summary.points, announced.points) && storyGap === 0
         ? null
         : { fromPoints: announced.points, toPoints: summary.points, stories: storyGap },
-    outOfTargetPoints: sumPoints(
-      doneSince(stories, announcement).filter((story) => !isInTarget(story, target)),
-    ),
+    outOfTargetPoints: outOfTargetPointsOf(stories, announcement, target),
   };
 }
 
