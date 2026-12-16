@@ -24,7 +24,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 - [Seams](#seams) — E07, E03, E05, Winston, Sally
 - [Changes to the parent](#changes-to-the-parent) — PRD d'initiative, ticket, contrat UX E07
 - [Chunky story slice map](#chunky-story-slice-map) — deux stories, matrice de couverture
-- [Open questions](#open-questions) — E09-OQ-1 tranchée, E09-OQ-2 pour Winston
+- [Open questions](#open-questions) — E09-OQ-1 et E09-OQ-2 tranchées
 
 ## Context
 
@@ -173,5 +173,5 @@ Aucun élément non couvert.
 
 ## Open questions
 - **E09-OQ-1 — Observé après une réannonce** : tranchée le 2026-12-15, l'observé garde tous les sprints qui ont une part de run (E09-REQ-22).
-- **E09-OQ-2 — Hypothèse de référence** : le run de l'hypothèse comparé à l'observé est-il celui de l'avancement actuel, ou la moyenne de la rampe sur les sprints observés ? Qui : Winston. Pour : S1. Bloque E09-REQ-10, E09-REQ-13.
+- **E09-OQ-2 — Hypothèse de référence** : tranchée le 2026-12-16 par le PO, l'observé est comparé au run estimé à l'avancement actuel, pas à la moyenne de la rampe sur les sprints observés (E09-REQ-10, E09-REQ-13).
 
