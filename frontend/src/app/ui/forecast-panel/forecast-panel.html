@@ -3,6 +3,9 @@
   @if (draftSaveError(); as error) {
     <div class="alert partial-banner" role="alert" data-testid="draft-save-error">{{ error }}</div>
   }
+  @if (refining()) {
+    <app-announcement-gap />
+  }
   @if (result(); as r) {
     @if (ignoredText()) {
       <div class="alert partial-banner" role="status" data-testid="partial-banner">
@@ -15,7 +18,13 @@
           <div class="method-card method-monte-carlo" data-testid="monte-carlo">
             <p class="method-name">
               <i class="swatch swatch-monte-carlo" aria-hidden="true"></i>Monte Carlo
-              <span class="method-detail">{{ trialCount }} tirages</span>
+              @if (refining()) {
+                <span class="method-detail" data-testid="since-announcement-unit"
+                  >en sprints depuis l'annonce</span
+                >
+              } @else {
+                <span class="method-detail">{{ trialCount }} tirages</span>
+              }
             </p>
             @if (refining()) {
               <p class="key-figure">
@@ -47,16 +56,16 @@
             @if (mc.capped) {
               <p class="capped-note">{{ mc.capped }}</p>
             }
-            @if (refining()) {
-              <p class="method-unit" data-testid="since-announcement-unit">
-                en sprints depuis l'annonce
-              </p>
-            }
           </div>
           @if (gauss(); as ga) {
             <div class="method-card method-gauss" data-testid="gauss">
               <p class="method-name">
                 <i class="swatch swatch-gauss" aria-hidden="true"></i>Loi de Gauss
+                @if (refining()) {
+                  <span class="method-detail gauss-reminder" data-testid="gauss-note"
+                    >sans run, feedback ni équipe</span
+                  >
+                }
               </p>
               @if (refining()) {
                 <p class="key-figure">
@@ -120,13 +129,15 @@
           >
         </figcaption>
       </figure>
-      <ul class="hypotheses" aria-label="Hypothèses de la prévision" data-testid="hypotheses">
-        @for (hypothesis of hypotheses(); track hypothesis.text) {
-          <li class="tag" [attr.title]="hypothesis.title">{{ hypothesis.text }}</li>
-        }
-        <li class="tag tag-ok">{{ parametersLabel }}</li>
-        <li class="gauss-note" data-testid="gauss-note">{{ gaussNote }}</li>
-      </ul>
+      @if (!refining()) {
+        <ul class="hypotheses" aria-label="Hypothèses de la prévision" data-testid="hypotheses">
+          @for (hypothesis of hypotheses(); track hypothesis.text) {
+            <li class="tag" [attr.title]="hypothesis.title">{{ hypothesis.text }}</li>
+          }
+          <li class="tag tag-ok">{{ parametersLabel }}</li>
+          <li class="gauss-note" data-testid="gauss-note">{{ gaussNote }}</li>
+        </ul>
+      }
     }
   } @else if (shortHistory(); as reason) {
     <!-- Historique plus court que celui de l'annonce : aucun chiffre faux (E07-REQ-25, INV-11). -->
@@ -140,7 +151,12 @@
         <b>{{ ignoredText() }}</b> : corrigez les cases en rouge pour les inclure.
       </div>
     }
-    <div class="delivered-state" role="status" data-testid="target-delivered">
+    <!-- Pendant l'affinage, le bandeau annonce déjà la cible livrée : une seule annonce. -->
+    <div
+      class="delivered-state"
+      [attr.role]="refining() ? null : 'status'"
+      data-testid="target-delivered"
+    >
       <h3>Cible livrée</h3>
       <p>{{ deliveredText() }}</p>
       <p>Il ne reste rien à prévoir pour cette cible.</p>

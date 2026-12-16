@@ -1,0 +1,142 @@
+@if (gap(); as g) {
+  <section class="announcement-gap" aria-label="Écart à l'annonce" data-testid="announcement-gap">
+    <div class="gap-head">
+      <p class="gap-headline" aria-live="polite" aria-atomic="true" data-testid="gap-headline">
+        <b [class.gap-late]="g.late">{{ g.headline }}</b>
+        @if (g.detail) {
+          &ngsp;<span class="gap-detail" [class.gap-detail-only]="g.compactDetail">{{
+            g.detail
+          }}</span>
+        }
+      </p>
+      @if (g.canReannounce) {
+        <button
+          #reannounceButton
+          type="button"
+          class="button button-small"
+          aria-haspopup="dialog"
+          (click)="ask()"
+        >
+          Réannoncer…
+        </button>
+      }
+    </div>
+    <!-- Fenêtre basse (moins de 700 px) : le tableau devient une ligne. -->
+    <p class="gap-compact" data-testid="gap-compact">
+      @if (g.current; as now) {
+        P85 {{ g.initial.p85 }} → {{ now.p85.replace('sprint ', '') }} · P50 {{ g.initial.p50 }} →
+        {{ now.p50.replace('sprint ', '') }} · chances de tenir le sprint {{ g.deadline }} :
+        {{ g.initial.chances }} → <b [class.gap-late]="g.passedDeadline">{{ now.chances }}</b> ·
+      }
+      {{ g.past }} · {{ g.announcement.replace('Annonce', 'annonce') }}
+    </p>
+    <table class="gap-table" data-testid="gap-table">
+      <thead>
+        <tr>
+          <td></td>
+          <th scope="col">P85</th>
+          <th scope="col">P50</th>
+          <th scope="col">Chances de tenir le sprint {{ g.deadline }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-testid="gap-announcement">
+          <th scope="row">{{ g.announcement }}</th>
+          <td>{{ g.initial.p85 }}</td>
+          <td>{{ g.initial.p50 }}</td>
+          <td>{{ g.initial.chances }}</td>
+        </tr>
+        @if (g.current; as now) {
+          <tr class="gap-today" data-testid="gap-today">
+            <th scope="row">Aujourd'hui · {{ g.past }}</th>
+            <td>{{ now.p85 }}</td>
+            <td>{{ now.p50 }}</td>
+            <td [class.gap-late]="g.passedDeadline">{{ now.chances }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (g.target; as target) {
+      <p class="gap-target" data-testid="gap-target">{{ target }}</p>
+    }
+    @if (g.outOfTarget; as work) {
+      <p class="gap-out-of-target" data-testid="gap-out-of-target">
+        <b>{{ work.points }}</b> {{ work.note }}
+      </p>
+    }
+  </section>
+}
+<dialog
+  #dialog
+  tabindex="-1"
+  class="modal confirm-dialog reannounce-dialog"
+  aria-labelledby="reannounce-title"
+  aria-describedby="reannounce-text"
+  data-testid="reannounce-dialog"
+  (click)="onDialogClick($event)"
+  (keydown.escape)="close()"
+  (close)="onClosed()"
+>
+  <div class="modal-box">
+    <h2 id="reannounce-title">Réannoncer la prévision ?</h2>
+    <p id="reannounce-text">
+      La prévision d'aujourd'hui devient l'annonce. L'annonce du
+      {{ announcementDate() }}{{ lostP85() }} sera perdue : exportez le JSON avant si vous voulez la
+      garder.
+    </p>
+    <label class="field-label" for="new-deadline"
+      >Nouvelle échéance, en sprints à partir d'aujourd'hui</label
+    >
+    <div class="reannounce-deadline">
+      <button
+        type="button"
+        class="step-button"
+        aria-label="Un sprint de moins"
+        [disabled]="newDeadline() === deadlineMin"
+        (click)="step(-1)"
+      >
+        −
+      </button>
+      <input
+        #deadlineField
+        id="new-deadline"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        aria-describedby="new-deadline-note"
+        [class.field-invalid]="newDeadline() === null"
+        [attr.aria-invalid]="newDeadline() === null"
+        [value]="typedDeadline()"
+        (input)="typedDeadline.set(deadlineField.value)"
+      />
+      <button
+        type="button"
+        class="step-button"
+        aria-label="Un sprint de plus"
+        [disabled]="newDeadline() === deadlineMax"
+        (click)="step(1)"
+      >
+        +
+      </button>
+    </div>
+    <p
+      id="new-deadline-note"
+      [class]="newDeadline() === null ? 'field-error' : 'hint'"
+      aria-live="polite"
+      data-testid="new-deadline-note"
+    >
+      {{ deadlineInAnnouncement() ?? deadlineError }}
+    </p>
+    <div class="tools">
+      <button type="button" class="button" (click)="close()">Annuler</button>
+      <button
+        type="button"
+        class="button button-primary"
+        [disabled]="newDeadline() === null"
+        (click)="confirm()"
+      >
+        Réannoncer
+      </button>
+    </div>
+  </div>
+</dialog>

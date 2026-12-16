@@ -33,6 +33,8 @@ import {
 import { parseFinishedSprintVelocity, parseVelocityHistory } from '../../backlog-import';
 import {
   TEAM_CHANGE_PASSED_NOTE,
+  VELOCITY_CAPACITY_NOTE,
+  changedSinceAnnouncement,
   feedbackTag,
   formatFeedback,
   formatNumber,
@@ -40,6 +42,7 @@ import {
   formatSprints,
   refinedTeamTag,
   runProgressTag,
+  runRange,
   runTag,
   shortHistoryText,
   sinceAnnouncementText,
@@ -197,16 +200,24 @@ export class VelocityCard {
   protected readonly hazardsSummary = computed(() => {
     const forecast = this.service.forecast();
     // Run recalé sur l'avancement de la cible affichée (E07-REQ-27, AD-16) :
-    // « Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint ».
+    // « Run 10 % → 30 % · recalé à 28 % d'avancement · Feedback 1 US par sprint ». Un réglage
+    // changé depuis l'annonce le dit, avec sa valeur d'alors (INV-5).
     const summary = this.service.targetSummary();
     const progress = progressOf(summary);
     const hasRun = forecast.runStartPercent > 0 || forecast.runEndPercent > 0;
+    const { run, feedback } = this.service.changedHazards();
     const parts = [runTag(forecast)];
+    if (run !== null) {
+      parts.push(changedSinceAnnouncement(runRange(run)));
+    }
     // Cible livrée : plus rien n'est calculé, donc pas de run recalé.
     if (hasRun && progress > 0 && !summary.delivered) {
       parts.push(runProgressTag(progress));
     }
     parts.push(feedbackTag(forecast.feedbackPerReview));
+    if (feedback !== null) {
+      parts.push(changedSinceAnnouncement(formatNumber(feedback)));
+    }
     return parts.join(' · ');
   });
 
@@ -231,6 +242,7 @@ export class VelocityCard {
   );
   protected readonly hasAnnouncement = computed(() => this.service.announcement() !== null);
   protected readonly refinement = this.service.refinement;
+  protected readonly velocityCapacityNote = VELOCITY_CAPACITY_NOTE;
   /** « 3 sprints depuis l'annonce, dont 0 sans livraison » (E07-REQ-26). */
   protected readonly sinceAnnouncement = computed(() => {
     const { pastSprints, withoutDelivery } = this.refinement();
@@ -311,8 +323,8 @@ export class VelocityCard {
 
   /**
    * Jauge du run (E08-REQ-19 à 22) : une piste de 0 à 60 %, deux poignées Début et Fin qui
-   * peuvent se croiser. Ce sont des saisies du PO, pas des paramètres du modèle : « Paramètres
-   * par défaut » reste affiché (INV-5).
+   * peuvent se croiser. Ce sont des saisies du PO, pas des paramètres du modèle : seul un
+   * écart avec l'annonce, pendant l'affinage, les signale (INV-5).
    */
   protected readonly runGauge = computed(() => {
     const { runStartPercent, runEndPercent } = this.service.forecast();

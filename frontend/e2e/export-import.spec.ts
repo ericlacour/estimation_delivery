@@ -139,8 +139,8 @@ test('E05-REQ-01, 02 : l’export enregistre un fichier daté, valide, avec la d
   expect(file.userStories).toHaveLength(18);
   expect(file.target).toEqual({ kind: 'mustShould' });
   expect(file.deadline).toBe(5);
-  // L'export ne change pas la Prévision : le brouillon reste sans date d'export.
-  expect(JSON.parse((await readDraft(page))!).exportedAt).toBeNull();
+  // Le brouillon note la date d'export, pour l'annonce qu'il deviendra (E07-REQ-20).
+  await expect.poll(async () => JSON.parse((await readDraft(page))!).exportedAt).toBe(today());
 });
 
 test('E05-REQ-06, 07 : le fichier exporté, réimporté, redonne les saisies et les chiffres', async ({

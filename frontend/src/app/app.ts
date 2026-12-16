@@ -1,4 +1,14 @@
-import { Component, computed, inject } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { ForecastService } from './forecast/forecast.service';
 import { AppHeader } from './ui/app-header/app-header';
 import { BacklogCard } from './ui/backlog-card/backlog-card';
@@ -21,11 +31,42 @@ import { VelocityCard } from './ui/velocity-card/velocity-card';
   selector: 'app-root',
   imports: [AppHeader, ScreenTabs, BacklogCard, TargetCard, VelocityCard, ForecastPanel],
   templateUrl: './app.html',
+  host: { '[class.refining]': 'refining()' },
 })
 export class App {
   protected readonly tab = inject(ScreenTabService).tab;
 
-  private readonly importRefusal = inject(ForecastService).importRefusal;
+  private readonly service = inject(ForecastService);
+
+  private readonly importRefusal = this.service.importRefusal;
+
+  /**
+   * Pendant l'affinage, la page ne défile plus : seule la colonne des saisies défile, la prévision
+   * reste entière à l'écran.
+   */
+  protected readonly refining = computed(() => this.service.announcement() !== null);
+
+  private readonly inputsColumn = viewChild.required<ElementRef<HTMLElement>>('inputsColumn');
+
+  constructor() {
+    const document = inject(DOCUMENT);
+    const injector = inject(Injector);
+    // La première marque fait passer le défilement de la page à la colonne : la colonne défile
+    // jusqu'à remettre le contrôle utilisé là où il était à l'écran.
+    effect(() => {
+      const used = document.activeElement;
+      if (!this.refining() || !used || !this.inputsColumn().nativeElement.contains(used)) {
+        return;
+      }
+      const top = used.getBoundingClientRect().top;
+      afterNextRender(
+        () => {
+          this.inputsColumn().nativeElement.scrollTop += used.getBoundingClientRect().top - top;
+        },
+        { injector },
+      );
+    });
+  }
 
   private readonly pdfExportError = inject(PdfExportService).error;
 

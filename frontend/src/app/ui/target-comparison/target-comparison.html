@@ -6,7 +6,7 @@
     </caption>
     <thead>
       <tr>
-        <th scope="col">{{ isNote() ? 'Notes' : 'Cible' }}</th>
+        <th scope="col">{{ isNote() ? 'Notes' : 'Cible' }}{{ refining() ? ' · reste' : '' }}</th>
         <th
           scope="col"
           class="numeric"
@@ -49,8 +49,11 @@
             }
             <span [class.comparison-label-up-to]="row.upTo">{{ row.labelCore }}</span>&ngsp;<span
               class="comparison-points"
-              >{{ row.points }}</span
-            >
+              ><span [class.visually-hidden]="row.shortPoints">{{ row.points }}</span>
+              @if (row.shortPoints) {
+                <span aria-hidden="true">{{ row.shortPoints }}</span>
+              }
+            </span>
           </th>
           @if (row.p85 !== null && row.passedDeadline !== null) {
             <td class="numeric comparison-p85" data-testid="comparison-p85">{{ row.p85 }}</td>

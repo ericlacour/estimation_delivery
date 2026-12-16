@@ -21,7 +21,12 @@
     <h1>Prévision de livraison</h1>
   </div>
   <div class="header-actions">
-    <span class="tag tag-ok" data-testid="parameters-state">{{ parametersLabel }}</span>
+    <span
+      class="tag"
+      [class.tag-ok]="changedParameters() === null"
+      data-testid="parameters-state"
+      >{{ parametersLabel() }}</span
+    >
     <button
       #helpButton
       type="button"

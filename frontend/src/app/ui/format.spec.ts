@@ -1,12 +1,24 @@
-import { TeamOutlook } from '../forecast/forecast-calculation';
+import {
+  AnnouncementComparison,
+  ComparedForecast,
+  TeamOutlook,
+} from '../forecast/forecast-calculation';
 import { DEFAULT_TEAM, TeamComposition } from '../model';
 import {
+  announcementDateText,
+  announcementGapText,
+  changedHazardsLabel,
+  changedSinceAnnouncement,
+  comparedChances,
+  comparedP85,
   formatCapacity,
   hazardContributionsShortText,
   hazardContributionsText,
+  outOfTargetText,
   refinedTeamTag,
   shortHistoryText,
   sinceAnnouncementText,
+  targetGapText,
   teamCapacityShortText,
   teamCapacityText,
   teamHypothesis,
@@ -215,5 +227,124 @@ describe('affinage depuis l’annonce (E07, story 7.2)', () => {
     expect(shortHistoryText(1)).toBe(
       "L'historique a 1 sprint de moins que celui de l'annonce : remettez-les pour compter les sprints passés.",
     );
+  });
+});
+
+describe('écart à l’annonce (E07, story 7.3)', () => {
+  const figures = (p85: number, p50: number, cappedTrials = 0): ComparedForecast => ({
+    p85,
+    p50,
+    cappedTrials,
+    chancesWithinDeadline: 0.9,
+  });
+  const comparison = (changes: Partial<AnnouncementComparison>): AnnouncementComparison => ({
+    announcedOn: '2026-11-14',
+    exported: true,
+    deadline: 9,
+    pastSprints: 3,
+    delivered: false,
+    initial: figures(8, 7),
+    current: figures(8, 7),
+    gap: { kind: 'held', sprints: 0 },
+    targetGap: null,
+    outOfTargetPoints: 0,
+    ...changes,
+  });
+
+  it('dit l’annonce tenue, le retard et l’avance (E07-REQ-29)', () => {
+    expect(announcementGapText(comparison({}))).toEqual({
+      headline: 'Annonce tenue',
+      detail: 'sprint 8 au P85, comme annoncé',
+      late: false,
+    });
+    expect(
+      announcementGapText(
+        comparison({ current: figures(9, 8), gap: { kind: 'late', sprints: 1 } }),
+      ),
+    ).toEqual({
+      headline: "1 sprint de retard sur l'annonce",
+      detail: 'sprint 9 au P85 au lieu du sprint 8',
+      late: true,
+    });
+    expect(
+      announcementGapText(
+        comparison({ current: figures(6, 5), gap: { kind: 'early', sprints: 2 } }),
+      ),
+    ).toEqual({
+      headline: "2 sprints d'avance sur l'annonce",
+      detail: 'sprint 6 au P85 au lieu du sprint 8',
+      late: false,
+    });
+  });
+
+  it('ne chiffre pas l’écart d’un P85 au plafond (INV-1)', () => {
+    const capped = figures(200, 150, 4000);
+    expect(comparedP85(capped)).toBe('sprint plus de 200');
+    const late = announcementGapText(
+      comparison({ current: capped, gap: { kind: 'late', sprints: null } }),
+    );
+    expect(late.headline).toBe("Retard sur l'annonce");
+    expect(late.detail).toBe('sprint plus de 200 au P85 au lieu du sprint 8');
+    expect(
+      announcementGapText(comparison({ initial: capped, gap: { kind: 'early', sprints: null } }))
+        .headline,
+    ).toBe("Avance sur l'annonce");
+    expect(
+      announcementGapText(
+        comparison({ initial: capped, current: capped, gap: { kind: 'unknown', sprints: null } }),
+      ).headline,
+    ).toBe('Écart impossible à chiffrer');
+  });
+
+  it('dit la cible livrée, et l’annonce sans prévision (E07-REQ-06, 11)', () => {
+    const delivered = comparison({ delivered: true, current: null, gap: null });
+    expect(announcementGapText(delivered)).toEqual({
+      headline: 'Cible livrée au sprint 3',
+      detail: 'annoncée au sprint 8 au P85, sprint 7 au P50',
+      late: false,
+    });
+    expect(announcementGapText({ ...delivered, pastSprints: 0 }).headline).toBe('Cible livrée');
+    expect(announcementGapText({ ...delivered, initial: null }).detail).toBe('');
+    expect(announcementGapText(comparison({ initial: null, gap: null })).headline).toBe(
+      'Annonce sans prévision',
+    );
+  });
+
+  it('date l’annonce, exportée ou non (E07-REQ-20)', () => {
+    expect(announcementDateText(comparison({}))).toBe('du 14/11/2026');
+    expect(announcementDateText(comparison({ exported: false }))).toBe(
+      'non exportée · gardée le 14/11/2026',
+    );
+  });
+
+  it('dit l’écart de cible et le travail hors cible (E07-REQ-30, 37)', () => {
+    const gap = (fromPoints: number, toPoints: number, stories: number) =>
+      targetGapText(comparison({ targetGap: { fromPoints, toPoints, stories } }));
+    expect(targetGapText(comparison({}))).toBeNull();
+    expect(gap(120, 128, 1)).toBe("Cible : 120 → 128 points, +1 US depuis l'annonce");
+    expect(gap(120, 107, -2)).toBe("Cible : 120 → 107 points, −2 US depuis l'annonce");
+    expect(gap(120, 125, 0)).toBe("Cible : 120 → 125 points depuis l'annonce");
+    expect(gap(120, 120, 1)).toBe("Cible : 120 points, +1 US depuis l'annonce");
+    expect(outOfTargetText(comparison({}))).toBeNull();
+    expect(outOfTargetText(comparison({ outOfTargetPoints: 8 }))!.points).toBe(
+      '8 points faits hors cible',
+    );
+    expect(outOfTargetText(comparison({ outOfTargetPoints: 1 }))!.points).toBe(
+      '1 point fait hors cible',
+    );
+  });
+
+  it('accorde les chances au P85 de la même ligne (E08-REQ-14)', () => {
+    expect(comparedChances(figures(8, 7), 9)).toBe(pct(90));
+  });
+
+  it('nomme le run et le feedback modifiés depuis l’annonce (INV-5)', () => {
+    const run = { runStartPercent: 10, runEndPercent: 30 };
+    expect(changedHazardsLabel({ run: null, feedback: null })).toBeNull();
+    expect(changedHazardsLabel({ run, feedback: null })).toBe('Paramètres modifiés : run');
+    // Aucun feedback dans l'annonce : 0 compte comme une ancienne valeur.
+    expect(changedHazardsLabel({ run: null, feedback: 0 })).toBe('Paramètres modifiés : feedback');
+    expect(changedHazardsLabel({ run, feedback: 1 })).toBe('Paramètres modifiés : run et feedback');
+    expect(changedSinceAnnouncement('1')).toBe("modifié depuis l'annonce (était 1)");
   });
 });
