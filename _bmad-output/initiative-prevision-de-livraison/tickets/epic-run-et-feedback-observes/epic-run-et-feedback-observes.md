@@ -70,3 +70,7 @@ INV-2, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 : voir le [ticke
   - quand rien ne changerait, le bouton reste affiché mais inactif ;
   - quand une seule borne du run est ramenée à son maximum, l'estimé peut rester sous l'observé : un nouveau clic décale encore l'autre borne ;
   - le PDF donne l'observé sur les lignes du run et du feedback ; si la valeur n'a pas changé, il dit « comme à l'annonce ».
+- Decision: 2026-12-16 — trois choix de la story S2 confirmés par le PO :
+  - sans aucune US cochée « vient du feedback », « Reprendre les valeurs observées » reprend le run et garde le feedback, et l'écran le dit. Écartée : mettre le feedback à 0, car un oubli de la case rendrait la prévision trop optimiste. Précise E09-REQ-15 ;
+  - quand une borne du run est ramenée à la limite de son curseur et que l'estimé reste loin de l'observé, un nouveau clic décale encore l'autre borne. Écartée : un seul clic, puis le réglage au curseur ;
+  - quand rien ne changerait, le bouton reste affiché mais inactif. Écartée : le masquer.
