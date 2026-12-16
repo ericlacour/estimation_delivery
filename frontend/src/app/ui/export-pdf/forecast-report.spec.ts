@@ -17,13 +17,24 @@ import {
   teamOutlookOf,
 } from '../../forecast/forecast-calculation';
 import { PDF_PAGE } from '../../export';
-import { DEFAULT_TEAM, Forecast, MAX_SPRINTS, createExampleForecast } from '../../model';
+import {
+  DEFAULT_TEAM,
+  Forecast,
+  MAX_SPRINTS,
+  announcementOf,
+  createExampleForecast,
+} from '../../model';
 import {
   feedbackAveragesText,
   hazardContributionsShortText,
   hazardContributionsText,
 } from '../format';
-import { ForecastReportInput, PDF_FOOTER, buildForecastReport } from './forecast-report';
+import {
+  ForecastReportInput,
+  PDF_FOOTER,
+  RefinedReportInput,
+  buildForecastReport,
+} from './forecast-report';
 
 const NBSP = '\u00a0';
 const EXPORT_DATE = new Date(2026, 11, 11, 9, 30);
@@ -109,6 +120,7 @@ function inputFor(
       team !== null,
     ),
     teamOutlook: teamOutlookOf(forecast.team),
+    refined: null,
   };
 }
 
@@ -118,23 +130,23 @@ describe('buildForecastReport', () => {
     expect(report.rubric).toBe('Prévision de livraison');
     expect(report.title).toBe('Équipe Atlas');
     expect(report.dateLabel).toBe('Prévision du 11/12/2026');
-    expect(report.answer).toEqual({
+    expect(report.forecast!.answer).toEqual({
       chances: `83${NBSP}%`,
       text: 'de chances de livrer Must + Should en 5 sprints',
     });
-    expect(report.answerDetail).toBe(
+    expect(report.forecast!.answerDetail).toBe(
       `85${NBSP}% de chances en 6 sprints, 50${NBSP}% en 5 sprints · 12 US, 128 points · Monte Carlo, 10${NBSP}000 tirages`,
     );
     expect(report.partialNotice).toBeNull();
-    expect(report.monteCarlo).toEqual({
+    expect(report.forecast!.monteCarlo).toEqual({
       name: 'Monte Carlo',
       p85: '6',
       p85Label: 'sprints au P85 · P50 : 5 sprints',
       chances: `83${NBSP}%`,
       chancesLabel: 'de chances en 5 sprints',
     });
-    expect(report.gauss.name).toBe('Loi de Gauss — sans run, feedback ni équipe');
-    expect(report.gauss.chances).toBe(`81${NBSP}%`);
+    expect(report.forecast!.gauss.name).toBe('Loi de Gauss — sans run, feedback ni équipe');
+    expect(report.forecast!.gauss.chances).toBe(`81${NBSP}%`);
     expect(report.hypotheses).toEqual([
       { text: 'Cible : Must + Should · 12 US, 128 points' },
       { text: 'Échéance : 5 sprints' },
@@ -203,21 +215,21 @@ describe('buildForecastReport', () => {
     // L'US à 0 point compte dans la cible : 9 US, 79 points.
     expect([input.summary.storyCount, input.summary.points]).toEqual([9, 79]);
     // Gauss : 84,96 % de chances en 6 sprints, P85 à 7 sprints.
-    expect(input.result.gauss.chancesWithinDeadline).toBeGreaterThan(0.849);
-    expect(input.result.gauss.chancesWithinDeadline).toBeLessThan(0.85);
-    expect(input.result.gauss.p85).toBe(7);
+    expect(input.result!.gauss.chancesWithinDeadline).toBeGreaterThan(0.849);
+    expect(input.result!.gauss.chancesWithinDeadline).toBeLessThan(0.85);
+    expect(input.result!.gauss.p85).toBe(7);
     const report = buildForecastReport(input);
-    expect(report.gauss.chances).toBe(`84${NBSP}%`);
-    expect(report.gauss.p85).toBe('7');
-    expect(report.answerDetail).toContain('9 US, 79 points');
+    expect(report.forecast!.gauss.chances).toBe(`84${NBSP}%`);
+    expect(report.forecast!.gauss.p85).toBe('7');
+    expect(report.forecast!.answerDetail).toContain('9 US, 79 points');
     const must = report.comparison.find((row) => row.active)!;
     expect(must.gaussChances).toBe(`84${NBSP}%`);
     // Monte Carlo : 8 790 tirages sur 10 000 dans l'échéance, P85 à 6 sprints, « 87 % ».
-    expect(input.result.monteCarlo.p85).toBe(6);
-    expect(input.result.monteCarlo.chancesWithinDeadline).toBe(0.879);
-    expect(report.monteCarlo.chances).toBe(`87${NBSP}%`);
-    expect(report.answer.chances).toBe(`87${NBSP}%`);
-    expect(must.monteCarloChances).toBe(report.monteCarlo.chances);
+    expect(input.result!.monteCarlo.p85).toBe(6);
+    expect(input.result!.monteCarlo.chancesWithinDeadline).toBe(0.879);
+    expect(report.forecast!.monteCarlo.chances).toBe(`87${NBSP}%`);
+    expect(report.forecast!.answer.chances).toBe(`87${NBSP}%`);
+    expect(must.monteCarloChances).toBe(report.forecast!.monteCarlo.chances);
   });
 
   it('donne le total au réel et l’estimé d’une cible réestimée ; les points réels dans le tableau', () => {
@@ -232,7 +244,7 @@ describe('buildForecastReport', () => {
     expect(report.storiesTitle).toBe(
       'US de la cible Must + Should — 12 US, 133 points au réel (128 estimés)',
     );
-    expect(report.answerDetail).toContain('12 US, 133 points au réel (128 estimés)');
+    expect(report.forecast!.answerDetail).toContain('12 US, 133 points au réel (128 estimés)');
     expect(report.stories[0].points).toBe('13');
   });
 
@@ -269,14 +281,14 @@ describe('buildForecastReport', () => {
       velocityHistory: '1 ; 1 ; 2',
     };
     const report = buildForecastReport(inputFor(forecast));
-    expect(report.answerDetail).toContain(
+    expect(report.forecast!.answerDetail).toContain(
       `85${NBSP}% de chances en plus de ${MAX_SPRINTS} sprints, 50${NBSP}% en plus de ${MAX_SPRINTS} sprints`,
     );
-    expect(report.monteCarlo.p85).toBe(`plus de ${MAX_SPRINTS}`);
-    expect(report.monteCarlo.p85Label).toBe(
+    expect(report.forecast!.monteCarlo.p85).toBe(`plus de ${MAX_SPRINTS}`);
+    expect(report.forecast!.monteCarlo.p85Label).toBe(
       `sprints au P85 · P50 : plus de ${MAX_SPRINTS} sprints`,
     );
-    expect(report.answer.text).toBe('de chances de livrer les Must en 5 sprints');
+    expect(report.forecast!.answer.text).toBe('de chances de livrer les Must en 5 sprints');
     expect(report.comparison[0].p85).toBe(`plus de ${MAX_SPRINTS} sprints`);
   });
 
@@ -413,11 +425,11 @@ describe('buildForecastReport', () => {
     expect(report.modifiedParameters).toEqual([]);
     expect(report.defaultParameters).toBe('Paramètres du modèle : par défaut');
     const active = report.comparison.find((row) => row.active)!;
-    expect(active.p85).toBe(`${report.monteCarlo.p85} sprints`);
-    expect(active.monteCarloChances).toBe(report.monteCarlo.chances);
-    expect(Number(report.monteCarlo.p85)).toBeGreaterThan(6);
+    expect(active.p85).toBe(`${report.forecast!.monteCarlo.p85} sprints`);
+    expect(active.monteCarloChances).toBe(report.forecast!.monteCarlo.chances);
+    expect(Number(report.forecast!.monteCarlo.p85)).toBeGreaterThan(6);
     // Gauss sans run ni feedback (INV-2).
-    expect(report.gauss.chances).toBe(`81${NBSP}%`);
+    expect(report.forecast!.gauss.chances).toBe(`81${NBSP}%`);
   });
 
   it('donne dans les hypothèses ce que le run et le feedback ajoutent, comme l’écran, avec une forme courte (E03-REQ-25)', () => {
@@ -480,8 +492,8 @@ describe('buildForecastReport', () => {
         'équipe \u22121, les trois +2',
     });
     // Le P85 de la prévision est la base plus les trois ensemble ; Gauss inchangé (INV-2).
-    expect(report.monteCarlo.p85).toBe('8');
-    expect(report.gauss.chances).toBe(`81${NBSP}%`);
+    expect(report.forecast!.monteCarlo.p85).toBe('8');
+    expect(report.forecast!.gauss.chances).toBe(`81${NBSP}%`);
     // L'équipe est une saisie du PO, pas un paramètre du modèle (INV-5).
     expect(report.modifiedParameters).toEqual([]);
     expect(report.defaultParameters).toBe('Paramètres du modèle : par défaut');
@@ -553,5 +565,138 @@ describe('textes des ajouts du run et du feedback (E03-REQ-14 à 18, 20)', () =>
     expect(feedbackAveragesText({ stories: 2.0912, storiesInTarget: 1.4, points: 9.96 })).toBe(
       'En moyenne par tirage : 2,1 US de feedback, 1,4 dans la cible, +10 points.',
     );
+  });
+});
+
+describe('buildForecastReport pendant l’affinage (E07, story 7.4)', () => {
+  const comparison: RefinedReportInput['comparison'] = {
+    announcedOn: '2026-11-14',
+    exported: true,
+    deadline: 9,
+    pastSprints: 3,
+    delivered: false,
+    initial: { p50: 7, p85: 8, cappedTrials: 0, chancesWithinDeadline: 0.92 },
+    current: { p50: 7, p85: 9, cappedTrials: 0, chancesWithinDeadline: 0.84 },
+    gap: { kind: 'late', sprints: 1 },
+    targetGap: { fromPoints: 120, toPoints: 128, stories: 1 },
+    outOfTargetPoints: 0,
+  };
+  const refinement = { pastSprints: 3, addedSprints: 2, withoutDelivery: 1, missingSprints: 0 };
+
+  function refinedReport(
+    changes: Partial<RefinedReportInput> = {},
+    input: Partial<ForecastReportInput> = {},
+  ) {
+    const base = inputFor(createExampleForecast());
+    return buildForecastReport({
+      ...base,
+      ...input,
+      refined: {
+        comparison,
+        refinement,
+        changedHazards: { run: null, feedback: null },
+        teamChangePassed: false,
+        ...changes,
+      },
+    });
+  }
+  /** Exemple de 2 sprints de plus que son annonce. */
+  function announced(changes: Partial<Forecast>): Forecast {
+    const example = createExampleForecast();
+    return {
+      ...example,
+      announcement: announcementOf(example, '2026-11-14'),
+      velocityHistory: `${example.velocityHistory} ; 21 ; 24`,
+      ...changes,
+    };
+  }
+  const texts = (report: ReturnType<typeof refinedReport>) =>
+    report.hypotheses.map(({ text }) => text);
+
+  it('remplace la réponse et les cartes par la phrase et le tableau (E07-REQ-19 à 21)', () => {
+    const report = refinedReport();
+    expect(report.forecast).toBeNull();
+    const { answer, headers, rows, outOfTarget } = report.announcement!;
+    expect(answer.map(({ text }) => text).join(' ')).toBe(
+      `1 sprint de retard sur l'annonce du 14/11/2026 : sprint 9 au P85 au lieu du sprint 8 · ` +
+        `chances de tenir le sprint 9${NBSP}: 92${NBSP}% à l'annonce${NBSP}→ 84${NBSP}% aujourd'hui`,
+    );
+    expect(answer[0].tone).toBe('alert');
+    expect(headers).toEqual(['Annonce · 14/11/2026', "Aujourd'hui"]);
+    expect(rows.map(({ announcement, today }) => [announcement, today])).toEqual([
+      ['sprint 8', 'sprint 9 (3 + 6)'],
+      ['sprint 7', 'sprint 7 (3 + 4)'],
+      [`92${NBSP}%`, `84${NBSP}%`],
+      ['Must + Should, 120 points', 'Must + Should, 128 points'],
+    ]);
+    expect(outOfTarget).toBeNull();
+    expect(report.chartLegend.pastSprints).toBe('Sprints passés');
+  });
+
+  it('ne décompose pas « plus de 200 » en sprints passés et restants (INV-1)', () => {
+    const capped = { p50: 201, p85: 201, cappedTrials: 10_000, chancesWithinDeadline: 0 };
+    const { rows } = refinedReport({
+      comparison: { ...comparison, current: capped, gap: { kind: 'late', sprints: null } },
+    }).announcement!;
+    expect(rows[0].today).toBe(`sprint plus de ${MAX_SPRINTS}`);
+    expect(rows[1].today).not.toContain('+');
+  });
+
+  it('donne run et feedback de l’annonce et d’aujourd’hui, historique et échéance (E07-REQ-19, 22)', () => {
+    const forecast = announced({ deadline: 12, runEndPercent: 40 });
+    const lines = texts(
+      refinedReport(
+        { changedHazards: { run: { runStartPercent: 10, runEndPercent: 30 }, feedback: 1 } },
+        inputFor(forecast),
+      ),
+    );
+    expect(lines[1]).toBe("Échéance : sprint 12 de l'annonce (sprint 9 le jour de l'annonce)");
+    expect(lines[2]).toMatch(
+      /^Historique : \d+ sprints, dont 2 depuis l'annonce \(.*\), moyenne .* ; plus 1 sprint fini sans livraison$/,
+    );
+    expect(lines[3]).toMatch(/^Run : 10\s% → 30\s% à l'annonce, .* → 40\s% aujourd'hui$/);
+    expect(lines[4]).toMatch(/^Feedback : 1 US par sprint review à l'annonce, .* aujourd'hui$/);
+  });
+
+  it('ne compte pas une vélocité ignorée parmi celles depuis l’annonce (INV-11)', () => {
+    const forecast = announced({});
+    const history = forecast.velocityHistory.replace('; 21 ;', '; abc ;');
+    const base = inputFor({ ...forecast, velocityHistory: history });
+    expect(base.velocity.velocities).toHaveLength(base.velocity.entryCount - 1);
+    const line = texts(refinedReport({}, base))[2];
+    expect(line).toContain(`${base.velocityStats.count} sprints, dont 1 depuis l'annonce`);
+  });
+
+  it('une échéance passée remplace les chances, Gauss compris (E07-REQ-36)', () => {
+    const base = inputFor(createExampleForecast());
+    const report = refinedReport(
+      { comparison: { ...comparison, deadline: 2 } },
+      { result: { ...base.result!, deadline: 2, pastSprints: 3 } },
+    );
+    expect(report.announcement!.rows[2].today).toBe('échéance passée depuis 1 sprint');
+    expect(report.announcement!.answer.at(-1)!.text).toBe('échéance passée depuis 1 sprint');
+    expect(texts(report).find((text) => text.startsWith('Gauss'))).toContain(
+      'au P85, échéance passée depuis 1 sprint (sans run',
+    );
+  });
+
+  it('une cible livrée n’a ni chances d’aujourd’hui ni ligne Gauss (E07-REQ-06)', () => {
+    const report = refinedReport(
+      {
+        comparison: { ...comparison, delivered: true, current: null, gap: null },
+        teamChangePassed: true,
+      },
+      { result: null },
+    );
+    expect(report.announcement!.answer).toEqual([
+      { text: 'Cible livrée au sprint 3', tone: 'strong' },
+      { text: '· annoncée au sprint 8 au P85, sprint 7 au P50', tone: 'plain' },
+    ]);
+    expect(report.announcement!.rows.slice(0, 3).map(({ today }) => today)).toEqual([
+      '—',
+      '—',
+      '—',
+    ]);
+    expect(texts(report).some((text) => /^Gauss|surestime/.test(text))).toBe(false);
   });
 });

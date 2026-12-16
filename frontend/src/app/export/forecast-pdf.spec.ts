@@ -9,6 +9,7 @@ import {
   ForecastReport,
   PDF_PAGE,
   PDF_TOOL_UPDATED,
+  PdfAnnouncement,
   PdfStoryRow,
   buildForecastPdf,
   loadPdfLibraries,
@@ -41,28 +42,32 @@ function report(overrides: Partial<ForecastReport> = {}): ForecastReport {
     title: 'Équipe Atlas — Projet Portail client',
     detailRubric: 'Prévision de livraison · détail',
     dateLabel: 'Prévision du 11/12/2026',
-    answer: { chances: `83${NBSP}%`, text: 'de chances de livrer Must + Should en 5 sprints' },
-    answerDetail: `85${NBSP}% de chances en 6 sprints, 50${NBSP}% en 5 sprints · 12 US, 128 points · Monte Carlo, 10${NBSP}000 tirages`,
+    forecast: {
+      answer: { chances: `83${NBSP}%`, text: 'de chances de livrer Must + Should en 5 sprints' },
+      answerDetail: `85${NBSP}% de chances en 6 sprints, 50${NBSP}% en 5 sprints · 12 US, 128 points · Monte Carlo, 10${NBSP}000 tirages`,
+      monteCarlo: {
+        name: 'Monte Carlo',
+        p85: '6',
+        p85Label: 'sprints au P85 · P50 : 5 sprints',
+        chances: `83${NBSP}%`,
+        chancesLabel: 'de chances en 5 sprints',
+      },
+      gauss: {
+        name: 'Loi de Gauss — sans run, feedback ni équipe',
+        p85: '6',
+        p85Label: 'sprints au P85 · P50 : 5 sprints',
+        chances: `81${NBSP}%`,
+        chancesLabel: 'de chances en 5 sprints',
+      },
+    },
+    announcement: null,
     partialNotice: null,
-    monteCarlo: {
-      name: 'Monte Carlo',
-      p85: '6',
-      p85Label: 'sprints au P85 · P50 : 5 sprints',
-      chances: `83${NBSP}%`,
-      chancesLabel: 'de chances en 5 sprints',
-    },
-    gauss: {
-      name: 'Loi de Gauss — sans run, feedback ni équipe',
-      p85: '6',
-      p85Label: 'sprints au P85 · P50 : 5 sprints',
-      chances: `81${NBSP}%`,
-      chancesLabel: 'de chances en 5 sprints',
-    },
     chartTitle: 'Sprints nécessaires — Monte Carlo et Gauss',
     chartLegend: {
       monteCarlo: `Monte Carlo : part des 10${NBSP}000 tirages finis en N sprints`,
       gauss: 'Loi de Gauss',
       deadline: 'Échéance ; au-delà, barres estompées',
+      pastSprints: null,
     },
     hypothesesTitle: 'Hypothèses',
     hypotheses: [
@@ -309,8 +314,11 @@ describe('buildForecastPdf', () => {
     };
     const buffer = await bufferOf(
       report({
-        monteCarlo: { name: 'Monte Carlo', ...capped },
-        gauss: { name: 'Loi de Gauss — sans run, feedback ni équipe', ...capped },
+        forecast: {
+          ...report().forecast!,
+          monteCarlo: { name: 'Monte Carlo', ...capped },
+          gauss: { name: 'Loi de Gauss — sans run, feedback ni équipe', ...capped },
+        },
       }),
     );
     const runs = pdfTextRuns(buffer).filter((run) => run.page === 1);
@@ -427,8 +435,10 @@ describe('buildForecastPdf', () => {
 
   it('termine par « ... » un titre de plus de deux lignes et une sous-ligne trop longue (REQ-07)', async () => {
     const title = Array.from({ length: 40 }, (_, i) => `Équipe ${i + 1}`).join(' ');
-    const answerDetail = `${report().answerDetail} · ${'hypothèse longue '.repeat(30)}`;
-    const buffer = await bufferOf(report({ title, answerDetail }));
+    const answerDetail = `${report().forecast!.answerDetail} · ${'hypothèse longue '.repeat(30)}`;
+    const buffer = await bufferOf(
+      report({ title, forecast: { ...report().forecast!, answerDetail } }),
+    );
     const runs = pdfTextRuns(buffer).filter((run) => run.page === 1);
     const titleRuns = runs.filter((run) => run.font === 'F2' && run.size >= 11 && run.y < 27);
     expect(titleRuns).toHaveLength(2);
@@ -489,5 +499,77 @@ describe('buildForecastPdf', () => {
     const footer = runs.find((run) => run.text === pdfText(FOOTER))!;
     const brand = runs.find((run) => run.text === 'OVIA · Pilotage agile')!;
     expect(footer.x + (await widthOf(footer))).toBeLessThan(brand.x);
+  });
+});
+
+describe('page 1 de l’affinage (E07, story 7.4)', () => {
+  const announcement: PdfAnnouncement = {
+    answer: [
+      { text: "1 sprint de retard sur l'annonce du 14/11/2026", tone: 'alert' },
+      { text: ': sprint 9 au P85 au lieu du sprint 8', tone: 'plain' },
+      { text: `· chances de tenir le sprint 9 : 92${NBSP}% à l'annonce →`, tone: 'plain' },
+      { text: `84${NBSP}%`, tone: 'alert' },
+      { text: "aujourd'hui", tone: 'plain' },
+    ],
+    detail: "3 sprints passés depuis l'annonce · Les Must : 86 points restants sur 120",
+    targetGap: "Cible : 120 → 128 points, +1 US depuis l'annonce",
+    outOfTarget: "8 points faits hors cible depuis l'annonce · comptés dans la vélocité",
+    headers: ['Annonce · 14/11/2026', "Aujourd'hui"],
+    rows: [
+      { label: 'P85', announcement: 'sprint 8', today: 'sprint 9 (3 + 6)' },
+      { label: 'P50', announcement: 'sprint 7', today: 'sprint 7 (3 + 4)' },
+      {
+        label: 'Chances de tenir le sprint 9',
+        announcement: `92${NBSP}%`,
+        today: `84${NBSP}%`,
+      },
+      { label: 'Cible', announcement: 'Les Must, 120 points', today: 'Les Must, 128 points' },
+    ],
+  };
+
+  it('met la comparaison à la place de la réponse et des cartes (E07-REQ-19, 21)', async () => {
+    const { pages, count } = await pagesOf(report({ forecast: null, announcement }));
+    expect(count).toBe(2);
+    expect(pages[0]).toContain(
+      "1 sprint de retard sur l'annonce du 14/11/2026 : sprint 9 au P85 au lieu du sprint 8 · " +
+        "chances de tenir le sprint 9 : 92 % à l'annonce -> 84 % aujourd'hui 3 sprints passés",
+    );
+    expect(pages[0]).toContain("Cible : 120 -> 128 points, +1 US depuis l'annonce 8 points faits");
+    expect(pages[0]).toContain(
+      "Annonce · 14/11/2026 Aujourd'hui P85 sprint 8 sprint 9 (3 + 6) P50 sprint 7 sprint 7 (3 + 4) " +
+        'Chances de tenir le sprint 9 92 % 84 % Cible Les Must, 120 points Les Must, 128 points',
+    );
+    expect(pages[0]).not.toContain('de chances de livrer');
+    expect(pages[0]).not.toContain('Loi de Gauss - sans run');
+  });
+
+  it('ne coupe jamais « 92 % » et garde la phrase dans la page (E07-REQ-19)', async () => {
+    const long = 'sprint plus de 200 au P85 au lieu du sprint plus de 200, '.repeat(4);
+    const buffer = await bufferOf(
+      report({
+        forecast: null,
+        announcement: {
+          ...announcement,
+          answer: [...announcement.answer, { text: long, tone: 'plain' }],
+        },
+      }),
+    );
+    const runs = pdfTextRuns(buffer).filter(({ page }) => page === 1);
+    expect(runs.some(({ text }) => text.startsWith('%'))).toBe(false);
+    expect(Math.max(...runs.map(({ x }) => x))).toBeLessThan(297 - 14);
+    expect(pdfPageCount(buffer)).toBe(2);
+  });
+
+  it('n’a pas d’image pour une cible livrée, et nomme les sprints passés sinon', async () => {
+    const value = report({ forecast: null, announcement });
+    const blob = await buildForecastPdf(value, null);
+    const buffer = new Uint8Array(await blob.arrayBuffer());
+    expect(pdfHasImage(buffer, 1)).toBe(false);
+    expect(pdfPages(buffer)[0]).not.toContain('Loi de Gauss');
+    const { pages } = await pagesOf({
+      ...value,
+      chartLegend: { ...value.chartLegend, pastSprints: 'Sprints passés' },
+    });
+    expect(pages[0]).toContain('Sprints passés');
   });
 });

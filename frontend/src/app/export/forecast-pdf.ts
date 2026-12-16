@@ -32,6 +32,43 @@ export interface PdfHypothesis {
   readonly abbreviated?: string;
 }
 
+/** Morceau d'une phrase : `strong` en gras, `alert` en gras et rouge foncé. */
+export interface PdfTextPart {
+  readonly text: string;
+  readonly tone: 'plain' | 'strong' | 'alert';
+}
+
+/** Réponse et cartes de la page 1, sans annonce. */
+export interface PdfForecastSummary {
+  /** Réponse de Monte Carlo : le pourcentage, puis la suite de la phrase. */
+  readonly answer: { readonly chances: string; readonly text: string };
+  /** « 85 % de chances en 6 sprints, 50 % en 5 sprints · 12 US, 128 points · Monte Carlo, … ». */
+  readonly answerDetail: string;
+  readonly monteCarlo: PdfMethodCard;
+  readonly gauss: PdfMethodCard;
+}
+
+/** Ligne du tableau de comparaison à l'annonce. */
+export interface PdfAnnouncementRow {
+  readonly label: string;
+  readonly announcement: string;
+  readonly today: string;
+}
+
+/** Comparaison à l'annonce, à la place de la réponse et des cartes (E07-REQ-19 à 21). */
+export interface PdfAnnouncement {
+  /** Phrase d'écart datée, avec les chances à l'annonce et aujourd'hui. */
+  readonly answer: readonly PdfTextPart[];
+  readonly detail: string;
+  /** « Cible : 120 → 128 points, +1 US depuis l'annonce », ou `null`. */
+  readonly targetGap: string | null;
+  /** « 8 points faits hors cible depuis l'annonce · … », ou `null` (E07-REQ-37). */
+  readonly outOfTarget: string | null;
+  /** « Annonce · 14/11/2026 » et « Aujourd'hui ». */
+  readonly headers: readonly [string, string];
+  readonly rows: readonly PdfAnnouncementRow[];
+}
+
 /** Paramètre du modèle modifié, avec sa valeur par défaut (INV-5). */
 export interface PdfModifiedParameter {
   readonly name: string;
@@ -77,22 +114,22 @@ export interface ForecastReport {
   readonly detailRubric: string;
   /** « Prévision du 11/12/2026 ». */
   readonly dateLabel: string;
-  /** Réponse de Monte Carlo : le pourcentage, puis la suite de la phrase. */
-  readonly answer: { readonly chances: string; readonly text: string };
-  /** « 85 % de chances en 6 sprints, 50 % en 5 sprints · 12 US, 128 points · Monte Carlo, … ». */
-  readonly answerDetail: string;
+  /** Page 1 sans annonce ; `null` pendant l'affinage. */
+  readonly forecast: PdfForecastSummary | null;
+  /** Page 1 pendant l'affinage ; `null` sans annonce. */
+  readonly announcement: PdfAnnouncement | null;
   /**
    * Ligne de calcul partiel (INV-11), ou `null`. Le jeton `PDF_PAGE` y est remplacé par la page
    * des saisies ignorées.
    */
   readonly partialNotice: string | null;
-  readonly monteCarlo: PdfMethodCard;
-  readonly gauss: PdfMethodCard;
   readonly chartTitle: string;
   readonly chartLegend: {
     readonly monteCarlo: string;
     readonly gauss: string;
     readonly deadline: string;
+    /** « Sprints passés », ou `null` quand le graphique n'en a pas. */
+    readonly pastSprints: string | null;
   };
   readonly hypothesesTitle: string;
   /** Une hypothèse par ligne (INV-6). */
@@ -143,6 +180,7 @@ const LATIN1_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
   [/\u0153/g, 'oe'],
   [/\u0152/g, 'OE'],
   [/\u2022/g, '\u00b7'],
+  [/\u2192/g, '->'],
   // Tout autre caractère hors Latin-1.
   [/[^\x20-\x7e\xa0-\xff\n]/gu, '?'],
 ];
@@ -150,7 +188,7 @@ const LATIN1_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
 /**
  * Texte pour Helvetica, police standard du PDF limitée au Latin-1 (AD-12) : lettres décomposées
  * recomposées (NFC, un « é » collé depuis macOS reste un « é »), espaces insécables en espaces
- * normales, tirets et apostrophes typographiques en ASCII, tout autre caractère hors Latin-1 en
+ * normales, tirets, apostrophes et flèches typographiques en ASCII, tout autre caractère hors Latin-1 en
  * « ? ».
  */
 export function pdfText(text: string): string {
@@ -245,11 +283,12 @@ interface DetailPages {
  *
  * La page 1 renvoie au détail avant qu'il soit dessiné : le document est dessiné en supposant le
  * détail en page 2, puis redessiné une fois avec les pages relevées si elles diffèrent. La page 1
- * ne change pas la pagination du détail, qui commence toujours sur une nouvelle page.
+ * ne change pas la pagination du détail, qui commence toujours sur une nouvelle page. `chartPng` est
+ * `null` pour une cible livrée : la page 1 n'a alors pas de graphique.
  */
 export async function buildForecastPdf(
   report: ForecastReport,
-  chartPng: string,
+  chartPng: string | null,
   load: PdfLibraryLoader = loadPdfLibraries,
 ): Promise<Blob> {
   const libraries = await load();
@@ -266,7 +305,7 @@ export async function buildForecastPdf(
 function drawDocument(
   { JsPdf, autoTable }: PdfLibraries,
   report: ForecastReport,
-  chartPng: string,
+  chartPng: string | null,
   references: DetailPages,
 ): { doc: jsPDF; pages: DetailPages } {
   const doc = new JsPdf({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: false });
@@ -428,20 +467,59 @@ function drawFooter(doc: jsPDF, report: ForecastReport): void {
   });
 }
 
-/** Page 1 : réponse, calcul partiel, cartes des méthodes, graphique et hypothèses. */
+/**
+ * Page 1 : réponse, calcul partiel, cartes des méthodes, graphique et hypothèses ; pendant
+ * l'affinage, la comparaison à l'annonce remplace la réponse et les cartes (E07-REQ-19, 21).
+ */
 function drawSummary(
   doc: jsPDF,
   report: ForecastReport,
-  chartPng: string,
+  chartPng: string | null,
   references: DetailPages,
 ): void {
+  const { announcement, forecast } = report;
   let y = 31;
+  if (announcement) {
+    y = drawGapAnswer(doc, announcement, y);
+  } else if (forecast) {
+    y = drawAnswer(doc, forecast, y);
+  }
+  if (report.partialNotice) {
+    y = drawPartialNotice(doc, withPage(report.partialNotice, references.ignored), y);
+  }
+  if (announcement) {
+    y = drawGapNotes(doc, announcement, y);
+  } else if (forecast) {
+    y = drawMethodCards(doc, forecast, y);
+  }
+
+  // À gauche, le tableau de l'affinage puis le graphique ; à droite, les hypothèses.
+  const chartY = announcement ? drawGapTable(doc, announcement, y) + 3 : y;
+  if (chartPng !== null) {
+    drawChart(doc, report, chartPng, MARGIN, chartY, CHART_WIDTH, CONTENT_BOTTOM - chartY);
+  }
+  const hypothesesX = MARGIN + CHART_WIDTH + COLUMN_GAP;
+  drawHypotheses(doc, report, references, {
+    x: hypothesesX,
+    y,
+    width: PAGE_WIDTH - MARGIN - hypothesesX,
+    height: CONTENT_BOTTOM - y,
+  });
+}
+
+/** Fond crème et filet rouge de la réponse. */
+function drawAnswerFrame(doc: jsPDF, y: number, height: number): void {
+  doc.setFillColor(CREME);
+  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, height, 2.5, 2.5, 'F');
+  doc.setFillColor(POINT);
+  doc.rect(MARGIN, y, 1.8, height, 'F');
+}
+
+/** Réponse sans annonce ; rend le haut de ce qui suit, comme les fonctions de dessin suivantes. */
+function drawAnswer(doc: jsPDF, report: PdfForecastSummary, y: number): number {
   // Réponse, issue de Monte Carlo : le pourcentage en rouge foncé, la suite en Violine.
   const answerHeight = 19;
-  doc.setFillColor(CREME);
-  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, answerHeight, 2.5, 2.5, 'F');
-  doc.setFillColor(POINT);
-  doc.rect(MARGIN, y, 1.8, answerHeight, 'F');
+  drawAnswerFrame(doc, y, answerHeight);
   const answerSize = 19;
   const chancesWidth = textWidth(doc, `${report.answer.chances} `, answerSize, true);
   write(doc, report.answer.chances, MARGIN + 6, y + 3, {
@@ -464,24 +542,164 @@ function drawSummary(
       color: TEXT_DISCREET,
     },
   );
-  y += answerHeight + 3;
+  return y + answerHeight + 3;
+}
 
-  // Calcul partiel (INV-11) : ligne `alerte-erreur` sous la réponse.
-  if (report.partialNotice) {
-    doc.setFillColor(DANGER_PALE);
-    doc.roundedRect(MARGIN, y, CONTENT_WIDTH, 7, 1.5, 1.5, 'F');
-    doc.setFillColor(POINT);
-    doc.rect(MARGIN, y, 1.4, 7, 'F');
-    const notice = withPage(report.partialNotice, references.ignored);
-    write(doc, fitLines(doc, notice, CONTENT_WIDTH - 8, 9, true, 1), MARGIN + 5, y + 1.9, {
-      size: 9,
-      color: MONTE_CARLO_TEXT,
-      bold: true,
-    });
-    y += 10;
+/** Calcul partiel (INV-11) : ligne `alerte-erreur` sous la réponse. */
+function drawPartialNotice(doc: jsPDF, notice: string, y: number): number {
+  drawStrip(doc, notice, y, {
+    height: 7,
+    background: DANGER_PALE,
+    rule: POINT,
+    color: MONTE_CARLO_TEXT,
+  });
+  return y + 10;
+}
+
+/** Une ligne en gras sur toute la largeur, filet de couleur à gauche. */
+function drawStrip(
+  doc: jsPDF,
+  text: string,
+  y: number,
+  style: { height: number; background: string; rule: string; color: string },
+): void {
+  doc.setFillColor(style.background);
+  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, style.height, 1.5, 1.5, 'F');
+  doc.setFillColor(style.rule);
+  doc.rect(MARGIN, y, 1.4, style.height, 'F');
+  const textY = y + (style.height - 3.2) / 2;
+  write(doc, fitLines(doc, text, CONTENT_WIDTH - 8, 9, true, 1), MARGIN + 5, textY, {
+    size: 9,
+    color: style.color,
+    bold: true,
+  });
+}
+
+/** Phrase d'écart sur deux lignes, plus petite s'il le faut, puis sa sous-ligne (E07-REQ-19). */
+function drawGapAnswer(doc: jsPDF, announcement: PdfAnnouncement, y: number): number {
+  const width = CONTENT_WIDTH - 11;
+  let size = 14;
+  let wrapped = wrapParts(doc, announcement.answer, width, size);
+  while (wrapped.length > 2 && size > 9) {
+    size -= 0.5;
+    wrapped = wrapParts(doc, announcement.answer, width, size);
   }
+  const step = lineHeight(size);
+  const detailY = y + 4 + wrapped.length * step;
+  const height = detailY - y + 6;
+  drawAnswerFrame(doc, y, height);
+  wrapped.forEach((line, index) => {
+    for (const { text, tone, x } of line) {
+      write(doc, text, MARGIN + 6 + x, y + 3 + index * step, {
+        size,
+        color: tone === 'alert' ? MONTE_CARLO_TEXT : VIOLINE,
+        bold: tone !== 'plain',
+      });
+    }
+  });
+  write(doc, fitLines(doc, announcement.detail, width, 9.5, false, 1), MARGIN + 6, detailY, {
+    size: 9.5,
+    color: TEXT_DISCREET,
+  });
+  return y + height + 3;
+}
 
-  // Deux cartes de méthode : Monte Carlo puis Gauss.
+/** Morceau d'une ligne et sa place, en mm depuis le début de la ligne. */
+type PlacedPart = PdfTextPart & { readonly x: number };
+
+/**
+ * Phrase coupée aux espaces, chaque morceau gardant son style. Une espace insécable ne coupe pas :
+ * « 64 % » reste entier.
+ */
+function wrapParts(
+  doc: jsPDF,
+  parts: readonly PdfTextPart[],
+  width: number,
+  size: number,
+): PlacedPart[][] {
+  const result: PlacedPart[][] = [[]];
+  const space = textWidth(doc, ' ', size, false);
+  let x = 0;
+  for (const { text, tone } of parts) {
+    const measure = (value: string): number => textWidth(doc, value, size, tone !== 'plain');
+    let run = '';
+    for (const word of text.split(' ')) {
+      const longer = run === '' ? word : `${run} ${word}`;
+      if (x + measure(longer) <= width || (run === '' && x === 0)) {
+        run = longer;
+        continue;
+      }
+      if (run !== '') {
+        result[result.length - 1].push({ text: run, tone, x });
+      }
+      result.push([]);
+      x = 0;
+      run = word;
+    }
+    result[result.length - 1].push({ text: run, tone, x });
+    x += measure(run) + space;
+  }
+  return result;
+}
+
+/** Écart de cible sur fond rose, travail hors cible sur filet sable, comme le bandeau de l'écran. */
+function drawGapNotes(doc: jsPDF, announcement: PdfAnnouncement, y: number): number {
+  let top = y;
+  if (announcement.targetGap) {
+    drawStrip(doc, announcement.targetGap, top, {
+      height: 6,
+      background: ROSE,
+      rule: CAVALIER,
+      color: CAVALIER,
+    });
+    top += 7.5;
+  }
+  if (announcement.outOfTarget) {
+    drawStrip(doc, announcement.outOfTarget, top, {
+      height: 6,
+      background: CREME,
+      rule: SABLE,
+      color: TEXT_TINTED,
+    });
+    top += 7.5;
+  }
+  return top === y ? y : top + 1.5;
+}
+
+/** Tableau « Annonce » et « Aujourd'hui » (E07-REQ-21), dans la colonne de gauche ; rend son bas. */
+function drawGapTable(doc: jsPDF, announcement: PdfAnnouncement, y: number): number {
+  const rowHeight = 5.6;
+  const height = (announcement.rows.length + 1) * rowHeight + 1.5;
+  const labelWidth = 48;
+  const columnWidth = (CHART_WIDTH - labelWidth - 4) / 2;
+  const columns = [MARGIN + 4, MARGIN + 4 + labelWidth, MARGIN + 4 + labelWidth + columnWidth];
+  doc.setDrawColor(BLE);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(MARGIN, y, CHART_WIDTH, height, 2.5, 2.5, 'S');
+  const cell = (text: string, column: number, top: number, strong: boolean): void => {
+    const room = (column === 0 ? labelWidth : columnWidth) - 2;
+    write(doc, fitLines(doc, text, room, 9, strong, 1), columns[column], top + 1.5, {
+      size: 9,
+      color: strong ? VIOLINE : TEXT_TINTED,
+      bold: strong,
+    });
+  };
+  let top = y + 0.5;
+  announcement.headers.forEach((header, index) => cell(header, index + 1, top, true));
+  for (const row of announcement.rows) {
+    top += rowHeight;
+    doc.setDrawColor(BLE);
+    doc.setLineWidth(0.25);
+    doc.line(MARGIN + 3, top, MARGIN + CHART_WIDTH - 3, top);
+    cell(row.label, 0, top, false);
+    cell(row.announcement, 1, top, false);
+    cell(row.today, 2, top, true);
+  }
+  return y + height;
+}
+
+/** Deux cartes de méthode : Monte Carlo puis Gauss. */
+function drawMethodCards(doc: jsPDF, report: PdfForecastSummary, y: number): number {
   const cardWidth = (CONTENT_WIDTH - COLUMN_GAP) / 2;
   const cardHeight = 19;
   drawMethodCard(doc, report.monteCarlo, MARGIN, y, cardWidth, cardHeight, POINT, MONTE_CARLO_TEXT);
@@ -495,18 +713,7 @@ function drawSummary(
     CAVALIER,
     CAVALIER,
   );
-  y += cardHeight + 4;
-
-  // Graphique à gauche, hypothèses à droite.
-  const boxHeight = CONTENT_BOTTOM - y;
-  drawChart(doc, report, chartPng, MARGIN, y, CHART_WIDTH, boxHeight);
-  const hypothesesX = MARGIN + CHART_WIDTH + COLUMN_GAP;
-  drawHypotheses(doc, report, references, {
-    x: hypothesesX,
-    y,
-    width: PAGE_WIDTH - MARGIN - hypothesesX,
-    height: boxHeight,
-  });
+  return y + cardHeight + 4;
 }
 
 function drawMethodCard(
@@ -617,6 +824,14 @@ function drawChart(
     doc.setLineWidth(1);
     doc.line(lx + 2, legendY - 1.5, lx + 2, legendY + 1.7);
   });
+  if (report.chartLegend.pastSprints !== null) {
+    item(report.chartLegend.pastSprints, (lx) => {
+      doc.setFillColor(CREME);
+      doc.setDrawColor(SABLE);
+      doc.setLineWidth(0.25);
+      doc.rect(lx, legendY - 1.2, 4, 2.6, 'FD');
+    });
+  }
 }
 
 /** Rectangle de la page, en mm. */

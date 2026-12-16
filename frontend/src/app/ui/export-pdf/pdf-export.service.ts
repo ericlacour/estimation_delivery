@@ -57,8 +57,16 @@ export class PdfExportService {
   /** Dernier échec et sa raison, sous le bandeau ; effacé au prochain export (E05-REQ-26). */
   readonly error: Signal<PdfExportError | null> = this.#error.asReadonly();
 
-  /** Le PDF n'est proposé qu'une fois la prévision calculée (E05-REQ-18). */
-  readonly canExport: Signal<boolean> = computed(() => this.service.result() !== null);
+  /**
+   * Le PDF n'est proposé qu'une fois la prévision calculée (E05-REQ-18), ou la cible de l'annonce
+   * livrée (E07-REQ-19).
+   */
+  readonly canExport: Signal<boolean> = computed(
+    () =>
+      this.service.result() !== null ||
+      (this.service.announcementComparison()?.delivered === true &&
+        this.service.comparison() !== null),
+  );
 
   /**
    * Pourquoi « PDF » est grisé : l'historique plus court que celui de l'annonce, avec le nombre de
@@ -91,9 +99,10 @@ export class PdfExportService {
     try {
       const result = this.service.result();
       const comparison = this.service.comparison();
-      if (result === null || comparison === null) {
+      if (!this.canExport() || comparison === null) {
         throw new Error('la prévision est incomplète');
       }
+      const announcement = this.service.announcementComparison();
       const date = new Date();
       const report = buildForecastReport({
         teamName,
@@ -108,13 +117,17 @@ export class PdfExportService {
         ignored: this.service.ignoredInputs(),
         contributions: this.service.hazardContributions(),
         teamOutlook: this.service.teamOutlook(),
+        refined: announcement && {
+          comparison: announcement,
+          refinement: this.service.refinement(),
+          changedHazards: this.service.changedHazards(),
+          teamChangePassed: this.service.teamChangePassedSince() !== null,
+        },
       });
-      const chart = renderHistogramPng(
-        this.document,
-        result,
-        PDF_CHART_SIZE.width,
-        PDF_CHART_SIZE.height,
-      );
+      // Cible livrée : rien à prévoir, donc pas de graphique.
+      const chart =
+        result &&
+        renderHistogramPng(this.document, result, PDF_CHART_SIZE.width, PDF_CHART_SIZE.height);
       const blob = await buildForecastPdf(report, chart, this.loadLibraries);
       saveBlob(this.document, pdfFileName(date), blob);
     } catch (error) {
