@@ -170,7 +170,7 @@ Tout tient sur la page 1 (E07-REQ-19, 21).
 - Le run modifié repart de l'avancement recalé (AD-16) : seules ses bornes changent.
 - Le rappel replié le dit : « Run 10 % → **40 %** · modifié depuis l'annonce (était 10 % → 30 %) · recalé à 28 % d'avancement · Feedback 1 US par sprint ». Même forme pour le feedback.
 - La pastille d'état des paramètres du bandeau de l'application passe en rose : « Paramètres modifiés : run » (INV-5, E07-REQ-22). Le PDF écrit, dans ses hypothèses, la valeur de l'annonce et celle d'aujourd'hui.
-- Sous le rappel, une phrase discrète : « Vélocité : capacité totale du sprint, run compris. Le calcul du run et du feedback observés viendra avec l'epic E09. » La vélocité saisie est la capacité totale de l'équipe, run compris (décision du PO du 2026-12-15) : le moteur a raison d'en retirer le run, il n'y a pas de double compte.
+- Sous le rappel, une phrase discrète : « Vélocité : capacité totale du sprint, run compris. » La vélocité saisie est la capacité totale de l'équipe, run compris (décision du PO du 2026-12-15) : le moteur a raison d'en retirer le run, il n'y a pas de double compte.
 - « Réannoncer… » fait du réglage d'aujourd'hui celui de l'annonce : la mention « modifié depuis l'annonce » disparaît.
 
 ## State Patterns

@@ -7,6 +7,8 @@ const us = (title: string, points: string, priority: string): RawUserStory => ({
   priority,
   done: false,
   actualPoints: null,
+  feedback: false,
+  addedAfterSprint: null,
 });
 
 describe('validateBacklog', () => {
@@ -21,6 +23,7 @@ describe('validateBacklog', () => {
         estimatedPoints: 2.5,
         priority: { technique: 'moscow', value: 'M' },
         done: false,
+        feedback: false,
       },
     ]);
   });
@@ -56,9 +59,21 @@ describe('validateBacklog', () => {
   it('porte la marque « réalisée » de l’US sans changer sa validité (E07-REQ-04)', () => {
     const { userStories, invalidNumbers } = validateBacklog(
       [
-        { ...us('A', '3', 'M'), done: true, actualPoints: null },
+        {
+          ...us('A', '3', 'M'),
+          done: true,
+          actualPoints: null,
+          feedback: false,
+          addedAfterSprint: null,
+        },
         us('B', '5', 'S'),
-        { ...us('C', '8?', 'M'), done: true, actualPoints: null },
+        {
+          ...us('C', '8?', 'M'),
+          done: true,
+          actualPoints: null,
+          feedback: false,
+          addedAfterSprint: null,
+        },
       ],
       'moscow',
     );

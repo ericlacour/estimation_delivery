@@ -24,7 +24,9 @@ import {
   Hazards,
   IgnoredInputs,
   MissingInputs,
+  ObservedFeedback,
   ObservedRun,
+  OutOfTargetWork,
   Refinement,
   SimulationInputs,
   SimulationOutputs,
@@ -45,8 +47,11 @@ import {
   missingInputsFor,
   hazardVariantInputsFor,
   hazardsOf,
+  finishedSprintsOf,
+  observedFeedbackOf,
   observedRunOf,
   openStoryCountOf,
+  outOfTargetWorkOf,
   progressOf,
   recalibratedTeam,
   refinementOf,
@@ -135,6 +140,22 @@ export class ForecastService {
    */
   readonly observedRun: Signal<ObservedRun | null> = computed(() =>
     observedRunOf(this.historySprints(), this.forecast(), progressOf(this.targetSummary())),
+  );
+
+  /** Sprints finis depuis la première annonce, sans livraison compris : autant de sprint reviews. */
+  readonly finishedSprints: Signal<number> = computed(() => finishedSprintsOf(this.forecast()));
+
+  /**
+   * Feedback observé aux sprint reviews, comparé à l'hypothèse (E09-REQ-07, 09, 10) ; `null` tant que
+   * rien n'est observé. Aucune prévision ne le lit (E09-REQ-20).
+   */
+  readonly observedFeedback: Signal<ObservedFeedback | null> = computed(() =>
+    observedFeedbackOf(this.forecast(), this.backlog().userStories, this.observedRun() !== null),
+  );
+
+  /** Points des US hors cible réalisées depuis l'annonce, à part (E09-REQ-23). */
+  readonly outOfTargetWork: Signal<OutOfTargetWork | null> = computed(() =>
+    outOfTargetWorkOf(this.forecast(), this.backlog().userStories, this.refinement().pastSprints),
   );
 
   /** US valides non réalisées : celles qui règlent la part de feedback (E07-REQ-38). */

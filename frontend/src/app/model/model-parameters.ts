@@ -39,8 +39,8 @@ export const ILLUSTRATIVE_FUTURES = 3;
 export const RUN_START_MAX = 30;
 export const RUN_END_MAX = 60;
 export const RUN_STEP = 5;
-/** Sprints à observer avant de juger la part de run estimée (E09-REQ-11). */
-export const OBSERVED_RUN_DECISIVE_SPRINTS = 3;
+/** Sprints à observer avant de juger le run et le feedback estimés (E09-REQ-11). */
+export const OBSERVED_DECISIVE_SPRINTS = 3;
 /** US de feedback par sprint review : moyenne λ de la loi de Poisson. */
 export const FEEDBACK_MAX = 3;
 export const FEEDBACK_STEP = 0.5;

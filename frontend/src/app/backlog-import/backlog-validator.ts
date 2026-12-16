@@ -87,6 +87,7 @@ export function validateBacklog(
       estimatedPoints: points,
       priority,
       done: raw.done,
+      feedback: raw.feedback,
     });
   });
 

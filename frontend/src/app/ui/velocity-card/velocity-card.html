@@ -276,44 +276,60 @@
           Retirer un sprint sans livraison
         </button>
       }
-      <!-- Run observé face au run estimé (E09-REQ-07 à 11) : l'outil compare, le PO décide. -->
-      @if (observedRun(); as run) {
+      <!-- Run et feedback observés face à leur hypothèse (E09-REQ-07 à 11) : l'outil compare, le PO
+           décide. -->
+      @for (block of observedBlocks(); track block.id) {
         <div
-          class="observed-run"
+          class="observed"
           role="group"
-          aria-labelledby="observed-run-title"
-          data-testid="observed-run"
-          [class.observed-run-gap]="run.advice !== 'same'"
+          [attr.aria-labelledby]="'observed-' + block.id + '-title'"
+          [attr.data-testid]="'observed-' + block.id"
+          [class.observed-gap]="block.gap"
         >
-          <h4 id="observed-run-title">Part de run : observée et estimée</h4>
-          <dl class="observed-run-figures">
+          <h4 [id]="'observed-' + block.id + '-title'">{{ block.title }}</h4>
+          <dl class="observed-figures">
             <div>
-              <dt>Observée</dt>
+              <dt>Observé</dt>
               <dd>
-                <b data-testid="observed-run-value">{{ run.text.observed }}</b>
-                <span>{{ run.text.observedDetail }}</span>
+                <b [attr.data-testid]="'observed-' + block.id + '-value'">{{
+                  block.text.observed
+                }}</b>
+                <span>{{ block.text.observedDetail }}</span>
               </dd>
             </div>
             <div>
-              <dt>Estimée</dt>
+              <dt>Estimé</dt>
               <dd>
-                <b data-testid="estimated-run-value">{{ run.text.estimated }}</b>
-                <span>{{ run.text.estimatedDetail }}</span>
+                <b [attr.data-testid]="'estimated-' + block.id + '-value'">{{
+                  block.text.estimated
+                }}</b>
+                <span>{{ block.text.estimatedDetail }}</span>
               </dd>
             </div>
           </dl>
-          <p class="observed-run-question" data-testid="observed-run-question">
-            {{ run.text.question }}
+          <p class="observed-question" [attr.data-testid]="'observed-' + block.id + '-question'">
+            {{ block.text.question }}
           </p>
-          @if (run.text.notDecisive !== null) {
-            <p class="hint" data-testid="observed-run-not-decisive">{{ run.text.notDecisive }}</p>
+          @if (block.text.notDecisive !== null) {
+            <p class="hint" [attr.data-testid]="'observed-' + block.id + '-not-decisive'">
+              {{ block.text.notDecisive }}
+            </p>
           }
-          @if (run.advice !== 'same') {
-            <button type="button" class="link-button" (click)="openRunSettings()">
-              Régler la part de run
+          @if (block.gap) {
+            <button
+              type="button"
+              class="link-button"
+              (click)="openHazardSettings(block.settingsId)"
+            >
+              {{ block.settingsLabel }}
             </button>
           }
         </div>
+      }
+      @if (outOfTargetWork(); as work) {
+        <p class="observed-out-of-target" data-testid="observed-out-of-target">
+          <b>{{ work }}</b> · compris dans la vélocité, hors du run observé.
+        </p>
       }
     </section>
   }

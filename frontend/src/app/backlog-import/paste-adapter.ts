@@ -41,6 +41,9 @@ export function pasteToRawUserStories(text: string): RawUserStory[] {
     // Une US collée arrive non cochée (E07-REQ-18), sans points réels : elle vaut ses points.
     done: false,
     actualPoints: null,
+    // Le store la rattache au dernier sprint fini, s'il y en a un (E09-REQ-06).
+    feedback: false,
+    addedAfterSprint: null,
   }));
 }
 

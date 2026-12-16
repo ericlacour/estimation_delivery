@@ -6,7 +6,9 @@ import {
   ComparedForecast,
   HazardAddition,
   HazardContributions,
+  ObservedFeedback,
   ObservedRun,
+  OutOfTargetWork,
   TeamOutlook,
   teamChangeOf,
 } from '../forecast/forecast-calculation';
@@ -14,7 +16,7 @@ import {
   Bottleneck,
   FeedbackAverages,
   MAX_SPRINTS,
-  OBSERVED_RUN_DECISIVE_SPRINTS,
+  OBSERVED_DECISIVE_SPRINTS,
   formatChances,
   formatIsoDate,
   formatNumber,
@@ -443,8 +445,7 @@ export const TEAM_CHANGE_PASSED_SHORT_NOTE =
  * Sous le rappel du run et du feedback, pendant l'affinage : la vélocité saisie est la capacité
  * totale de l'équipe, dont le moteur retire le run (décision du PO du 2026-12-15).
  */
-export const VELOCITY_CAPACITY_NOTE =
-  "Vélocité : capacité totale du sprint, run compris. Le calcul du feedback observé viendra avec l'epic E09.";
+export const VELOCITY_CAPACITY_NOTE = 'Vélocité : capacité totale du sprint, run compris.';
 
 /**
  * Historique plus court que celui de l'annonce (E07-REQ-25) : sous le champ, à la place de la
@@ -463,18 +464,27 @@ export function sinceAnnouncementText(pastSprints: number, withoutDelivery: numb
 }
 
 /**
- * Run observé à côté du run estimé (E09-REQ-07, 10, 11) : les deux chiffres, leur détail, la
- * question à se poser et, sous trois sprints, l'avertissement. L'écart est celui des pourcentages
- * affichés.
+ * Un observé à côté de son hypothèse (E09-REQ-07, 10, 11) : les deux chiffres, leur détail, la
+ * question à se poser et, sous trois sprints, l'avertissement.
  */
-export function observedRunText(run: ObservedRun): {
+export interface ObservedText {
   readonly observed: string;
   readonly observedDetail: string;
   readonly estimated: string;
   readonly estimatedDetail: string;
   readonly question: string;
   readonly notDecisive: string | null;
-} {
+}
+
+/** « Observé sur 1 sprint : pas encore décisif… » sous trois sprints (E09-REQ-11) ; `null` sinon. */
+function notDecisiveText(sprintCount: number): string | null {
+  return sprintCount < OBSERVED_DECISIVE_SPRINTS
+    ? `Observé sur ${formatSprints(sprintCount)} : pas encore décisif, il en faut 2 à 3 pour juger.`
+    : null;
+}
+
+/** Run observé à côté du run estimé. L'écart est celui des pourcentages affichés. */
+export function observedRunText(run: ObservedRun): ObservedText {
   const gap = Math.abs(Math.round(run.share * 100) - Math.round(run.estimatedShare * 100));
   const gapText = `${pluralize(gap, 'point')} de pourcentage`;
   return {
@@ -487,11 +497,41 @@ export function observedRunText(run: ObservedRun): {
       lower: `Le run observé est sous l'estimation de ${gapText} : faut-il réduire la part de run ?`,
       same: "Le run observé est proche de l'estimation : rien à ajuster.",
     }[run.advice],
-    notDecisive:
-      run.sprintCount < OBSERVED_RUN_DECISIVE_SPRINTS
-        ? `Observé sur ${formatSprints(run.sprintCount)} : pas encore décisif, il en faut 2 à 3 pour juger.`
-        : null,
+    notDecisive: notDecisiveText(run.sprintCount),
   };
+}
+
+/**
+ * Feedback observé à côté de l'hypothèse (E09-REQ-09) : « 1,7 US », « 10,7 points par sprint review,
+ * en 3 sprints », face à « 1 US », « environ 7 points par sprint review ». L'écart est celui des
+ * nombres affichés. Sans US marquée, l'écran rappelle la case plutôt que de proposer un réglage.
+ */
+export function observedFeedbackText(feedback: ObservedFeedback): ObservedText {
+  const stories = roundToTenth(feedback.storiesPerReview);
+  const gap = formatFeedback(roundToTenth(Math.abs(stories - feedback.estimatedStories)));
+  return {
+    observed: formatFeedback(stories),
+    observedDetail: `${formatPoints(roundToTenth(feedback.pointsPerReview))} par sprint review, en ${formatSprints(feedback.reviewCount)}`,
+    estimated: formatFeedback(feedback.estimatedStories),
+    estimatedDetail:
+      feedback.estimatedStories === 0
+        ? 'par sprint review'
+        : `environ ${formatPoints(Math.round(feedback.estimatedPoints))} par sprint review`,
+    question:
+      feedback.storyCount === 0
+        ? "Aucune US cochée « vient du feedback » : cochez dans le backlog celles nées d'une sprint review."
+        : {
+            raise: `Le feedback observé dépasse l'estimation de ${gap} par sprint review : faut-il augmenter le feedback ?`,
+            lower: `Le feedback observé est sous l'estimation de ${gap} par sprint review : faut-il réduire le feedback ?`,
+            same: "Le feedback observé est proche de l'estimation : rien à ajuster.",
+          }[feedback.advice],
+    notDecisive: notDecisiveText(feedback.reviewCount),
+  };
+}
+
+/** « Hors cible : 8 points sur 3 sprints », à part du run et du feedback observés (E09-REQ-23). */
+export function outOfTargetWorkText({ points, sprintCount }: OutOfTargetWork): string {
+  return `Hors cible : ${formatPoints(roundToTenth(points))} sur ${formatSprints(sprintCount)}`;
 }
 
 /**

@@ -32,6 +32,7 @@ import {
   TEAM_CHANGE_SPRINT_MIN,
   TeamComposition,
   TeamCountField,
+  UserStoryText,
   announcementOf,
   createEmptyForecast,
   createExampleForecast,
@@ -44,7 +45,12 @@ import {
   teamFieldError,
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
-import { refinementOf, teamChangeOf } from './forecast-calculation';
+import {
+  finishedSprintsOf,
+  firstAnnouncedSprintsOf,
+  refinementOf,
+  teamChangeOf,
+} from './forecast-calculation';
 
 /** Import refusé : sa raison, et un numéro propre à chaque refus. */
 export interface ImportRefusal {
@@ -52,8 +58,8 @@ export interface ImportRefusal {
   readonly reason: string;
 }
 
-/** Case modifiable d'une US ; la marque « réalisée » se change par `setStoryDone`. */
-export type UserStoryField = Exclude<keyof RawUserStory, 'done' | 'actualPoints'>;
+/** Case modifiable d'une US ; ses marques et ses points réels ont leur propre mutation. */
+export type UserStoryField = keyof UserStoryText;
 
 /**
  * Seul code qui modifie la Prévision (AD-11) : mutations nommées, mémoire des N, brouillon local
@@ -159,7 +165,7 @@ export class ForecastStore {
    * 2026-12-10). L'ajout de lignes collées, lui, la garde.
    */
   replaceBacklogFromPaste(text: string): void {
-    const userStories = pasteToRawUserStories(text);
+    const userStories = this.attachToLastSprint(pasteToRawUserStories(text));
     if (userStories.length === 0) {
       // Aucune US collée : pas de nouveau backlog, la mémoire des N reste.
       this.update({ userStories });
@@ -178,7 +184,7 @@ export class ForecastStore {
 
   /** Ajoute les lignes collées après les US existantes. */
   appendBacklogFromPaste(text: string): void {
-    const added = pasteToRawUserStories(text);
+    const added = this.attachToLastSprint(pasteToRawUserStories(text));
     if (added.length === 0) {
       return;
     }
@@ -204,8 +210,42 @@ export class ForecastStore {
     this.update({
       userStories: [
         ...this.state().userStories,
-        { title: '', points: '', priority: '', done: false, actualPoints: null },
+        ...this.attachToLastSprint([
+          {
+            title: '',
+            points: '',
+            priority: '',
+            done: false,
+            actualPoints: null,
+            feedback: false,
+            addedAfterSprint: null,
+          },
+        ]),
       ],
+    });
+  }
+
+  /**
+   * US ajoutées, rattachées au dernier sprint fini (E09-REQ-06) ; sans sprint fini depuis la
+   * première annonce, aucune revue n'a eu lieu : elles ne peuvent pas venir du feedback.
+   */
+  private attachToLastSprint(added: readonly RawUserStory[]): readonly RawUserStory[] {
+    const addedAfterSprint = finishedSprintsOf(this.state()) || null;
+    return added.map((story) => ({ ...story, addedAfterSprint }));
+  }
+
+  /**
+   * Marque l'US `index` « vient du feedback », ou la décoche (E09-REQ-05). Refusé pour une US ajoutée
+   * avant le premier sprint fini depuis l'annonce. Aucune prévision ne lit cette marque.
+   */
+  setStoryFeedback(index: number, feedback: boolean): void {
+    const stories = this.state().userStories;
+    const story = stories[index];
+    if (!story || story.feedback === feedback || (feedback && story.addedAfterSprint === null)) {
+      return;
+    }
+    this.update({
+      userStories: stories.map((item, i) => (i === index ? { ...item, feedback } : item)),
     });
   }
 
@@ -362,7 +402,8 @@ export class ForecastStore {
    * Réannonce (E07-REQ-32, AD-18) : la Prévision en cours, recalée sur aujourd'hui, remplace
    * l'annonce. `deadline` est la nouvelle échéance, comptée à partir d'aujourd'hui ; le sprint du
    * changement d'équipe perd les sprints passés, 0 ou moins pour un changement déjà passé. La copie
-   * est datée du jour. Rend `false` sans rien changer : pas d'annonce, échéance hors bornes ou
+   * est datée du jour et garde l'historique de la première annonce, d'où se compte le feedback
+   * observé (E09-REQ-22). Rend `false` sans rien changer : pas d'annonce, échéance hors bornes ou
    * historique plus court que celui de l'annonce.
    */
   reannounce(deadline: number): boolean {
@@ -385,7 +426,11 @@ export class ForecastStore {
     };
     this.update({
       ...changes,
-      announcement: announcementOf({ ...current, ...changes, exportedAt: today }, today),
+      announcement: announcementOf(
+        { ...current, ...changes, exportedAt: today },
+        today,
+        firstAnnouncedSprintsOf(current.announcement),
+      ),
     });
     return true;
   }

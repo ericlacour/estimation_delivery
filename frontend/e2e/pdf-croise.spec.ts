@@ -26,7 +26,7 @@ import {
 // Les tests partent du dossier `frontend/`.
 const EXAMPLES_DIR = join(resolve(process.cwd(), '..', 'contract'), 'examples');
 /** Brouillon d'une version plus récente de l'outil, avec un champ que cette version ignore. */
-const NEWER_DRAFT = '{"schemaVersion":9,"futur":{"champ":[1,2,3]}}';
+const NEWER_DRAFT = '{"schemaVersion":10,"futur":{"champ":[1,2,3]}}';
 
 /** Fichier à choisir dans la fenêtre « Ouvrir » du navigateur. */
 interface ChosenFile {
@@ -163,7 +163,7 @@ test('E05-REQ-13 : un brouillon plus récent gardé est remplacé par un import 
   await expect(backlogRows(page)).toHaveCount(4);
   await expect(notice).toHaveCount(0);
   await expect.poll(() => readDraft(page)).not.toBe(NEWER_DRAFT);
-  expect(JSON.parse((await readDraft(page))!)).toMatchObject({ schemaVersion: 8 });
+  expect(JSON.parse((await readDraft(page))!)).toMatchObject({ schemaVersion: 9 });
 });
 
 test('INV-9 : un import refusé laisse le brouillon plus récent intact, octet pour octet', async ({

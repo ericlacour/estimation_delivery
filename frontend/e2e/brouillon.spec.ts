@@ -15,9 +15,9 @@ const DRAFT_KEY = 'prevision-de-livraison.brouillon';
 // Les tests partent du dossier `frontend/`.
 const EXAMPLES_DIR = join(resolve(process.cwd(), '..', 'contract'), 'examples');
 /** Brouillon d'une version plus récente de l'outil, avec un champ que cette version ignore. */
-const NEWER_DRAFT = '{"schemaVersion":9,"futur":{"champ":[1,2,3]}}';
+const NEWER_DRAFT = '{"schemaVersion":10,"futur":{"champ":[1,2,3]}}';
 const NEWER_NOTICE =
-  "Le brouillon enregistré vient d'une version plus récente de l'outil (version 9) : il est gardé, mais cette version ne sait pas le lire. Votre première saisie le remplacera.";
+  "Le brouillon enregistré vient d'une version plus récente de l'outil (version 10) : il est gardé, mais cette version ne sait pas le lire. Votre première saisie le remplacera.";
 
 function readDraft(page: Page): Promise<string | null> {
   return page.evaluate((key) => localStorage.getItem(key), DRAFT_KEY);
@@ -115,7 +115,7 @@ test('E01-REQ-25 : la prévision revient identique au rechargement', async ({ pa
     chances: await textOf(page.getByTestId('chances')),
   };
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), DRAFT_KEY);
-  expect(saved.schemaVersion).toBe(8);
+  expect(saved.schemaVersion).toBe(9);
   expect(saved.userStories[0].points).toBe('13');
 
   await page.reload();
@@ -161,7 +161,7 @@ test('E05-REQ-12, 13 : un brouillon plus récent est gardé, puis remplacé à l
   await expect(notice).toHaveCount(0);
   await expect.poll(() => readDraft(page)).not.toBe(NEWER_DRAFT);
   const saved = JSON.parse((await readDraft(page))!);
-  expect(saved).toMatchObject({ schemaVersion: 8, velocityHistory: '20;22;24' });
+  expect(saved).toMatchObject({ schemaVersion: 9, velocityHistory: '20;22;24' });
   await page.reload();
   await expect(page.locator('#velocity-history')).toHaveValue('20;22;24');
   await expect(notice).toHaveCount(0);
@@ -194,7 +194,7 @@ test('E05-REQ-11, INV-10 : un brouillon v1 revient converti, avec les chiffres d
   await expect(page.locator('#velocity-history')).toHaveValue('28 ; 35 ; 22 ; abc ; 31');
   await expect(page.getByTestId('p85')).not.toBeEmpty();
   const fromDraft = await shownFigures(page);
-  await expect.poll(async () => JSON.parse((await readDraft(page))!).schemaVersion).toBe(8);
+  await expect.poll(async () => JSON.parse((await readDraft(page))!).schemaVersion).toBe(9);
 
   await erase(page);
   const chooserPromise = page.waitForEvent('filechooser');
@@ -225,9 +225,9 @@ test('E08-REQ-09 à 11 : un brouillon v3 en MVP revient en MoSCoW, avec le messa
   const fromDraft = await shownFigures(page);
   await expect
     .poll(async () => JSON.parse((await readDraft(page))!))
-    .toMatchObject({ schemaVersion: 8, technique: 'moscow', target: { kind: 'must' } });
+    .toMatchObject({ schemaVersion: 9, technique: 'moscow', target: { kind: 'must' } });
 
-  // Le brouillon réécrit en v8 ne redonne pas le message.
+  // Le brouillon réécrit en v9 ne redonne pas le message.
   await page.reload();
   await expect(backlogRows(page)).toHaveCount(6);
   await expect(notice).toHaveCount(0);
