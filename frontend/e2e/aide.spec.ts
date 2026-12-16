@@ -3,6 +3,7 @@ import {
   backlogRows,
   loadExample,
   openSettings,
+  openTracking,
   pasteBacklog,
   setDeadline,
   textOf,
@@ -233,4 +234,33 @@ test('E04-REQ-27 : avec un changement d’équipe, le bas de l’aide le cite pa
     'aria-label',
     /ensuite 125\s%\.$/,
   );
+});
+
+test('E07-REQ-32, E09-REQ-05 à 09, 22 : l’aide explique la réannonce et les US de feedback, ouverte depuis « Suivi »', async ({
+  page,
+}) => {
+  await loadExample(page);
+  const helpButton = page.getByRole('button', { name: 'Comment ça marche ?' });
+  const dialog = page.getByTestId('help-dialog');
+  const toggle = dialog.getByRole('button', { name: /^Pendant le suivi/ });
+  const reannounce = dialog.getByTestId('help-reannounce');
+
+  // Hors de « Suivi » : repliée, dépliée à la demande.
+  await helpButton.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(reannounce).toBeHidden();
+  await toggle.click();
+  await expect(reannounce).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await openTracking(page);
+  await helpButton.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(await textOf(reannounce)).toContain("la prévision d'aujourd'hui remplace l'annonce");
+  expect(await textOf(reannounce)).toContain('depuis la première annonce');
+  const feedback = await textOf(dialog.getByTestId('help-feedback-stories'));
+  expect(feedback).toContain('cochez « vient du feedback » sous son titre');
+  expect(feedback).toContain('cocher ne change pas la prévision');
+  await toggle.click();
+  await expect(reannounce).toBeHidden();
 });

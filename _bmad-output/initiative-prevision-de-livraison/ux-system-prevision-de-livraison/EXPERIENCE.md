@@ -101,6 +101,7 @@ Une note rappelle que Gauss est calculée sans run, feedback ni équipe (INV-2).
 Pendant l'affinage (E07), les pastilles ne s'affichent pas : le bandeau « Depuis l'annonce » prend leur place, pour que la colonne de prévision tienne sans défilement. Chaque information garde une place visible ailleurs ; voir le [contrat UX E07](../tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md), « Hypothèses ».
 
 **Aide « Comment ça marche ? ».** Une fenêtre en deux colonnes, avec les chiffres de la prévision en cours.
+- « Pendant le suivi » (E07, E09), au-dessus des deux colonnes : comment fonctionnent une réannonce et les US de feedback, chacune avec un exemple. Section repliable, ouverte quand l'aide s'ouvre depuis « Suivi », repliée ailleurs (demande du PO du 2026-12-16).
 - Monte Carlo : trois futurs tirés dans l'historique, puis le compte sur 10 000 futurs.
 - Gauss : moyenne, écart-type et courbe en cloche des points livrés à l'échéance.
 - « Et si l'équipe change ? » (E04), sous les deux colonnes, à filet Point : ce que Monte Carlo fait d'un changement d'équipe, en quatre lignes, avec les paramètres du modèle.
