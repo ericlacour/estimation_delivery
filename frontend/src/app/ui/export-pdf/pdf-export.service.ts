@@ -121,6 +121,8 @@ export class PdfExportService {
           comparison: announcement,
           refinement: this.service.refinement(),
           changedHazards: this.service.changedHazards(),
+          observedRun: this.service.observedRun(),
+          observedFeedback: this.service.observedFeedback(),
           teamChangePassed: this.service.teamChangePassedSince() !== null,
         },
       });

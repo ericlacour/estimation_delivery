@@ -23,6 +23,8 @@ import {
   ChangedHazards,
   HazardContributions,
   IgnoredInputs,
+  ObservedFeedback,
+  ObservedRun,
   Refinement,
   TargetComparisonRow,
   TargetSummary,
@@ -59,6 +61,8 @@ import {
   hazardContributionsText,
   ignoredInputsParts,
   methodFigures,
+  observedFeedbackHypothesis,
+  observedRunHypothesis,
   outOfTargetText,
   passedDeadlineText,
   pluralize,
@@ -122,6 +126,9 @@ export interface RefinedReportInput {
   readonly comparison: AnnouncementComparison;
   readonly refinement: Refinement;
   readonly changedHazards: ChangedHazards;
+  /** Run et feedback observés (E09-REQ-19) ; `null` tant que rien n'est observé. */
+  readonly observedRun: ObservedRun | null;
+  readonly observedFeedback: ObservedFeedback | null;
   /** Le changement d'équipe est déjà passé : la limite d'AD-19 est dite (E07-REQ-28). */
   readonly teamChangePassed: boolean;
 }
@@ -299,7 +306,14 @@ function plainHypotheses(input: ForecastReportInput): PdfHypothesis[] {
  */
 function refinedHypotheses(
   input: ForecastReportInput,
-  { comparison, refinement, changedHazards, teamChangePassed }: RefinedReportInput,
+  {
+    comparison,
+    refinement,
+    changedHazards,
+    observedRun,
+    observedFeedback,
+    teamChangePassed,
+  }: RefinedReportInput,
 ): PdfHypothesis[] {
   const { forecast, result, summary, teamOutlook, velocityStats } = input;
   const { withoutDelivery, pastSprints } = refinement;
@@ -311,13 +325,14 @@ function refinedHypotheses(
   const movedDeadline = forecast.deadline !== comparison.deadline;
   const progress = progressOf(summary);
   const hasRun = forecast.runStartPercent > 0 || forecast.runEndPercent > 0;
+  // Face à un observé, l'hypothèse de l'annonce est toujours dite, même inchangée (E09-REQ-21).
   const run =
     changedHazards.run === null
-      ? runHypothesis(forecast)
+      ? `${runHypothesis(forecast)}${observedRun ? ", comme à l'annonce" : ''}`
       : `Run : ${runRange(changedHazards.run)} à l'annonce, ${runRange(forecast)} aujourd'hui`;
   const feedback =
     changedHazards.feedback === null
-      ? feedbackHypothesis(forecast.feedbackPerReview)
+      ? `${feedbackHypothesis(forecast.feedbackPerReview)}${observedFeedback ? ", comme à l'annonce" : ''}`
       : `Feedback : ${formatFeedback(changedHazards.feedback)} par sprint review à l'annonce, ` +
         `${formatFeedback(forecast.feedbackPerReview)} aujourd'hui`;
   const capacity = teamOutlook && refinedTeamCapacityText(teamOutlook);
@@ -335,8 +350,15 @@ function refinedHypotheses(
         : '',
     ),
     // Run recalé sur l'avancement de la cible (AD-16), sauf livrée : plus rien n'est calculé.
-    { text: hasRun && progress > 0 && result ? `${run}, ${runProgressTag(progress)}` : run },
-    { text: feedback },
+    {
+      text:
+        (hasRun && progress > 0 && result ? `${run}, ${runProgressTag(progress)}` : run) +
+        (observedRun ? ` ; ${observedRunHypothesis(observedRun)}` : ''),
+    },
+    {
+      text:
+        feedback + (observedFeedback ? ` ; ${observedFeedbackHypothesis(observedFeedback)}` : ''),
+    },
     { text: refinedTeamHypothesis(forecast.team, pastSprints) },
     ...(result ? [{ text: gaussHypothesis(result, movedDeadline) }] : []),
     ...(teamChangePassed && result

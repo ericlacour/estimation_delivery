@@ -64,3 +64,9 @@ INV-2, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 : voir le [ticke
   - les points d'une US de feedback sont ses points réels s'ils sont saisis, sinon ses points estimés ;
   - une US de feedback réalisée hors cible compte aussi dans la ligne « Hors cible », pour donner le même chiffre que le bandeau d'écart ;
   - le feedback pose la même question que le run (« faut-il augmenter le feedback ? »), avec un lien vers son curseur.
+- Decision: 2026-12-16 — story S2 : E09-REQ-12 à 16, 19 et 21. Format inchangé (v9) : la reprise règle les curseurs existants. L'epic est complet. Choix faits pendant la réalisation, à confirmer par le PO :
+  - sans aucune US cochée « vient du feedback », le bouton reprend le run et garde le feedback, et l'écran le dit ; un feedback à 0 se règle au curseur ;
+  - l'écran dit avant le clic ce que la reprise donnerait, bornes comprises, puis après le clic ce qui a changé et les anciennes valeurs, jusqu'au changement suivant ;
+  - quand rien ne changerait, le bouton reste affiché mais inactif ;
+  - quand une seule borne du run est ramenée à son maximum, l'estimé peut rester sous l'observé : un nouveau clic décale encore l'autre borne ;
+  - le PDF donne l'observé sur les lignes du run et du feedback ; si la valeur n'a pas changé, il dit « comme à l'annonce ».

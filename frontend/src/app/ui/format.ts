@@ -6,6 +6,7 @@ import {
   ComparedForecast,
   HazardAddition,
   HazardContributions,
+  ObservedAdoption,
   ObservedFeedback,
   ObservedRun,
   OutOfTargetWork,
@@ -527,6 +528,60 @@ export function observedFeedbackText(feedback: ObservedFeedback): ObservedText {
           }[feedback.advice],
     notDecisive: notDecisiveText(feedback.reviewCount),
   };
+}
+
+/** Nom et borne du curseur d'un réglage ramené à sa borne (E09-REQ-14, 15). */
+function clampedHazardText({ field, limit }: ObservedAdoption['clamped'][number]): string {
+  const name = {
+    runStartPercent: 'Run au départ ramené',
+    runEndPercent: 'Run en fin de projet ramené',
+    feedbackPerReview: 'Feedback ramené',
+  }[field];
+  const value =
+    field === 'feedbackPerReview' ? `${formatFeedback(limit)} par sprint` : formatRunPercent(limit);
+  return `${name} à ${value}, le ${limit === 0 ? 'minimum' : 'maximum'} du curseur.`;
+}
+
+/**
+ * Ce que « Reprendre les valeurs observées » change (E09-REQ-12 à 15), dit avant le clic comme
+ * après : « run 20 % → 40 % au lieu de 10 % → 30 % ; feedback 1,5 US au lieu de 1 US », puis les
+ * valeurs ramenées à une borne et le feedback gardé faute d'US cochée.
+ */
+export function observedAdoptionText(adoption: ObservedAdoption): {
+  readonly changes: string | null;
+  readonly notes: string;
+} {
+  const { hazards, before } = adoption;
+  const parts: string[] = [];
+  if (runRange(hazards) !== runRange(before)) {
+    parts.push(`run ${runRange(hazards)} au lieu de ${runRange(before)}`);
+  }
+  if (hazards.feedbackPerReview !== before.feedbackPerReview) {
+    parts.push(
+      `feedback ${formatFeedback(hazards.feedbackPerReview)} au lieu de ${formatFeedback(before.feedbackPerReview)}`,
+    );
+  }
+  return {
+    changes: parts.length === 0 ? null : parts.join(' ; '),
+    notes: [
+      ...adoption.clamped.map(clampedHazardText),
+      ...(adoption.feedbackKept
+        ? ['Feedback gardé : aucune US cochée « vient du feedback ».']
+        : []),
+    ].join(' '),
+  };
+}
+
+/** Run observé dans les hypothèses du PDF (E09-REQ-19) : « observé : 25 % sur 3 sprints ». */
+export function observedRunHypothesis(run: ObservedRun): string {
+  return `observé : ${formatPercent(run.share)} sur ${formatSprints(run.sprintCount)}`;
+}
+
+/** Feedback observé dans les hypothèses du PDF : « observé : 1,7 US et 10,7 points par sprint review sur 3 sprints ». */
+export function observedFeedbackHypothesis(feedback: ObservedFeedback): string {
+  const stories = formatFeedback(roundToTenth(feedback.storiesPerReview));
+  const points = formatPoints(roundToTenth(feedback.pointsPerReview));
+  return `observé : ${stories} et ${points} par sprint review sur ${formatSprints(feedback.reviewCount)}`;
 }
 
 /** « Hors cible : 8 points sur 3 sprints », à part du run et du feedback observés (E09-REQ-23). */

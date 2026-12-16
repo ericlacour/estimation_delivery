@@ -326,9 +326,35 @@
           }
         </div>
       }
+      <!-- Le PO décide de reprendre l'observé (E09-REQ-12 à 15). `aria-disabled` plutôt que
+           `disabled` : après le clic, le bouton garde le focus. -->
+      @if (adoption(); as adoption) {
+        <div class="observed-adoption">
+          <button
+            type="button"
+            class="button button-small"
+            aria-describedby="adopt-observed-detail"
+            [attr.aria-disabled]="adoption.changes ? null : 'true'"
+            (click)="adoptObserved()"
+          >
+            Reprendre les valeurs observées
+          </button>
+          <p class="adopted-text" role="status" data-testid="adopted-observed">
+            {{ adoptedText() }}
+          </p>
+          <p
+            class="hint"
+            id="adopt-observed-detail"
+            data-testid="adopt-observed-detail"
+            [hidden]="adoptedText() !== ''"
+          >
+            {{ adoption.preview }}
+          </p>
+        </div>
+      }
       @if (outOfTargetWork(); as work) {
         <p class="observed-out-of-target" data-testid="observed-out-of-target">
-          <b>{{ work }}</b> · compris dans la vélocité, hors du run observé.
+          <b>{{ work }}</b> · compris dans la vélocité, hors du run observé et des valeurs reprises.
         </p>
       }
     </section>

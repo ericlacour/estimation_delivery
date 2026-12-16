@@ -216,7 +216,11 @@ test('E07-REQ-19, 22 : toutes les hypothèses tiennent dans l’encadré le plus
       });
     }),
   );
-  await addSprints(page, '21', '18', '24');
+  await addSprints(page, '21', '18');
+  // Run et feedback observés, dans les mêmes lignes (E09-REQ-19).
+  await page.getByLabel('Vélocité du sprint fini').fill('24');
+  await page.getByLabel(/dont run/i).fill('7,5');
+  await page.getByLabel('Vélocité du sprint fini').press('Enter');
   await withoutDelivery(page, 1);
   await openSettings(page);
   // Run au maximum : des ajouts « plus de 200 sprints », les plus longs à écrire.
@@ -224,6 +228,7 @@ test('E07-REQ-19, 22 : toutes les hypothèses tiennent dans l’encadré le plus
   await page.locator('#feedback').press('ArrowRight');
   await page.locator('#feedback').press('ArrowRight');
   await addStory(page, 'Paiement fractionné', '8', 'M');
+  await page.getByRole('checkbox', { name: /vient du feedback/ }).check();
   await markDone(page, 6);
   await setDeadline(page, 12);
   await expect(page.getByTestId('parameters-state')).toHaveText(
@@ -233,9 +238,10 @@ test('E07-REQ-19, 22 : toutes les hypothèses tiennent dans l’encadré le plus
   const { summary } = await exportPdf(page, 3);
   expect(summary).toContain('Calculé sans 1 US invalide : voir le détail page 2.');
   expect(summary).toMatch(
-    /Run : 10 % -> 30 % à l'annonce, 10 % -> \d+ % aujourd'hui, recalé à \d+ % d'avancement/,
+    /Run : 10 % -> 30 % à l'annonce, 10 % -> \d+ % aujourd'hui, recalé à \d+ % d'avancement ; observé : 31 % sur 1 sprint/,
   );
   expect(summary).toContain("Feedback : 1 US par sprint review à l'annonce, 2 US aujourd'hui");
+  expect(summary).toMatch(/observé : 0,\d US et [\d,]+ points? par sprint review sur \d+ sprints/);
   expect(summary).toContain("au sprint 2 de l'annonce (déjà passé depuis 3 sprints)");
   expect(summary).toContain('Changement déjà passé : vélocité de la nouvelle équipe');
   expect(summary).toContain('plus 1 sprint fini sans livraison');

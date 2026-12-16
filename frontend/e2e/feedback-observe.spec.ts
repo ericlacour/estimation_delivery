@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Page, expect, test } from '@playwright/test';
-import { loadExample, openTracking, textOf } from './helpers';
+import {
+  downloadBytes,
+  loadExample,
+  openPdfDialog,
+  openTracking,
+  savePdf,
+  textOf,
+} from './helpers';
+import { pdfPages } from './pdf-text';
 import { addSprints, addStory, importText, markDone, withoutDelivery } from './refined-helpers';
 
 /**
@@ -89,4 +97,69 @@ test('E09-REQ-18 : un JSON affiné d’avant la v9 s’ouvre sans feedback obser
   await expect(page.getByTestId('observed-run')).toHaveCount(0);
   await expect(page.getByTestId('observed-feedback')).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: /vient du feedback/ })).toHaveCount(0);
+});
+
+test('E09-REQ-12 à 16, 19, 21 : « Reprendre les valeurs observées » règle run et feedback, signalés à l’écran et dans le PDF', async ({
+  page,
+}) => {
+  await importText(
+    page,
+    readFileSync(join(EXAMPLES_DIR, 'valide-v9-feedback-observe.json'), 'utf8'),
+  );
+  const button = page.getByRole('button', { name: 'Reprendre les valeurs observées' });
+  const detail = page.getByTestId('adopt-observed-detail');
+  const changes = 'run 20 % → 40 % au lieu de 10 % → 30 % ; feedback 1,5 US au lieu de 1 US.';
+  expect(await textOf(detail)).toBe(`Donnerait : ${changes}`);
+  await expect(page.getByTestId('parameters-state')).not.toContainText('modifiés');
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('adopted-observed')).toContainText('Valeurs reprises');
+  expect(await textOf(page.getByTestId('adopted-observed'))).toBe(`Valeurs reprises : ${changes}`);
+  await expect(detail).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('parameters-state')).toHaveText(
+    'Paramètres modifiés : run et feedback',
+  );
+  await expect(page.getByTestId('observed-run-question')).toContainText('rien à ajuster');
+
+  await openPdfDialog(page);
+  const bytes = await downloadBytes(await savePdf(page, 'Équipe Atlas'));
+  const summary = pdfPages(bytes)[0];
+  expect(summary).not.toContain('...');
+  expect(summary).toMatch(
+    /Run : 10 % -> 30 % à l'annonce, 20 % -> 40 % aujourd'hui, recalé à \d+ % d'avancement ; observé : 25 % sur 3 sprints/,
+  );
+  expect(summary).toContain(
+    "Feedback : 1 US par sprint review à l'annonce, 1,5 US aujourd'hui ; " +
+      'observé : 1,7 US et 10,7 points par sprint review sur 3 sprints',
+  );
+
+  // Le message s'efface au changement suivant.
+  await page.getByRole('button', { name: 'Fini sans livraison' }).click();
+  await expect(page.getByTestId('adopted-observed')).toBeEmpty();
+});
+
+test('E09-REQ-12, 14, 15 : pas de bouton sans observé ; une borne atteinte et un feedback gardé sont dits', async ({
+  page,
+}) => {
+  await loadExample(page);
+  await openTracking(page);
+  const button = page.getByRole('button', { name: 'Reprendre les valeurs observées' });
+  await markDone(page, 1);
+  await addSprints(page, '20');
+  await expect(button).toHaveCount(0);
+
+  await page.getByLabel('Vélocité du sprint fini').fill('20');
+  await page.getByLabel(/dont run/i).fill('9');
+  await page.getByLabel('Vélocité du sprint fini').press('Enter');
+  expect(await textOf(page.getByTestId('adopt-observed-detail'))).toBe(
+    'Donnerait : run 30 % → 45 % au lieu de 0 % → 0 %. ' +
+      'Run au départ ramené à 30 %, le maximum du curseur. ' +
+      'Feedback gardé : aucune US cochée « vient du feedback ».',
+  );
+  await button.click();
+  await expect(page.getByTestId('run-start-value')).toHaveText('30\u00a0%');
+  await expect(page.getByTestId('run-end-value')).toHaveText('45\u00a0%');
 });

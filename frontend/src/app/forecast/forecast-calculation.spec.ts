@@ -25,6 +25,8 @@ import {
   hazardVariantInputsFor,
   hazardVariantsOf,
   hazardVariantKey,
+  observedAdoptionOf,
+  observedFeedbackOf,
   observedRunOf,
   openStoryCountOf,
   progressOf,
@@ -998,7 +1000,59 @@ describe('observedRunOf (E09-REQ-08, 10, 22)', () => {
     expect(run.share).toBeCloseTo(19 / 75, 10);
     expect(run.estimatedShare).toBeCloseTo(0.16, 10);
     expect(run.advice).toBe('raise');
+    expect(run.gapPercent).toBe(10);
     expect(observed('100', ['12'])?.advice).toBe('same');
-    expect(observed('100', ['5'])?.advice).toBe('lower');
+    expect(observed('100', ['5'])).toMatchObject({ advice: 'lower', gapPercent: -5 });
+  });
+});
+
+describe('observedAdoptionOf (E09-REQ-12 à 15)', () => {
+  const hazards = { runStartPercent: 10, runEndPercent: 30, feedbackPerReview: 1 };
+  const run = (gapPercent: number) => ({ gapPercent }) as ReturnType<typeof observedRunOf>;
+  const feedback = (storiesPerReview: number, storyCount = 5) =>
+    ({ storiesPerReview, storyCount }) as ReturnType<typeof observedFeedbackOf>;
+
+  it('décale la rampe de l’écart et règle le feedback : l’exemple du PRD', () => {
+    expect(observedAdoptionOf(hazards, run(10), feedback(5 / 3))).toEqual({
+      hazards: { runStartPercent: 20, runEndPercent: 40, feedbackPerReview: 1.5 },
+      before: hazards,
+      changes: true,
+      clamped: [],
+      feedbackKept: false,
+    });
+  });
+
+  it('ramène chaque valeur à la borne de son curseur, et le dit (E09-REQ-14, 15)', () => {
+    const high = observedAdoptionOf(hazards, run(35), feedback(4.2))!;
+    expect(high.hazards).toEqual({ runStartPercent: 30, runEndPercent: 60, feedbackPerReview: 3 });
+    expect(high.clamped).toEqual([
+      { field: 'runStartPercent', limit: 30 },
+      { field: 'runEndPercent', limit: 60 },
+      { field: 'feedbackPerReview', limit: 3 },
+    ]);
+    const low = observedAdoptionOf(hazards, run(-15), null)!;
+    expect(low.hazards).toEqual({ runStartPercent: 0, runEndPercent: 15, feedbackPerReview: 1 });
+    expect(low.clamped).toEqual([{ field: 'runStartPercent', limit: 0 }]);
+    // Au maximum exact, rien n'est ramené.
+    expect(observedAdoptionOf(hazards, run(20), feedback(3))!.clamped).toEqual([]);
+  });
+
+  it('garde un aléa non observé, et le feedback sans aucune US cochée', () => {
+    expect(observedAdoptionOf(hazards, null, null)).toBeNull();
+    expect(observedAdoptionOf(hazards, null, feedback(2))!.hazards).toEqual({
+      ...hazards,
+      feedbackPerReview: 2,
+    });
+    expect(observedAdoptionOf(hazards, run(5), feedback(0, 0))).toMatchObject({
+      hazards: { runStartPercent: 15, runEndPercent: 35, feedbackPerReview: 1 },
+      feedbackKept: true,
+    });
+  });
+
+  it('ne change rien quand l’écart, au pas du curseur, est nul', () => {
+    expect(observedAdoptionOf(hazards, run(0), feedback(1.2))).toMatchObject({
+      hazards,
+      changes: false,
+    });
   });
 });
