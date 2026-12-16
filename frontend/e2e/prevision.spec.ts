@@ -46,10 +46,13 @@ test('E01-REQ-01 : virgule décimale', async ({ page }) => {
 
 test('E01-REQ-01 : saisie au clavier, puis « Créer le tableau »', async ({ page }) => {
   const area = page.locator('#backlog-paste');
+  const create = page.getByRole('button', { name: 'Créer le tableau' });
   await area.fill('Login;3;M\nExport;5;S');
+  // Encore désactivé, le bouton serait sauté par la tabulation.
+  await expect(create).toBeEnabled();
   await area.press('Tab');
   await expect(backlogRows(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Créer le tableau' })).toBeFocused();
+  await expect(create).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(backlogRows(page)).toHaveCount(2);
   await expect(page.locator('#us-title-1')).toBeFocused();

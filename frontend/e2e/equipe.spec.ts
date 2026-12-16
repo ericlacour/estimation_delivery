@@ -341,6 +341,7 @@ test('E04-REQ-25 : au rechargement, les effectifs, le goulot et le sprint du cha
   await typeTeam(page, 'testersBefore', '2');
   await typeTeam(page, 'testersAfter', '3');
   await page.getByRole('button', { name: 'Changement un sprint plus tard' }).click();
+  await expect(page.getByTestId('team-change-sprint-value')).toHaveText('2');
   await page.getByRole('button', { name: 'Changement un sprint plus tard' }).click();
   await expect(page.getByTestId('team-change-sprint-value')).toHaveText('3');
   const figures = await shownFigures(page);
@@ -425,6 +426,7 @@ test('E04-REQ-17 à 19, 21, INV-5 : capacité sprint par sprint, goulot à venir
 
   // Changement au sprint 3 : les sprints d'avant gardent la capacité de l'historique.
   await page.getByRole('button', { name: 'Changement un sprint plus tard' }).click();
+  await expect(page.getByTestId('team-change-sprint-value')).toHaveText('2');
   await page.getByRole('button', { name: 'Changement un sprint plus tard' }).click();
   await expect
     .poll(() => textOf(capacity))

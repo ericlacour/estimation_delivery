@@ -182,7 +182,7 @@ test('E01-REQ-05 : priorité modifiée dans la liste ; priorité inconnue gardé
 });
 
 test('INV-11 : un premier collage sans US reste visible dans la zone', async ({ page }) => {
-  await pasteBacklog(page, 'Titre;Points;Priorité');
+  await pasteBacklog(page, 'Titre;Points;Priorité', { createsTable: false });
   await expect(backlogRows(page)).toHaveCount(0);
   await expect(page.locator('#backlog-paste')).toHaveValue('Titre;Points;Priorité');
   await expect(page.getByRole('button', { name: 'Créer le tableau' })).toBeDisabled();

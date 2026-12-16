@@ -30,8 +30,13 @@ export const EXAMPLE_HISTORY = '28 ; 35 ; 22 ; 31 ; 40 ; 26 ; 33 ; 12 ; 30 ; 29'
 /**
  * Colle du texte dans la zone de collage, comme un Ctrl+V (événement `paste`).
  * Par défaut, tout le contenu est sélectionné avant ; `selectAll: false` colle au curseur.
+ * `createsTable: false` : le texte ne contient aucune US, la zone de collage reste.
  */
-export async function pasteBacklog(page: Page, text: string, selectAll = true): Promise<void> {
+export async function pasteBacklog(
+  page: Page,
+  text: string,
+  { selectAll = true, createsTable = true } = {},
+): Promise<void> {
   await page.locator('#backlog-paste').evaluate(
     (area: HTMLTextAreaElement, [value, select]: [string, boolean]) => {
       area.focus();
@@ -55,6 +60,11 @@ export async function pasteBacklog(page: Page, text: string, selectAll = true): 
     },
     [text, selectAll] as [string, boolean],
   );
+  // Le tableau créé prend le focus à l'affichage suivant : l'attendre, sinon il le reprend au
+  // champ que le test utilise ensuite, et la touche envoyée est perdue.
+  if (createsTable) {
+    await expect(page.locator('#us-title-1')).toBeFocused();
+  }
 }
 
 /** Saisit l'historique de vélocité puis quitte le champ. */
@@ -200,9 +210,18 @@ export async function openSettings(page: Page): Promise<void> {
   for (const name of [/^Run et feedback/, /^Composition de l'équipe/]) {
     const toggle = page.getByRole('button', { name });
     if ((await toggle.getAttribute('aria-expanded')) === 'false') {
-      await toggle.click();
+      await openDisclosure(toggle);
     }
   }
+}
+
+/**
+ * Ouvre un volet et attend qu'il le soit à l'écran : Angular affiche un instant après le clic, et
+ * une touche envoyée à un curseur encore caché est perdue.
+ */
+export async function openDisclosure(toggle: Locator): Promise<void> {
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** Ouvre l'onglet « Suivi » : seul à proposer la case « réalisée » et les sprints finis. */
