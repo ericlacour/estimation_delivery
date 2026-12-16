@@ -199,6 +199,7 @@ test('E07-REQ-12, 13 : P85 « Sprint n » depuis l’annonce, chances du sprint 
   const monteCarlo = page.getByTestId('monte-carlo');
   const before = Number(await textOf(page.getByTestId('p85')));
   await addSprints(page, '21', '18', '24');
+  await expect(counter(page)).toHaveText("3 sprints depuis l'annonce, dont 0 sans livraison");
   await expect(monteCarlo).toContainText(/Sprint \d+ au P85 · P50 : sprint \d+/);
   await expect(monteCarlo).toContainText('de chances de tenir le sprint 9');
   await expect(page.getByTestId('since-announcement-unit')).toHaveText(

@@ -46,6 +46,8 @@ async function importText(page: Page, name: string, text: string): Promise<void>
   await (
     await chooserPromise
   ).setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text, 'utf8') });
+  // L'import choisit lui-même l'onglet : attendre qu'il soit fini avant d'ouvrir « Suivi ».
+  await expect(backlogRows(page)).not.toHaveCount(0);
   await openTracking(page);
 }
 

@@ -58,6 +58,7 @@ test('ouvre le run et le feedback, les règle, puis les replie : les réglages r
   const runStart = page.locator('#run-start');
   await runStart.focus();
   await runStart.press('ArrowRight');
+  await expect(page.getByTestId('run-start-value')).toHaveText('5 %');
   const before = await shownFigures(page);
 
   await toggle.click();
@@ -79,6 +80,7 @@ test('ouvre l’équipe, la change, puis la replie : le changement reste rappel�
   const developersAfter = page.locator('#team-developersAfter');
   await developersAfter.fill('5');
   await developersAfter.press('Tab');
+  await expect(page.getByTestId('team-capacity')).not.toContainText('Équipe inchangée');
   const before = await shownFigures(page);
 
   await toggle.click();

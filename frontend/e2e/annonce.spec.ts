@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { Locator, Page, expect, test } from '@playwright/test';
-import { exportButton, frenchDay, openSettings, setDeadline, textOf } from './helpers';
+import {
+  exportButton,
+  frenchDay,
+  openDisclosure,
+  openSettings,
+  setDeadline,
+  textOf,
+} from './helpers';
 import {
   addSprints,
   addStory,
@@ -178,9 +185,9 @@ test('E07-REQ-06 : toutes les US de la cible cochées, « Cible livrée au sprin
   await importText(page, refinedFile());
   await withoutDelivery(page, 2);
   await markDone(page, 3, 4, 5, 7, 8, 9, 10, 11);
-  expect(await headline(page)).toBe(
-    'Cible livrée au sprint 2 annoncée au sprint 12 au P85, sprint 9 au P50',
-  );
+  await expect
+    .poll(() => headline(page))
+    .toBe('Cible livrée au sprint 2 annoncée au sprint 12 au P85, sprint 9 au P50');
   await expect(page.getByTestId('monte-carlo')).toHaveCount(0);
   await expect(page.locator('app-histogram-chart')).toHaveCount(0);
   await expect(reannounceButton(page)).toHaveCount(0);
@@ -214,7 +221,7 @@ test('E07-REQ-11 : une annonce sans prévision affiche des tirets et propose de 
   await reannounceButton(page).click();
   await expect(reannounceDialog(page)).not.toContainText('au P85');
   await reannounceDialog(page).getByRole('button', { name: 'Réannoncer' }).click();
-  expect(await headline(page)).toContain('Annonce tenue');
+  await expect.poll(() => headline(page)).toContain('Annonce tenue');
 });
 
 test('E07-REQ-20 : exportée puis affinée sans réimport, l’annonce porte sa date d’export', async ({
@@ -254,17 +261,19 @@ test('INV-5 : run et feedback modifiés depuis l’annonce sont nommés, avec le
     'capacité totale du sprint, run compris',
   );
   const toggle = page.getByRole('button', { name: /^Run et feedback/ });
-  await toggle.click();
+  await openDisclosure(toggle);
   await page.locator('#run-end').press('ArrowRight');
   await page.locator('#run-end').press('ArrowRight');
   await toggle.click();
-  expect(await textOf(summary)).toMatch(
-    /^Run 10 % → 40 % · modifié depuis l'annonce \(était 10 % → 30 %\) · recalé à \d+ % d'avancement · Feedback 1 US par sprint$/,
-  );
+  await expect
+    .poll(() => textOf(summary))
+    .toMatch(
+      /^Run 10 % → 40 % · modifié depuis l'annonce \(était 10 % → 30 %\) · recalé à \d+ % d'avancement · Feedback 1 US par sprint$/,
+    );
   await expect(state).toHaveText('Paramètres modifiés : run');
   await expect(state).not.toHaveClass(/tag-ok/);
 
-  await toggle.click();
+  await openDisclosure(toggle);
   await page.locator('#feedback').press('ArrowRight');
   await page.locator('#feedback').press('ArrowRight');
   await toggle.click();
@@ -318,7 +327,7 @@ test('E07-REQ-32 : réannoncer avec 7 repart de zéro, daté du jour, et survit 
   await importText(page, refinedFile(deadline9));
   await addSprints(page, '21', '18', '24');
   const toggle = page.getByRole('button', { name: /^Run et feedback/ });
-  await toggle.click();
+  await openDisclosure(toggle);
   await page.locator('#run-end').press('ArrowRight');
   await toggle.click();
   await expect(page.getByTestId('hazards-summary')).toContainText("modifié depuis l'annonce");
@@ -408,12 +417,15 @@ for (const state of STATES) {
       await state.setUp(page);
       await openSettings(page);
       await expect(page.getByTestId('gap-today')).toHaveCount(1);
-      const layout = await measure(page);
-      expect(layout.page).toBeLessThanOrEqual(0);
-      expect(layout.card).toBeLessThanOrEqual(0);
-      expect(layout.comparison).toBeLessThanOrEqual(0);
-      expect(layout.chart).toBeGreaterThanOrEqual(120);
-      expect(layout.bottom).toBeGreaterThanOrEqual(0);
+      // Le graphique se redimensionne juste après l'affichage : mesurer jusqu'à ce qu'il soit posé.
+      await expect(async () => {
+        const layout = await measure(page);
+        expect(layout.page).toBeLessThanOrEqual(0);
+        expect(layout.card).toBeLessThanOrEqual(0);
+        expect(layout.comparison).toBeLessThanOrEqual(0);
+        expect(layout.chart).toBeGreaterThanOrEqual(120);
+        expect(layout.bottom).toBeGreaterThanOrEqual(0);
+      }).toPass({ timeout: 5_000 });
 
       // La colonne de gauche défile seule.
       const column = page.locator('.layout > .inputs-column');

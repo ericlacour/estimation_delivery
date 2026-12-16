@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   backlogRows,
+  loadExample,
   openSettings,
   pasteBacklog,
   setDeadline,
@@ -40,7 +41,7 @@ test('E01-REQ-28 : l’aide explique Monte Carlo avec les chiffres en cours', as
 test('E02-REQ-14 : la colonne Gauss explique la loi de Gauss avec les chiffres en cours', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+  await loadExample(page);
   await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
   const gauss = page.getByTestId('help-dialog').getByTestId('help-gauss');
   await expect(gauss).toContainText('Loi de Gauss');
@@ -66,7 +67,7 @@ test('E02-REQ-14 : la colonne Gauss explique la loi de Gauss avec les chiffres e
 });
 
 test('E02-REQ-15 : le bas de l’aide explique l’écart entre les deux méthodes', async ({ page }) => {
-  await page.getByRole('button', { name: "Charger l'exemple" }).first().click();
+  await loadExample(page);
   await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
   const why = page.getByTestId('help-dialog').getByTestId('help-why');
   const text = await textOf(why);

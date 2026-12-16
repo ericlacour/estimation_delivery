@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Page, expect } from '@playwright/test';
-import { backlogRows, openTracking } from './helpers';
+import { backlogRows, openTracking, textOf } from './helpers';
 
 /** Aides des tests d'une Prévision affinée (E07) : bandeau de l'écran et PDF. */
 
@@ -52,17 +52,40 @@ export async function importText(page: Page, text: string): Promise<void> {
   await openTracking(page);
 }
 
+/** Sprints finis depuis l'annonce, affichés sous le champ de saisie. */
+async function finishedSprints(page: Page): Promise<number> {
+  return parseInt(await textOf(page.getByTestId('since-announcement-count')), 10);
+}
+
+/**
+ * Finit des sprints par `finish`, puis attend qu'ils soient comptés à l'écran : Angular affiche un
+ * instant après l'action, et une lecture immédiate rendrait les chiffres d'avant.
+ */
+async function finishSprints(
+  page: Page,
+  count: number,
+  finish: () => Promise<void>,
+): Promise<void> {
+  const before = await finishedSprints(page);
+  await finish();
+  await expect.poll(() => finishedSprints(page)).toBe(before + count);
+}
+
 export async function addSprints(page: Page, ...velocities: string[]): Promise<void> {
-  for (const velocity of velocities) {
-    await page.getByLabel('Vélocité du sprint fini').fill(velocity);
-    await page.getByLabel('Vélocité du sprint fini').press('Enter');
-  }
+  await finishSprints(page, velocities.length, async () => {
+    for (const velocity of velocities) {
+      await page.getByLabel('Vélocité du sprint fini').fill(velocity);
+      await page.getByLabel('Vélocité du sprint fini').press('Enter');
+    }
+  });
 }
 
 export async function withoutDelivery(page: Page, count: number): Promise<void> {
-  for (let i = 0; i < count; i++) {
-    await page.getByRole('button', { name: 'Fini sans livraison' }).click();
-  }
+  await finishSprints(page, count, async () => {
+    for (let i = 0; i < count; i++) {
+      await page.getByRole('button', { name: 'Fini sans livraison' }).click();
+    }
+  });
 }
 
 export async function markDone(page: Page, ...numbers: number[]): Promise<void> {
