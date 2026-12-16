@@ -189,6 +189,9 @@
       }
     </button>
   </h3>
+  @if (hasAnnouncement()) {
+    <p class="hint" data-testid="velocity-capacity-note">{{ velocityCapacityNote }}</p>
+  }
   <div id="hazards-body" class="disclosure-body" [hidden]="!hazardsOpen()">
     <!-- Jauge du run (E08-REQ-19 à 22) : deux poignées sur une même piste de 0 à 60 %, qui
        peuvent se croiser ; le clavier natif donne le pas de 5 %. -->

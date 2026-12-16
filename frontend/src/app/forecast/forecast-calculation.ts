@@ -24,6 +24,7 @@ import {
   Announcement,
   DeliveryTarget,
   FEEDBACK_SIZES,
+  Forecast,
   ForecastBody,
   ForecastHazards,
   ForecastResult,
@@ -1033,6 +1034,185 @@ export function forecastResultOf(
     pastSprints: refinement.pastSprints,
     announcedOn: announcedOnOf(forecast.announcement ?? null),
   });
+}
+
+/** P50, P85 et chances Monte Carlo d'une des deux lignes de la comparaison à l'annonce. */
+export interface ComparedForecast {
+  readonly p50: number;
+  readonly p85: number;
+  /** Tirages arrêtés au plafond, pour « plus de 200 » (INV-1). */
+  readonly cappedTrials: number;
+  /** Chances de livrer la cible avant l'échéance de l'annonce. */
+  readonly chancesWithinDeadline: number;
+}
+
+/**
+ * Écart de P85 à l'annonce (E07-REQ-29). `sprints` : `null` quand un des deux P85 est au plafond,
+ * l'écart ne se chiffre alors pas (INV-1). `unknown` : les deux y sont.
+ */
+export interface AnnouncementGap {
+  readonly kind: 'held' | 'late' | 'early' | 'unknown';
+  readonly sprints: number | null;
+}
+
+/**
+ * Comparaison d'une Prévision affinée à son annonce (E07-REQ-11, 20, 29, 30, 36, 37), Monte Carlo
+ * seul (E07-OQ-3) : l'écran l'affiche, le PDF la dessinera (story 7.4).
+ */
+export interface AnnouncementComparison {
+  /** Date de l'annonce (AAAA-MM-JJ) : son export, sinon le jour où elle a été gardée. */
+  readonly announcedOn: string;
+  /** L'annonce a une date d'export (E07-REQ-20). */
+  readonly exported: boolean;
+  /** Échéance de l'annonce : les chances des deux lignes portent sur elle. */
+  readonly deadline: number;
+  readonly pastSprints: number;
+  /** Toutes les US de la cible d'aujourd'hui sont réalisées (E07-REQ-06). */
+  readonly delivered: boolean;
+  /** `null` si une saisie manquait le jour de l'annonce : elle n'avait pas de prévision. */
+  readonly initial: ComparedForecast | null;
+  /** En sprints depuis l'annonce (AD-20) ; `null` quand la cible est livrée. */
+  readonly current: ComparedForecast | null;
+  /** `null` s'il manque une des deux prévisions. */
+  readonly gap: AnnouncementGap | null;
+  /** Écart de points et d'US de la cible (E07-REQ-30), `null` si elle n'a pas changé. */
+  readonly targetGap: {
+    readonly fromPoints: number;
+    readonly toPoints: number;
+    readonly stories: number;
+  } | null;
+  /** Points des US réalisées hors de la cible depuis l'annonce (E07-REQ-37). */
+  readonly outOfTargetPoints: number;
+}
+
+/**
+ * Compare la Prévision en cours à son annonce ; `null` sans annonce, ou tant qu'aujourd'hui n'a ni
+ * prévision ni cible livrée (saisie manquante, historique raccourci : E07-REQ-25). `initial` et
+ * `current` sont les Résultats déjà calculés des deux Prévisions.
+ */
+export function compareToAnnouncement(
+  forecast: Forecast,
+  stories: readonly UserStory[],
+  initial: ForecastResult | null,
+  current: ForecastResult | null,
+): AnnouncementComparison | null {
+  const { announcement, target } = forecast;
+  if (announcement === null) {
+    return null;
+  }
+  const refinement = refinementOf(forecast, parseVelocityHistory(forecast.velocityHistory));
+  const summary = summarizeTarget(target, stories);
+  if (refinement.missingSprints > 0 || (current === null && !summary.delivered)) {
+    return null;
+  }
+  const { deadline } = announcement;
+  const announced = summarizeTarget(
+    announcement.target,
+    validateBacklog(announcement.userStories, announcement.technique).userStories,
+  );
+  const initialFigures = initial && comparedForecastOf(initial, deadline);
+  const currentFigures = current && comparedForecastOf(current, deadline);
+  const storyGap = summary.storyCount - announced.storyCount;
+  return {
+    announcedOn: announcement.exportedAt ?? announcement.announcedAt,
+    exported: announcement.exportedAt !== null,
+    deadline,
+    pastSprints: refinement.pastSprints,
+    delivered: summary.delivered,
+    initial: initialFigures,
+    current: currentFigures,
+    gap: initialFigures && currentFigures && gapBetween(initialFigures, currentFigures),
+    targetGap:
+      samePoints(summary.points, announced.points) && storyGap === 0
+        ? null
+        : { fromPoints: announced.points, toPoints: summary.points, stories: storyGap },
+    outOfTargetPoints: sumPoints(
+      doneSince(stories, announcement).filter((story) => !isInTarget(story, target)),
+    ),
+  };
+}
+
+function comparedForecastOf(result: ForecastResult, deadline: number): ComparedForecast {
+  const { p50, p85, cappedTrials, chancesWithinDeadline, distribution } = result.monteCarlo;
+  return {
+    p50,
+    p85,
+    cappedTrials,
+    // Échéance déplacée depuis l'annonce : les chances se relisent à celle de l'annonce.
+    chancesWithinDeadline:
+      result.deadline === deadline
+        ? chancesWithinDeadline
+        : distribution.reduce(
+            (sum, { sprints, share }) => (sprints <= deadline ? sum + share : sum),
+            0,
+          ),
+  };
+}
+
+function gapBetween(initial: ComparedForecast, current: ComparedForecast): AnnouncementGap {
+  const initialCapped = isBeyondCap(initial.p85, initial.cappedTrials);
+  const currentCapped = isBeyondCap(current.p85, current.cappedTrials);
+  if (initialCapped || currentCapped) {
+    const kind = initialCapped && currentCapped ? 'unknown' : currentCapped ? 'late' : 'early';
+    return { kind, sprints: null };
+  }
+  const sprints = current.p85 - initial.p85;
+  return {
+    kind: sprints === 0 ? 'held' : sprints > 0 ? 'late' : 'early',
+    sprints: Math.abs(sprints),
+  };
+}
+
+/**
+ * US réalisées depuis l'annonce. Une US n'a pas d'identifiant : son titre la retrouve parmi celles
+ * que l'annonce disait déjà réalisées, même changée de priorité ou réestimée depuis.
+ */
+function doneSince(stories: readonly UserStory[], announcement: Announcement): UserStory[] {
+  const doneBefore = new Map<string, number>();
+  for (const { title, done } of announcement.userStories) {
+    if (done) {
+      doneBefore.set(title.trim(), (doneBefore.get(title.trim()) ?? 0) + 1);
+    }
+  }
+  return stories.filter(({ title, done }) => {
+    if (!done) {
+      return false;
+    }
+    const before = doneBefore.get(title.trim()) ?? 0;
+    doneBefore.set(title.trim(), before - 1);
+    return before <= 0;
+  });
+}
+
+/** Mêmes points, à l'erreur binaire près d'une somme de décimales. */
+function samePoints(a: number, b: number): boolean {
+  return Math.abs(a - b) < 1e-6;
+}
+
+/**
+ * Run et feedback de l'annonce qui diffèrent de ceux d'aujourd'hui (INV-5) : leur valeur dans
+ * l'annonce, `null` s'ils n'ont pas changé ou sans annonce.
+ */
+export interface ChangedHazards {
+  readonly run: Pick<Hazards, 'runStartPercent' | 'runEndPercent'> | null;
+  readonly feedback: number | null;
+}
+
+export function changedHazardsOf(
+  forecast: ForecastBody & { readonly announcement: Announcement | null },
+): ChangedHazards {
+  const { announcement } = forecast;
+  if (announcement === null) {
+    return { run: null, feedback: null };
+  }
+  const { runStartPercent, runEndPercent, feedbackPerReview } = announcement;
+  return {
+    run:
+      runStartPercent !== forecast.runStartPercent || runEndPercent !== forecast.runEndPercent
+        ? { runStartPercent, runEndPercent }
+        : null,
+    feedback: feedbackPerReview !== forecast.feedbackPerReview ? feedbackPerReview : null,
+  };
 }
 
 function sumPoints(stories: readonly { points: number }[]): number {

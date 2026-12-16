@@ -22,6 +22,7 @@ import {
   RUN_STEP,
   RawUserStory,
   SPRINTS_WITHOUT_DELIVERY_MAX,
+  TEAM_CHANGE_SPRINT_FORMAT_MIN,
   TEAM_CHANGE_SPRINT_MAX,
   TEAM_CHANGE_SPRINT_MIN,
   TeamComposition,
@@ -38,7 +39,7 @@ import {
   teamFieldError,
 } from '../model';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
-import { refinementOf } from './forecast-calculation';
+import { refinementOf, teamChangeOf } from './forecast-calculation';
 
 /** Import refusé : sa raison, et un numéro propre à chaque refus. */
 export interface ImportRefusal {
@@ -305,6 +306,46 @@ export class ForecastStore {
     return current.announcement ?? announcementOf(current, localIsoDate(new Date()));
   }
 
+  /**
+   * Note le jour où la Prévision en cours part dans un fichier JSON : gardée ensuite comme annonce,
+   * elle est datée de son export (E07-REQ-20). Toute modification l'efface.
+   */
+  markExported(date: string): void {
+    this.state.update((current) => ({ ...current, exportedAt: date }));
+  }
+
+  /**
+   * Réannonce (E07-REQ-32, AD-18) : la Prévision en cours, recalée sur aujourd'hui, remplace
+   * l'annonce. `deadline` est la nouvelle échéance, comptée à partir d'aujourd'hui ; le sprint du
+   * changement d'équipe perd les sprints passés, 0 ou moins pour un changement déjà passé. La copie
+   * est datée du jour. Rend `false` sans rien changer : pas d'annonce, échéance hors bornes ou
+   * historique plus court que celui de l'annonce.
+   */
+  reannounce(deadline: number): boolean {
+    const current = this.state();
+    const { pastSprints, missingSprints } = refinementOf(
+      current,
+      parseVelocityHistory(current.velocityHistory),
+    );
+    if (current.announcement === null || missingSprints > 0 || !isValidDeadline(deadline)) {
+      return false;
+    }
+    const { team } = current;
+    // Équipe inchangée : son sprint est sans effet, il reste un sprint à venir.
+    const earliest =
+      teamChangeOf(team) === null ? TEAM_CHANGE_SPRINT_MIN : TEAM_CHANGE_SPRINT_FORMAT_MIN;
+    const today = localIsoDate(new Date());
+    const changes = {
+      deadline,
+      team: { ...team, changeSprint: Math.max(earliest, team.changeSprint - pastSprints) },
+    };
+    this.update({
+      ...changes,
+      announcement: announcementOf({ ...current, ...changes, exportedAt: today }, today),
+    });
+    return true;
+  }
+
   removeUserStory(index: number): void {
     const stories = this.state().userStories;
     if (!stories[index]) {
@@ -434,9 +475,10 @@ export class ForecastStore {
     if (newComposition || changeSprint !== undefined) {
       // Une composition ne s'applique jamais au passé (décision A du PO du 2026-12-15,
       // E07-REQ-28) : pendant l'affinage, le changement part au plus tôt du prochain sprint,
-      // 12 au plus, qu'il vienne d'un nouvel effectif ou du curseur.
+      // 12 au plus, qu'il vienne d'un nouvel effectif ou du curseur. Après une réannonce, un
+      // changement passé vaut 0 ou moins (AD-18), même sans sprint passé.
       const { pastSprints } = refinementOf(current, parseVelocityHistory(current.velocityHistory));
-      if (pastSprints > 0 && next.changeSprint <= pastSprints) {
+      if (next.changeSprint <= pastSprints) {
         next.changeSprint = Math.min(TEAM_CHANGE_SPRINT_MAX, pastSprints + 1);
       }
     }
@@ -564,6 +606,11 @@ function snapToStep(value: number, max: number, step: number): number | null {
     return null;
   }
   return Math.min(max, Math.max(0, Math.round(value / step) * step));
+}
+
+/** Échéance entière entre ses bornes, telle que la fenêtre « Réannoncer » la demande. */
+function isValidDeadline(deadline: number): boolean {
+  return Number.isInteger(deadline) && deadline >= DEADLINE_MIN && deadline <= DEADLINE_MAX;
 }
 
 function isValidNoteMax(noteMax: number): boolean {

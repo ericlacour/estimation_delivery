@@ -1,6 +1,9 @@
 /** Mise en forme française des nombres affichés : virgule décimale, espace insécable avant « % ». */
 
 import {
+  AnnouncementComparison,
+  ChangedHazards,
+  ComparedForecast,
   HazardAddition,
   HazardContributions,
   TeamOutlook,
@@ -10,6 +13,8 @@ import {
   Bottleneck,
   FeedbackAverages,
   MAX_SPRINTS,
+  formatChances,
+  formatIsoDate,
   formatNumber,
   formatPercent,
   formatSprintCount,
@@ -95,12 +100,20 @@ export function runHypothesis(hazards: {
   return `Run : ${formatRunPercent(hazards.runStartPercent)} au départ, ${formatRunPercent(hazards.runEndPercent)} en fin de projet`;
 }
 
+/** « 10 % → 30 % ». */
+export function runRange(hazards: {
+  readonly runStartPercent: number;
+  readonly runEndPercent: number;
+}): string {
+  return `${formatRunPercent(hazards.runStartPercent)} → ${formatRunPercent(hazards.runEndPercent)}`;
+}
+
 /** Pastille du run, courte pour tenir sous le graphique : « Run 10 % → 30 % ». */
 export function runTag(hazards: {
   readonly runStartPercent: number;
   readonly runEndPercent: number;
 }): string {
-  return `Run ${formatRunPercent(hazards.runStartPercent)} → ${formatRunPercent(hazards.runEndPercent)}`;
+  return `Run ${runRange(hazards)}`;
 }
 
 /** Run recalé sur l'avancement de la cible (E07-REQ-27) : « recalé à 28 % d'avancement ». */
@@ -397,6 +410,13 @@ export const TEAM_CHANGE_PASSED_NOTE =
   'Quand le changement est déjà passé, les sprints ajoutés depuis sont comptés tels quels, sans correction : la prévision surestime un peu la vélocité de la nouvelle équipe.';
 
 /**
+ * Sous le rappel du run et du feedback, pendant l'affinage : la vélocité saisie est la capacité
+ * totale de l'équipe, dont le moteur retire le run (décision du PO du 2026-12-15).
+ */
+export const VELOCITY_CAPACITY_NOTE =
+  "Vélocité : capacité totale du sprint, run compris. Le calcul du run et du feedback observés viendra avec l'epic E09.";
+
+/**
  * Historique plus court que celui de l'annonce (E07-REQ-25) : sous le champ, à la place de la
  * prévision et sous « PDF ».
  */
@@ -410,6 +430,125 @@ export function shortHistoryText(missingSprints: number): string {
  */
 export function sinceAnnouncementText(pastSprints: number, withoutDelivery: number): string {
   return `${formatSprints(pastSprints)} depuis l'annonce, dont ${formatNumber(withoutDelivery)} sans livraison`;
+}
+
+/**
+ * Écart en tête du bandeau (E07-REQ-06, 29) : la phrase, son détail et sa tonalité. Un P85 à « plus
+ * de 200 » ne donne pas d'écart en sprints (INV-1).
+ */
+export function announcementGapText(comparison: AnnouncementComparison): {
+  readonly headline: string;
+  readonly detail: string;
+  readonly late: boolean;
+} {
+  const { initial, current, gap, delivered, pastSprints } = comparison;
+  if (delivered) {
+    return {
+      headline: pastSprints > 0 ? `Cible livrée au sprint ${pastSprints}` : 'Cible livrée',
+      detail: initial
+        ? `annoncée au ${comparedP85(initial)} au P85, ${comparedP50(initial)} au P50`
+        : '',
+      late: false,
+    };
+  }
+  if (!initial || !current || !gap) {
+    return {
+      headline: 'Annonce sans prévision',
+      detail: "une saisie manquait le jour de l'annonce : réannoncez pour pouvoir comparer",
+      late: false,
+    };
+  }
+  const instead = `${comparedP85(current)} au P85 au lieu du ${comparedP85(initial)}`;
+  const sprints = gap.sprints === null ? '' : `${formatSprints(gap.sprints)} `;
+  switch (gap.kind) {
+    case 'held':
+      return {
+        headline: 'Annonce tenue',
+        detail: `${comparedP85(current)} au P85, comme annoncé`,
+        late: false,
+      };
+    case 'late':
+      return {
+        headline: sprints ? `${sprints}de retard sur l'annonce` : "Retard sur l'annonce",
+        detail: instead,
+        late: true,
+      };
+    case 'early':
+      return {
+        headline: sprints ? `${sprints}d'avance sur l'annonce` : "Avance sur l'annonce",
+        detail: instead,
+        late: false,
+      };
+    case 'unknown':
+      return {
+        headline: 'Écart impossible à chiffrer',
+        detail: `${comparedP85(current)} au P85, comme dans l'annonce`,
+        late: true,
+      };
+  }
+}
+
+/** « sprint 8 », ou « sprint plus de 200 » au plafond. */
+export function comparedP85(figures: ComparedForecast): string {
+  return `sprint ${formatSprintNumber(figures.p85, figures.cappedTrials)}`;
+}
+
+export function comparedP50(figures: ComparedForecast): string {
+  return `sprint ${formatSprintNumber(figures.p50, figures.cappedTrials)}`;
+}
+
+/** Chances de tenir l'échéance de l'annonce, accordées au P85 de la même ligne (E08-REQ-14). */
+export function comparedChances(figures: ComparedForecast, deadline: number): string {
+  return formatChances(figures.chancesWithinDeadline, figures.p85 > deadline);
+}
+
+/** « du 14/11/2026 », ou « non exportée · gardée le 05/12/2026 » (E07-REQ-20). */
+export function announcementDateText(comparison: AnnouncementComparison): string {
+  const date = formatIsoDate(comparison.announcedOn);
+  return comparison.exported ? `du ${date}` : `non exportée · gardée le ${date}`;
+}
+
+/** « Cible : 120 → 128 points, +1 US depuis l'annonce » (E07-REQ-30) ; `null` sans écart. */
+export function targetGapText({ targetGap }: AnnouncementComparison): string | null {
+  if (targetGap === null) {
+    return null;
+  }
+  const { fromPoints, toPoints, stories } = targetGap;
+  const from = formatNumber(fromPoints);
+  const points =
+    from === formatNumber(toPoints)
+      ? formatPoints(toPoints)
+      : `${from} → ${formatPoints(toPoints)}`;
+  const sign = stories > 0 ? '+' : '\u2212';
+  const added = stories === 0 ? '' : `, ${sign}${Math.abs(stories)} US`;
+  return `Cible : ${points}${added} depuis l'annonce`;
+}
+
+/** « 8 points faits hors cible », puis sa suite (E07-REQ-37) ; `null` sans travail hors cible. */
+export function outOfTargetText({
+  outOfTargetPoints,
+}: AnnouncementComparison): { readonly points: string; readonly note: string } | null {
+  if (outOfTargetPoints <= 0) {
+    return null;
+  }
+  return {
+    points: pluralize(outOfTargetPoints, 'point fait hors cible', 'points faits hors cible'),
+    note: "depuis l'annonce · comptés dans la vélocité, pas dans la cible",
+  };
+}
+
+/** « modifié depuis l'annonce (était 10 % → 30 %) » : run ou feedback réglé autrement (INV-5). */
+export function changedSinceAnnouncement(before: string): string {
+  return `modifié depuis l'annonce (était ${before})`;
+}
+
+/**
+ * Pastille des paramètres quand le run ou le feedback diffère de l'annonce (INV-5) : « Paramètres
+ * modifiés : run et feedback » ; `null` sinon.
+ */
+export function changedHazardsLabel({ run, feedback }: ChangedHazards): string | null {
+  const names = [run && 'run', feedback !== null && 'feedback'].filter(Boolean);
+  return names.length === 0 ? null : `Paramètres modifiés : ${names.join(' et ')}`;
 }
 
 /**

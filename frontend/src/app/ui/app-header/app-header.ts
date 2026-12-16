@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
@@ -11,10 +12,12 @@ import {
 import { exportFileName, saveTextFile, serializeForecast } from '../../export';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
+import { localIsoDate } from '../../model';
 import { ExportPdfDialog } from '../export-pdf/export-pdf-dialog';
 import { PdfExportService } from '../export-pdf/pdf-export.service';
 import { HelpDialog } from '../help-dialog/help-dialog';
 import { ImportJson } from '../import-json/import-json';
+import { changedHazardsLabel } from '../format';
 import { PARAMETERS_LABEL } from '../labels';
 
 /**
@@ -48,7 +51,11 @@ export class AppHeader {
   /** Raison sous « PDF » grisé (E05-REQ-18, E07-REQ-25). */
   protected readonly pdfBlockedReason = this.pdfExport.blockedReason;
 
-  protected readonly parametersLabel = PARAMETERS_LABEL;
+  /** Run ou feedback réglé autrement que dans l'annonce (INV-5) : la pastille le nomme. */
+  protected readonly changedParameters = computed(() =>
+    changedHazardsLabel(this.service.changedHazards()),
+  );
+  protected readonly parametersLabel = computed(() => this.changedParameters() ?? PARAMETERS_LABEL);
 
   /** Menu « Exporter » ouvert : JSON, puis PDF. */
   protected readonly exportMenuOpen = signal(false);
@@ -88,12 +95,13 @@ export class AppHeader {
 
   /**
    * « JSON » : la Prévision en cours, datée du jour, enregistrée sur le poste sans appel réseau
-   * (E05-REQ-01 à 03). La Prévision elle-même ne change pas.
+   * (E05-REQ-01 à 03). Les saisies ne changent pas ; la date d'export est notée, pour l'annonce.
    */
   protected exportJson(): void {
     const now = new Date();
     const text = serializeForecast(this.service.forecast(), now);
     saveTextFile(this.document, exportFileName(now), text);
+    this.store.markExported(localIsoDate(now));
     this.closeExportMenu();
     this.exportButton().nativeElement.focus();
   }

@@ -27,6 +27,8 @@ interface ComparisonRow {
   readonly active: boolean;
   /** P85 et chances, ou `null` pour une cible sans US. */
   readonly p85: string | null;
+  /** Points restants en abrégé pendant l'affinage, `null` sinon. */
+  readonly shortPoints: string | null;
   readonly chances: string | null;
   readonly chancesWidth: number;
   /** « échéance passée depuis 2 sprints » ou « échéance atteinte » à la place des chances. */
@@ -48,13 +50,14 @@ export class TargetComparison {
   private readonly store = inject(ForecastStore);
 
   protected readonly isNote = computed(() => this.service.forecast().technique === 'note');
+  protected readonly refining = computed(() => this.service.announcement() !== null);
   /**
    * « Chances de tenir 6 sprints, par cible » ; pendant l'affinage, au numéro de l'annonce :
    * « Chances de tenir le sprint 9, par cible » (E07-REQ-13).
    */
   protected readonly title = computed(() => {
     const { deadline } = this.service.forecast();
-    return this.service.announcement() !== null
+    return this.refining()
       ? `Chances de tenir le sprint ${deadline}, par cible`
       : `Chances de tenir ${formatSprints(deadline)}, par cible`;
   });
@@ -62,7 +65,7 @@ export class TargetComparison {
   protected readonly rows = computed<ComparisonRow[]>(() => {
     const deadline = this.service.forecast().deadline;
     // Pendant l'affinage, les points restants : ceux sur lesquels portent P85 et chances (E07-REQ-05).
-    const refining = this.service.announcement() !== null;
+    const refining = this.refining();
     return (this.service.comparison() ?? []).map((row) => {
       const mc = row.monteCarlo;
       const p85 = mc === null ? null : formatSprintNumber(mc.p85, mc.cappedTrials);
@@ -73,6 +76,9 @@ export class TargetComparison {
         points: refining
           ? pluralize(row.remainingPoints, 'point restant', 'points restants')
           : formatPoints(row.points),
+        // Colonne « Cible · reste » : « 99 pts » tient sur la ligne de la cible, « 99 points
+        // restants » reste lu par les lecteurs d'écran.
+        shortPoints: refining ? pluralize(row.remainingPoints, 'pt', 'pts') : null,
         active: row.active,
         // P85 en sprints depuis l'annonce pendant l'affinage (AD-20) : « sprint 8 ».
         p85: p85 !== null && refining ? `sprint ${p85}` : p85,

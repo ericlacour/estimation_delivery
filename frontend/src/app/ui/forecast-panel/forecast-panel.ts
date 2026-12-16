@@ -5,6 +5,7 @@ import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { MAX_SPRINTS, TRIAL_COUNT, formatSprintNumber } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
+import { AnnouncementGap } from '../announcement-gap/announcement-gap';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import {
   deadlineChancesLabel,
@@ -23,7 +24,6 @@ import {
   ignoredInputsParts,
   methodFigures,
   pluralize,
-  refinedTeamTag,
   runHypothesis,
   runTag,
   teamHypothesis,
@@ -33,7 +33,7 @@ import {
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
 @Component({
   selector: 'app-forecast-panel',
-  imports: [HistogramChart, ImportJson, TargetComparison],
+  imports: [AnnouncementGap, HistogramChart, ImportJson, TargetComparison],
   templateUrl: './forecast-panel.html',
 })
 export class ForecastPanel {
@@ -59,41 +59,29 @@ export class ForecastPanel {
   /**
    * Pastilles d'hypothèses sous le graphique (E01-REQ-29), run, feedback (E03-REQ-21) et équipe
    * (E04-REQ-21) compris :
-   * courtes pour tenir en 1160 × 630, leur texte entier en bulle.
+   * courtes pour tenir en 1160 × 630, leur texte entier en bulle. Masquées pendant l'affinage : le
+   * bandeau « Écart à l'annonce » prend leur place.
    */
   protected readonly hypotheses = computed((): { text: string; title: string | null }[] => {
     const result = this.result();
-    if (!result) {
+    if (!result || this.refining()) {
       return [];
     }
     const forecast = this.service.forecast();
     const sprints = this.service.velocity().velocities.length;
     const tag = (text: string, title: string | null = null) => ({ text, title });
     return [
-      tag(
-        this.service.announcement() !== null
-          ? `${targetLabel(forecast.target)} · ${pluralize(result.targetPoints, 'point restant', 'points restants')}`
-          : `${targetLabel(forecast.target)} · ${formatPoints(result.targetPoints)}`,
-      ),
+      tag(`${targetLabel(forecast.target)} · ${formatPoints(result.targetPoints)}`),
       tag(`${pluralize(sprints, 'sprint')} d'historique`),
-      tag(
-        this.service.announcement() !== null
-          ? `Échéance : sprint ${result.deadline} de l'annonce`
-          : `Échéance ${formatSprints(result.deadline)}`,
-      ),
+      tag(`Échéance ${formatSprints(result.deadline)}`),
       tag(runTag(forecast), runHypothesis(forecast)),
       tag(feedbackTag(forecast.feedbackPerReview), feedbackHypothesis(forecast.feedbackPerReview)),
-      tag(
-        this.service.announcement() !== null
-          ? refinedTeamTag(forecast.team, result.pastSprints)
-          : teamTag(forecast.team),
-        teamHypothesis(forecast.team),
-      ),
+      tag(teamTag(forecast.team), teamHypothesis(forecast.team)),
       tag(`Graine ${result.seed}`),
     ];
   });
 
-  /** Rappel de INV-2, sous le graphique. */
+  /** Rappel de INV-2, sous le graphique ; dans la carte Gauss pendant l'affinage. */
   protected readonly gaussNote = 'Gauss : sans run, feedback ni équipe';
 
   protected readonly parametersLabel = PARAMETERS_LABEL;

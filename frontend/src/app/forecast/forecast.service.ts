@@ -14,6 +14,8 @@ import {
   forecastOfAnnouncement,
 } from '../model';
 import {
+  AnnouncementComparison,
+  ChangedHazards,
   HazardContributions,
   HazardVariantInputs,
   HazardVariantOutputs,
@@ -31,6 +33,8 @@ import {
   buildComparison,
   buildHazardContributions,
   buildResult,
+  changedHazardsOf,
+  compareToAnnouncement,
   comparisonTargetsWithPoints,
   forecastResultOf,
   ignoredInputsFor,
@@ -352,11 +356,25 @@ export class ForecastService {
 
   /**
    * Résultat de l'annonce, rejoué à partir de ses seules saisies, de sa graine et de ses paramètres
-   * (E07-REQ-02, INV-7) ; `null` sans annonce. Pas encore affiché : la comparaison vient avec la
-   * story 7.3.
+   * (E07-REQ-02, INV-7) ; `null` sans annonce, ou si une saisie lui manquait.
    */
   readonly announcementResult: Signal<ForecastResult | null> = computed(() => {
     const announcement = this.announcement();
     return announcement === null ? null : forecastResultOf(forecastOfAnnouncement(announcement));
   });
+
+  /** Écart à l'annonce, pour le bandeau de la prévision (E07-REQ-11) ; `null` sans annonce. */
+  readonly announcementComparison: Signal<AnnouncementComparison | null> = computed(() =>
+    compareToAnnouncement(
+      this.forecast(),
+      this.backlog().userStories,
+      this.announcementResult(),
+      this.result(),
+    ),
+  );
+
+  /** Run et feedback modifiés depuis l'annonce, avec leur valeur d'alors (INV-5). */
+  readonly changedHazards: Signal<ChangedHazards> = computed(() =>
+    changedHazardsOf(this.forecast()),
+  );
 }
