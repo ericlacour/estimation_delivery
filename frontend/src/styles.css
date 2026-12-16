@@ -2444,39 +2444,41 @@ app-histogram-chart {
   color: var(--texte-discret);
 }
 
-/* Aide : « Pendant le suivi », repliable, au-dessus des deux colonnes. */
-.help-tracking {
-  margin-bottom: 12px;
-  padding: 8px 14px;
-  border-radius: var(--rounded-lg);
-  background: var(--creme);
+/* Aide : « Pendant le suivi », repliable : bouton à côté du titre, texte au-dessus des colonnes. */
+.help-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 24px;
+  /* Place de « × ». */
+  padding-right: 36px;
 }
 
-.help-tracking h3 {
-  margin: 0;
-  font-size: 14px;
-  color: var(--violine);
-}
-
-/* Le chevron reste devant un titre sur deux lignes. */
-.help-tracking .disclosure {
+.help-head .disclosure {
   flex-wrap: nowrap;
+  width: auto;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cavalier);
 }
 
-.help-tracking-body {
+.help-tracking {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 12px 24px;
-  margin: 10px 0 4px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--rounded-lg);
+  background: var(--creme);
   font-size: 13px;
   color: var(--texte-teinte);
 }
 
-.help-tracking-body[hidden] {
+.help-tracking[hidden] {
   display: none;
 }
 
-.help-tracking h4 {
+.help-tracking h3 {
   margin: 0 0 2px;
   font-size: 13.5px;
   color: var(--cavalier);
@@ -2646,12 +2648,7 @@ app-histogram-chart {
   }
 
   .help-lead {
-    margin-bottom: 6px;
-  }
-
-  .help-tracking {
-    margin-bottom: 8px;
-    padding: 3px 12px;
+    margin-bottom: 10px;
   }
 
   .help-method {
