@@ -2444,6 +2444,66 @@ app-histogram-chart {
   color: var(--texte-discret);
 }
 
+/* Aide : « Pendant le suivi », repliable, au-dessus des deux colonnes. */
+.help-tracking {
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border-radius: var(--rounded-lg);
+  background: var(--creme);
+}
+
+.help-tracking h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--violine);
+}
+
+/* Le chevron reste devant un titre sur deux lignes. */
+.help-tracking .disclosure {
+  flex-wrap: nowrap;
+}
+
+.help-tracking-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 12px 24px;
+  margin: 10px 0 4px;
+  font-size: 13px;
+  color: var(--texte-teinte);
+}
+
+.help-tracking-body[hidden] {
+  display: none;
+}
+
+.help-tracking h4 {
+  margin: 0 0 2px;
+  font-size: 13.5px;
+  color: var(--cavalier);
+}
+
+.help-tracking p {
+  margin: 0;
+}
+
+.help-tracking ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.help-tracking li {
+  margin: 3px 0;
+}
+
+.help-tracking li b {
+  color: var(--violine);
+}
+
+.help-tracking .help-example {
+  margin-top: 6px;
+  font-style: italic;
+}
+
 /* Aide : « Et si l'équipe change ? » (E04), à filet Point, sous les deux colonnes. */
 .help-team {
   position: relative;
@@ -2586,7 +2646,12 @@ app-histogram-chart {
   }
 
   .help-lead {
-    margin-bottom: 10px;
+    margin-bottom: 6px;
+  }
+
+  .help-tracking {
+    margin-bottom: 8px;
+    padding: 3px 12px;
   }
 
   .help-method {

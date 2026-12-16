@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
 import { openStoryCountOf, teamOutlookOf } from '../../forecast/forecast-calculation';
 import {
@@ -36,6 +36,7 @@ import {
   TEAM_CHANGE_PASSED_NOTE,
 } from '../format';
 import { missingInputsText } from '../labels';
+import { ScreenTabService } from '../screen-tabs/screen-tab.service';
 
 /** Cases montrées par futur ; au-delà, un résumé « + k sprints ». */
 const SHOWN_SPRINTS = 12;
@@ -109,8 +110,12 @@ interface FutureRow {
 })
 export class HelpDialog {
   private readonly service = inject(ForecastService);
+  private readonly tabs = inject(ScreenTabService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private opener: HTMLElement | null = null;
+
+  /** Section « Pendant le suivi » : ouverte avec l'aide depuis « Suivi », repliée ailleurs. */
+  protected readonly trackingOpen = signal(false);
 
   protected readonly trialCount = formatInteger(TRIAL_COUNT);
   protected readonly bellWidth = BELL_WIDTH;
@@ -356,6 +361,7 @@ export class HelpDialog {
 
   open(opener: HTMLElement): void {
     this.opener = opener;
+    this.trackingOpen.set(this.tabs.tab() === 'tracking');
     this.dialog().nativeElement.showModal();
   }
 
