@@ -4,6 +4,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   linkedSignal,
   signal,
@@ -30,7 +31,12 @@ import {
   isBottleneck,
   teamFieldError,
 } from '../../model';
-import { parseFinishedSprintVelocity, parseVelocityHistory } from '../../backlog-import';
+import {
+  HistorySprint,
+  parseFinishedSprintVelocity,
+  parseRunPoints,
+  parseVelocityHistory,
+} from '../../backlog-import';
 import {
   TEAM_CHANGE_PASSED_NOTE,
   VELOCITY_CAPACITY_NOTE,
@@ -38,8 +44,10 @@ import {
   feedbackTag,
   formatFeedback,
   formatNumber,
+  formatPercent,
   formatRunPercent,
   formatSprints,
+  observedRunText,
   refinedTeamTag,
   runProgressTag,
   runRange,
@@ -87,6 +95,19 @@ interface HazardSlider {
 interface HistorySegment {
   readonly text: string;
   readonly added: boolean;
+}
+
+/** Ligne de la liste des sprints de l'historique. */
+interface SprintRow extends HistorySprint {
+  /** Sprint ajouté depuis l'annonce. */
+  readonly added: boolean;
+  /**
+   * Part de run saisissable : sprint ajouté depuis l'annonce, ou qui a déjà une part de run, gardée
+   * après une réannonce (E09-REQ-22).
+   */
+  readonly runEditable: boolean;
+  /** « 23 % » de la vélocité ; vide sans part de run. */
+  readonly runShare: string;
 }
 
 /**
@@ -186,6 +207,20 @@ export class VelocityCard {
   private readonly store = inject(ForecastStore);
   private readonly injector = inject(Injector);
   private readonly historyBackdrop = viewChild<ElementRef<HTMLElement>>('historyBackdrop');
+  private readonly runStartInput = viewChild<ElementRef<HTMLInputElement>>('runStartInput');
+
+  private readonly sprintList = viewChild<ElementRef<HTMLElement>>('sprintList');
+
+  constructor() {
+    // Dans « Suivi », la liste des sprints montre les derniers : ceux ajoutés depuis l'annonce.
+    effect(() => {
+      const list = this.sprintList()?.nativeElement;
+      const count = this.service.historySprints().length;
+      if (list && count > 0 && this.tabs.tab() === 'tracking' && this.sprintsOpen()) {
+        afterNextRender(() => (list.scrollTop = list.scrollHeight), { injector: this.injector });
+      }
+    });
+  }
 
   protected readonly placeholder = `28 ; 35 ; 22 ; 31 (au moins ${spellOut(MIN_VELOCITY_SPRINTS)} sprints)`;
   protected readonly deadlineMin = DEADLINE_MIN;
@@ -248,6 +283,49 @@ export class VelocityCard {
     const { pastSprints, withoutDelivery } = this.refinement();
     return sinceAnnouncementText(pastSprints, withoutDelivery);
   });
+
+  /** Liste des sprints repliable, ouverte au chargement ; l'état n'est pas enregistré. */
+  protected readonly sprintsOpen = signal(true);
+
+  /** Sprints de l'historique : nom, vélocité et part de run (format v8). */
+  protected readonly sprintRows = computed((): SprintRow[] => {
+    const announced = this.announcedEntries();
+    return this.service.historySprints().map((sprint) => {
+      const added = announced !== null && sprint.number > announced;
+      return {
+        ...sprint,
+        added,
+        runEditable: added || sprint.runText !== '',
+        runShare:
+          sprint.runPoints === null || sprint.velocity === null
+            ? ''
+            : formatPercent(sprint.runPoints / sprint.velocity),
+      };
+    });
+  });
+
+  /** Colonnes du run : dans « Suivi », dès qu'un sprint peut en avoir une part. */
+  protected readonly showRunColumn = computed(
+    () => this.tabs.tab() === 'tracking' && this.sprintRows().some((row) => row.runEditable),
+  );
+
+  /** Parts de run refusées, dites avec leur raison (INV-11), là où elles se corrigent. */
+  protected readonly runErrors = computed(() =>
+    this.showRunColumn()
+      ? this.sprintRows().flatMap(({ number, runError }) =>
+          runError === null ? [] : [{ number, reason: runError }],
+        )
+      : [],
+  );
+
+  /** Run observé et estimé, avec leurs textes ; `null` sans part de run saisie (E09-REQ-07). */
+  protected readonly observedRun = computed(() => {
+    const run = this.service.observedRun();
+    return run === null ? null : { advice: run.advice, text: observedRunText(run) };
+  });
+
+  /** Raison du refus de la part de run du sprint fini (E09-REQ-04) ; effacée à la frappe suivante. */
+  protected readonly finishedRunError = signal<string | null>(null);
 
   /** Raison du refus de la vélocité saisie (E07-REQ-09) ; effacée à la frappe suivante. */
   protected readonly finishedSprintError = signal<string | null>(null);
@@ -537,21 +615,51 @@ export class VelocityCard {
     }
   }
 
+  protected onSprintNameChange(index: number, name: string): void {
+    this.store.setSprintName(index, name);
+  }
+
+  protected onSprintRunChange(index: number, runPoints: string): void {
+    this.store.setSprintRun(index, runPoints);
+  }
+
   /**
-   * « Ajouter » ou Entrée : la vélocité est ajoutée à la fin de l'historique, le champ se vide et
-   * garde le focus (E07-REQ-07) ; refusée, le champ passe en rouge avec la raison (E07-REQ-09).
+   * « Ajouter » ou Entrée : le sprint est ajouté à la fin de l'historique, avec son nom et sa part
+   * de run ; les champs se vident et le focus revient au premier, prêt pour le sprint suivant
+   * (E07-REQ-07, E09-REQ-02). Une vélocité ou une part de run refusée passe en rouge avec sa raison,
+   * et rien n'est ajouté (E07-REQ-09, E09-REQ-04).
    */
-  protected addFinishedSprint(input: HTMLInputElement): void {
-    const parsed = parseFinishedSprintVelocity(input.value);
+  protected addFinishedSprint(
+    name: HTMLInputElement,
+    velocity: HTMLInputElement,
+    run: HTMLInputElement,
+  ): void {
+    this.finishedRunError.set(null);
+    const parsed = parseFinishedSprintVelocity(velocity.value);
     if (!parsed.ok) {
       this.finishedSprintError.set(parsed.reason);
-      input.focus();
+      velocity.focus();
       return;
     }
-    this.store.addFinishedSprint(parsed.velocity);
     this.finishedSprintError.set(null);
-    input.value = '';
-    input.focus();
+    const parsedRun = parseRunPoints(run.value, Number(parsed.velocity.replace(',', '.')));
+    if (!parsedRun.ok) {
+      const { reason } = parsedRun;
+      this.finishedRunError.set(`${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`);
+      run.focus();
+      return;
+    }
+    this.store.addFinishedSprint(parsed.velocity, { name: name.value, runPoints: run.value });
+    for (const input of [name, velocity, run]) {
+      input.value = '';
+    }
+    name.focus();
+  }
+
+  /** « Régler la part de run » : ouvre « Run et feedback » sur la jauge du run. */
+  protected openRunSettings(): void {
+    this.hazardsOpen.set(true);
+    afterNextRender(() => this.runStartInput()?.nativeElement.focus(), { injector: this.injector });
   }
 
   /** « Fini sans livraison » : un sprint passé de plus, historique inchangé (E07-REQ-35). */

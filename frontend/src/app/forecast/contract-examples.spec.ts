@@ -252,14 +252,15 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
       (name) =>
         name.startsWith('valide-') &&
         !name.startsWith('valide-v6') &&
-        !name.startsWith('valide-v7'),
+        !name.startsWith('valide-v7') &&
+        !name.startsWith('valide-v8'),
     );
     expect(legacy.length).toBeGreaterThanOrEqual(10);
     for (const name of legacy) {
       const parsed = parseForecastText(readFileSync(join(EXAMPLES_DIR, name), 'utf8'));
       expect(parsed.ok, name).toBe(true);
       if (parsed.ok) {
-        expect(parsed.forecast.schemaVersion, name).toBe(7);
+        expect(parsed.forecast.schemaVersion, name).toBe(8);
         expect(
           parsed.forecast.userStories.some((story) => story.actualPoints !== null),
           name,
@@ -315,5 +316,31 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
       doneStoryCount: 2,
       remainingPoints: 114,
     });
+  });
+
+  it('donne le run observé de valide-v8-run-observe.json : 19 points sur 75 en 3 sprints, sans toucher Gauss (E09-REQ-08, 20)', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: DRAFT_STORAGE, useValue: null }] });
+    const store = TestBed.inject(ForecastStore);
+    const service = TestBed.inject(ForecastService);
+    const parsed = parseForecastText(
+      readFileSync(join(EXAMPLES_DIR, 'valide-v8-run-observe.json'), 'utf8'),
+    );
+    expect(parsed.ok).toBe(true);
+    const { forecast } = parsed as { forecast: Forecast };
+    store.load(forecast);
+    expect(resultFigures(service.announcementResult()!)).toEqual(REFINED_FIGURES.announcement);
+    expect(service.observedRun()).toMatchObject({
+      sprintCount: 3,
+      runPoints: 19,
+      velocity: 75,
+      advice: 'raise',
+    });
+    // Run estimé à 21 points réalisés sur 120 : 10 % + 20 % × 17,5 %.
+    expect(service.observedRun()!.estimatedShare).toBeCloseTo(0.135, 10);
+    const result = service.result();
+    store.load({ ...forecast, sprintDetails: [] });
+    expect(service.observedRun()).toBeNull();
+    expect(service.result()).toEqual(result);
   });
 });

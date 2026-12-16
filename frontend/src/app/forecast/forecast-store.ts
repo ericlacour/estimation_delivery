@@ -1,8 +1,12 @@
 import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import {
+  NO_DETAIL,
   parseFinishedSprintVelocity,
+  parseRunPoints,
   parseVelocityHistory,
   pasteToRawUserStories,
+  realignSprintDetails,
+  trimSprintDetails,
 } from '../backlog-import';
 import {
   Announcement,
@@ -22,6 +26,7 @@ import {
   RUN_STEP,
   RawUserStory,
   SPRINTS_WITHOUT_DELIVERY_MAX,
+  SprintDetail,
   TEAM_CHANGE_SPRINT_FORMAT_MIN,
   TEAM_CHANGE_SPRINT_MAX,
   TEAM_CHANGE_SPRINT_MIN,
@@ -252,11 +257,15 @@ export class ForecastStore {
    * Ajoute la vélocité d'un sprint fini à la fin de l'historique, telle que tapée, après « ; »
    * (E07-REQ-07, 08). Sans annonce, la Prévision d'avant l'ajout est d'abord gardée entière comme
    * annonce (E07-REQ-01, AD-14). Une vélocité refusée (vide, nulle, négative, non numérique ou
-   * plusieurs valeurs) n'écrit rien (E07-REQ-09) : rend `false`.
+   * plusieurs valeurs) n'écrit rien (E07-REQ-09) : rend `false`. `detail` : le nom du sprint et sa
+   * part de run ; une part de run refusée n'écrit rien non plus (E09-REQ-04).
    */
-  addFinishedSprint(velocity: string): boolean {
+  addFinishedSprint(velocity: string, detail: SprintDetail = NO_DETAIL): boolean {
     const parsed = parseFinishedSprintVelocity(velocity);
-    if (!parsed.ok) {
+    if (
+      !parsed.ok ||
+      !parseRunPoints(detail.runPoints ?? '', Number(parsed.velocity.replace(',', '.'))).ok
+    ) {
       return false;
     }
     const current = this.state();
@@ -265,8 +274,43 @@ export class ForecastStore {
     this.update({
       announcement: this.keptAnnouncement(),
       velocityHistory: history === '' ? parsed.velocity : `${history} ; ${parsed.velocity}`,
+      sprintDetails: this.withSprintDetail(
+        parseVelocityHistory(history).entryCount,
+        cleanSprintDetail(detail),
+      ),
     });
     return true;
+  }
+
+  /** Nomme le sprint `index` de l'historique ; un nom vide l'efface. */
+  setSprintName(index: number, name: string): void {
+    this.updateSprintDetail(index, { name });
+  }
+
+  /**
+   * Règle la part de run du sprint `index`, en points, telle que saisie (INV-11) : une valeur
+   * refusée reste à l'écran avec sa raison, hors du run observé. Vide, elle n'est plus saisie.
+   */
+  setSprintRun(index: number, runPoints: string): void {
+    this.updateSprintDetail(index, { runPoints });
+  }
+
+  private updateSprintDetail(index: number, changes: Partial<SprintDetail>): void {
+    const { velocityHistory, sprintDetails } = this.state();
+    if (index < 0 || index >= parseVelocityHistory(velocityHistory).entryCount) {
+      return;
+    }
+    const detail = cleanSprintDetail({ ...(sprintDetails[index] ?? NO_DETAIL), ...changes });
+    this.update({ sprintDetails: this.withSprintDetail(index, detail) });
+  }
+
+  /** Noms et parts de run avec `detail` au rang `index`, complétés par des sprints sans nom. */
+  private withSprintDetail(index: number, detail: SprintDetail): readonly SprintDetail[] {
+    const { sprintDetails } = this.state();
+    const length = Math.max(sprintDetails.length, index + 1);
+    return trimSprintDetails(
+      Array.from({ length }, (_, i) => (i === index ? detail : (sprintDetails[i] ?? NO_DETAIL))),
+    );
   }
 
   /**
@@ -397,8 +441,13 @@ export class ForecastStore {
     return true;
   }
 
+  /** Change le texte de l'historique ; chaque sprint garde son nom et sa part de run. */
   setVelocityHistory(text: string): void {
-    this.update({ velocityHistory: text });
+    const { velocityHistory, sprintDetails } = this.state();
+    this.update({
+      velocityHistory: text,
+      sprintDetails: realignSprintDetails(velocityHistory, text, sprintDetails),
+    });
   }
 
   /** Règle l'échéance, ramenée entre ses bornes. */
@@ -583,6 +632,12 @@ export class ForecastStore {
       // Le brouillon illisible reste : il sera de nouveau écarté au prochain démarrage.
     }
   }
+}
+
+/** Nom et part de run sans espaces autour ; une part de run vide n'est pas saisie. */
+function cleanSprintDetail({ name, runPoints }: SprintDetail): SprintDetail {
+  const run = runPoints?.trim() ?? '';
+  return { name: name.trim(), runPoints: run === '' ? null : run };
 }
 
 /**

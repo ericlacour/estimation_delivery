@@ -1,5 +1,5 @@
 /**
- * Types de la Prévision (format v7, `contract/forecast.schema.json`) et du Résultat.
+ * Types de la Prévision (format v8, `contract/forecast.schema.json`) et du Résultat.
  */
 
 /**
@@ -129,12 +129,23 @@ export interface TeamComposition {
   readonly changeSprint: number;
 }
 
+/** Ce que le PO dit d'un sprint de l'historique, en plus de sa vélocité (format v8). */
+export interface SprintDetail {
+  /** Nom du sprint, vide s'il n'est pas nommé. */
+  readonly name: string;
+  /**
+   * Points passés en run, compris dans la vélocité du sprint (E09-REQ-03), tels que saisis ; `null`
+   * tant qu'ils n'ont pas été saisis. « 0 » est un sprint sans run.
+   */
+  readonly runPoints: string | null;
+}
+
 /**
- * Corps d'une Prévision au format v7 : commun à la Prévision en cours et à son annonce (AD-13).
+ * Corps d'une Prévision au format v8 : commun à la Prévision en cours et à son annonce (AD-13).
  * Clés dans l'ordre du schéma.
  */
 export interface ForecastBody {
-  readonly schemaVersion: 7;
+  readonly schemaVersion: 8;
   /**
    * Date locale de l'export (AAAA-MM-JJ) ; `null` dans la Prévision vide et dans un brouillon jamais
    * importé. Une Prévision réimportée garde la date de son fichier jusqu'au prochain export.
@@ -159,6 +170,11 @@ export interface ForecastBody {
   readonly team: TeamComposition;
   /** Sprints finis sans rien de livré, ajoutés pendant l'affinage (E07-REQ-35), de 0 à 200. */
   readonly sprintsWithoutDelivery: number;
+  /**
+   * Nom et part de run des sprints de l'historique, dans le même ordre (format v8) ; la liste peut
+   * être plus courte que l'historique.
+   */
+  readonly sprintDetails: readonly SprintDetail[];
 }
 
 /**
@@ -169,7 +185,7 @@ export interface Announcement extends ForecastBody {
   readonly announcedAt: string;
 }
 
-/** Prévision en cours, au format v7 : son corps, puis son annonce, `null` avant l'affinage. */
+/** Prévision en cours, au format v8 : son corps, puis son annonce, `null` avant l'affinage. */
 export interface Forecast extends ForecastBody {
   readonly announcement: Announcement | null;
 }

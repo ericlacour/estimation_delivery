@@ -93,7 +93,7 @@ test('E07-REQ-07, 08, 26 : 21, 18, 24 validés par Entrée s’ajoutent surlign�
   await expect(page.getByTestId('velocity-stats')).toContainText('9 sprints');
   await expect(counter(page)).toHaveText("3 sprints depuis l'annonce, dont 0 sans livraison");
   await expect(velocityField(page)).toHaveValue('');
-  await expect(velocityField(page)).toBeFocused();
+  await expect(page.getByLabel('Nom du sprint fini')).toBeFocused();
 
   // E07-REQ-08 : une valeur surlignée corrigée dans l'historique ne fait rien perdre.
   await history(page).fill(`${ANNOUNCED_HISTORY} ; 21 ; 19 ; 24`);
@@ -106,16 +106,20 @@ test('E07-REQ-07 : au clavier, le champ, puis « Ajouter », puis « Fini sans l
   page,
 }) => {
   await importText(page, refinedFile());
-  await velocityField(page).focus();
+  await page.getByLabel('Nom du sprint fini').focus();
+  await page.keyboard.press('Tab');
+  await expect(velocityField(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Dont run, en points')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Ajouter', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Fini sans livraison' })).toBeFocused();
-  // « Ajouter » au clic : même ajout, le champ vidé garde le focus.
+  // « Ajouter » au clic : même ajout, champs vidés, focus sur le nom du sprint suivant.
   await velocityField(page).fill('20,5');
   await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(history(page)).toHaveValue(`${ANNOUNCED_HISTORY} ; 20,5`);
-  await expect(velocityField(page)).toBeFocused();
+  await expect(page.getByLabel('Nom du sprint fini')).toBeFocused();
 });
 
 test('E07-REQ-09 : une vélocité vide, négative ou non numérique est refusée avec sa raison, rien n’est ajouté', async ({

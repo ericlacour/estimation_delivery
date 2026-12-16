@@ -1,6 +1,7 @@
 import {
   parseFinishedSprintVelocity,
   parseVelocityHistory,
+  readHistorySprints,
   validateBacklog,
 } from '../backlog-import';
 import { MonteCarloOutput, chancesWithin, percentileFromCounts } from '../engine';
@@ -24,6 +25,7 @@ import {
   hazardVariantInputsFor,
   hazardVariantsOf,
   hazardVariantKey,
+  observedRunOf,
   openStoryCountOf,
   progressOf,
   recalibratedTeam,
@@ -927,5 +929,42 @@ describe('sprints depuis l’annonce (E07, story 7.2)', () => {
     const zero = parseFinishedSprintVelocity('0');
     expect(zero).toMatchObject({ ok: false, zero: true });
     expect(zero.ok ? '' : zero.reason).toContain('« Fini sans livraison »');
+  });
+});
+
+describe('observedRunOf (E09-REQ-08, 10, 22)', () => {
+  const hazards = { runStartPercent: 10, runEndPercent: 30, feedbackPerReview: 0 };
+  const observed = (history: string, runs: (string | null)[], progress = 0) =>
+    observedRunOf(
+      readHistorySprints(
+        history,
+        runs.map((runPoints) => ({ name: '', runPoints })),
+      ),
+      hazards,
+      progress,
+    );
+
+  it('ne compte que les sprints qui ont une part de run, 0 compris', () => {
+    expect(observed('20 ; 30', [null, null])).toBeNull();
+    expect(observed('20 ; 30 ; 10', [null, '6', '0'])).toMatchObject({
+      sprintCount: 2,
+      runPoints: 6,
+      velocity: 40,
+      share: 0.15,
+    });
+  });
+
+  it('écarte une part de run refusée', () => {
+    expect(observed('20 ; 30', ['25', '6'])).toMatchObject({ sprintCount: 1, share: 0.2 });
+  });
+
+  it('compare au run estimé à l’avancement actuel, et conseille un sens au pas du curseur', () => {
+    // L'exemple du PRD d'epic : 26 dont 6, 24 dont 7, 25 dont 6, soit 25 % de run.
+    const run = observed('26 ; 24 ; 25', ['6', '7', '6'], 0.3)!;
+    expect(run.share).toBeCloseTo(19 / 75, 10);
+    expect(run.estimatedShare).toBeCloseTo(0.16, 10);
+    expect(run.advice).toBe('raise');
+    expect(observed('100', ['12'])?.advice).toBe('same');
+    expect(observed('100', ['5'])?.advice).toBe('lower');
   });
 });

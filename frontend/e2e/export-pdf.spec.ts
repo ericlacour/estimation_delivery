@@ -327,7 +327,7 @@ test('E05-REQ-26, INV-11 : un enregistrement qui échoue deux fois est signalé,
 test('E08-REQ-06 (OKR-4) : en Prio Jira, le PDF compare les cinq cibles, de Critique à tout le backlog', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Prio Jira', exact: true }).click();
+  await page.getByLabel('Technique de priorisation').selectOption({ label: 'Prio Jira' });
   await pasteBacklog(
     page,
     'Connexion SSO;8;Critique\nCalcul P50;13;Haute\nExport PDF;8;Moyenne\nMode sombre;3;Faible\nThèmes;5;Mineure',

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "forecast.schema.json",
   "title": "Prévision",
-  "description": "Format Prévision, version 7 : saisies brutes de l'utilisateur, graine du tirage, nombre de tirages, date de l'export (INV-6), run et feedback des sprint reviews, composition de l'équipe et son changement, US réalisées, points réels des US réestimées, sprints finis sans livraison et annonce ; techniques MoSCoW, Prio Jira (jira) et Prio Points (note). Le Résultat n'est pas stocké : il est recalculé (AD-5). L'annonce est une copie entière de la Prévision, rejouable, gardée au premier affinage (AD-13, AD-14). Un fichier v1 ou v2 est converti en v7, run et feedback à zéro ; un fichier v1 à v3 en MVP est converti en MoSCoW ; un fichier v1 à v4 reçoit l'équipe par défaut, inchangée ; un fichier v1 à v5 n'a ni annonce, ni US réalisée, ni sprint fini sans livraison ; un fichier v1 à v6 n'a aucun point réel saisi (INV-10).",
+  "description": "Format Prévision, version 8 : saisies brutes de l'utilisateur, graine du tirage, nombre de tirages, date de l'export (INV-6), run et feedback des sprint reviews, composition de l'équipe et son changement, US réalisées, points réels des US réestimées, sprints finis sans livraison, nom et part de run des sprints et annonce ; techniques MoSCoW, Prio Jira (jira) et Prio Points (note). Le Résultat n'est pas stocké : il est recalculé (AD-5). L'annonce est une copie entière de la Prévision, rejouable, gardée au premier affinage (AD-13, AD-14). Un fichier v1 ou v2 est converti en v8, run et feedback à zéro ; un fichier v1 à v3 en MVP est converti en MoSCoW ; un fichier v1 à v4 reçoit l'équipe par défaut, inchangée ; un fichier v1 à v5 n'a ni annonce, ni US réalisée, ni sprint fini sans livraison ; un fichier v1 à v6 n'a aucun point réel saisi ; un fichier v1 à v7 n'a ni nom de sprint, ni part de run (INV-10).",
   "$ref": "#/$defs/forecastBody",
   "required": [
     "schemaVersion",
@@ -19,6 +19,7 @@
     "feedbackPerReview",
     "team",
     "sprintsWithoutDelivery",
+    "sprintDetails",
     "announcement"
   ],
   "properties": {
@@ -30,7 +31,7 @@
   "unevaluatedProperties": false,
   "$defs": {
     "forecastBody": {
-      "description": "Corps d'une Prévision v7, commun à la Prévision en cours et à son annonce.",
+      "description": "Corps d'une Prévision v8, commun à la Prévision en cours et à son annonce.",
       "type": "object",
       "required": [
         "schemaVersion",
@@ -46,12 +47,13 @@
         "runEndPercent",
         "feedbackPerReview",
         "team",
-        "sprintsWithoutDelivery"
+        "sprintsWithoutDelivery",
+        "sprintDetails"
       ],
       "properties": {
         "schemaVersion": {
           "description": "Version du format ; chaque ajout de champ l'incrémente, avec une conversion depuis la précédente.",
-          "const": 7
+          "const": 8
         },
         "exportedAt": {
           "description": "Date locale de l'export, AAAA-MM-JJ ; null dans la Prévision vide et dans un brouillon jamais importé. Une Prévision réimportée garde la date de son fichier jusqu'à son premier changement, qui l'efface, ou jusqu'au prochain export, qui la réécrit. L'annonce garde la sienne.",
@@ -197,6 +199,19 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 200
+        },
+        "sprintDetails": {
+          "description": "Nom et part de run des sprints de l'historique : l'élément k décrit la k-ième valeur de velocityHistory. La liste peut être plus courte que l'historique : les sprints suivants n'ont ni nom ni part de run ; les éléments au-delà de l'historique sont ignorés. name : nom du sprint, vide s'il n'est pas nommé. runPoints : points passés en run, compris dans la vélocité du sprint, tels que saisis ; null tant qu'ils n'ont pas été saisis, et le sprint ne compte alors pas dans le run observé (E09-REQ-03, E09-REQ-08).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "runPoints"],
+            "properties": {
+              "name": { "type": "string" },
+              "runPoints": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+            }
+          }
         }
       },
       "allOf": [
@@ -241,7 +256,7 @@
       ]
     },
     "announcement": {
-      "description": "Annonce : corps d'une Prévision v7, sans annonce imbriquée, avec la date de sa copie.",
+      "description": "Annonce : corps d'une Prévision v8, sans annonce imbriquée, avec la date de sa copie.",
       "$ref": "#/$defs/forecastBody",
       "required": ["announcedAt"],
       "properties": {

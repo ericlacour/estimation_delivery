@@ -4,19 +4,17 @@
     <p class="card-subtitle">{{ subtitle() }}</p>
   }
 
-  <p class="field-label field-label-first" id="technique-label">Technique de priorisation</p>
-  <div class="segmented" role="group" aria-labelledby="technique-label">
+  <label class="field-label field-label-first" for="technique">Technique de priorisation</label>
+  <select
+    #techniqueSelect
+    id="technique"
+    class="technique-select"
+    (change)="selectTechnique(techniqueSelect.value)"
+  >
     @for (item of techniques; track item.id) {
-      <button
-        type="button"
-        [class.active]="item.id === technique()"
-        [attr.aria-pressed]="item.id === technique()"
-        (click)="selectTechnique(item.id)"
-      >
-        {{ item.label }}
-      </button>
+      <option [value]="item.id" [selected]="item.id === technique()">{{ item.label }}</option>
     }
-  </div>
+  </select>
 
   @if (draftNotice(); as notice) {
     <div class="alert" role="alert" data-testid="draft-notice">{{ notice }}</div>

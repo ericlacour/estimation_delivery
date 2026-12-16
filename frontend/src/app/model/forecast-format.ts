@@ -27,6 +27,7 @@ import {
   Forecast,
   ForecastBody,
   RawUserStory,
+  SprintDetail,
   TeamComposition,
   UserStoryText,
   readMoscowPriority,
@@ -34,7 +35,7 @@ import {
 import { TARGET_KINDS } from './targets';
 
 /** Version courante du format Prévision (`contract/forecast.schema.json`). */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /** Date locale `AAAA-MM-JJ` : celle que le PO lit sur son calendrier, pas la date UTC. */
 export function localIsoDate(date: Date): string {
@@ -71,6 +72,7 @@ export function createEmptyForecast(): Forecast {
     ...NO_HAZARDS,
     team: DEFAULT_TEAM,
     sprintsWithoutDelivery: 0,
+    sprintDetails: [],
     announcement: null,
   };
 }
@@ -173,12 +175,17 @@ const FORECAST_V5_KEYS = [...FORECAST_V3_KEYS, 'team'];
  */
 const FORECAST_BODY_V6_KEYS = [...FORECAST_V5_KEYS, 'sprintsWithoutDelivery'];
 /**
- * Clés des formats v6 (`contract/forecast.schema.v6.json`) et v7 (`contract/forecast.schema.json`) :
- * le corps, puis l'annonce.
+ * Clés du corps v8 (`contract/forecast.schema.json`), dans l'ordre du schéma : le nom et la part de
+ * run des sprints en plus.
  */
-const FORECAST_V6_KEYS = [...FORECAST_BODY_V6_KEYS, 'announcement'];
-/** Clés d'une annonce v6 ou v7 : le corps, puis la date de sa copie ; jamais d'annonce imbriquée. */
-const ANNOUNCEMENT_KEYS = [...FORECAST_BODY_V6_KEYS, 'announcedAt'];
+const FORECAST_BODY_V8_KEYS = [...FORECAST_BODY_V6_KEYS, 'sprintDetails'];
+/** Versions dont la Prévision a un corps et une annonce : la courante et celles d'avant, figées. */
+type AnnouncedVersion = 6 | 7 | typeof SCHEMA_VERSION;
+/** Clés du corps de la version ; suivent l'annonce, ou la date de sa copie dans une annonce. */
+function bodyKeysOf(version: AnnouncedVersion): readonly string[] {
+  return version === SCHEMA_VERSION ? FORECAST_BODY_V8_KEYS : FORECAST_BODY_V6_KEYS;
+}
+const SPRINT_DETAIL_KEYS: readonly (keyof SprintDetail)[] = ['name', 'runPoints'];
 /** Préfixe des raisons de refus d'une annonce (E07-REQ-17). */
 const ANNOUNCEMENT_PREFIX = 'annonce : ';
 /** Clés de l'équipe, dans l'ordre du schéma. */
@@ -225,6 +232,7 @@ type ForecastInputs = Omit<
   | keyof ForecastHazards
   | 'team'
   | 'sprintsWithoutDelivery'
+  | 'sprintDetails'
   | 'userStories'
 > & { readonly userStories: readonly ReadUserStory[] };
 
@@ -235,7 +243,10 @@ type ReadInputs = Omit<ForecastInputs, 'technique' | 'target'> & {
 };
 
 /** Prévision lue d'un fichier v1 à v5, au format v5, avant la conversion en v6. */
-type ForecastV5 = Omit<ForecastBody, 'schemaVersion' | 'sprintsWithoutDelivery' | 'userStories'> & {
+type ForecastV5 = Omit<
+  ForecastBody,
+  'schemaVersion' | 'sprintsWithoutDelivery' | 'sprintDetails' | 'userStories'
+> & {
   readonly userStories: readonly ReadUserStory[];
 };
 
@@ -264,12 +275,12 @@ export const NO_HAZARDS: ForecastHazards = {
  * rendent le même verdict sur chaque exemple. Rien n'est corrigé : tout écart est refusé (INV-11).
  *
  * La version est lue avant tout autre champ (INV-9) : un fichier d'une version plus récente est
- * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1 à v6, validé contre son
- * schéma figé, est converti en v7 (INV-10) : run et feedback à zéro avant la v3, technique MVP
+ * refusé pour sa version, pas pour un champ qu'il a ajouté. Un fichier v1 à v7, validé contre son
+ * schéma figé, est converti en v8 (INV-10) : run et feedback à zéro avant la v3, technique MVP
  * convertie en MoSCoW avec un message (E08-REQ-09 à 11), équipe par défaut avant la v5
  * (E04-REQ-23), puis, en fin de chaîne, ni annonce, ni US réalisée, ni sprint fini sans livraison
- * (E07-REQ-16), et, pour tous, aucun point réel saisi : `actualPoints` à `null` sur chaque US, dans
- * la Prévision comme dans son annonce. Une annonce est lue par la même lecture que la Prévision,
+ * (E07-REQ-16), aucun point réel saisi avant la v7 : `actualPoints` à `null` sur chaque US, et, pour
+ * tous, ni nom de sprint ni part de run, dans la Prévision comme dans son annonce. Une annonce est lue par la même lecture que la Prévision,
  * dans la version du fichier ; abîmée ou imbriquée,
  * elle refuse tout le fichier, avec une raison préfixée « annonce : » (E07-REQ-17). La Prévision
  * rendue a ses clés dans l'ordre du schéma.
@@ -288,8 +299,9 @@ export function parseForecast(value: unknown): ParsedForecast {
       newerVersion: version as number,
     };
   }
-  if (version === 6 || version === SCHEMA_VERSION) {
-    const body = checkKeys(value, FORECAST_V6_KEYS) ?? parseBody(value, version);
+  if (version === 6 || version === 7 || version === SCHEMA_VERSION) {
+    const body =
+      checkKeys(value, [...bodyKeysOf(version), 'announcement']) ?? parseBody(value, version);
     if (!body.ok) {
       return body;
     }
@@ -365,7 +377,7 @@ function parseLegacyForecast(
   };
 }
 
-/** Contrôle le nombre de tirages et la date de l'export, communs aux versions 2 à 7. */
+/** Contrôle le nombre de tirages et la date de l'export, communs aux versions 2 à 8. */
 function parseHeader(
   value: Record<string, unknown>,
 ): { readonly ok: true; readonly exportedAt: string | null } | Refusal {
@@ -380,14 +392,15 @@ function parseHeader(
 }
 
 /**
- * Lit le corps d'une Prévision v6 ou v7, clés déjà vérifiées : celui de la Prévision en cours comme
+ * Lit le corps d'une Prévision v6 à v8, clés déjà vérifiées : celui de la Prévision en cours comme
  * celui de son annonce (AD-13). Le sprint du changement va de −200 à 12 (AD-17) ; les sprints finis
- * sans livraison, de 0 à 200. Rend le corps en v7, clés dans l'ordre du schéma : une US v6 reçoit
- * `actualPoints` à `null`, aucun point réel saisi (INV-10).
+ * sans livraison, de 0 à 200. Rend le corps en v8, clés dans l'ordre du schéma : une US v6 reçoit
+ * `actualPoints` à `null`, aucun point réel saisi ; avant la v8, ni nom de sprint ni part de run
+ * (INV-10).
  */
 function parseBody(
   value: Record<string, unknown>,
-  version: 6 | 7,
+  version: AnnouncedVersion,
 ): { readonly ok: true; readonly body: ForecastBody } | Refusal {
   const header = parseHeader(value);
   if (!header.ok) {
@@ -411,6 +424,13 @@ function parseBody(
       `les sprints finis sans livraison doivent être un nombre entier de 0 à ${SPRINTS_WITHOUT_DELIVERY_MAX}`,
     );
   }
+  const details =
+    version === SCHEMA_VERSION
+      ? parseSprintDetails(value['sprintDetails'])
+      : { ok: true as const, details: [] };
+  if (!details.ok) {
+    return details;
+  }
   return {
     ok: true,
     body: {
@@ -430,18 +450,47 @@ function parseBody(
       ...hazards.hazards,
       team: team.team,
       sprintsWithoutDelivery: sprintsWithoutDelivery as number,
+      sprintDetails: details.details,
     },
   };
 }
 
 /**
- * Lit l'annonce d'une Prévision v6 ou v7 (E07-REQ-15, 17) : `null`, ou le corps d'une Prévision de
- * la même version avec la date de sa copie, sans annonce imbriquée, rendu en v7. Toute erreur
+ * Contrôle le nom et la part de run des sprints (v8) : du texte, et du texte ou `null`. La part de
+ * run est gardée telle que saisie, même illisible (INV-11). Rend les éléments, clés dans l'ordre du
+ * schéma.
+ */
+function parseSprintDetails(
+  value: unknown,
+): { readonly ok: true; readonly details: readonly SprintDetail[] } | Refusal {
+  if (!Array.isArray(value)) {
+    return refuse('les noms et parts de run des sprints doivent être une liste');
+  }
+  const details: SprintDetail[] = [];
+  for (const [index, detail] of value.entries()) {
+    if (
+      !isRecord(detail) ||
+      Object.keys(detail).length !== SPRINT_DETAIL_KEYS.length ||
+      typeof detail['name'] !== 'string' ||
+      (detail['runPoints'] !== null && typeof detail['runPoints'] !== 'string')
+    ) {
+      return refuse(
+        `sprint ${index + 1} : le nom doit être du texte, et la part de run du texte ou null`,
+      );
+    }
+    details.push({ name: detail['name'], runPoints: detail['runPoints'] });
+  }
+  return { ok: true, details };
+}
+
+/**
+ * Lit l'annonce d'une Prévision v6 à v8 (E07-REQ-15, 17) : `null`, ou le corps d'une Prévision de
+ * la même version avec la date de sa copie, sans annonce imbriquée, rendu en v8. Toute erreur
  * refuse le fichier entier, avec sa raison préfixée « annonce : ».
  */
 function parseAnnouncement(
   value: unknown,
-  version: 6 | 7,
+  version: AnnouncedVersion,
 ): { readonly ok: true; readonly announcement: Announcement | null } | Refusal {
   if (value === null) {
     return { ok: true, announcement: null };
@@ -458,7 +507,7 @@ function parseAnnouncement(
       `version ${JSON.stringify(value['schemaVersion'])} : une annonce est toujours en version ${version}`,
     );
   }
-  const keysRefusal = checkKeys(value, ANNOUNCEMENT_KEYS);
+  const keysRefusal = checkKeys(value, [...bodyKeysOf(version), 'announcedAt']);
   if (keysRefusal !== null) {
     return refusal(keysRefusal.reason);
   }
@@ -474,8 +523,8 @@ function parseAnnouncement(
 }
 
 /**
- * Conversion v5 → v7, en fin de chaîne (E07-REQ-16, INV-10) : aucune US réalisée, aucun point réel
- * saisi, aucun sprint fini sans livraison, aucune annonce. Rien n'est recalé : mêmes chiffres, sans
+ * Conversion v5 → v8, en fin de chaîne (E07-REQ-16, INV-10) : aucune US réalisée, aucun point réel
+ * saisi, aucun sprint fini sans livraison, ni nom de sprint ni part de run, aucune annonce. Rien n'est recalé : mêmes chiffres, sans
  * message de plus.
  */
 function upgradeV5(forecast: ForecastV5): Forecast {
@@ -500,6 +549,7 @@ function upgradeV5(forecast: ForecastV5): Forecast {
     feedbackPerReview: forecast.feedbackPerReview,
     team: forecast.team,
     sprintsWithoutDelivery: 0,
+    sprintDetails: [],
     announcement: null,
   };
 }
@@ -755,7 +805,7 @@ function checkKeys(
 }
 
 /**
- * Contrôle les saisies communes aux versions 1 à 7, clés déjà vérifiées, avec les techniques et les
+ * Contrôle les saisies communes aux versions 1 à 8, clés déjà vérifiées, avec les techniques et les
  * cibles de la version (`targetKinds`) et les clés de ses US (`storyKeys` : la marque
  * « réalisée », booléenne, à partir de la v6 ; les points réels, texte ou `null`, en v7). Rend les
  * saisies recopiées dans l'ordre du schéma.
