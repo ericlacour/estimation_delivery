@@ -15,6 +15,7 @@ import {
   hazardContributionsShortText,
   hazardContributionsText,
   outOfTargetText,
+  refinedTeamCapacityText,
   refinedTeamTag,
   shortHistoryText,
   sinceAnnouncementText,
@@ -308,6 +309,32 @@ describe('écart à l’annonce (E07, story 7.3)', () => {
     expect(announcementGapText(comparison({ initial: null, gap: null })).headline).toBe(
       'Annonce sans prévision',
     );
+  });
+
+  it('date la phrase d’écart pour le PDF (E07-REQ-19)', () => {
+    const headline = (changes: Partial<AnnouncementComparison>) =>
+      announcementGapText(comparison(changes), true).headline;
+    expect(headline({})).toBe('Annonce du 14/11/2026 tenue');
+    expect(headline({ exported: false })).toBe('Annonce gardée le 14/11/2026 tenue');
+    expect(headline({ gap: { kind: 'late', sprints: 1 } })).toBe(
+      "1 sprint de retard sur l'annonce du 14/11/2026",
+    );
+    expect(headline({ gap: { kind: 'early', sprints: null } })).toBe(
+      "Avance sur l'annonce du 14/11/2026",
+    );
+    expect(headline({ initial: null, gap: null })).toBe('Annonce du 14/11/2026 sans prévision');
+    expect(headline({ gap: { kind: 'unknown', sprints: null } })).toBe(
+      "Écart impossible à chiffrer avec l'annonce du 14/11/2026",
+    );
+  });
+
+  it('dit la capacité sans numéro de sprint après une réannonce (AD-18)', () => {
+    const outlook = { ...PLUS_ONE_OUTLOOK, changeSprint: 2 };
+    expect(refinedTeamCapacityText(outlook).text).toBe(teamCapacityText(outlook));
+    const passed = refinedTeamCapacityText({ ...outlook, changeSprint: -1 });
+    expect(passed.text).toMatch(/^Capacité de la nouvelle équipe à terme : \d+/);
+    expect(passed.text).not.toContain('sprint');
+    expect(passed.short).toBe(passed.text);
   });
 
   it('date l’annonce, exportée ou non (E07-REQ-20)', () => {

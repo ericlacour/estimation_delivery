@@ -349,6 +349,23 @@ export function teamCapacityShortText(outlook: TeamOutlook): string {
   );
 }
 
+/**
+ * Capacité pendant l'affinage, en sprints de l'annonce. Un changement passé avant une réannonce n'a
+ * plus de numéro de sprint (AD-18) : seule reste la capacité à terme.
+ */
+export function refinedTeamCapacityText(outlook: TeamOutlook): {
+  readonly text: string;
+  readonly short: string;
+} {
+  if (outlook.changeSprint >= 1) {
+    return { text: teamCapacityText(outlook), short: teamCapacityShortText(outlook) };
+  }
+  const text =
+    `Capacité de la nouvelle équipe à terme : ${formatCapacity(outlook.capacities.at(-1) ?? 1)} ; ` +
+    `goulot à terme : ${LIMITING_ROLES[outlook.bottleneck]}`;
+  return { text, short: text };
+}
+
 /** « 4 développeurs et 1 testeur ». */
 function teamMembers(developers: number, testers: number): string {
   return `${pluralize(developers, 'développeur')} et ${pluralize(testers, 'testeur')}`;
@@ -402,12 +419,23 @@ export function refinedTeamTag(team: TeamComposition, pastSprints: number): stri
     : `${change}, changement déjà passé depuis ${since}`;
 }
 
+/** Hypothèse de l'équipe dans le PDF, pendant l'affinage : le rappel de l'écran et le goulot. */
+export function refinedTeamHypothesis(team: TeamComposition, pastSprints: number): string {
+  return teamChangeOf(team) === null
+    ? teamHypothesis(team)
+    : `${refinedTeamTag(team, pastSprints)} ; goulot de l'historique : ${HISTORY_BOTTLENECKS[team.bottleneck]}`;
+}
+
 /**
  * Limite d'AD-19, sous le rappel de l'équipe et dans l'aide, quand le changement d'équipe est déjà
  * passé (E07-REQ-28, INV-6).
  */
 export const TEAM_CHANGE_PASSED_NOTE =
   'Quand le changement est déjà passé, les sprints ajoutés depuis sont comptés tels quels, sans correction : la prévision surestime un peu la vélocité de la nouvelle équipe.';
+
+/** La même limite, quand l'encadré des hypothèses du PDF est plein. */
+export const TEAM_CHANGE_PASSED_SHORT_NOTE =
+  'Changement déjà passé : vélocité de la nouvelle équipe un peu surestimée';
 
 /**
  * Sous le rappel du run et du feedback, pendant l'affinage : la vélocité saisie est la capacité
@@ -434,14 +462,21 @@ export function sinceAnnouncementText(pastSprints: number, withoutDelivery: numb
 
 /**
  * Écart en tête du bandeau (E07-REQ-06, 29) : la phrase, son détail et sa tonalité. Un P85 à « plus
- * de 200 » ne donne pas d'écart en sprints (INV-1).
+ * de 200 » ne donne pas d'écart en sprints (INV-1). `dated` : la phrase du PDF, lue seule, donne la
+ * date de l'annonce (E07-REQ-19).
  */
-export function announcementGapText(comparison: AnnouncementComparison): {
+export function announcementGapText(
+  comparison: AnnouncementComparison,
+  dated = false,
+): {
   readonly headline: string;
   readonly detail: string;
   readonly late: boolean;
 } {
   const { initial, current, gap, delivered, pastSprints } = comparison;
+  const date = dated
+    ? ` ${comparison.exported ? 'du' : 'gardée le'} ${formatIsoDate(comparison.announcedOn)}`
+    : '';
   if (delivered) {
     return {
       headline: pastSprints > 0 ? `Cible livrée au sprint ${pastSprints}` : 'Cible livrée',
@@ -453,8 +488,10 @@ export function announcementGapText(comparison: AnnouncementComparison): {
   }
   if (!initial || !current || !gap) {
     return {
-      headline: 'Annonce sans prévision',
-      detail: "une saisie manquait le jour de l'annonce : réannoncez pour pouvoir comparer",
+      headline: `Annonce${date} sans prévision`,
+      detail: dated
+        ? "une saisie manquait le jour de l'annonce"
+        : "une saisie manquait le jour de l'annonce : réannoncez pour pouvoir comparer",
       late: false,
     };
   }
@@ -463,25 +500,25 @@ export function announcementGapText(comparison: AnnouncementComparison): {
   switch (gap.kind) {
     case 'held':
       return {
-        headline: 'Annonce tenue',
+        headline: `Annonce${date} tenue`,
         detail: `${comparedP85(current)} au P85, comme annoncé`,
         late: false,
       };
     case 'late':
       return {
-        headline: sprints ? `${sprints}de retard sur l'annonce` : "Retard sur l'annonce",
+        headline: `${sprints ? `${sprints}de retard` : 'Retard'} sur l'annonce${date}`,
         detail: instead,
         late: true,
       };
     case 'early':
       return {
-        headline: sprints ? `${sprints}d'avance sur l'annonce` : "Avance sur l'annonce",
+        headline: `${sprints ? `${sprints}d'avance` : 'Avance'} sur l'annonce${date}`,
         detail: instead,
         late: false,
       };
     case 'unknown':
       return {
-        headline: 'Écart impossible à chiffrer',
+        headline: `Écart impossible à chiffrer${dated ? ` avec l'annonce${date}` : ''}`,
         detail: `${comparedP85(current)} au P85, comme dans l'annonce`,
         late: true,
       };
