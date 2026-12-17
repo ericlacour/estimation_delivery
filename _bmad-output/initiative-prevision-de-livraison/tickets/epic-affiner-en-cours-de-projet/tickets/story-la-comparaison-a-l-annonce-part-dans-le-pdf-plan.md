@@ -3,7 +3,7 @@ title: "La comparaison à l'annonce part dans le PDF"
 type: feature
 ticket: '4'
 created: '2026-12-16'
-status: built
+status: done
 baseline_revision: '90d56d1566ddc84c7d45d2f98342fe441751a482'
 route: full
 route_source: auto

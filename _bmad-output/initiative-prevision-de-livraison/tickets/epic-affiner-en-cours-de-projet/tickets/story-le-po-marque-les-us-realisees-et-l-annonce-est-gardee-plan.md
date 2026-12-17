@@ -3,7 +3,7 @@ title: "Le PO marque les US réalisées et l'annonce est gardée"
 type: feature
 ticket: '1'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '61d9e5d45132861deb3a29e61286f197433324b9'
 route: full
 route_source: auto

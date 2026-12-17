@@ -3,7 +3,7 @@ title: "Le PO ajoute les sprints finis et la prévision se compte depuis l'annon
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '30e02e53c81eb9c8d16a7fdc434ff6ca5a36e40c'
 route: full
 route_source: auto

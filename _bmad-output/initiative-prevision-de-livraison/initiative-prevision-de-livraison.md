@@ -22,7 +22,7 @@ Le PO d'une équipe annonce ses dates et arbitre son périmètre avec une prévi
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Children |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 | Part des cibles livrées au plus tard au P85 annoncé | Inconnu | ≥ 75 % sur au moins 10 cibles | 80 à 90 % sur au moins 10 cibles | 80 à 90 % sur au moins 30 cibles | Export JSON gardé à l'annonce, comparé au sprint réel à chaque revue trimestrielle | E01, E03, E04 |
-| OKR-2 | Écart médian entre le sprint réel de livraison et le P50 annoncé | Inconnu | ≤ 2 sprints | ≤ 1 sprint | ≤ 1 sprint, sans biais | Même relevé que OKR-1 | E01, E03, E04 |
+| OKR-2 | Écart médian entre le sprint réel de livraison et le P50 annoncé | Inconnu | ≤ 2 sprints | ≤ 1 sprint | ≤ 1 sprint, sans biais | Même relevé que OKR-1 | E01, E03, E04, E09 |
 | OKR-3 | Part des prévisions présentées en revue de programme qui viennent de l'outil, pour chaque équipe qui l'utilise | 0 % | 50 % pour chaque équipe | 100 % pour chaque équipe | 100 %, fichiers Excel retirés | Comptage par la direction de programme, équipe par équipe, à chaque revue trimestrielle | E01, E05 |
 | OKR-4 | Part des arbitrages de périmètre où au moins deux cibles ou deux scénarios ont été comparés | 0 % | 30 % | 60 % | 90 % | Déclaration du PO en revue de programme | E01, E02, E03, E04 |
 | OKR-5 | Temps entre un changement de réglage et l'affichage de la prévision (10 000 tirages) | ~ instantané dans l'ébauche | ≤ 2 s | ≤ 500 ms | ≤ 200 ms | Test automatisé dans la CI, à chaque livraison | E01 |
@@ -36,7 +36,7 @@ Contre-mesures (PRD) : la part des cibles livrées avant le P50 reste entre 35 %
 | CAP-1 | Backlog et cible livrée | E01, E06 | OKR-3, OKR-4 |
 | CAP-2 | Simulation Monte Carlo | E01, E03, E04 | OKR-1, OKR-2, OKR-5 |
 | CAP-3 | Référence Gauss | E02 | OKR-4 |
-| CAP-4 | Aléas (run et feedback) | E03 | OKR-1, OKR-2, OKR-4 |
+| CAP-4 | Aléas (run et feedback) | E03, E08, E09 | OKR-1, OKR-2, OKR-4 |
 | CAP-5 | Évolution de l'équipe | E04 | OKR-1, OKR-2, OKR-4 |
 | CAP-6 | Export, réimport et traçabilité | E05 | OKR-1, OKR-3 |
 | CAP-7 | Suivi en cours de projet | E07 | OKR-2, OKR-3 |
@@ -47,8 +47,10 @@ Contre-mesures (PRD) : la part des cibles livrées avant le P50 reste entre 35 %
 | E04 | Évolution de l'équipe | epic-evolution-equipe | OKR-1, OKR-2, OKR-4 |
 | E06 | Importer le backlog (CSV et export Jira) | epic-import-backlog | OKR-3 |
 | E07 | Affiner une prévision en cours de projet | epic-affiner-en-cours-de-projet | OKR-2, OKR-3 |
+| E08 | Retours du PO | epic-retours-du-po | OKR-4 |
+| E09 | Run et feedback observés | epic-run-et-feedback-observes | OKR-2 |
 
-Les lignes E01 à E07 reprennent l'Epic map du PRD, dans son ordre de livraison.
+Les lignes E01 à E09 reprennent l'Epic map du PRD. Ordre de livraison : E01, E05, E03, E02, E08, E04, E07, E09, E06.
 
 ## Invariants
 
@@ -67,7 +69,7 @@ Les lignes E01 à E07 reprennent l'Epic map du PRD, dans son ordre de livraison.
 
 ## Done when
 
-- Les sept epics sont livrés sur Render, chacun avec son `Done when` vérifié.
+- Les neuf epics sont livrés sur Render, chacun avec son `Done when` vérifié.
 - Le test de performance de la CI affiche la prévision en ≤ 500 ms pour 10 000 tirages (OKR-5, Bon).
 - Un export JSON réimporté redonne les mêmes saisies et les mêmes P50, P85 et probabilités, dans deux navigateurs différents (INV-7, INV-8).
 - À la première revue trimestrielle après E05, la direction de programme relève OKR-1 à OKR-4 pour chaque équipe qui utilise l'outil.
@@ -101,3 +103,4 @@ Les lignes E01 à E07 reprennent l'Epic map du PRD, dans son ordre de livraison.
 - Decision: 2026-12-13 — Source conflict sur les techniques résolu : le PRD 1.7.0 (PR #32) et le ticket E01 (E01-REQ-03, 09, 11, 12) sont à jour. E08 clos.
 - Decision: 2026-12-14 — « Prio Points » renommée « Points Jira » (PR #41) : PRD 1.9.0, E01, E08 et leurs tickets à jour ; les décisions datées gardent l'ancien nom. Choix du PO.
 - Decision: 2026-12-14 — ordre de livraison : E07 avant E06. E06 (import CSV et export Jira) passe en dernier : la confidentialité et la sécurité d'un export Jira restent à investiguer. Ordre de l'Epic map du PRD à mettre à jour par John (`bmad-agent-pm`). Choix du PO.
+- Decision: 2026-12-17 — E07 et E09 clos après rétrospective. Tableau des epics, CAP-4 et OKR-2 remis en accord avec l'Epic map du PRD (E08 et E09 ajoutés). Reste E06.

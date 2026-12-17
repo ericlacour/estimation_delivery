@@ -3,7 +3,7 @@ title: "Le PO compare la prévision à l'annonce et peut réannoncer"
 type: feature
 ticket: '3'
 created: '2026-12-16'
-status: built
+status: done
 baseline_revision: '6ecd8b3a9933a9b50961549e004eb4d4c7a39e60'
 route: full
 route_source: auto
