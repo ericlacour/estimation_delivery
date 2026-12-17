@@ -28,7 +28,10 @@
         {{ now.p50.replace('sprint ', '') }} · chances de tenir le sprint {{ g.deadline }} :
         {{ g.initial.chances }} → <b [class.gap-late]="g.passedDeadline">{{ now.chances }}</b> ·
       }
-      {{ g.past }} · {{ g.announcement.replace('Annonce', 'annonce') }}
+      @if (g.past) {
+        {{ g.past }} ·
+      }
+      {{ g.announcement.replace('Annonce', 'annonce') }}
     </p>
     <table class="gap-table" data-testid="gap-table">
       <thead>

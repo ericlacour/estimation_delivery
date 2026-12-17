@@ -166,14 +166,26 @@ test('E07-REQ-19 : une cible livrée a son PDF, sans graphique ni prévision', a
   await withoutDelivery(page, 2);
   await markDone(page, 3, 4, 5, 7, 8, 9, 10, 11);
   const { summary, detail, hasChart } = await exportPdf(page);
-  expect(summary).toContain(
-    'Cible livrée au sprint 2 · annoncée au sprint 12 au P85, sprint 9 au P50',
-  );
+  expect(summary).toContain('Cible livrée · annoncée au sprint 12 au P85, sprint 9 au P50');
   expect(summary).toContain('0 point restant sur 120, 10 US réalisées');
   expect(summary).toContain('P85 sprint 12 - P50 sprint 9 - Chances de tenir le sprint 8 31 % -');
   expect(summary).not.toContain("Gauss d'aujourd'hui");
   expect(hasChart).toBe(false);
-  expect(detail).toContain('Les Must 120 points - - -');
+  expect(detail).toContain('Les Must 0 sur 120 livrée - -');
+});
+
+test('AD-20, E07-REQ-05, 36 : la page 2 compte en sprints de l’annonce, sur les points restants', async ({
+  page,
+}) => {
+  await importText(page, refinedFile(deadline9));
+  const { detail } = await exportPdf(page);
+  expect(detail).toContain("chances de tenir le sprint 9 de l'annonce");
+  expect(detail).toMatch(/Les Must 99 sur 120 sprint \d+ \d+ % \d+ %/);
+  expect(detail).toContain('dont 2 US réalisées');
+  expect(detail).toContain('(réalisée)');
+  await withoutDelivery(page, 11);
+  const passed = await exportPdf(page);
+  expect(passed.detail).toContain('échéance passée depuis 2 sprints');
 });
 
 test('E07-REQ-25 : historique raccourci, le PDF reste grisé', async ({ page }) => {

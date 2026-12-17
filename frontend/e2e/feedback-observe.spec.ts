@@ -47,8 +47,12 @@ test('E09-REQ-05, 06 : la case n’est proposée qu’aux US ajoutées après un
 
   await markOf(page, 20).check();
   await markOf(page, 21).check();
-  await expect(page.getByTestId('us-feedback-sprint-20')).toHaveText('· sprint fini n° 1');
-  await expect(page.getByTestId('us-feedback-sprint-21')).toHaveText('· sprint fini n° 2');
+  await expect(page.getByTestId('us-feedback-sprint-20')).toHaveText(
+    '· sprint fini n° 1 depuis la première annonce',
+  );
+  await expect(page.getByTestId('us-feedback-sprint-21')).toHaveText(
+    '· sprint fini n° 2 depuis la première annonce',
+  );
   await expect(page.getByTestId('observed-feedback-value')).toHaveText('1 US');
   await expect(page.getByTestId('estimated-feedback-value')).toHaveText('0 US');
   await expect(page.getByTestId('observed-feedback-not-decisive')).toContainText('2 sprints');
@@ -157,9 +161,16 @@ test('E09-REQ-12, 14, 15 : pas de bouton sans observé ; une borne atteinte et u
   expect(await textOf(page.getByTestId('adopt-observed-detail'))).toBe(
     'Donnerait : run 30 % → 45 % au lieu de 0 % → 0 %. ' +
       'Run au départ ramené à 30 %, le maximum du curseur. ' +
-      'Feedback gardé : aucune US cochée « vient du feedback ».',
+      'Feedback gardé : aucune US valide cochée « vient du feedback ».',
   );
   await button.click();
   await expect(page.getByTestId('run-start-value')).toHaveText('30\u00a0%');
   await expect(page.getByTestId('run-end-value')).toHaveText('45\u00a0%');
+
+  // Début au maximum : un second clic ne relève plus que Fin, et le dit avant ; puis plus rien.
+  expect(await textOf(page.getByTestId('adopted-observed'))).toContain('Valeurs reprises');
+  await button.click();
+  await expect(page.getByTestId('run-start-value')).toHaveText('30\u00a0%');
+  await expect(page.getByTestId('run-end-value')).toHaveText('60\u00a0%');
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
 });

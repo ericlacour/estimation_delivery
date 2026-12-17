@@ -701,6 +701,7 @@ describe('buildForecastReport pendant l’affinage (E07, story 7.4)', () => {
       observedFeedback: {
         reviewCount: 3,
         storyCount: 5,
+        ignoredCount: 0,
         storiesPerReview: 5 / 3,
         pointsPerReview: 32 / 3,
         estimatedStories: 1,
@@ -746,6 +747,80 @@ describe('buildForecastReport pendant l’affinage (E07, story 7.4)', () => {
     expect(line).toContain(`${base.velocityStats.count} sprints, dont 1 depuis l'annonce`);
   });
 
+  it('la colonne « Annonce » garde la cible de l’annonce quand la cible change (E07-REQ-30)', () => {
+    const report = refinedReport({}, inputFor(announced({ target: { kind: 'must' } })));
+    const row = report.announcement!.rows[3];
+    expect(row.announcement).toBe('Must + Should, 120 points');
+    expect(row.today).toMatch(/^Les Must, \d+ points$/);
+  });
+
+  it('corriger une vélocité de l’annonce n’ajoute pas de sprint (INV-11)', () => {
+    const forecast = announced({});
+    const announcement = {
+      ...forecast.announcement!,
+      velocityHistory: forecast.announcement!.velocityHistory.replace(/^\S+/, '2O'),
+    };
+    const line = texts(refinedReport({}, inputFor({ ...forecast, announcement })))[2];
+    const reference = texts(refinedReport({}, inputFor(forecast)))[2];
+    expect(line).toBe(reference);
+  });
+
+  it('écrit « aucune US valide cochée » plutôt que « 0 US » (E09-REQ-19)', () => {
+    const observedFeedback = {
+      reviewCount: 3,
+      storyCount: 0,
+      ignoredCount: 0,
+      storiesPerReview: 0,
+      pointsPerReview: 0,
+      estimatedStories: 1,
+      estimatedPoints: 7.25,
+      advice: 'lower',
+    } as const;
+    const line = texts(refinedReport({ observedFeedback })).find((text) =>
+      text.startsWith('Feedback'),
+    );
+    expect(line).toContain('; observé : aucune US valide cochée');
+  });
+
+  it('liste une part de run refusée parmi les saisies ignorées (INV-11)', () => {
+    const forecast = announced({});
+    const sprintDetails = [{ name: '', runPoints: '999' }];
+    const report = refinedReport({}, inputFor({ ...forecast, sprintDetails }));
+    expect(report.ignored).toEqual([
+      { input: 'Run du sprint 1', reason: expect.stringContaining('dépasse la vélocité') },
+    ]);
+  });
+
+  it('en page 2, compare au sprint de l’annonce, sur les points restants (AD-20, E07-REQ-05, 36)', () => {
+    const base = inputFor(createExampleForecast());
+    const [row] = base.comparison;
+    const rows = [
+      { ...row, points: 120, remainingPoints: 99, pastSprints: 2 },
+      { ...row, points: 120, remainingPoints: 0, monteCarlo: null, gauss: null, pastSprints: 2 },
+    ];
+    const deadline = base.forecast.deadline;
+    const report = refinedReport({}, { comparison: rows });
+    expect(report.comparisonTitle).toBe(
+      `Comparaison des cibles — chances de tenir le sprint ${deadline} de l'annonce`,
+    );
+    expect(report.comparisonHeaders[1]).toBe('Points restants');
+    expect(report.comparison[0]).toMatchObject({
+      points: '99 sur 120',
+      p85: `sprint ${row.monteCarlo!.p85}`,
+    });
+    expect(report.comparison[1]).toMatchObject({
+      points: '0 sur 120',
+      p85: 'livrée',
+      monteCarloChances: '—',
+      gaussChances: '—',
+    });
+    const passed = refinedReport({}, { comparison: [{ ...rows[0], pastSprints: deadline + 2 }] });
+    expect(passed.comparison[0]).toMatchObject({
+      monteCarloChances: 'échéance passée depuis 2 sprints',
+      gaussChances: 'échéance passée depuis 2 sprints',
+    });
+  });
+
   it('une échéance passée remplace les chances, Gauss compris (E07-REQ-36)', () => {
     const base = inputFor(createExampleForecast());
     const report = refinedReport(
@@ -768,7 +843,7 @@ describe('buildForecastReport pendant l’affinage (E07, story 7.4)', () => {
       { result: null },
     );
     expect(report.announcement!.answer).toEqual([
-      { text: 'Cible livrée au sprint 3', tone: 'strong' },
+      { text: 'Cible livrée', tone: 'strong' },
       { text: '· annoncée au sprint 8 au P85, sprint 7 au P50', tone: 'plain' },
     ]);
     expect(report.announcement!.rows.slice(0, 3).map(({ today }) => today)).toEqual([

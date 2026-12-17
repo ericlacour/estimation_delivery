@@ -377,5 +377,12 @@ describe('chiffres des exemples du contrat, avant et après les formats v4 et v5
     expect(service.result()!.monteCarlo.p85).toBeGreaterThanOrEqual(before.monteCarlo.p85);
     // Repris, l'observé ne demande plus rien : un second clic ne décale pas la rampe.
     expect(service.observedAdoption()).toMatchObject({ changes: false });
+    // Le JSON d'après la reprise redonne les mêmes réglages et les mêmes chiffres (INV-7).
+    const adopted = service.forecast();
+    const figures = resultFigures(service.result()!);
+    const reread = parseForecastText(JSON.stringify(adopted));
+    expect(reread).toMatchObject({ ok: true, forecast: adopted });
+    TestBed.inject(ForecastStore).load((reread as { forecast: Forecast }).forecast);
+    expect(resultFigures(service.result()!)).toEqual(figures);
   });
 });

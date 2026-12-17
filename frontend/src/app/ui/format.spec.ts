@@ -306,12 +306,15 @@ describe('écart à l’annonce (E07, story 7.3)', () => {
   it('dit la cible livrée, et l’annonce sans prévision (E07-REQ-06, 11)', () => {
     const delivered = comparison({ delivered: true, current: null, gap: null });
     expect(announcementGapText(delivered)).toEqual({
-      headline: 'Cible livrée au sprint 3',
-      detail: 'annoncée au sprint 8 au P85, sprint 7 au P50',
+      headline: 'Cible livrée',
+      detail: 'annoncée au sprint 8 au P85, sprint 7 au P50 · 3 sprints passés',
       late: false,
     });
-    expect(announcementGapText({ ...delivered, pastSprints: 0 }).headline).toBe('Cible livrée');
-    expect(announcementGapText({ ...delivered, initial: null }).detail).toBe('');
+    // Le PDF dit les sprints passés sur sa ligne de détail.
+    expect(announcementGapText(delivered, true).detail).toBe(
+      'annoncée au sprint 8 au P85, sprint 7 au P50',
+    );
+    expect(announcementGapText({ ...delivered, initial: null }).detail).toBe('3 sprints passés');
     expect(announcementGapText(comparison({ initial: null, gap: null })).headline).toBe(
       'Annonce sans prévision',
     );
@@ -453,7 +456,7 @@ describe('observedAdoptionText (E09-REQ-12 à 15)', () => {
       'Run au départ ramené à 0 %, le minimum du curseur. ' +
         'Run en fin de projet ramené à 60 %, le maximum du curseur. ' +
         'Feedback ramené à 3 US par sprint, le maximum du curseur. ' +
-        'Feedback gardé : aucune US cochée « vient du feedback ».',
+        'Feedback gardé : aucune US valide cochée « vient du feedback ».',
     );
   });
 });
@@ -462,6 +465,7 @@ describe('observedFeedbackText (E09-REQ-07, 09, 10, 11)', () => {
   const feedback = {
     reviewCount: 3,
     storyCount: 5,
+    ignoredCount: 0,
     storiesPerReview: 5 / 3,
     pointsPerReview: 32 / 3,
     estimatedStories: 1,
@@ -486,6 +490,7 @@ describe('observedFeedbackText (E09-REQ-07, 09, 10, 11)', () => {
       ...feedback,
       reviewCount: 2,
       storyCount: 0,
+      ignoredCount: 0,
       storiesPerReview: 0,
       pointsPerReview: 0,
       advice: 'lower',
@@ -500,6 +505,12 @@ describe('observedFeedbackText (E09-REQ-07, 09, 10, 11)', () => {
   });
 
   it('donne l’observé dans les hypothèses du PDF (E09-REQ-19)', () => {
+    expect(observedFeedbackText({ ...feedback, storyCount: 0, ignoredCount: 1 }).question).toBe(
+      "1 US cochée « vient du feedback » est ignorée tant qu'elle n'est pas corrigée dans le backlog.",
+    );
+    expect(observedFeedbackText({ ...feedback, ignoredCount: 2 }).question).toContain(
+      '2 US cochées « vient du feedback » sont ignorées',
+    );
     expect(observedFeedbackHypothesis(feedback)).toBe(
       'observé : 1,7 US et 10,7 points par sprint review sur 3 sprints',
     );

@@ -456,6 +456,10 @@ export function shortHistoryText(missingSprints: number): string {
   return `L'historique a ${formatSprints(missingSprints)} de moins que celui de l'annonce : remettez-les pour compter les sprints passés.`;
 }
 
+/** Un sprint d'avant l'annonce a été retiré ou ajouté : sous le champ d'historique (INV-11). */
+export const ANNOUNCED_SPRINTS_MOVED_TEXT =
+  "Les sprints d'avant l'annonce ont bougé : les sprints passés peuvent être mal comptés. Gardez-les au début de l'historique et ajoutez les nouveaux à la fin, ou réannoncez.";
+
 /**
  * Compteur du bloc « Sprints depuis l'annonce » (E07-REQ-26) : « 3 sprints depuis l'annonce, dont
  * 0 sans livraison ».
@@ -510,6 +514,7 @@ export function observedRunText(run: ObservedRun): ObservedText {
 export function observedFeedbackText(feedback: ObservedFeedback): ObservedText {
   const stories = roundToTenth(feedback.storiesPerReview);
   const gap = formatFeedback(roundToTenth(Math.abs(stories - feedback.estimatedStories)));
+  const ignored = ignoredFeedbackText(feedback.ignoredCount);
   return {
     observed: formatFeedback(stories),
     observedDetail: `${formatPoints(roundToTenth(feedback.pointsPerReview))} par sprint review, en ${formatSprints(feedback.reviewCount)}`,
@@ -520,14 +525,25 @@ export function observedFeedbackText(feedback: ObservedFeedback): ObservedText {
         : `environ ${formatPoints(Math.round(feedback.estimatedPoints))} par sprint review`,
     question:
       feedback.storyCount === 0
-        ? "Aucune US cochée « vient du feedback » : cochez dans le backlog celles nées d'une sprint review."
+        ? (ignored ??
+          "Aucune US cochée « vient du feedback » : cochez dans le backlog celles nées d'une sprint review.")
         : {
             raise: `Le feedback observé dépasse l'estimation de ${gap} par sprint review : faut-il augmenter le feedback ?`,
             lower: `Le feedback observé est sous l'estimation de ${gap} par sprint review : faut-il réduire le feedback ?`,
             same: "Le feedback observé est proche de l'estimation : rien à ajuster.",
-          }[feedback.advice],
+          }[feedback.advice] + (ignored === null ? '' : ` ${ignored}`),
     notDecisive: notDecisiveText(feedback.reviewCount),
   };
+}
+
+/** US cochées « vient du feedback » mais invalides : dites, jamais comptées (INV-11). */
+function ignoredFeedbackText(count: number): string | null {
+  if (count === 0) {
+    return null;
+  }
+  return count === 1
+    ? "1 US cochée « vient du feedback » est ignorée tant qu'elle n'est pas corrigée dans le backlog."
+    : `${count} US cochées « vient du feedback » sont ignorées tant qu'elles ne sont pas corrigées dans le backlog.`;
 }
 
 /** Nom et borne du curseur d'un réglage ramené à sa borne (E09-REQ-14, 15). */
@@ -566,7 +582,7 @@ export function observedAdoptionText(adoption: ObservedAdoption): {
     notes: [
       ...adoption.clamped.map(clampedHazardText),
       ...(adoption.feedbackKept
-        ? ['Feedback gardé : aucune US cochée « vient du feedback ».']
+        ? ['Feedback gardé : aucune US valide cochée « vient du feedback ».']
         : []),
     ].join(' '),
   };
@@ -579,6 +595,9 @@ export function observedRunHypothesis(run: ObservedRun): string {
 
 /** Feedback observé dans les hypothèses du PDF : « observé : 1,7 US et 10,7 points par sprint review sur 3 sprints ». */
 export function observedFeedbackHypothesis(feedback: ObservedFeedback): string {
+  if (feedback.storyCount === 0) {
+    return 'observé : aucune US valide cochée';
+  }
   const stories = formatFeedback(roundToTenth(feedback.storiesPerReview));
   const points = formatPoints(roundToTenth(feedback.pointsPerReview));
   return `observé : ${stories} et ${points} par sprint review sur ${formatSprints(feedback.reviewCount)}`;
@@ -608,10 +627,15 @@ export function announcementGapText(
     : '';
   if (delivered) {
     return {
-      headline: pastSprints > 0 ? `Cible livrée au sprint ${pastSprints}` : 'Cible livrée',
-      detail: initial
-        ? `annoncée au ${comparedP85(initial)} au P85, ${comparedP50(initial)} au P50`
-        : '',
+      // Sans numéro : le sprint de la livraison n'est pas enregistré, et des sprints peuvent finir
+      // après elle. Le PDF dit les sprints passés sur sa ligne de détail.
+      headline: 'Cible livrée',
+      detail: [
+        ...(initial
+          ? [`annoncée au ${comparedP85(initial)} au P85, ${comparedP50(initial)} au P50`]
+          : []),
+        ...(dated ? [] : [pluralize(pastSprints, 'sprint passé', 'sprints passés')]),
+      ].join(' · '),
       late: false,
     };
   }

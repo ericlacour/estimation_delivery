@@ -2444,17 +2444,9 @@ app-histogram-chart {
   color: var(--texte-discret);
 }
 
-/* Aide : « Pendant le suivi », repliable : bouton à côté du titre, texte au-dessus des colonnes. */
-.help-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 24px;
-  /* Place de « × ». */
-  padding-right: 36px;
-}
-
-.help-head .disclosure {
+/* Aide : « Pendant le suivi », repliable, tout en bas de la fenêtre. */
+.help-dialog .help-tracking-toggle {
+  margin-top: 8px;
   flex-wrap: nowrap;
   width: auto;
   font-size: 13.5px;
@@ -2466,7 +2458,7 @@ app-histogram-chart {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 12px 24px;
-  margin-bottom: 12px;
+  margin-top: 6px;
   padding: 10px 14px;
   border-radius: var(--rounded-lg);
   background: var(--creme);

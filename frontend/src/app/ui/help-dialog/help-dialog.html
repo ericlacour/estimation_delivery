@@ -10,76 +10,8 @@
 >
   <div class="modal-box">
     <button type="button" class="modal-close" aria-label="Fermer" (click)="close()">×</button>
-    <!-- Bouton sur la ligne du titre : repliée, la section ne prend aucune hauteur (1280 × 900). -->
-    <div class="help-head">
-      <h2 id="help-title">Comment ça marche ?</h2>
-      <button
-        type="button"
-        class="disclosure"
-        aria-controls="help-tracking"
-        [attr.aria-expanded]="trackingOpen()"
-        (click)="trackingOpen.set(!trackingOpen())"
-      >
-        Pendant le suivi : réannoncer, US de feedback
-      </button>
-    </div>
+    <h2 id="help-title">Comment ça marche ?</h2>
     <p class="help-lead">{{ lead() }}</p>
-
-    <!-- Réannonce et US de feedback (E07-REQ-32, E09-REQ-05 à 09, 22) : ouverte depuis « Suivi ». -->
-    <section
-      id="help-tracking"
-      class="help-tracking"
-      aria-label="Pendant le suivi"
-      data-testid="help-tracking"
-      [hidden]="!trackingOpen()"
-    >
-      <div data-testid="help-reannounce">
-        <h3>Réannoncer</h3>
-        <p>À faire quand vous communiquez une nouvelle date.</p>
-        <ul>
-          <li>
-            <b>Ce qui change</b> : la prévision d'aujourd'hui remplace l'annonce. Les sprints se
-            comptent à partir d'aujourd'hui, et l'écart à l'annonce repart de zéro.
-          </li>
-          <li>
-            <b>Ce qui reste</b> : l'historique, les US réalisées, et le run et le feedback observés,
-            qui comptent toujours depuis la première annonce.
-          </li>
-          <li>
-            <b>Ce qui se perd</b> : l'ancienne annonce. Exportez le JSON avant pour la garder.
-          </li>
-        </ul>
-        <p class="help-example">
-          Exemple : après 3 sprints, le P85 est au sprint 10. Vous réannoncez : il reste 7 sprints,
-          le P85 devient le sprint 7.
-        </p>
-      </div>
-      <div data-testid="help-feedback-stories">
-        <h3>US de feedback</h3>
-        <p>Les US nées d'une sprint review, à comparer à votre hypothèse.</p>
-        <ul>
-          <li>
-            <b>Marquer</b> : ajoutez l'US après un sprint fini, puis cochez « vient du feedback »
-            sous son titre. Elle est rattachée au dernier sprint fini.
-          </li>
-          <li>
-            <b>Calcul</b> : US cochées divisées par le nombre de sprints finis, même sans livraison.
-            Leurs points sont les points réels s'ils sont saisis, sinon les estimés.
-          </li>
-          <li>
-            <b>Effet</b> : cocher ne change pas la prévision. « Reprendre les valeurs observées »
-            règle le feedback à venir sur l'observé.
-          </li>
-          <li>
-            <b>Hors cible</b> : une US de feedback réalisée hors cible compte aussi dans la ligne «
-            Hors cible ».
-          </li>
-        </ul>
-        <p class="help-example">
-          Exemple : 5 US cochées en 3 sprints, soit 1,7 US par sprint review.
-        </p>
-      </div>
-    </section>
 
     <div class="help-columns">
       <section class="help-method help-method-monte-carlo" data-testid="help-monte-carlo">
@@ -305,5 +237,72 @@
     </dl>
 
     <p class="help-why" data-testid="help-why">{{ why() }}</p>
+
+    <!-- Réannonce et US de feedback (E07-REQ-32, E09-REQ-05 à 09, 22) : tout en bas (demande du PO du
+         2026-12-17), ouverte depuis « Suivi ». -->
+    <button
+      type="button"
+      class="disclosure help-tracking-toggle"
+      aria-controls="help-tracking"
+      [attr.aria-expanded]="trackingOpen()"
+      (click)="toggleTracking()"
+    >
+      Pendant le suivi : réannoncer, US de feedback
+    </button>
+    <section
+      #tracking
+      id="help-tracking"
+      class="help-tracking"
+      aria-label="Pendant le suivi"
+      data-testid="help-tracking"
+      [hidden]="!trackingOpen()"
+    >
+      <div data-testid="help-reannounce">
+        <h3>Réannoncer</h3>
+        <p>À faire quand vous communiquez une nouvelle date.</p>
+        <ul>
+          <li>
+            <b>Ce qui change</b> : la prévision d'aujourd'hui remplace l'annonce. Les sprints se
+            comptent à partir d'aujourd'hui, et l'écart à l'annonce repart de zéro.
+          </li>
+          <li>
+            <b>Ce qui reste</b> : l'historique, les US réalisées, et le run et le feedback observés,
+            qui comptent toujours depuis la première annonce.
+          </li>
+          <li>
+            <b>Ce qui se perd</b> : l'ancienne annonce. Exportez le JSON avant pour la garder.
+          </li>
+        </ul>
+        <p class="help-example">
+          Exemple : après 3 sprints, le P85 est au sprint 10. Vous réannoncez : il reste 7 sprints,
+          le P85 devient le sprint 7.
+        </p>
+      </div>
+      <div data-testid="help-feedback-stories">
+        <h3>US de feedback</h3>
+        <p>Les US nées d'une sprint review, à comparer à votre hypothèse.</p>
+        <ul>
+          <li>
+            <b>Marquer</b> : ajoutez l'US après un sprint fini, puis cochez « vient du feedback »
+            sous son titre. Elle est rattachée au dernier sprint fini.
+          </li>
+          <li>
+            <b>Calcul</b> : US cochées divisées par le nombre de sprints finis, même sans livraison.
+            Leurs points sont les points réels s'ils sont saisis, sinon les estimés.
+          </li>
+          <li>
+            <b>Effet</b> : cocher ne change pas la prévision. « Reprendre les valeurs observées »
+            règle le feedback à venir sur l'observé.
+          </li>
+          <li>
+            <b>Hors cible</b> : une US de feedback réalisée hors cible compte aussi dans la ligne «
+            Hors cible ».
+          </li>
+        </ul>
+        <p class="help-example">
+          Exemple : 5 US cochées en 3 sprints, soit 1,7 US par sprint review.
+        </p>
+      </div>
+    </section>
   </div>
 </dialog>

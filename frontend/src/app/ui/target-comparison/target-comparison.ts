@@ -33,6 +33,8 @@ interface ComparisonRow {
   readonly chancesWidth: number;
   /** « échéance passée depuis 2 sprints » ou « échéance atteinte » à la place des chances. */
   readonly passedDeadline: string | null;
+  /** Sans P85 ni chances : « cible livrée » ou « aucune US », lu à la place de « — ». */
+  readonly noFigures: string;
   /** Chances Gauss, ou `null` pour une cible sans US. */
   readonly gaussChances: string | null;
 }
@@ -80,6 +82,8 @@ export class TargetComparison {
         // restants » reste lu par les lecteurs d'écran.
         shortPoints: refining ? pluralize(row.remainingPoints, 'pt', 'pts') : null,
         active: row.active,
+        // Ce que « — » veut dire, pour les lecteurs d'écran.
+        noFigures: row.points > 0 && row.remainingPoints === 0 ? 'cible livrée' : 'aucune US',
         // P85 en sprints depuis l'annonce pendant l'affinage (AD-20) : « sprint 8 ».
         p85: p85 !== null && refining ? `sprint ${p85}` : p85,
         // Échéance de l'annonce atteinte ou passée : le texte remplace les chances (E07-REQ-36).

@@ -1,4 +1,13 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ForecastService } from '../../forecast/forecast.service';
 import { openStoryCountOf, teamOutlookOf } from '../../forecast/forecast-calculation';
 import {
@@ -112,6 +121,8 @@ export class HelpDialog {
   private readonly service = inject(ForecastService);
   private readonly tabs = inject(ScreenTabService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly tracking = viewChild.required<ElementRef<HTMLElement>>('tracking');
+  private readonly injector = inject(Injector);
   private opener: HTMLElement | null = null;
 
   /** Section « Pendant le suivi » : ouverte avec l'aide depuis « Suivi », repliée ailleurs. */
@@ -355,9 +366,30 @@ export class HelpDialog {
     return figures ? `${start} (${figures.history}).` : `${start}.`;
   });
 
-  protected readonly missingText = computed(() =>
-    missingInputsText(this.service.missingInputs(), this.service.forecast().userStories.length > 0),
-  );
+  /** Pourquoi l'aide n'a pas de chiffres : une saisie manque, un sprint manque, ou tout est livré. */
+  protected readonly missingText = computed(() => {
+    const missing = missingInputsText(
+      this.service.missingInputs(),
+      this.service.forecast().userStories.length > 0,
+    );
+    if (missing !== null) {
+      return missing;
+    }
+    return this.service.shortHistory() > 0
+      ? "Remettez les sprints retirés de l'historique."
+      : 'Choisissez une autre cible : celle-ci est livrée.';
+  });
+
+  /** Dépliée à la demande, la section se montre : elle est en bas de la fenêtre. */
+  protected toggleTracking(): void {
+    this.trackingOpen.update((open) => !open);
+    if (this.trackingOpen()) {
+      afterNextRender(
+        { write: () => this.tracking().nativeElement.scrollIntoView({ block: 'nearest' }) },
+        { injector: this.injector },
+      );
+    }
+  }
 
   open(opener: HTMLElement): void {
     this.opener = opener;

@@ -12,7 +12,7 @@ import { spellOut } from './format';
 /** État des paramètres du modèle : aucun n'est modifiable en E01 (INV-4). */
 export const PARAMETERS_LABEL = 'Paramètres par défaut';
 
-/** Ce qui manque pour calculer, en une phrase. */
+/** Ce qui manque pour calculer, en une phrase ; `null` quand il ne manque aucune saisie. */
 export function missingInputsText(
   missing: {
     readonly backlog: boolean;
@@ -21,7 +21,7 @@ export function missingInputsText(
     readonly velocity: boolean;
   },
   hasRawStories: boolean,
-): string {
+): string | null {
   const parts: string[] = [];
   if (missing.backlog && hasRawStories) {
     parts.push('corrigez les US en rouge pour les inclure');
@@ -35,6 +35,9 @@ export function missingInputsText(
   }
   if (missing.velocity) {
     parts.push(`saisissez au moins ${spellOut(MIN_VELOCITY_SPRINTS)} sprints de vélocité`);
+  }
+  if (parts.length === 0) {
+    return null;
   }
   const sentence = parts.join(' et ');
   return sentence.charAt(0).toUpperCase() + sentence.slice(1) + '.';

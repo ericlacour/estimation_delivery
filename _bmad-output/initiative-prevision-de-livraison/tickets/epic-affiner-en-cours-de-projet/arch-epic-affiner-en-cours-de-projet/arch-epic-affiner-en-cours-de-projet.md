@@ -62,7 +62,7 @@ Trois stories (S1 marquer et garder, S2 comparer et réannoncer, S3 PDF) partage
 | `addSprintWithoutDelivery()` / `removeSprintWithoutDelivery()` | Garde l'initiale si absente, puis change `sprintsWithoutDelivery` de ±1 | E07-REQ-35 |
 | `reannounce()` | Recale la Prévision en cours (AD-18), puis remplace `announcement` par sa copie | E07-REQ-32 |
 
-Toute mutation qui change une Prévision réimportée efface `exportedAt` de la Prévision en cours, jamais celui de `announcement` (E07-REQ-24).
+Toute mutation qui change une Prévision réimportée efface `exportedAt` de la Prévision en cours, jamais celui de `announcement` (E07-REQ-24). Nommer un sprint ne l'efface pas : aucun chiffre ne change (2026-12-17).
 
 **Avancement à mi-projet** (S1 calcule, S2 et S3 affichent) — fonction pure de `forecast-calculation.ts` :
 

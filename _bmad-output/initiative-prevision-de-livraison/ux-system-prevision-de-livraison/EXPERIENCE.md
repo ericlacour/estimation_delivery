@@ -57,7 +57,7 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 - Le premier collage depuis Excel crée le tableau. Les colonnes d'Excel (tabulations) et le séparateur « ; » sont acceptés, et une ligne d'en-tête « Titre » est ignorée.
 - Chaque US a son titre, ses points, sa priorité et un bouton de suppression ; chaque case se modifie sur place.
 - « + Ajouter une US » ajoute une ligne vide en bas et place le curseur dans son titre.
-- « Coller depuis Excel » ouvre une zone de collage avec deux choix : « Ajouter à la fin » ou « Remplacer le backlog ».
+- « Coller depuis Excel » ouvre une zone de collage avec deux choix : « Ajouter à la fin » ou « Remplacer le backlog ». Remplacer garde les marques du suivi des US de même titre ; si d'autres seraient perdues, l'outil les liste et demande « Remplacer quand même » (2026-12-17).
 - Une ligne entièrement vide est ignorée sans message.
 - Toutes les sources du backlog passent par le même validateur, qui rend les US valides et les erreurs avec leur numéro de ligne (AD-9).
 
@@ -101,7 +101,7 @@ Une note rappelle que Gauss est calculée sans run, feedback ni équipe (INV-2).
 Pendant l'affinage (E07), les pastilles ne s'affichent pas : le bandeau « Depuis l'annonce » prend leur place, pour que la colonne de prévision tienne sans défilement. Chaque information garde une place visible ailleurs ; voir le [contrat UX E07](../tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md), « Hypothèses ».
 
 **Aide « Comment ça marche ? ».** Une fenêtre en deux colonnes, avec les chiffres de la prévision en cours.
-- « Pendant le suivi » (E07, E09), au-dessus des deux colonnes : comment fonctionnent une réannonce et les US de feedback, chacune avec un exemple. Section repliable, ouverte quand l'aide s'ouvre depuis « Suivi », repliée ailleurs (demande du PO du 2026-12-16).
+- « Pendant le suivi » (E07, E09), tout en bas de la fenêtre (demande du PO du 2026-12-17) : comment fonctionnent une réannonce et les US de feedback, chacune avec un exemple. Section repliable, ouverte quand l'aide s'ouvre depuis « Suivi », repliée ailleurs (demande du PO du 2026-12-16).
 - Monte Carlo : trois futurs tirés dans l'historique, puis le compte sur 10 000 futurs.
 - Gauss : moyenne, écart-type et courbe en cloche des points livrés à l'échéance.
 - « Et si l'équipe change ? » (E04), sous les deux colonnes, à filet Point : ce que Monte Carlo fait d'un changement d'équipe, en quatre lignes, avec les paramètres du modèle.

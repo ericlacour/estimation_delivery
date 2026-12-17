@@ -7,11 +7,13 @@ import {
   ParsedVelocityHistory,
   ValidatedBacklog,
   parseVelocityHistory,
+  readHistorySprints,
 } from '../../backlog-import';
 import {
   ForecastReport,
   PDF_PAGE,
   PdfAnnouncement,
+  PdfComparisonRow,
   PdfForecastSummary,
   PdfHypothesis,
   PdfIgnoredInput,
@@ -186,49 +188,74 @@ export function buildForecastReport(input: ForecastReportInput): ForecastReport 
     // Aucun paramètre n'est modifiable aujourd'hui (INV-4) : le run et le feedback sont des
     // saisies du PO, pas des paramètres du modèle (INV-5) ; E04 remplira peut-être cette liste.
     modifiedParameters: [],
-    comparisonTitle: `Comparaison des cibles — échéance ${deadline}`,
+    comparisonTitle: refined
+      ? `Comparaison des cibles — chances de tenir le sprint ${forecast.deadline} de l'annonce`
+      : `Comparaison des cibles — échéance ${deadline}`,
     comparisonHeaders: [
       forecast.technique === 'note' ? 'Notes' : 'Cible',
-      'Points',
+      refined ? 'Points restants' : 'Points',
       'P85 Monte Carlo',
       'Chances Monte Carlo',
       'Chances Gauss',
     ],
-    comparison: replayableRows(forecast, input.comparison).map((row) => ({
-      target: targetLabel(row.target),
-      points: formatPoints(row.points),
-      p85:
-        row.monteCarlo === null
-          ? '—'
-          : formatSprintCount(row.monteCarlo.p85, row.monteCarlo.cappedTrials),
-      monteCarloChances:
-        row.monteCarlo === null
-          ? '—'
-          : formatChances(
-              row.monteCarlo.chancesWithinDeadline,
-              row.monteCarlo.p85 > forecast.deadline,
-            ),
-      gaussChances: row.gauss === null ? '—' : formatChances(row.gauss.chancesWithinDeadline),
-      active: row.active,
-    })),
+    comparison: replayableRows(forecast, input.comparison).map((row) =>
+      comparisonRow(row, forecast.deadline, refined !== null),
+    ),
     velocityTitle: velocityTitle(velocityStats),
     velocity: velocity.velocities.map((value) => formatNumber(value)),
     velocityHeaders: velocityLines.map((line) => `S${line}`),
     ignoredTitle: 'Saisies ignorées',
     ignoredHeaders: ['Saisie', 'Raison'],
-    ignored: ignoredInputs(input.backlog, velocity),
-    storiesTitle: `US de la cible ${target} — ${storiesAndPoints}`,
+    ignored: ignoredInputs(input.backlog, velocity, forecast),
+    storiesTitle:
+      `US de la cible ${target} — ${storiesAndPoints}` +
+      (summary.doneStoryCount > 0
+        ? `, dont ${pluralize(summary.doneStoryCount, 'US réalisée', 'US réalisées')}`
+        : ''),
     storyHeaders: ['N°', 'Titre', 'Points', PRIORITY_HEADERS[forecast.technique]],
     stories: input.backlog.userStories
       .filter((story) => summary.storyNumbers.has(story.number))
       .map((story) => ({
         number: `US ${story.number}`,
-        title: story.title,
+        title: story.done ? `${story.title} (réalisée)` : story.title,
         points: formatNumber(story.points),
         priority: priorityLabel(story.priority),
       })),
     footer: PDF_FOOTER,
     brand: 'OVIA · Pilotage agile',
+  };
+}
+
+/**
+ * Ligne de la comparaison. Pendant l'affinage, comme à l'écran : points restants, P85 au sprint de
+ * l'annonce (AD-20), et le texte de l'échéance atteinte ou passée à la place des chances (E07-REQ-36).
+ */
+function comparisonRow(
+  row: TargetComparisonRow,
+  deadline: number,
+  refining: boolean,
+): PdfComparisonRow {
+  const { monteCarlo, gauss } = row;
+  const passed = refining ? passedDeadlineText(deadline, row.pastSprints) : null;
+  const delivered = refining && row.points > 0 && row.remainingPoints === 0;
+  const p85 =
+    monteCarlo === null
+      ? null
+      : refining
+        ? `sprint ${formatSprintNumber(monteCarlo.p85, monteCarlo.cappedTrials)}`
+        : formatSprintCount(monteCarlo.p85, monteCarlo.cappedTrials);
+  return {
+    target: targetLabel(row.target),
+    points: refining
+      ? `${formatNumber(row.remainingPoints)} sur ${formatNumber(row.points)}`
+      : formatPoints(row.points),
+    p85: p85 ?? (delivered ? 'livrée' : '—'),
+    monteCarloChances:
+      monteCarlo === null
+        ? '—'
+        : (passed ?? formatChances(monteCarlo.chancesWithinDeadline, monteCarlo.p85 > deadline)),
+    gaussChances: gauss === null ? '—' : (passed ?? formatChances(gauss.chancesWithinDeadline)),
+    active: row.active,
   };
 }
 
@@ -315,13 +342,17 @@ function refinedHypotheses(
     teamChangePassed,
   }: RefinedReportInput,
 ): PdfHypothesis[] {
-  const { forecast, result, summary, teamOutlook, velocityStats } = input;
+  const { forecast, result, summary, teamOutlook, velocity } = input;
   const { withoutDelivery, pastSprints } = refinement;
   // Vélocités valides seulement, comme le total de l'historique : une saisie ignorée a fini un
-  // sprint, mais n'est pas dans l'historique (INV-11).
-  const addedSprints =
-    velocityStats.count -
-    parseVelocityHistory(forecast.announcement?.velocityHistory ?? '').velocities.length;
+  // sprint, mais n'est pas dans l'historique (INV-11). Par leur rang, comme à l'écran : corriger une
+  // vélocité de l'annonce n'ajoute pas de sprint.
+  const announcedEntries = parseVelocityHistory(
+    forecast.announcement?.velocityHistory ?? '',
+  ).entryCount;
+  const addedSprints = validVelocityLines(velocity).filter(
+    (line) => line > announcedEntries,
+  ).length;
   const movedDeadline = forecast.deadline !== comparison.deadline;
   const progress = progressOf(summary);
   const hasRun = forecast.runStartPercent > 0 || forecast.runEndPercent > 0;
@@ -581,6 +612,7 @@ function validVelocityLines(velocity: ParsedVelocityHistory): number[] {
 function ignoredInputs(
   backlog: ValidatedBacklog,
   velocity: ParsedVelocityHistory,
+  { velocityHistory, sprintDetails }: Forecast,
 ): PdfIgnoredInput[] {
   const reasons = new Map<number, string[]>();
   for (const error of backlog.errors) {
@@ -595,5 +627,8 @@ function ignoredInputs(
       input: `Sprint ${error.line}`,
       reason: `${error.reason}.`,
     })),
+    ...readHistorySprints(velocityHistory, sprintDetails).flatMap(({ number, runError }) =>
+      runError === null ? [] : [{ input: `Run du sprint ${number}`, reason: `${runError}.` }],
+    ),
   ];
 }

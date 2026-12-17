@@ -10,6 +10,7 @@ import {
   Forecast,
   MAX_SPRINTS,
   TRIAL_COUNT,
+  DEADLINE_MAX,
   TeamComposition,
   announcementOf,
   createEmptyForecast,
@@ -1852,6 +1853,71 @@ describe('affinage en cours de projet (E07, story 7.1)', () => {
       expect(service.forecast().userStories.every((story) => !story.done)).toBe(true);
     });
 
+    it('remplacer le backlog garde les marques des US de même titre et nomme les perdues (INV-11)', () => {
+      store.load(ANNOUNCED);
+      const [first, second] = ANNOUNCED.userStories;
+      store.setStoryDone(0, true);
+      store.setActualPoints(1, '99');
+      store.addSprintWithoutDelivery();
+      store.addUserStory();
+      const last = service.forecast().userStories.length - 1;
+      store.updateUserStory(last, 'title', 'Revue');
+      store.setStoryFeedback(last, true);
+
+      const paste = `Nouvelle;5;M\nRevue;8;M\n${first.title};21;M`;
+      expect(store.storiesLostByReplacement(paste).map(({ title }) => title)).toEqual([
+        second.title,
+      ]);
+      store.replaceBacklogFromPaste(paste);
+      const marks = service
+        .forecast()
+        .userStories.map(({ points, done, feedback, addedAfterSprint }) => [
+          points,
+          done,
+          feedback,
+          addedAfterSprint,
+        ]);
+      expect(marks).toEqual([
+        ['5', false, false, 1],
+        ['8', false, true, 1],
+        ['21', true, false, null],
+      ]);
+    });
+
+    it('nommer un sprint garde la date d’export, une part de run l’efface (E07-REQ-20, 24)', () => {
+      store.load(ANNOUNCED);
+      store.setSprintName(0, 'PI 12');
+      expect(service.forecast().exportedAt).toBe('2026-12-10');
+      store.setSprintRun(0, '2');
+      expect(service.forecast().exportedAt).toBeNull();
+    });
+
+    it('signale un sprint d’avant l’annonce retiré, pas une valeur corrigée (INV-11)', () => {
+      store.load(ANNOUNCED);
+      store.setStoryDone(0, true);
+      const [oldest, ...others] = ANNOUNCED.velocityHistory.split(/[;\s]+/);
+      store.setVelocityHistory([...others, '77'].join(' ; '));
+      expect(service.announcedSprintsMoved()).toBe(true);
+      store.setVelocityHistory(['78', ...others, '77'].join(' ; '));
+      expect(service.announcedSprintsMoved()).toBe(false);
+      // Dernière valeur corrigée, puis un sprint fini à son ancienne vélocité.
+      const kept = [oldest, ...others];
+      const last = kept.pop()!;
+      store.setVelocityHistory([...kept, '79', last].join(' ; '));
+      expect(service.announcedSprintsMoved()).toBe(false);
+      store.setVelocityHistory([oldest, ...others, '77'].join(' ; '));
+      expect(service.announcedSprintsMoved()).toBe(false);
+    });
+
+    it('échéance déplacée, les chances au sprint de l’annonce vont jusqu’à 100 % tout rond (E07-REQ-12)', () => {
+      store.load({ ...ANNOUNCED, deadline: DEADLINE_MAX });
+      [0, 1, 2, 3].forEach((index) => store.setStoryDone(index, true));
+      store.setDeadline(8);
+      const { distribution } = service.result()!.monteCarlo;
+      expect(distribution.at(-1)!.sprints).toBeLessThan(DEADLINE_MAX);
+      expect(service.announcementComparison()!.current!.chancesWithinDeadline).toBe(1);
+    });
+
     it('ignore une marque sur une US absente ou déjà dans cet état', () => {
       store.load(ANNOUNCED);
       store.setStoryDone(99, true);
@@ -2449,6 +2515,30 @@ describe('écart à l’annonce et réannonce (E07, story 7.3)', () => {
     store.load(REFINED);
     addStory('8', 'M');
     expect(comparison().targetGap).toEqual({ fromPoints: 120, toPoints: 128, stories: 1 });
+  });
+
+  it('chiffre l’écart de cible d’une US réestimée, sans US ajoutée (E07-REQ-30)', () => {
+    store.load(REFINED);
+    const estimated = Number(service.forecast().userStories[2].points);
+    store.setActualPoints(2, String(estimated + 8));
+    expect(comparison().targetGap).toEqual({ fromPoints: 120, toPoints: 128, stories: 0 });
+  });
+
+  it('un sprint sans livraison compte encore dans le feedback observé après une réannonce (E09-REQ-22)', () => {
+    store.load(REFINED);
+    store.addSprintWithoutDelivery();
+    store.addSprintWithoutDelivery();
+    const index = addStory('8', 'M');
+    store.setStoryFeedback(index, true);
+    expect(service.observedFeedback()).toMatchObject({ reviewCount: 2, storyCount: 1 });
+    expect(store.reannounce(8)).toBe(true);
+    expect(service.refinement().pastSprints).toBe(0);
+    expect(service.observedFeedback()).toMatchObject({ reviewCount: 2, storyCount: 1 });
+    // Vidée de ses trois cases, l'US n'est ni comptée ni à corriger.
+    for (const field of ['title', 'points', 'priority'] as const) {
+      store.updateUserStory(index, field, '');
+    }
+    expect(service.observedFeedback()).toBeNull();
   });
 
   it('compte les points faits hors cible depuis l’annonce, pas ceux d’avant (E07-REQ-37)', () => {
