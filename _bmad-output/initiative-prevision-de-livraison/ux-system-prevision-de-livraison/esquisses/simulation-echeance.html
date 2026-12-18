@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Maquette · Simulation échéance</title>
+<style>
+  :root {
+    --violine: #511227; --cavalier: #82072a; --point: #ff2822; --sable: #c8b39f; --ble: #e2d3bf;
+    --page: #f7f2ea; --blanc: #fff; --texte-teinte: #4a3a3f; --texte-discret: #6b5a5f;
+    --rose: #f8e1e8; --creme: #fbf8f4; --separateur: #f0e6d8; --succes: #1f6e40; --succes-pale: #e6f4ec;
+    --font: Aptos, 'Aptos Display', Arial, Helvetica, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e2d8; font-family: var(--font); color: #000; }
+  .intro { max-width: 1280px; margin: 24px auto 8px; padding: 0 8px; }
+  .intro h1 { margin: 0 0 6px; color: var(--violine); font-size: 22px; }
+  .intro p { margin: 4px 0; color: var(--texte-teinte); font-size: 14px; line-height: 1.45; }
+  .variant { max-width: 1280px; margin: 28px auto; }
+  .variant > h2 { margin: 0 8px 4px; color: var(--violine); font-size: 18px; }
+  .variant > p.why { margin: 0 8px 10px; color: var(--texte-teinte); font-size: 13.5px; line-height: 1.45; max-width: 980px; }
+  .screen { background: var(--page); border: 1px solid var(--ble); border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px rgba(81,18,39,.12); }
+
+  /* ---------- Bandeau ---------- */
+  .hdr { background: rgba(255,255,255,.9); border-bottom: 1px solid var(--ble); }
+  .hdr::after { content: ''; display: block; height: 3px; background: linear-gradient(90deg,#511227 0%,#82072a 70%,#ff2822 100%); }
+  .hdr-in { display: flex; align-items: center; gap: 14px; padding: 12px 28px; min-height: 68px; }
+  .hdr .logo { width: 36px; height: 36px; flex: none; }
+  .hdr .rubric { margin: 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cavalier); font-weight: 700; }
+  .hdr h1 { margin: 0; font-size: 22px; color: var(--violine); }
+  .hdr .actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .btn { border-radius: 999px; padding: 9px 16px; font: 600 14px var(--font); border: 1px solid transparent; background: none; color: var(--violine); }
+  .btn-o { border-color: var(--ble); background: #fff; }
+  .btn-p { background: var(--cavalier); color: #fff; }
+  .tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--rose); font-size: 11.5px; color: var(--violine); }
+  .tag-ok { background: var(--succes-pale); color: var(--succes); font-weight: 600; }
+  /* Bandeau aminci : 48 px au lieu de 72 */
+  .hdr.slim .hdr-in { min-height: 44px; padding: 6px 28px; gap: 10px; }
+  .hdr.slim .logo { width: 26px; height: 26px; }
+  .hdr.slim .titles { display: flex; align-items: baseline; gap: 10px; }
+  .hdr.slim h1 { font-size: 18px; }
+  .hdr.slim .rubric { font-size: 10px; }
+  .hdr.slim .btn { padding: 5px 14px; font-size: 13px; }
+
+  /* ---------- Corps ---------- */
+  .btn, .tag, .hdr h1, .hdr .rubric { white-space: nowrap; }
+  .body { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px; }
+  .left { background: #fff; border: 1px solid var(--ble); border-radius: 14px; padding: 18px; color: var(--texte-discret); font-size: 13px; min-height: 340px; }
+  .left .ghost { height: 14px; border-radius: 6px; background: var(--separateur); margin: 12px 0; }
+  .card { background: #fff; border: 1px solid var(--ble); border-radius: 14px; padding: 14px 20px 16px; }
+  .card h3 { margin: 0; font-size: 17px; color: var(--violine); }
+  .top { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; margin-top: 12px; }
+  .method { border: 1px solid var(--ble); border-left: 4px solid var(--point); border-radius: 12px; padding: 8px 14px; margin-bottom: 10px; }
+  .method.g { border-left-color: var(--cavalier); }
+  .method .n { font-size: 12.5px; font-weight: 700; color: var(--texte-teinte); }
+  .method .v { font-size: 26px; font-weight: 800; color: var(--violine); }
+  .method .v small { font-size: 13px; font-weight: 700; }
+  .method .c { font-size: 18px; font-weight: 800; color: var(--point); }
+  .method.g .c { color: var(--cavalier); }
+  .method .c small { font-size: 12px; color: var(--texte-teinte); font-weight: 400; }
+  .cmp { border: 1px solid var(--ble); border-radius: 12px; padding: 8px 12px; font-size: 12.5px; }
+  .cmp b { color: var(--violine); }
+  .cmp table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  .cmp td, .cmp th { padding: 5px 4px; border-bottom: 1px solid var(--separateur); text-align: right; }
+  .cmp td:first-child, .cmp th:first-child { text-align: left; }
+  .cmp th { font-size: 11.5px; color: var(--texte-discret); font-weight: 600; }
+  .cmp tr.on td { background: var(--rose); font-weight: 700; }
+  .chart { height: 90px; margin-top: 10px; border-radius: 10px; background: repeating-linear-gradient(0deg, transparent 0 21px, var(--separateur) 21px 22px); display: flex; align-items: center; justify-content: center; color: var(--texte-discret); font-size: 12px; }
+
+  /* ---------- Curseur commun ---------- */
+  input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; height: 28px; margin: 0; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--cavalier) var(--fill), var(--ble) var(--fill)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: #fff; border: 3px solid var(--violine); box-shadow: 0 2px 6px rgba(81,18,39,.25); }
+  input[type=range]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--ble); }
+  input[type=range]::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--cavalier); }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--violine); }
+  .step { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--ble); background: #fff; color: var(--cavalier); font: 700 18px var(--font); cursor: pointer; }
+
+  /* ---------- Avant (actuel) ---------- */
+  .now-row { display: flex; align-items: center; gap: 20px; }
+  .now-sim { flex: 1; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--creme); border: 1px solid var(--ble); }
+  .now-sim label { font-size: 12.5px; font-weight: 700; color: var(--violine); white-space: nowrap; }
+  .now-sim input { height: 24px; }
+  .now-sim .step { width: 22px; height: 22px; font-size: 15px; }
+  .now-sim b { min-width: 72px; text-align: right; color: var(--violine); font-size: 15px; }
+
+  /* ---------- Piste A : réglette graduée ---------- */
+  .a-band { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 22px; margin-top: 10px; padding: 10px 18px 6px; border-radius: 14px; background: var(--creme); border: 1px solid var(--ble); }
+  .a-value .lbl { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--cavalier); font-weight: 700; }
+  .a-value .big { font-size: 30px; font-weight: 800; color: var(--violine); line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .a-value .big small { font-size: 15px; font-weight: 700; }
+  .a-ctrl { display: flex; align-items: center; gap: 10px; }
+  .a-track { position: relative; flex: 1; padding: 16px 0 18px; }
+  .a-ticks { position: absolute; left: 12px; right: 12px; bottom: 0; height: 16px; }
+  .a-ticks span { position: absolute; transform: translateX(-50%); font-size: 10.5px; color: var(--texte-discret); }
+  .a-ticks span.minor { top: 0; width: 1px; height: 5px; background: var(--sable); }
+  .a-ticks span.major { top: 4px; font-weight: 600; }
+  .a-marks { position: absolute; left: 12px; right: 12px; top: 0; height: 16px; }
+  .a-marks span { position: absolute; transform: translateX(-50%); font-size: 10.5px; font-weight: 700; white-space: nowrap; padding: 0 6px; border-radius: 999px; line-height: 15px; }
+  .a-marks .mc { background: #ffe9e8; color: #b0130e; }
+  .a-marks .ga { background: var(--rose); color: var(--cavalier); transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Piste B : règle des chances ---------- */
+  .b-band { margin-top: 10px; padding: 10px 14px 8px; border-radius: 14px; background: var(--creme); border: 1px solid var(--ble); }
+  .b-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .b-head .lbl { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--cavalier); font-weight: 700; }
+  .b-head .val { font-size: 20px; font-weight: 800; color: var(--violine); }
+  .b-head .chance { font-size: 13px; color: var(--texte-teinte); }
+  .b-head .chance b { color: var(--point); }
+  .b-head > span, .c-head .lbl, .c-presets button { white-space: nowrap; }
+  .c-slider { min-width: 220px; }
+  .b-head .hint { margin-left: auto; font-size: 11.5px; color: var(--texte-discret); }
+  .b-ruler { display: grid; grid-template-columns: repeat(19, 1fr); gap: 3px; }
+  .b-cell { position: relative; height: 34px; border-radius: 8px; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; font: 700 13px var(--font); color: var(--violine); cursor: pointer; font-variant-numeric: tabular-nums; }
+  .b-cell:hover { outline: 2px solid var(--sable); }
+  .b-cell.on { background: var(--violine) !important; color: #fff; transform: translateY(-3px); box-shadow: 0 4px 10px rgba(81,18,39,.3); }
+  .b-cell.p85::after { content: 'P85'; position: absolute; bottom: -14px; font-size: 9.5px; font-weight: 700; color: var(--point); }
+  .b-legend { display: flex; justify-content: space-between; margin-top: 16px; font-size: 11px; color: var(--texte-discret); }
+  .b-grad { display: inline-block; width: 90px; height: 8px; border-radius: 4px; vertical-align: middle; margin: 0 6px; background: linear-gradient(90deg, #fbeceb, #ff2822); }
+
+  /* ---------- Piste C : en-tête de carte ---------- */
+  .c-head { display: flex; align-items: center; gap: 18px; margin: -14px -20px 0; padding: 12px 20px; border-bottom: 1px solid var(--ble); background: linear-gradient(180deg, var(--creme), #fff); border-radius: 14px 14px 0 0; }
+  .c-head .lbl { display: flex; flex-direction: column; }
+  .c-head .lbl > span { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--cavalier); font-weight: 700; }
+  .c-head .lbl b { font-size: 26px; color: var(--violine); line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .c-head .lbl b small { font-size: 14px; }
+  .c-slider { flex: 1; display: flex; align-items: center; gap: 10px; }
+  .c-slider .wrap { flex: 1; position: relative; padding-bottom: 14px; }
+  .c-slider .ticks { position: absolute; left: 12px; right: 12px; bottom: 0; height: 14px; }
+  .c-slider .ticks span { position: absolute; transform: translateX(-50%); font-size: 10.5px; color: var(--texte-discret); }
+  .c-presets { display: flex; gap: 6px; }
+  .c-presets button { border: 1px solid var(--ble); background: #fff; border-radius: 999px; padding: 4px 10px; font: 600 12px var(--font); color: var(--violine); cursor: pointer; }
+  .c-presets button.on { background: var(--violine); color: #fff; border-color: var(--violine); }
+
+  .budget { margin: 8px 8px 0; font-size: 12.5px; color: var(--texte-discret); }
+  .budget b { color: var(--violine); }
+</style>
+</head>
+<body>
+  <div class="intro">
+    <h1>Maquette · « Simulation échéance » plus aérée</h1>
+    <p>Fenêtre de 1280 px de large. Les chiffres sont ceux de l'exemple (Must + Should, 128 points). Les curseurs marchent dans la maquette : le nombre de sprints et les chances suivent.</p>
+    <p><b>Point commun aux trois pistes :</b> le bandeau du haut passe de 72 à 48 px (logo plus petit, « Pilotage agile » sur la même ligne que le titre, boutons moins hauts). Les 24 px gagnés vont à la réglette. Le titre « La prévision » disparaît de la carte, car le bandeau dit déjà « Prévision de livraison » ; il reste lu par les lecteurs d'écran.</p>
+  </div>
+
+  <!-- ===================== AVANT ===================== -->
+  <section class="variant">
+    <h2>Aujourd'hui</h2>
+    <p class="why">Bandeau de 72 px, réglette de 26 px de haut serrée sur la ligne du titre, sans graduations.</p>
+    <div class="screen">
+      <div class="hdr"><div class="hdr-in">
+        <svg class="logo" viewBox="0 0 40 40"><g transform="translate(20 20)"><g fill="#511227"><path d="M0-19 4-4 0 0-4-4Z"/><path d="M0 19 4 4 0 0-4 4Z"/><path d="M-19 0-4-4 0 0-4 4Z"/><path d="M19 0 4-4 0 0 4 4Z"/></g><circle r="3.6" fill="#FF2822"/></g></svg>
+        <div><p class="rubric">● Pilotage agile</p><h1>Prévision de livraison</h1></div>
+        <div class="actions"><span class="tag tag-ok">Paramètres par défaut</span><button class="btn">? Comment ça marche ?</button><button class="btn">Effacer…</button><button class="btn btn-o">Importer un JSON</button><button class="btn btn-p">Exporter</button></div>
+      </div></div>
+      <div class="body">
+        <div class="left">Saisies (backlog, cible, vélocité)<div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
+        <div class="card">
+          <div class="now-row">
+            <h3>La prévision</h3>
+            <div class="now-sim"><label>Simulation échéance</label><button class="step">−</button><input type="range" min="2" max="20" value="5" style="--fill:16.7%" disabled /><button class="step">+</button><b>5 sprints</b></div>
+          </div>
+          <div class="top"><div><div class="method"><div class="n">Monte Carlo</div><div class="v">6 <small>sprints au P85</small></div><div class="c">83 % <small>de chances en 5 sprints</small></div></div><div class="method g"><div class="n">Loi de Gauss</div><div class="v">6 <small>sprints au P85</small></div><div class="c">81 % <small>de chances en 5 sprints</small></div></div></div><div class="cmp"><b>Chances de tenir 5 sprints, par cible</b></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PISTE A ===================== -->
+  <section class="variant" data-variant="a">
+    <h2>Piste A · Réglette graduée, avec les P85 posés dessus</h2>
+    <p class="why">Un bandeau crème sur toute la largeur de la carte. À gauche, l'échéance en gros. À droite, la réglette graduée sprint par sprint, chiffrée tous les 5. Au-dessus de la piste, un repère montre où tombent les P85 Monte Carlo et Gauss (ici tous deux à 6 ; deux repères quand ils diffèrent) : on voit d'un coup d'œil si l'échéance est avant ou après. Environ 62 px de haut, payés par le bandeau aminci et le titre retiré.</p>
+    <div class="screen">
+      <div class="hdr slim"><div class="hdr-in">
+        <svg class="logo" viewBox="0 0 40 40"><g transform="translate(20 20)"><g fill="#511227"><path d="M0-19 4-4 0 0-4-4Z"/><path d="M0 19 4 4 0 0-4 4Z"/><path d="M-19 0-4-4 0 0-4 4Z"/><path d="M19 0 4-4 0 0 4 4Z"/></g><circle r="3.6" fill="#FF2822"/></g></svg>
+        <div class="titles"><h1>Prévision de livraison</h1><p class="rubric">● Pilotage agile</p></div>
+        <div class="actions"><span class="tag tag-ok">Paramètres par défaut</span><button class="btn">? Comment ça marche ?</button><button class="btn">Effacer…</button><button class="btn btn-o">Importer un JSON</button><button class="btn btn-p">Exporter</button></div>
+      </div></div>
+      <div class="body">
+        <div class="left">Saisies (backlog, cible, vélocité)<div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
+        <div class="card">
+          <div class="a-band">
+            <div class="a-value"><div class="lbl">Simulation échéance</div><div class="big"><span data-out="n">5</span> <small>sprints</small></div></div>
+            <div class="a-ctrl">
+              <button class="step" data-step="-1">−</button>
+              <div class="a-track">
+                <div class="a-marks"><span class="mc" style="left:22.2%">P85 MC et Gauss · 6</span></div>
+                <input type="range" min="2" max="20" value="5" data-deadline />
+                <div class="a-ticks" data-ticks></div>
+              </div>
+              <button class="step" data-step="1">+</button>
+            </div>
+          </div>
+          <div class="top"><div><div class="method"><div class="n">Monte Carlo</div><div class="v">6 <small>sprints au P85</small></div><div class="c"><span data-out="mc">83 %</span> <small>de chances en <span data-out="n">5</span> sprints</small></div></div><div class="method g"><div class="n">Loi de Gauss</div><div class="v">6 <small>sprints au P85</small></div><div class="c"><span data-out="ga">81 %</span> <small>de chances en <span data-out="n">5</span> sprints</small></div></div></div><div class="cmp"><b>Chances de tenir <span data-out="n">5</span> sprints, par cible</b><table><tr><th>Cible</th><th>P85 MC</th><th>MC</th><th>Gauss</th></tr><tr><td>Les Must</td><td>4</td><td>&gt; 99 %</td><td>&gt; 99 %</td></tr><tr class="on"><td>Must + Should</td><td>6</td><td data-out="mc">83 %</td><td data-out="ga">81 %</td></tr><tr><td>Must + Should + Could</td><td>7</td><td>20 %</td><td>20 %</td></tr></table></div></div>
+          <div class="chart">graphique inchangé</div>
+        </div>
+      </div>
+    </div>
+    <p class="budget">Hauteur : bandeau <b>−24 px</b>, titre de carte <b>−33 px</b>, réglette <b>+36 px</b> → la prévision gagne <b>21 px</b> au lieu d'en perdre.</p>
+  </section>
+
+  <!-- ===================== PISTE B ===================== -->
+  <section class="variant" data-variant="b">
+    <h2>Piste B · Règle des chances : un bouton par sprint</h2>
+    <p class="why">À la place du curseur, une règle de 19 cases, de 2 à 20 sprints. Chaque case est teintée selon les chances Monte Carlo de livrer à ce sprint : du crème au Point. On clique sur un sprint, ou on se déplace avec les flèches du clavier. La case du P85 est marquée. C'est à la fois le réglage et une carte de lecture : on voit où l'échéance devient sûre. Environ 70 px de haut.</p>
+    <div class="screen">
+      <div class="hdr slim"><div class="hdr-in">
+        <svg class="logo" viewBox="0 0 40 40"><g transform="translate(20 20)"><g fill="#511227"><path d="M0-19 4-4 0 0-4-4Z"/><path d="M0 19 4 4 0 0-4 4Z"/><path d="M-19 0-4-4 0 0-4 4Z"/><path d="M19 0 4-4 0 0 4 4Z"/></g><circle r="3.6" fill="#FF2822"/></g></svg>
+        <div class="titles"><h1>Prévision de livraison</h1><p class="rubric">● Pilotage agile</p></div>
+        <div class="actions"><span class="tag tag-ok">Paramètres par défaut</span><button class="btn">? Comment ça marche ?</button><button class="btn">Effacer…</button><button class="btn btn-o">Importer un JSON</button><button class="btn btn-p">Exporter</button></div>
+      </div></div>
+      <div class="body">
+        <div class="left">Saisies (backlog, cible, vélocité)<div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
+        <div class="card">
+          <div class="b-band">
+            <div class="b-head"><span class="lbl">Simulation échéance</span><span class="val"><span data-out="n">5</span> sprints</span><span class="chance"><b data-out="mc">83 %</b> de chances Monte Carlo</span><span class="hint">Cliquez un sprint · flèches ← →</span></div>
+            <div class="b-ruler" role="radiogroup" aria-label="Simulation échéance" data-ruler></div>
+            <div class="b-legend"><span>Teinte : chances Monte Carlo de livrer à ce sprint <span class="b-grad"></span></span><span>2 à 20 sprints</span></div>
+          </div>
+          <div class="top"><div><div class="method"><div class="n">Monte Carlo</div><div class="v">6 <small>sprints au P85</small></div><div class="c"><span data-out="mc">83 %</span> <small>de chances en <span data-out="n">5</span> sprints</small></div></div><div class="method g"><div class="n">Loi de Gauss</div><div class="v">6 <small>sprints au P85</small></div><div class="c"><span data-out="ga">81 %</span> <small>de chances en <span data-out="n">5</span> sprints</small></div></div></div><div class="cmp"><b>Chances de tenir <span data-out="n">5</span> sprints, par cible</b><table><tr><th>Cible</th><th>P85 MC</th><th>MC</th><th>Gauss</th></tr><tr><td>Les Must</td><td>4</td><td>&gt; 99 %</td><td>&gt; 99 %</td></tr><tr class="on"><td>Must + Should</td><td>6</td><td data-out="mc">83 %</td><td data-out="ga">81 %</td></tr><tr><td>Must + Should + Could</td><td>7</td><td>20 %</td><td>20 %</td></tr></table></div></div>
+          <div class="chart">graphique inchangé</div>
+        </div>
+      </div>
+    </div>
+    <p class="budget">Hauteur : bandeau <b>−24 px</b>, titre de carte <b>−33 px</b>, règle <b>+44 px</b> → la prévision gagne <b>13 px</b>.</p>
+  </section>
+
+  <!-- ===================== PISTE C ===================== -->
+  <section class="variant" data-variant="c">
+    <h2>Piste C · En-tête de la carte, avec des raccourcis</h2>
+    <p class="why">La réglette devient l'en-tête de la carte de prévision, sur fond dégradé crème, séparée par un filet. L'échéance en gros à gauche, un curseur large et gradué au centre, et à droite trois raccourcis : l'échéance de l'annonce et les P85 Monte Carlo et Gauss. Un clic y règle l'échéance. Environ 58 px de haut.</p>
+    <div class="screen">
+      <div class="hdr slim"><div class="hdr-in">
+        <svg class="logo" viewBox="0 0 40 40"><g transform="translate(20 20)"><g fill="#511227"><path d="M0-19 4-4 0 0-4-4Z"/><path d="M0 19 4 4 0 0-4 4Z"/><path d="M-19 0-4-4 0 0-4 4Z"/><path d="M19 0 4-4 0 0 4 4Z"/></g><circle r="3.6" fill="#FF2822"/></g></svg>
+        <div class="titles"><h1>Prévision de livraison</h1><p class="rubric">● Pilotage agile</p></div>
+        <div class="actions"><span class="tag tag-ok">Paramètres par défaut</span><button class="btn">? Comment ça marche ?</button><button class="btn">Effacer…</button><button class="btn btn-o">Importer un JSON</button><button class="btn btn-p">Exporter</button></div>
+      </div></div>
+      <div class="body">
+        <div class="left">Saisies (backlog, cible, vélocité)<div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
+        <div class="card">
+          <div class="c-head">
+            <div class="lbl"><span>Simulation échéance</span><b><span data-out="n">5</span> <small>sprints</small></b></div>
+            <div class="c-slider">
+              <button class="step" data-step="-1">−</button>
+              <div class="wrap"><input type="range" min="2" max="20" value="5" data-deadline /><div class="ticks" data-ticks-major></div></div>
+              <button class="step" data-step="1">+</button>
+            </div>
+            <div class="c-presets"><button data-preset="6">P85 MC · 6</button><button data-preset="6">P85 Gauss · 6</button><button data-preset="8">Annonce · 8</button></div>
+          </div>
+          <div class="top"><div><div class="method"><div class="n">Monte Carlo</div><div class="v">6 <small>sprints au P85</small></div><div class="c"><span data-out="mc">83 %</span> <small>de chances en <span data-out="n">5</span> sprints</small></div></div><div class="method g"><div class="n">Loi de Gauss</div><div class="v">6 <small>sprints au P85</small></div><div class="c"><span data-out="ga">81 %</span> <small>de chances en <span data-out="n">5</span> sprints</small></div></div></div><div class="cmp"><b>Chances de tenir <span data-out="n">5</span> sprints, par cible</b><table><tr><th>Cible</th><th>P85 MC</th><th>MC</th><th>Gauss</th></tr><tr><td>Les Must</td><td>4</td><td>&gt; 99 %</td><td>&gt; 99 %</td></tr><tr class="on"><td>Must + Should</td><td>6</td><td data-out="mc">83 %</td><td data-out="ga">81 %</td></tr><tr><td>Must + Should + Could</td><td>7</td><td>20 %</td><td>20 %</td></tr></table></div></div>
+          <div class="chart">graphique inchangé</div>
+        </div>
+      </div>
+    </div>
+    <p class="budget">Hauteur : bandeau <b>−24 px</b>, titre de carte <b>−33 px</b>, en-tête <b>+32 px</b> → la prévision gagne <b>25 px</b>. Le raccourci « Annonce » n'apparaît qu'en suivi.</p>
+  </section>
+
+<script>
+  // Chances approchées de l'exemple (Must + Should), pour faire vivre la maquette.
+  const MC = { 2: 0, 3: 0, 4: 18, 5: 83, 6: 98, 7: 99.9 };
+  const GA = { 2: 0, 3: 0.5, 4: 19, 5: 81, 6: 98, 7: 99.9 };
+  const pct = (t, n) => { const v = n in t ? t[n] : n < 2 ? 0 : 100; return v >= 99.5 ? '> 99 %' : v < 1 ? '< 1 %' : `${Math.round(v)} %`; };
+  const left = (n) => `calc(${((n - 2) / 18) * 100}%)`;
+
+  for (const section of document.querySelectorAll('[data-variant]')) {
+    const range = section.querySelector('[data-deadline]');
+    const ruler = section.querySelector('[data-ruler]');
+    let value = 5;
+    const set = (n) => {
+      value = Math.max(2, Math.min(20, n));
+      section.querySelectorAll('[data-out="n"]').forEach((e) => (e.textContent = value));
+      section.querySelectorAll('[data-out="mc"]').forEach((e) => (e.textContent = pct(MC, value)));
+      section.querySelectorAll('[data-out="ga"]').forEach((e) => (e.textContent = pct(GA, value)));
+      if (range) { range.value = value; range.style.setProperty('--fill', `${((value - 2) / 18) * 100}%`); }
+      if (ruler) ruler.querySelectorAll('.b-cell').forEach((c) => { const on = +c.dataset.n === value; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); c.tabIndex = on ? 0 : -1; });
+      section.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('on', +b.dataset.preset === value));
+    };
+    range?.addEventListener('input', () => set(+range.value));
+    section.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => set(value + +b.dataset.step)));
+    section.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => set(+b.dataset.preset)));
+    const ticks = section.querySelector('[data-ticks]');
+    if (ticks) for (let n = 2; n <= 20; n++) {
+      const major = n === 2 || n % 5 === 0;
+      ticks.insertAdjacentHTML('beforeend', major ? `<span class="major" style="left:${left(n)}">${n}</span>` : `<span class="minor" style="left:${left(n)}"></span>`);
+    }
+    const majors = section.querySelector('[data-ticks-major]');
+    if (majors) for (const n of [2, 5, 10, 15, 20]) majors.insertAdjacentHTML('beforeend', `<span style="left:${left(n)}">${n}</span>`);
+    if (ruler) {
+      for (let n = 2; n <= 20; n++) {
+        const v = n in MC ? MC[n] : 100;
+        const a = 0.08 + (v / 100) * 0.55;
+        ruler.insertAdjacentHTML('beforeend', `<div class="b-cell${n === 6 ? ' p85' : ''}" role="radio" data-n="${n}" title="${n} sprints : ${pct(MC, n)}" style="background: rgba(255,40,34,${a.toFixed(2)})">${n}</div>`);
+      }
+      ruler.addEventListener('click', (e) => { const c = e.target.closest('.b-cell'); if (c) set(+c.dataset.n); });
+      ruler.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') set(value + 1); if (e.key === 'ArrowLeft') set(value - 1); ruler.querySelector('.on')?.focus(); });
+    }
+    set(5);
+  }
+</script>
+</body>
+</html>

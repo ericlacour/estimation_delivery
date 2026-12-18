@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { loadExample } from './helpers';
 
 /**
- * « Simulation échéance » (choix du PO du 2026-12-18) : le curseur d'échéance est en tête de la
- * prévision, sur la ligne de son titre, et non plus au bas de la carte de vélocité.
+ * « Simulation échéance » (choix du PO du 2026-12-18) : réglette graduée en tête de la prévision, avec
+ * les P85 posés dessus, sous un bandeau aminci à 48 px.
  */
 
 test('le curseur « Simulation échéance » est en tête de la prévision et la fait varier', async ({
@@ -21,12 +21,16 @@ test('le curseur « Simulation échéance » est en tête de la prévision et la
   await expect(page.locator('app-velocity-card #deadline')).toHaveCount(0);
   await expect(page.locator('app-velocity-card h2')).toHaveText(/Vélocité$/);
 
-  // Sur la ligne du titre, au-dessus des cartes de méthode.
-  const title = (await page.locator('#forecast-title').boundingBox())!;
+  // En tête, au-dessus des cartes de méthode ; le titre n'est plus que lu.
   const box = (await slider.boundingBox())!;
   const monteCarlo = (await page.getByTestId('monte-carlo').boundingBox())!;
-  expect(Math.abs(box.y + box.height / 2 - (title.y + title.height / 2))).toBeLessThan(8);
   expect(box.y + box.height).toBeLessThan(monteCarlo.y);
+  expect((await page.locator('#forecast-title').boundingBox())!.height).toBeLessThanOrEqual(1);
+  await expect(page.getByRole('heading', { name: 'La prévision' })).toBeAttached();
+  expect((await page.locator('app-header').boundingBox())!.height).toBeLessThan(49);
+
+  // Les P85 sur la piste : égaux dans l'exemple, un seul repère.
+  await expect(page.getByTestId('p85-marks')).toHaveText('P85 MC et Gauss · 6');
 
   await expect(page.getByTestId('deadline-value')).toHaveText('5 sprints');
   const chances = await page.getByTestId('chances').textContent();
