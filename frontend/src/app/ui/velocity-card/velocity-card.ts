@@ -16,8 +16,6 @@ import { ForecastService } from '../../forecast/forecast.service';
 import { ScreenTabService } from '../screen-tabs/screen-tab.service';
 import { firstAnnouncedSprintsOf, progressOf } from '../../forecast/forecast-calculation';
 import {
-  DEADLINE_MAX,
-  DEADLINE_MIN,
   FEEDBACK_MAX,
   FEEDBACK_STEP,
   Forecast,
@@ -49,6 +47,7 @@ import {
   formatPercent,
   formatRunPercent,
   formatSprints,
+  historyReliability,
   ObservedText,
   observedAdoptionText,
   observedFeedbackText,
@@ -241,9 +240,6 @@ export class VelocityCard {
   }
 
   protected readonly placeholder = `28 ; 35 ; 22 ; 31 (au moins ${spellOut(MIN_VELOCITY_SPRINTS)} sprints)`;
-  protected readonly deadlineMin = DEADLINE_MIN;
-  protected readonly deadlineMax = DEADLINE_MAX;
-  protected readonly ticks = ticksFor([2, 5, 10, 15, 20], DEADLINE_MIN, DEADLINE_MAX);
 
   /** Sections repliables, fermées au chargement (décision du PO du 2026-12-14) ; l'état n'est pas enregistré. */
   protected readonly hazardsOpen = signal(false);
@@ -458,6 +454,11 @@ export class VelocityCard {
     const count = this.errors().length;
     return count > 1 ? `${count} sprints ignorés` : '1 sprint ignoré';
   });
+  /** Moins de 10 sprints valides : la prévision est dite fragile (choix du PO du 2026-12-18). */
+  protected readonly reliability = computed(() =>
+    historyReliability(this.service.velocityStats().count),
+  );
+
   protected readonly statsText = computed(() => {
     const stats = this.service.velocityStats();
     if (stats.count === 0) {
@@ -475,12 +476,6 @@ export class VelocityCard {
     }
     return parts.join(' · ');
   });
-
-  protected readonly deadline = computed(() => this.service.forecast().deadline);
-  protected readonly deadlineText = computed(() => formatSprints(this.deadline()));
-  protected readonly deadlineFill = computed(
-    () => `${((this.deadline() - DEADLINE_MIN) / (DEADLINE_MAX - DEADLINE_MIN)) * 100}%`,
-  );
 
   /**
    * Jauge du run (E08-REQ-19 à 22) : une piste de 0 à 60 %, deux poignées Début et Fin qui
@@ -774,15 +769,6 @@ export class VelocityCard {
 
   protected removeSprintWithoutDelivery(): void {
     this.store.removeSprintWithoutDelivery();
-  }
-
-  /** Curseur : recalcul pendant le glissement. */
-  protected onDeadlineInput(value: string): void {
-    this.store.setDeadline(Number(value));
-  }
-
-  protected stepDeadline(step: number): void {
-    this.store.setDeadline(this.deadline() + step);
   }
 }
 

@@ -77,7 +77,7 @@ test('E04-REQ-01, 03, 04, 06, INV-5 : au premier lancement, le bloc de l’équi
 }) => {
   const title = page.getByTestId('team-title');
   await expect(title).toHaveText(/Composition de l'équipe\s+· Monte Carlo seulement/);
-  // Le bloc vient après le curseur du feedback, dans la carte « Vélocité et échéance ».
+  // Le bloc vient après le curseur du feedback, dans la carte « Vélocité ».
   const order = await page
     .locator('app-velocity-card')
     .evaluate((card) =>

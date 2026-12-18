@@ -104,7 +104,7 @@ Règles tenues ou non, héritées par tous les epics.
 | **US** | Titre, points (0 ou plus), priorité. | Prévision |
 | **Technique de priorisation** | MoSCoW, Prio Jira (Critique, Haute, Moyenne, Faible, Mineure) ou Points Jira (note de 1 à 100, l'ancienne « Note »). MVP est retiré : un ancien fichier en MVP s'ouvre en MoSCoW (« Oui » → Must, « Non » → Won't). | Prévision |
 | **Cible livrée** | Les US qu'on veut livrer : par exemple Must + Should, jusqu'à Haute en Prio Jira, ou les notes 1 à 10 en Points Jira. En MoSCoW et en Prio Jira, les cibles sont cumulées. | Prévision |
-| **Historique de vélocité** | Points livrés par sprint, au moins trois sprints. | Prévision |
+| **Historique de vélocité** | Points livrés par sprint, au moins trois sprints ; sous dix, la prévision est dite fragile, et très fragile sous cinq (choix du PO du 2026-12-18). | Prévision |
 | **Échéance** | Nombre de sprints disponibles. | Prévision |
 | **Aléas** | Le run (début et fin de projet) et les US de feedback des sprint reviews. | Prévision |
 | **Composition de l'équipe** | Développeurs et testeurs pendant l'historique et à venir, goulot, sprint du changement. | Prévision |

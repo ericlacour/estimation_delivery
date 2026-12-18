@@ -61,6 +61,7 @@ import {
   formatSprints,
   hazardContributionsShortText,
   hazardContributionsText,
+  historyReliability,
   ignoredInputsParts,
   methodFigures,
   observedFeedbackHypothesis,
@@ -302,9 +303,12 @@ function historyHypothesis(
   const count = `Historique : ${formatSprints(velocityStats.count)}${added}`;
   const mean = `moyenne ${formatNumber(velocityStats.mean)}`;
   const values = velocity.velocities.map((value) => formatNumber(value)).join(' ; ');
+  // Moins de 10 sprints : « prévision encore fragile, moins de 10 sprints » (choix du PO du 2026-12-18).
+  const reliability = historyReliability(velocityStats.count);
+  const fragile = reliability ? ` · prévision ${reliability.short}` : '';
   return {
-    text: `${count} (${values}), ${mean}${without}`,
-    abbreviated: `${count}, ${mean} (détail page ${PDF_PAGE})${without}`,
+    text: `${count} (${values}), ${mean}${without}${fragile}`,
+    abbreviated: `${count}, ${mean} (détail page ${PDF_PAGE})${without}${fragile}`,
   };
 }
 

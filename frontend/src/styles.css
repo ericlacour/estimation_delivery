@@ -327,6 +327,14 @@ input.field-invalid {
   font-weight: 600;
 }
 
+/* Historique de moins de 10 sprints : la prévision est fragile ; sous 5, en rouge (field-error). */
+.history-reliability {
+  margin: 5px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texte-teinte);
+}
+
 /* ---------- Onglets « Nouvelle prévision » et « Suivi » ---------- */
 .screen-tabs {
   display: flex;
@@ -556,6 +564,86 @@ input.field-invalid {
 }
 
 /* ---------- Échéance ---------- */
+/*
+ * « Simulation échéance », sur la ligne du titre de la prévision : libellé, curseur et valeur sur un
+ * seul rang, pour que la prévision tienne toujours sans défiler.
+ */
+.forecast-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-bottom: 10px;
+}
+
+.forecast-header > h2 {
+  margin: 0;
+}
+
+.forecast-header > app-deadline-simulation {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.deadline-simulation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 12px;
+  border-radius: var(--rounded-full);
+  background: var(--creme);
+  border: 1px solid var(--ble);
+}
+
+.deadline-simulation .field-label {
+  margin: 0;
+  white-space: nowrap;
+  color: var(--violine);
+  font-weight: 700;
+}
+
+.deadline-simulation input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 80px;
+  height: 24px;
+}
+
+.deadline-simulation .step-button {
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+}
+
+.deadline-simulation .deadline-value {
+  min-width: 72px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--violine);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deadline-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0 0 4px;
+}
+
+.deadline-simulation .deadline-heading b {
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.deadline-simulation .deadline-row {
+  margin-top: 0;
+}
+
+.deadline-simulation .ticks {
+  height: 14px;
+  font-size: 10.5px;
+}
+
 .deadline-heading {
   display: flex;
   justify-content: space-between;
@@ -1148,10 +1236,6 @@ input[type='range']:disabled,
 
 .forecast-card > * {
   flex: none;
-}
-
-.forecast-card > h2 {
-  margin-bottom: 10px;
 }
 
 .partial-banner {
@@ -2033,6 +2117,12 @@ app-histogram-chart {
 }
 
 /* Seul usage du vert : la pastille « Paramètres par défaut » (DESIGN.md). */
+.tag-alert {
+  background: var(--danger-pale);
+  color: var(--erreur-texte);
+  font-weight: 600;
+}
+
 .tag-ok {
   background: var(--succes-pale);
   color: var(--succes);
@@ -2693,7 +2783,7 @@ app-histogram-chart {
     padding: 10px 18px;
   }
 
-  .refining .forecast-card > h2 {
+  .refining .forecast-header {
     margin-bottom: 4px;
   }
 
@@ -2761,8 +2851,31 @@ app-histogram-chart {
     padding: 10px 16px;
   }
 
-  .forecast-card > h2 {
+  .forecast-header {
     margin-bottom: 6px;
+  }
+
+  /*
+   * La ligne « Simulation échéance » en tête dit déjà l'échéance : sa légende sous le graphique
+   * cède sa ligne pour que la prévision tienne sans défiler.
+   */
+  .legend-deadline {
+    display: none !important;
+  }
+
+  .forecast-card:has(.hazard-note) .forecast-header,
+  .refining .forecast-header {
+    margin-bottom: 0;
+  }
+
+  .deadline-simulation input[type='range'] {
+    height: 20px;
+  }
+
+  .deadline-simulation .step-button {
+    width: 20px;
+    height: 20px;
+    font-size: 14px;
   }
 
   .forecast-top {
@@ -2807,8 +2920,8 @@ app-histogram-chart {
    * Avec l'encart du run et du feedback, le titre « La prévision » n'est plus que lu par les
    * lecteurs d'écran : ses 28 px laissent l'encart tenir sans faire défiler la prévision.
    */
-  .forecast-card:has(.hazard-note) > h2,
-  .refining .forecast-card > h2 {
+  .forecast-card:has(.hazard-note) .forecast-header > h2,
+  .refining .forecast-header > h2 {
     position: absolute;
     width: 1px;
     height: 1px;

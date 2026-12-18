@@ -15,8 +15,11 @@ import {
 } from '../forecast/forecast-calculation';
 import {
   Bottleneck,
+  FRAGILE_VELOCITY_SPRINTS,
   FeedbackAverages,
   MAX_SPRINTS,
+  MIN_VELOCITY_SPRINTS,
+  RELIABLE_VELOCITY_SPRINTS,
   OBSERVED_DECISIVE_SPRINTS,
   formatChances,
   formatIsoDate,
@@ -447,6 +450,33 @@ export const TEAM_CHANGE_PASSED_SHORT_NOTE =
  * totale de l'équipe, dont le moteur retire le run (décision du PO du 2026-12-15).
  */
 export const VELOCITY_CAPACITY_NOTE = 'Vélocité : capacité totale du sprint, run compris.';
+
+/** Fiabilité d'un historique trop court pour une prévision sûre : textes de l'écran et du PDF. */
+export interface HistoryReliability {
+  /** Sous `FRAGILE_VELOCITY_SPRINTS` : très fragile ; sinon encore fragile. */
+  readonly veryFragile: boolean;
+  /** « Historique de 6 sprints : prévision encore fragile. Il en faut au moins 10 pour qu'elle soit fiable. » */
+  readonly text: string;
+  /** « encore fragile, moins de 10 sprints », pour une pastille ou une ligne du PDF. */
+  readonly short: string;
+}
+
+/**
+ * Historique valide de `count` sprints : sa fiabilité, `null` à partir de
+ * `RELIABLE_VELOCITY_SPRINTS` ou sous `MIN_VELOCITY_SPRINTS` (pas de prévision, autre message).
+ */
+export function historyReliability(count: number): HistoryReliability | null {
+  if (count < MIN_VELOCITY_SPRINTS || count >= RELIABLE_VELOCITY_SPRINTS) {
+    return null;
+  }
+  const veryFragile = count < FRAGILE_VELOCITY_SPRINTS;
+  const level = veryFragile ? 'très fragile' : 'encore fragile';
+  return {
+    veryFragile,
+    text: `Historique de ${formatSprints(count)} : prévision ${level}. Il en faut au moins ${RELIABLE_VELOCITY_SPRINTS} pour qu'elle soit fiable.`,
+    short: `${level}, moins de ${RELIABLE_VELOCITY_SPRINTS} sprints`,
+  };
+}
 
 /**
  * Historique plus court que celui de l'annonce (E07-REQ-25) : sous le champ, à la place de la

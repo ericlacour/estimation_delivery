@@ -21,6 +21,15 @@ export const DEFAULT_DEADLINE = 6;
 /** Nombre minimal de vélocités valides pour calculer une prévision. */
 export const MIN_VELOCITY_SPRINTS = 3;
 
+/**
+ * Sous 5 vélocités valides, la prévision est dite très fragile ; sous 10, encore fragile (choix du
+ * PO du 2026-12-18). Monte Carlo ne rejoue que les sprints de l'historique : avec n sprints, le
+ * suivant a 2 chances sur n + 1 de tomber hors de leur fourchette. Le calcul reste fait dès
+ * `MIN_VELOCITY_SPRINTS` : un ancien JSON redonne ses chiffres (INV-7).
+ */
+export const FRAGILE_VELOCITY_SPRINTS = 5;
+export const RELIABLE_VELOCITY_SPRINTS = 10;
+
 /** Bornes des notes de priorité et valeur par défaut de N pour la cible « notes de 1 à N ». */
 export const NOTE_MIN = 1;
 export const NOTE_MAX = 100;

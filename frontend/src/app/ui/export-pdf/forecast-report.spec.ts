@@ -318,6 +318,18 @@ describe('buildForecastReport', () => {
     expect(report.comparison[0].p85).toBe(`plus de ${MAX_SPRINTS} sprints`);
   });
 
+  it('dit fragile un historique de moins de 10 sprints, rien à partir de 10', () => {
+    const history = (velocityHistory: string) =>
+      buildForecastReport(
+        inputFor({ ...createExampleForecast(), velocityHistory }),
+      ).hypotheses.find(({ text }) => text.startsWith('Historique'))!;
+    const six = history('28 ; 35 ; 22 ; 31 ; 40 ; 26');
+    expect(six.text).toMatch(/, moyenne [\d,]+ · prévision encore fragile, moins de 10 sprints$/);
+    expect(six.abbreviated).toContain('· prévision encore fragile, moins de 10 sprints');
+    expect(history('28 ; 35 ; 22 ; 31').text).toContain('· prévision très fragile');
+    expect(history(createExampleForecast().velocityHistory).text).not.toContain('fragile');
+  });
+
   it('signale le calcul partiel et liste chaque saisie ignorée avec ses raisons (E05-REQ-23, 24, INV-11)', () => {
     const example = createExampleForecast();
     const userStories = example.userStories.map((story, index) =>
