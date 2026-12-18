@@ -108,7 +108,7 @@ test('E07-REQ-04 : cocher l’US 5 la barre et l’estompe, à sa place ; la lig
     'en gras, les US de la cible livrée · barrées, les US réalisées',
   );
   await expect(page.getByTestId('done-hint')).toHaveText(
-    'Cochez une US quand elle est finie. Une US livrée en partie ne se coche pas : elle compte quand elle est finie. « Réel » réestime une US ; vide, elle revaut ses points estimés. Une US ajoutée après un sprint fini peut venir du feedback : cochez-le sous son titre.',
+    "Cochez une US quand elle est finie. Une US livrée en partie ne se coche pas : elle compte quand elle est finie. « Réel » réestime une US ; vide, elle revaut ses points estimés. Une US née d'une sprint review vient du feedback : cochez-le sous son titre.",
   );
 
   await page.getByLabel('Technique de priorisation').selectOption({ label: 'Prio Jira' });

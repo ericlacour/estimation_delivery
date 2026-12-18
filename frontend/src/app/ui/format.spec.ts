@@ -485,7 +485,7 @@ describe('observedFeedbackText (E09-REQ-07, 09, 10, 11)', () => {
     expect(text.notDecisive).toBeNull();
   });
 
-  it('prévient sous trois sprints, et rappelle la case sans US marquée', () => {
+  it('sans US marquée, rappelle la case sans chiffre ni « 0 US » (choix du PO du 2026-12-18)', () => {
     const none = observedFeedbackText({
       ...feedback,
       reviewCount: 2,
@@ -495,9 +495,11 @@ describe('observedFeedbackText (E09-REQ-07, 09, 10, 11)', () => {
       pointsPerReview: 0,
       advice: 'lower',
     });
-    expect(none.observed).toBe('0 US');
+    expect(none).toMatchObject({ noFigures: true, observed: '', notDecisive: null });
     expect(none.question).toContain('Aucune US cochée « vient du feedback »');
-    expect(none.notDecisive).toContain('Observé sur 2 sprints : pas encore décisif');
+    expect(observedFeedbackText({ ...feedback, reviewCount: 2 }).notDecisive).toContain(
+      'Observé sur 2 sprints : pas encore décisif',
+    );
     expect(observedFeedbackText({ ...feedback, advice: 'lower' }).question).toContain('réduire');
     expect(observedFeedbackText({ ...feedback, advice: 'same' }).question).toContain(
       'rien à ajuster',

@@ -2747,7 +2747,7 @@ describe('feedback observé (E09-REQ-05, 06, 07, 09, 22, 23)', () => {
   const added = (service: ForecastService) =>
     service.forecast().userStories.map((story) => story.addedAfterSprint);
 
-  it('rattache chaque US ajoutée au dernier sprint fini, jamais avant le premier', () => {
+  it('rattache chaque US ajoutée au dernier sprint fini ; une US déjà là, au sprint où on la coche', () => {
     const { store, service } = open();
     store.addUserStory();
     store.setStoryDone(0, true);
@@ -2767,6 +2767,18 @@ describe('feedback observé (E09-REQ-05, 06, 07, 09, 22, 23)', () => {
     expect(service.forecast().userStories[5]).toMatchObject({
       feedback: true,
       addedAfterSprint: 1,
+    });
+    // Une US déjà là avant tout sprint fini se coche aussi (choix du PO du 2026-12-18) : elle est
+    // rattachée au dernier sprint fini, et le reste décochée.
+    store.setStoryFeedback(0, true);
+    expect(service.forecast().userStories[0]).toMatchObject({
+      feedback: true,
+      addedAfterSprint: 3,
+    });
+    store.setStoryFeedback(0, false);
+    expect(service.forecast().userStories[0]).toMatchObject({
+      feedback: false,
+      addedAfterSprint: 3,
     });
   });
 

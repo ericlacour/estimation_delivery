@@ -233,6 +233,8 @@ test('E07-REQ-19, 22 : toutes les hypothèses tiennent dans l’encadré le plus
   await page.getByLabel('Vélocité du sprint fini').fill('24');
   await page.getByLabel(/dont run/i).fill('7,5');
   await page.getByLabel('Vélocité du sprint fini').press('Enter');
+  // Le sprint ajouté doit être compté avant le suivant.
+  await expect(page.getByTestId('since-announcement-count')).toContainText('3 sprints');
   await withoutDelivery(page, 1);
   await openSettings(page);
   // Run au maximum : des ajouts « plus de 200 sprints », les plus longs à écrire.
@@ -240,7 +242,10 @@ test('E07-REQ-19, 22 : toutes les hypothèses tiennent dans l’encadré le plus
   await page.locator('#feedback').press('ArrowRight');
   await page.locator('#feedback').press('ArrowRight');
   await addStory(page, 'Paiement fractionné', '8', 'M');
-  await page.getByRole('checkbox', { name: /vient du feedback/ }).check();
+  await page
+    .getByRole('checkbox', { name: /vient du feedback/ })
+    .last()
+    .check();
   await markDone(page, 6);
   await setDeadline(page, 12);
   await expect(page.getByTestId('parameters-state')).toHaveText(

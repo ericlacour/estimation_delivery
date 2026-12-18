@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('E09-REQ-05, 06 : la case n’est proposée qu’aux US ajoutées après un sprint fini, et les rattache', async ({
+test('E09-REQ-05, 06 : la case est proposée à toute US dès un sprint fini, et rattache l’US', async ({
   page,
 }) => {
   await loadExample(page);
@@ -37,12 +37,14 @@ test('E09-REQ-05, 06 : la case n’est proposée qu’aux US ajoutées après un
   await addStory(page, 'Ajoutée avant', '5', 'M');
   await expect(page.getByRole('checkbox', { name: /vient du feedback/ })).toHaveCount(0);
 
+  const stories = await page.locator('.backlog-table tbody tr').count();
   await addSprints(page, '26');
-  await expect(page.getByRole('checkbox', { name: /vient du feedback/ })).toHaveCount(0);
+  // Toute US, même là avant le sprint fini (choix du PO du 2026-12-18).
+  await expect(page.getByRole('checkbox', { name: /vient du feedback/ })).toHaveCount(stories);
   await addStory(page, 'Née de la revue', '8', 'M');
   await withoutDelivery(page, 1);
   await addStory(page, 'Née de la revue suivante', '5', 'S');
-  await expect(page.getByRole('checkbox', { name: /vient du feedback/ })).toHaveCount(2);
+  await expect(page.getByRole('checkbox', { name: /vient du feedback/ })).toHaveCount(stories + 2);
   await expect(page.getByTestId('observed-feedback')).toHaveCount(0);
 
   await markOf(page, 20).check();
@@ -59,6 +61,12 @@ test('E09-REQ-05, 06 : la case n’est proposée qu’aux US ajoutées après un
 
   await markOf(page, 21).uncheck();
   await expect(page.getByTestId('observed-feedback-value')).toHaveText('0,5 US');
+  // L'US ajoutée avant le premier sprint fini se rattache au sprint où on la coche.
+  await markOf(page, 19).check();
+  await expect(page.getByTestId('us-feedback-sprint-19')).toHaveText(
+    '· sprint fini n° 2 depuis la première annonce',
+  );
+  await markOf(page, 19).uncheck();
   await page.getByRole('button', { name: 'Régler le feedback' }).click();
   await expect(page.locator('#feedback')).toBeFocused();
   await page.locator('#feedback').press('ArrowRight');
