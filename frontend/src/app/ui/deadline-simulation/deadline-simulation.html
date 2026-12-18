@@ -1,34 +1,55 @@
 <div class="deadline-simulation" data-testid="deadline-simulation">
-  <label class="field-label" for="deadline">Simulation échéance</label>
-  <button
-    type="button"
-    class="step-button"
-    aria-label="Un sprint de moins"
-    [disabled]="deadline() <= deadlineMin"
-    (click)="stepDeadline(-1)"
-  >
-    −
-  </button>
-  <input
-    id="deadline"
-    type="range"
-    step="1"
-    [min]="deadlineMin"
-    [max]="deadlineMax"
-    [value]="deadline()"
-    [attr.aria-valuetext]="deadlineText()"
-    [style.--fill]="deadlineFill()"
-    (input)="onDeadlineInput(deadlineInput.value)"
-    #deadlineInput
-  />
-  <button
-    type="button"
-    class="step-button"
-    aria-label="Un sprint de plus"
-    [disabled]="deadline() >= deadlineMax"
-    (click)="stepDeadline(1)"
-  >
-    +
-  </button>
-  <b class="deadline-value" data-testid="deadline-value">{{ deadlineText() }}</b>
+  <div class="deadline-figure">
+    <label class="deadline-label" for="deadline">Simulation échéance</label>
+    <b class="deadline-value" data-testid="deadline-value"
+      >{{ deadline() }}&ngsp;<small>sprints</small></b
+    >
+  </div>
+  <div class="deadline-control">
+    <button
+      type="button"
+      class="step-button"
+      aria-label="Un sprint de moins"
+      [disabled]="deadline() <= deadlineMin"
+      (click)="stepDeadline(-1)"
+    >
+      −
+    </button>
+    <div class="deadline-track">
+      <!-- Les P85 se lisent aussi dans les cartes : ici, seulement leur place sur la piste. -->
+      <div class="p85-marks" aria-hidden="true" data-testid="p85-marks">
+        @for (mark of marks(); track mark.kind) {
+          <span class="p85-mark p85-{{ mark.kind }}" [style.left]="mark.left">{{ mark.text }}</span>
+        }
+      </div>
+      <input
+        id="deadline"
+        type="range"
+        step="1"
+        [min]="deadlineMin"
+        [max]="deadlineMax"
+        [value]="deadline()"
+        [attr.aria-valuetext]="deadlineText()"
+        [style.--fill]="deadlineFill()"
+        (input)="onDeadlineInput(deadlineInput.value)"
+        #deadlineInput
+      />
+      <div class="deadline-ticks" aria-hidden="true">
+        @for (tick of ticks; track tick.value) {
+          <span [class]="tick.major ? 'tick-major' : 'tick-minor'" [style.left]="tick.left">{{
+            tick.major ? tick.value : ''
+          }}</span>
+        }
+      </div>
+    </div>
+    <button
+      type="button"
+      class="step-button"
+      aria-label="Un sprint de plus"
+      [disabled]="deadline() >= deadlineMax"
+      (click)="stepDeadline(1)"
+    >
+      +
+    </button>
+  </div>
 </div>

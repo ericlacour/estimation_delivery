@@ -30,7 +30,7 @@
   --rounded-lg: 14px;
   --rounded-full: 9999px;
   --focus-halo: 0 0 0 4px rgba(255, 40, 34, 0.16);
-  --header-height: 72px;
+  --header-height: 48px;
   --gutter: 20px;
   --font: Aptos, 'Aptos Display', Arial, Helvetica, sans-serif;
   --font-mono: Consolas, 'Courier New', monospace;
@@ -106,20 +106,40 @@ p {
   background: linear-gradient(90deg, #511227 0%, #82072a 70%, #ff2822 100%);
 }
 
+/*
+ * Bandeau aminci à 48 px, filet compris (choix du PO du 2026-12-18) : les 24 px gagnés vont à la
+ * réglette « Simulation échéance ». Titre et rubrique sur une ligne.
+ */
 .app-header-inner {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 12px 28px;
-  min-height: 68px;
+  padding: 6px 28px;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .logo {
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   flex: none;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand .rubric {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.app-header .header-actions .button {
+  padding: 5px 14px;
 }
 
 .rubric {
@@ -143,7 +163,8 @@ p {
 
 h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
+  white-space: nowrap;
   font-weight: 700;
   line-height: 1.15;
   color: var(--violine);
@@ -565,83 +586,134 @@ input.field-invalid {
 
 /* ---------- Échéance ---------- */
 /*
- * « Simulation échéance », sur la ligne du titre de la prévision : libellé, curseur et valeur sur un
- * seul rang, pour que la prévision tienne toujours sans défiler.
+ * « Simulation échéance », en tête de la prévision (piste A de la maquette, choix du PO du
+ * 2026-12-18) : l'échéance en gros à gauche, la réglette graduée à droite, les P85 posés dessus.
+ * Le titre « La prévision » n'est plus que lu par les lecteurs d'écran.
  */
 .forecast-header {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  margin-bottom: 10px;
-}
-
-.forecast-header > h2 {
-  margin: 0;
-}
-
-.forecast-header > app-deadline-simulation {
-  flex: 1 1 360px;
-  min-width: 0;
+  margin-bottom: 8px;
 }
 
 .deadline-simulation {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 0 4px 0 12px;
-  border-radius: var(--rounded-full);
+  gap: 0 22px;
+  padding: 3px 12px 2px 18px;
+  border-radius: var(--rounded-lg);
   background: var(--creme);
   border: 1px solid var(--ble);
 }
 
-.deadline-simulation .field-label {
-  margin: 0;
+.deadline-figure {
+  display: flex;
+  flex-direction: column;
+}
+
+.deadline-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cavalier);
   white-space: nowrap;
+}
+
+.deadline-value {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.05;
   color: var(--violine);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deadline-value small {
+  font-size: 15px;
   font-weight: 700;
 }
 
-.deadline-simulation input[type='range'] {
+.deadline-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.deadline-track {
+  position: relative;
   flex: 1 1 auto;
-  min-width: 80px;
+  min-width: 0;
+  padding: 14px 0 13px;
+}
+
+.deadline-track input[type='range'] {
+  display: block;
+  width: 100%;
   height: 24px;
 }
 
-.deadline-simulation .step-button {
-  width: 22px;
-  height: 22px;
-  font-size: 16px;
+.p85-marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 15px;
 }
 
-.deadline-simulation .deadline-value {
-  min-width: 72px;
-  text-align: right;
-  white-space: nowrap;
-  color: var(--violine);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-
-.deadline-heading {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  margin: 0 0 4px;
-}
-
-.deadline-simulation .deadline-heading b {
-  font-size: 18px;
-  line-height: 1.1;
-}
-
-.deadline-simulation .deadline-row {
-  margin-top: 0;
-}
-
-.deadline-simulation .ticks {
-  height: 14px;
+.p85-mark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0 7px;
+  border-radius: var(--rounded-full);
   font-size: 10.5px;
+  font-weight: 700;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.p85-monte-carlo {
+  background: var(--danger-pale);
+  color: var(--erreur-texte);
+}
+
+.p85-gauss {
+  background: var(--rose);
+  color: var(--cavalier);
+}
+
+.p85-both {
+  background: var(--danger-pale);
+  color: var(--violine);
+}
+
+.deadline-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 13px;
+}
+
+.deadline-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.tick-minor {
+  top: 0;
+  width: 1px;
+  height: 4px;
+  background: var(--sable);
+}
+
+.tick-major {
+  top: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 13px;
+  color: var(--texte-discret);
 }
 
 .deadline-heading {
@@ -2787,6 +2859,16 @@ app-histogram-chart {
     margin-bottom: 4px;
   }
 
+  /* Réglette resserrée de quelques pixels : la prévision tient sans défiler. */
+  .forecast-header {
+    margin-bottom: 4px;
+  }
+
+  .deadline-simulation {
+    padding-top: 1px;
+    padding-bottom: 0;
+  }
+
   .refining .announcement-gap {
     margin-bottom: 8px;
     padding: 4px 12px;
@@ -2868,14 +2950,36 @@ app-histogram-chart {
     margin-bottom: 0;
   }
 
-  .deadline-simulation input[type='range'] {
-    height: 20px;
+  .deadline-value {
+    font-size: 21px;
   }
 
   .deadline-simulation .step-button {
-    width: 20px;
-    height: 20px;
-    font-size: 14px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .deadline-track {
+    padding: 12px 0 11px;
+  }
+
+  .deadline-ticks {
+    height: 11px;
+  }
+
+  .tick-major {
+    font-size: 10px;
+    line-height: 11px;
+  }
+
+  .p85-marks,
+  .p85-mark {
+    height: 13px;
+    line-height: 13px;
+  }
+
+  .deadline-track input[type='range'] {
+    height: 22px;
   }
 
   .forecast-top {
@@ -2914,21 +3018,6 @@ app-histogram-chart {
 
   .forecast-card:has(.hazard-note) .hypotheses {
     margin-top: 2px;
-  }
-
-  /*
-   * Avec l'encart du run et du feedback, le titre « La prévision » n'est plus que lu par les
-   * lecteurs d'écran : ses 28 px laissent l'encart tenir sans faire défiler la prévision.
-   */
-  .forecast-card:has(.hazard-note) .forecast-header > h2,
-  .refining .forecast-header > h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 
   /* Affinage : bandeau sur une ou deux lignes, cartes et tableau des cibles resserrés. */
