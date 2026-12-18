@@ -14,7 +14,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ForecastStore } from '../../forecast/forecast-store';
 import { ForecastService } from '../../forecast/forecast.service';
 import { ScreenTabService } from '../screen-tabs/screen-tab.service';
-import { progressOf } from '../../forecast/forecast-calculation';
+import { firstAnnouncedSprintsOf, progressOf } from '../../forecast/forecast-calculation';
 import {
   DEADLINE_MAX,
   DEADLINE_MIN,
@@ -39,6 +39,7 @@ import {
   parseVelocityHistory,
 } from '../../backlog-import';
 import {
+  ANNOUNCED_SPRINTS_MOVED_TEXT,
   TEAM_CHANGE_PASSED_NOTE,
   VELOCITY_CAPACITY_NOTE,
   changedSinceAnnouncement,
@@ -307,12 +308,16 @@ export class VelocityCard {
   /** Sprints de l'historique : nom, vélocité et part de run (format v8). */
   protected readonly sprintRows = computed((): SprintRow[] => {
     const announced = this.announcedEntries();
+    const announcement = this.service.announcement();
+    // Le run observé compte depuis la première annonce : ses sprints gardent leur champ après une
+    // réannonce, même vidé (E09-REQ-22).
+    const first = announcement === null ? null : firstAnnouncedSprintsOf(announcement);
     return this.service.historySprints().map((sprint) => {
       const added = announced !== null && sprint.number > announced;
       return {
         ...sprint,
         added,
-        runEditable: added || sprint.runText !== '',
+        runEditable: (first !== null && sprint.number > first) || sprint.runText !== '',
         runShare:
           sprint.runPoints === null || sprint.velocity === null
             ? ''
@@ -411,6 +416,11 @@ export class VelocityCard {
     const missing = this.service.shortHistory();
     return missing > 0 ? shortHistoryText(missing) : null;
   });
+
+  /** Sprints d'avant l'annonce déplacés : dit sous le champ ; `null` sinon. */
+  protected readonly announcedSprintsMoved = computed(() =>
+    this.service.announcedSprintsMoved() ? ANNOUNCED_SPRINTS_MOVED_TEXT : null,
+  );
 
   /** Historique tel que tapé, pour le calque qui surligne les valeurs ajoutées (E07-REQ-08). */
   protected readonly typedHistory = linkedSignal(() => this.history());

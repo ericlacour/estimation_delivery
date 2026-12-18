@@ -179,7 +179,7 @@ test('E07-REQ-36 : échéance passée, les chances d’aujourd’hui laissent pl
   expect(await textOf(today)).toMatch(/sprint \d+ sprint \d+ échéance/);
 });
 
-test('E07-REQ-06 : toutes les US de la cible cochées, « Cible livrée au sprint 2 »', async ({
+test('E07-REQ-06 : toutes les US de la cible cochées, « Cible livrée », même si des sprints finissent ensuite', async ({
   page,
 }) => {
   await importText(page, refinedFile());
@@ -187,7 +187,7 @@ test('E07-REQ-06 : toutes les US de la cible cochées, « Cible livrée au sprin
   await markDone(page, 3, 4, 5, 7, 8, 9, 10, 11);
   await expect
     .poll(() => headline(page))
-    .toBe('Cible livrée au sprint 2 annoncée au sprint 12 au P85, sprint 9 au P50');
+    .toBe('Cible livrée annoncée au sprint 12 au P85, sprint 9 au P50 · 2 sprints passés');
   await expect(page.getByTestId('monte-carlo')).toHaveCount(0);
   await expect(page.locator('app-histogram-chart')).toHaveCount(0);
   await expect(reannounceButton(page)).toHaveCount(0);
@@ -202,7 +202,7 @@ test('E07-REQ-06 : en fenêtre basse, la cible livrée garde P85 et P50 de l’a
   await expect(page.getByTestId('gap-headline')).toContainText('Cible livrée');
   await expect(page.locator('.gap-detail')).toBeVisible();
   await expect(page.locator('.gap-detail')).toHaveText(
-    'annoncée au sprint 12 au P85, sprint 9 au P50',
+    'annoncée au sprint 12 au P85, sprint 9 au P50 · 0 sprint passé',
   );
   await expect(page.getByTestId('target-delivered')).toBeVisible();
   await expect(page.getByTestId('target-delivered')).not.toHaveAttribute('role', 'status');

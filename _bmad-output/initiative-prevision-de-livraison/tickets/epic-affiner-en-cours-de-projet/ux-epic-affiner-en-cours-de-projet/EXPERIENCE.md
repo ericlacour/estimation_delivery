@@ -153,7 +153,7 @@ Le PDF garde toutes les hypothèses, avec ces mêmes lignes (INV-6).
 
 ### PDF, page 1
 
-Pendant l'affinage, la page 1 du [contrat du PDF](../../epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md) change ainsi ; la page 2 ne change pas :
+Pendant l'affinage, la page 1 du [contrat du PDF](../../epic-export-reimport/ux-epic-pdf-direction-de-programme/EXPERIENCE.md) change ainsi. La page 2 suit la comparaison de l'écran (correction du 2026-12-17) : points restants sur le total, P85 en sprints de l'annonce, échéance atteinte ou passée à la place des chances, « livrée » pour une cible livrée, US réalisées signalées. La page 1 :
 
 1. **Réponse** : la phrase de l'écran, datée : « **Annonce du {date} tenue** : sprint {P85} au P85, comme annoncé », ou « **{d} sprint(s) de retard** sur l'annonce du {date} : sprint {x} au P85 au lieu du sprint {y} », ou « d'avance ». Puis « · chances de tenir le sprint {e} : {a} % à l'annonce → **{b} %** aujourd'hui ». Sous-ligne : « {n} sprints passés depuis l'annonce · {cible} : {r} points restants sur {total}, {k} US réalisées · Monte Carlo, 10 000 tirages ».
 2. **Tableau de comparaison** à gauche, à la place des deux cartes de méthode : colonnes « Annonce · {date} » et « Aujourd'hui » ; lignes P85, P50 (« sprint 8 (3 + 5) »), chances, cible. Dessous, le graphique Monte Carlo d'aujourd'hui.
@@ -183,7 +183,7 @@ Tout tient sur la page 1 (E07-REQ-19, 21).
 | Historique plus court que celui de l'annonce | Champ d'historique en `champ-invalide` : « L'historique a {k} sprints de moins que celui de l'annonce : remettez-les pour compter les sprints passés. » | `alerte-erreur` à la place du bandeau ; pas de prévision (AD-15, INV-11) | « PDF » grisé, même raison |
 | Cible changée (US ajoutée, supprimée ou modifiée, autre cible choisie) | US ajoutée non cochée ; reste à faire recalculé | Ligne d'écart de cible dans le bandeau | Même ligne |
 | Échéance passée, cible non livrée | — | « Échéance passée depuis {n} sprints » à la place des chances, dans le bandeau et les cartes (E07-REQ-36) ; P50 et P85 restent | Même texte |
-| Cible livrée | Résumé « Cible livrée » | Bandeau : « Cible livrée au sprint {n} », puis « annoncée au sprint {P85} au P85, sprint {P50} au P50 » ; pas de cartes ni de graphique (E07-REQ-06) | Même texte, sans graphique |
+| Cible livrée | Résumé « Cible livrée » | Bandeau : « Cible livrée », puis « annoncée au sprint {P85} au P85, sprint {P50} au P50 · {n} sprints passés » ; pas de sprint de livraison, que l'outil n'enregistre pas (correction du 2026-12-17) ; pas de cartes ni de graphique (E07-REQ-06) | Même texte, sans graphique |
 | Annonce jamais exportée | — | En-tête : « non exportée · gardée le {date} » | « Annonce · gardée le {date} » |
 | Run ou feedback modifié depuis l'annonce | Rappel « modifié depuis l'annonce (était …) » et rappel « capacité totale, run compris » dessous ; pastille « Paramètres modifiés : run » | Prévision d'aujourd'hui recalculée ; l'écart en tient compte | Hypothèse : valeur de l'annonce → valeur d'aujourd'hui |
 | Changement d'équipe passé | Rappel « déjà passé depuis {n} sprints » et phrase d'AD-19 dessous | — | Ligne d'hypothèse |

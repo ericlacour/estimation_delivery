@@ -194,7 +194,7 @@ Les clauses suivent les patrons EARS du PRD parent (« doit » pour *shall*).
 - **E07-REQ-21 (OKR-3) — Une seule source en revue :** L'export PDF d'une Prévision affinée doit présenter la nouvelle prévision et la prévision initiale sur la même page.
 - **E07-REQ-22 — Paramètres de l'initiale signalés :** IF un paramètre de la prévision initiale diffère de sa valeur par défaut, THEN l'écran et chaque export doivent signaler ce paramètre (INV-5).
 - **E07-REQ-23 — Brouillon :** WHEN le PO rouvre l'outil en cours d'affinage, l'outil doit restituer la prévision initiale avec le brouillon local.
-- **E07-REQ-24 — Date d'export remise à zéro :** WHEN le PO change pour la première fois une Prévision réimportée, l'outil doit effacer la date d'export de la nouvelle prévision.
+- **E07-REQ-24 — Date d'export remise à zéro :** WHEN le PO change pour la première fois une Prévision réimportée, l'outil doit effacer la date d'export de la nouvelle prévision. Nommer un sprint ne l'efface pas (2026-12-17).
 
 ## Instrumentation
 

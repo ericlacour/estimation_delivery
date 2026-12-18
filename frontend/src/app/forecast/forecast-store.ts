@@ -45,6 +45,7 @@ import {
   parseForecastText,
   teamFieldError,
 } from '../model';
+import { replaceBacklog } from './backlog-replacement';
 import { DRAFT_KEY, DRAFT_STORAGE } from './draft-storage';
 import {
   finishedSprintsOf,
@@ -160,13 +161,22 @@ export class ForecastStore {
     this.loadCount.update((count) => count + 1);
   }
 
+  /** US suivies qui perdraient leurs marques si le collage remplaçait le backlog : à confirmer. */
+  storiesLostByReplacement(text: string): readonly RawUserStory[] {
+    return replaceBacklog(this.state().userStories, pasteToRawUserStories(text)).lost;
+  }
+
   /**
-   * Remplace le backlog par le collage, dans l'ordre du collage. Nouveau backlog (au moins une US
+   * Remplace le backlog par le collage, dans l'ordre du collage ; les US de même titre gardent leurs
+   * marques du suivi. Nouveau backlog (au moins une US
    * collée) : la mémoire des N (saisi et dernier) est oubliée, et une cible « 1 à N » repart à 10 (décision du PO du
    * 2026-12-10). L'ajout de lignes collées, lui, la garde.
    */
   replaceBacklogFromPaste(text: string): void {
-    const userStories = this.attachToLastSprint(pasteToRawUserStories(text));
+    const { userStories } = replaceBacklog(
+      this.state().userStories,
+      this.attachToLastSprint(pasteToRawUserStories(text)),
+    );
     if (userStories.length === 0) {
       // Aucune US collée : pas de nouveau backlog, la mémoire des N reste.
       this.update({ userStories });
@@ -393,7 +403,7 @@ export class ForecastStore {
 
   /**
    * Note le jour où la Prévision en cours part dans un fichier JSON : gardée ensuite comme annonce,
-   * elle est datée de son export (E07-REQ-20). Toute modification l'efface.
+   * elle est datée de son export (E07-REQ-20). Toute modification l'efface, sauf le nom d'un sprint.
    */
   markExported(date: string): void {
     this.state.update((current) => ({ ...current, exportedAt: date }));
@@ -601,14 +611,17 @@ export class ForecastStore {
 
   /**
    * Seule écriture d'une mutation. Un vrai changement efface la date d'export de la Prévision en
-   * cours, jamais celle de l'annonce (E07-REQ-24) : la Prévision n'est plus celle du fichier.
+   * cours, jamais celle de l'annonce (E07-REQ-24) : la Prévision n'est plus celle du fichier. Nommer
+   * un sprint n'y change aucun chiffre : la date reste.
    */
   private update(changes: Partial<Forecast>): void {
     let next: Forecast = { ...this.state(), ...changes };
     // Une mutation sans effet garde le brouillon plus récent et son message (E05-REQ-12). L'état
     // reçoit quand même un nouvel objet : les champs de l'écran se resynchronisent (E02-REQ-22).
     if (!isSameForecast(next, this.state())) {
-      next = { ...next, exportedAt: null };
+      if (!isSameForecast(withoutSprintNames(next), withoutSprintNames(this.state()))) {
+        next = { ...next, exportedAt: null };
+      }
       this.keepNewerDraft = false;
       this.notice.set(null);
     }
@@ -729,4 +742,14 @@ function isValidDeadline(deadline: number): boolean {
 
 function isValidNoteMax(noteMax: number): boolean {
   return Number.isInteger(noteMax) && noteMax >= NOTE_MIN && noteMax <= NOTE_MAX;
+}
+
+/** La même Prévision sans les noms de ses sprints, qui n'entrent dans aucun calcul. */
+function withoutSprintNames(forecast: Forecast): Forecast {
+  return {
+    ...forecast,
+    sprintDetails: trimSprintDetails(
+      forecast.sprintDetails.map((detail) => ({ ...detail, name: '' })),
+    ),
+  };
 }

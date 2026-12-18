@@ -73,13 +73,16 @@
             </td>
           } @else {
             <td class="numeric muted" data-testid="comparison-p85">
-              <span aria-hidden="true">—</span><span class="visually-hidden">aucune US</span>
+              <span aria-hidden="true">—</span
+              ><span class="visually-hidden">{{ row.noFigures }}</span>
             </td>
             <td class="numeric muted" data-testid="comparison-chances">
-              <span aria-hidden="true">—</span><span class="visually-hidden">aucune US</span>
+              <span aria-hidden="true">—</span
+              ><span class="visually-hidden">{{ row.noFigures }}</span>
             </td>
             <td class="numeric muted" data-testid="comparison-gauss">
-              <span aria-hidden="true">—</span><span class="visually-hidden">aucune US</span>
+              <span aria-hidden="true">—</span
+              ><span class="visually-hidden">{{ row.noFigures }}</span>
             </td>
           }
         </tr>

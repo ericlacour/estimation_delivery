@@ -145,7 +145,8 @@
                     vient du feedback
                     @if (row.feedback) {
                       <span [attr.data-testid]="'us-feedback-sprint-' + row.number"
-                        >· sprint fini n° {{ row.addedAfterSprint }}</span
+                        >· sprint fini n° {{ row.addedAfterSprint }} depuis la première
+                        annonce</span
                       >
                     }
                   </label>
@@ -278,7 +279,7 @@
           aria-describedby="backlog-paste-more-hint"
           placeholder="Copiez dans Excel les colonnes Titre, Points et Priorité, puis collez ici (Ctrl+V)."
           [value]="pasteText()"
-          (input)="pasteText.set(morePasteArea.value)"
+          (input)="setPasteText(morePasteArea.value)"
           (keydown.escape)="closePaste()"
         ></textarea>
         <p class="hint" id="backlog-paste-more-hint">
@@ -287,6 +288,20 @@
         </p>
         @if (pasteText().trim() !== '' && pasteCount() === 0) {
           <p class="field-error">Aucune US à coller : la ligne d'en-tête seule est ignorée.</p>
+        }
+        @if (lostStories().length > 0) {
+          <div class="alert" role="alert" data-testid="replace-lost">
+            <p class="alert-title">Remplacer et perdre le suivi de ces US ?</p>
+            <p>
+              Absentes du collage, elles perdent leurs marques (réalisée, points réels, feedback).
+              Les US de même titre gardent les leurs.
+            </p>
+            <ul>
+              @for (story of lostStories(); track $index) {
+                <li>{{ story }}</li>
+              }
+            </ul>
+          </div>
         }
         <div class="tools">
           <button
@@ -305,7 +320,7 @@
             (keydown.escape)="closePaste()"
             (click)="replacePaste()"
           >
-            Remplacer le backlog
+            {{ lostStories().length > 0 ? 'Remplacer quand même' : 'Remplacer le backlog' }}
           </button>
           <button
             type="button"

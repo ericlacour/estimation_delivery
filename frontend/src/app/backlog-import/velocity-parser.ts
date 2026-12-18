@@ -157,40 +157,90 @@ export function readHistorySprints(
 
 /**
  * Noms et parts de run après une modification du texte de l'historique : chaque sprint garde les
- * siens. Les valeurs du début et de la fin qui n'ont pas changé gardent leur rang ; entre elles, un
- * sprint corrigé garde son nom, un sprint ajouté n'en a pas, un sprint retiré emporte le sien. Un
- * historique sans aucune valeur commune est un nouvel historique : il repart sans nom.
+ * siens, même quand l'historique glisse (le plus ancien retiré, un nouveau ajouté). Un sprint corrigé
+ * garde son nom, un sprint ajouté n'en a pas, un sprint retiré emporte le sien. Un historique sans
+ * aucune valeur commune est un nouvel historique : il repart sans nom.
  */
 export function realignSprintDetails(
   before: string,
   after: string,
   details: readonly SprintDetail[],
 ): readonly SprintDetail[] {
-  const old = splitVelocityEntries(before);
-  const next = splitVelocityEntries(after);
-  const shortest = Math.min(old.length, next.length);
-  let start = 0;
-  while (start < shortest && old[start] === next[start]) {
-    start++;
-  }
-  let end = 0;
-  while (end < shortest - start && old[old.length - 1 - end] === next[next.length - 1 - end]) {
-    end++;
-  }
-  const common = old.length === next.length && old.some((entry, index) => entry === next[index]);
-  if (start + end === 0 && !common && Math.max(old.length, next.length) > 1) {
-    return [];
-  }
-  const changed = Math.min(old.length, next.length) - start - end;
   return trimSprintDetails(
-    next.map((_, index) => {
-      if (index < start + changed) {
-        return details[index] ?? NO_DETAIL;
-      }
-      const fromEnd = next.length - index;
-      return fromEnd <= end ? (details[old.length - fromEnd] ?? NO_DETAIL) : NO_DETAIL;
-    }),
+    alignVelocityEntries(before, after).map((rank) =>
+      rank === null ? NO_DETAIL : (details[rank] ?? NO_DETAIL),
+    ),
   );
+}
+
+/**
+ * Pour chaque valeur de `after`, le rang du même sprint dans `before`, ou `null` s'il est nouveau.
+ * Les valeurs communes se suivent dans le même ordre (plus longue sous-suite commune) ; entre elles,
+ * une valeur corrigée reste le même sprint. Si garder les rangs retrouve autant de valeurs, rien n'a
+ * bougé. Deux historiques de plus d'une valeur sans rien en commun : tous les sprints sont nouveaux.
+ */
+export function alignVelocityEntries(before: string, after: string): (number | null)[] {
+  return alignEntries(splitVelocityEntries(before), splitVelocityEntries(after));
+}
+
+/**
+ * Les premiers sprints de `after`, autant que `before` en compte, ne sont plus ceux de `before` : un
+ * sprint retiré ou un plus ancien ajouté les a décalés. Une valeur corrigée reste à son rang.
+ */
+export function hasMovedEntries(before: string, after: string): boolean {
+  const old = splitVelocityEntries(before);
+  return alignEntries(old, splitVelocityEntries(after).slice(0, old.length)).some(
+    (rank, index) => rank !== index,
+  );
+}
+
+function alignEntries(old: readonly string[], next: readonly string[]): (number | null)[] {
+  // common[i][j] : valeurs communes, dans l'ordre, des i premières de `old` et des j de `next`.
+  const common = Array.from({ length: old.length + 1 }, () =>
+    Array<number>(next.length + 1).fill(0),
+  );
+  for (let i = 1; i <= old.length; i++) {
+    for (let j = 1; j <= next.length; j++) {
+      common[i][j] =
+        old[i - 1] === next[j - 1]
+          ? common[i - 1][j - 1] + 1
+          : Math.max(common[i - 1][j], common[i][j - 1]);
+    }
+  }
+  const most = common[old.length][next.length];
+  if (most === 0 && Math.max(old.length, next.length) > 1) {
+    return next.map(() => null);
+  }
+  if (next.filter((entry, index) => entry === old[index]).length === most) {
+    return next.map((_, index) => (index < old.length ? index : null));
+  }
+  // Valeurs communes, lues depuis la fin : à vélocités égales, c'est le plus ancien sprint qui a été
+  // retiré, les plus récents gardent leur nom.
+  const pairs: [number, number][] = [[old.length, next.length]];
+  for (let i = old.length, j = next.length; i > 0 && j > 0;) {
+    if (old[i - 1] === next[j - 1]) {
+      pairs.unshift([--i, --j]);
+    } else if (common[i - 1][j] >= common[i][j - 1]) {
+      i--;
+    } else {
+      j--;
+    }
+  }
+  // Entre deux valeurs communes : corrigées deux à deux, puis retirées ou ajoutées.
+  const ranks: (number | null)[] = next.map(() => null);
+  let oldStart = 0;
+  let nextStart = 0;
+  for (const [oldIndex, nextIndex] of pairs) {
+    for (let k = 0; k < Math.min(oldIndex - oldStart, nextIndex - nextStart); k++) {
+      ranks[nextStart + k] = oldStart + k;
+    }
+    if (nextIndex < next.length) {
+      ranks[nextIndex] = oldIndex;
+    }
+    oldStart = oldIndex + 1;
+    nextStart = nextIndex + 1;
+  }
+  return ranks;
 }
 
 /** Sprint sans nom ni part de run. */

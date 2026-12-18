@@ -67,7 +67,8 @@ export class AnnouncementGap {
     return {
       ...announcementGapText(comparison),
       announcement: `Annonce ${announcementDateText(comparison)}`,
-      past: pluralize(pastSprints, 'sprint passé', 'sprints passés'),
+      // Cible livrée : le détail le dit déjà.
+      past: comparison.delivered ? null : pluralize(pastSprints, 'sprint passé', 'sprints passés'),
       deadline,
       initial: initialRow,
       current: currentRow,

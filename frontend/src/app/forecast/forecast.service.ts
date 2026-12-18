@@ -36,6 +36,7 @@ import {
   TargetSummary,
   TeamOutlook,
   announcedOnOf,
+  announcedSprintsMoved,
   buildComparison,
   buildHazardContributions,
   buildResult,
@@ -206,6 +207,11 @@ export class ForecastService {
    * manquent ; aucune prévision n'est alors calculée (INV-11). 0 sinon.
    */
   readonly shortHistory: Signal<number> = computed(() => this.refinement().missingSprints);
+
+  /** Historique d'avant l'annonce décalé : les sprints passés peuvent être mal comptés (INV-11). */
+  readonly announcedSprintsMoved: Signal<boolean> = computed(() =>
+    announcedSprintsMoved(this.forecast()),
+  );
 
   /** Changement d'équipe saisi, compté depuis l'annonce ; `null` pour une équipe inchangée. */
   private readonly enteredTeamChange: Signal<TeamComposition | null> = computed(

@@ -9,6 +9,7 @@ import {
   textOf,
   typeHistory,
 } from './helpers';
+import { importText, markDone, refinedFile } from './refined-helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -125,6 +126,7 @@ test('E01-REQ-28 : l’aide tient dans une fenêtre de 1280 × 900', async ({ pa
   // Les deux colonnes et l'explication de l'écart comprises (E02-REQ-14, 15).
   await expect(box.getByTestId('help-gauss')).toBeVisible();
   await expect(box.getByTestId('help-why')).toBeVisible();
+  await expect(box.getByRole('button', { name: /^Pendant le suivi/ })).toBeInViewport();
   const fits = await box.evaluate((el) => el.scrollHeight <= el.clientHeight);
   expect(fits).toBe(true);
 });
@@ -249,8 +251,11 @@ test('E07-REQ-32, E09-REQ-05 à 09, 22 : l’aide explique la réannonce et les 
   await helpButton.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(reannounce).toBeHidden();
+  // Dernier bloc de l'aide (demande du PO du 2026-12-17), montré quand on le déplie.
+  const last = dialog.locator('.modal-box > :last-child');
+  await expect(last).toHaveAttribute('data-testid', 'help-tracking');
   await toggle.click();
-  await expect(reannounce).toBeVisible();
+  await expect(reannounce).toBeInViewport();
   await page.keyboard.press('Escape');
 
   await openTracking(page);
@@ -263,4 +268,13 @@ test('E07-REQ-32, E09-REQ-05 à 09, 22 : l’aide explique la réannonce et les 
   expect(feedback).toContain('cocher ne change pas la prévision');
   await toggle.click();
   await expect(reannounce).toBeHidden();
+});
+
+test('INV-11 : cible livrée, l’aide dit pourquoi elle n’a pas de chiffres', async ({ page }) => {
+  await importText(page, refinedFile());
+  await markDone(page, 3, 4, 5, 7, 8, 9, 10, 11);
+  await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  await expect(page.getByTestId('help-dialog').locator('.help-missing').first()).toContainText(
+    'Choisissez une autre cible : celle-ci est livrée.',
+  );
 });

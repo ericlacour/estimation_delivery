@@ -88,6 +88,18 @@ describe('realignSprintDetails : chaque sprint garde son nom quand l’historiqu
     expect(namesAfter('10 ; 20 ; 30', '10 ; 20 ; 30 ; 40')).toEqual(['A', 'B', 'C']);
   });
 
+  it('un historique qui glisse garde les noms des sprints restés', () => {
+    expect(namesAfter('10 ; 20 ; 30', '20 ; 30 ; 40')).toEqual(['B', 'C']);
+    expect(namesAfter('10 ; 20 ; 30', '30 ; 40 ; 50')).toEqual(['C']);
+    expect(namesAfter('10 ; 20 ; 30', '20 ; 31 ; 40')).toEqual(['B', 'C']);
+  });
+
+  it('à vélocités égales, le plus ancien sprint retiré emporte son nom', () => {
+    const four = ['A', 'B', 'C', 'D'].map((name) => ({ name, runPoints: null }));
+    const names = realignSprintDetails('20 ; 20 ; 22 ; 24', '20 ; 22 ; 24 ; 26', four);
+    expect(names.map(({ name }) => name)).toEqual(['B', 'C', 'D']);
+  });
+
   it('un nouvel historique, sans valeur commune, repart sans nom', () => {
     expect(namesAfter('10 ; 20 ; 30', '41 ; 42 ; 43')).toEqual([]);
     expect(namesAfter('10 ; 20 ; 30', '')).toEqual([]);

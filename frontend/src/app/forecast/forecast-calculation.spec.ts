@@ -990,6 +990,17 @@ describe('observedRunOf (E09-REQ-08, 10, 22)', () => {
     });
   });
 
+  it('arrondit un demi-pas du même côté, quelle que soit l’erreur binaire', () => {
+    const gapOf = (estimated: number, run: string) =>
+      observedRunOf(
+        readHistorySprints('40', [{ name: '', runPoints: run }]),
+        { runStartPercent: estimated, runEndPercent: estimated, feedbackPerReview: 0 },
+        0,
+      )!.gapPercent;
+    // Écart de 2,5 points : 2,5 % face à 0 %, 12,5 % face à 10 %, 17,5 % face à 15 %…
+    expect([gapOf(0, '1'), gapOf(10, '5'), gapOf(15, '7'), gapOf(30, '13')]).toEqual([5, 5, 5, 5]);
+  });
+
   it('écarte une part de run refusée', () => {
     expect(observed('20 ; 30', ['25', '6'])).toMatchObject({ sprintCount: 1, share: 0.2 });
   });

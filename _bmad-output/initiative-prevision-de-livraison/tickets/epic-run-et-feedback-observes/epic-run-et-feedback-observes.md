@@ -9,6 +9,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 companions: [_bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md]
 after: [epic-affiner-en-cours-de-projet]
 refined: false
+status: done
 risk: medium
 ---
 
@@ -74,3 +75,4 @@ INV-2, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 : voir le [ticke
   - sans aucune US cochée « vient du feedback », « Reprendre les valeurs observées » reprend le run et garde le feedback, et l'écran le dit. Écartée : mettre le feedback à 0, car un oubli de la case rendrait la prévision trop optimiste. Précise E09-REQ-15 ;
   - quand une borne du run est ramenée à la limite de son curseur et que l'estimé reste loin de l'observé, un nouveau clic décale encore l'autre borne. Écartée : un seul clic, puis le réglage au curseur ;
   - quand rien ne changerait, le bouton reste affiché mais inactif. Écartée : le masquer.
+- Decision: 2026-12-17 — epic clos à la demande du PO, après la rétrospective ([epic-run-et-feedback-observes-retrospective.md](epic-run-et-feedback-observes-retrospective.md), verdict accepted-with-open-items). Construit sans tickets : PR #55, #56, #57, choix confirmés en PR #58. Défauts, tests manquants et choix encore à confirmer suivis dans la rétrospective.

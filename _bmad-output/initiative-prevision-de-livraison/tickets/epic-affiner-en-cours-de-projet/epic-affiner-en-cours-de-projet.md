@@ -9,6 +9,7 @@ sources: [_bmad-output/initiative-prevision-de-livraison/prd-prevision-de-livrai
 companions: [_bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/prd-epic-affiner-en-cours-de-projet/prd-epic-affiner-en-cours-de-projet.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet/arch-epic-affiner-en-cours-de-projet.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md, _bmad-output/initiative-prevision-de-livraison/tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/mockups/affinage-ecran-et-pdf.html, _bmad-output/initiative-prevision-de-livraison/arch-spine-prevision-de-livraison/arch-spine-prevision-de-livraison.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/DESIGN.md, _bmad-output/initiative-prevision-de-livraison/ux-system-prevision-de-livraison/EXPERIENCE.md]
 after: [epic-export-reimport]
 refined: true
+status: done
 risk: high
 ---
 
@@ -80,7 +81,7 @@ Exporter, réimporter, convertir
 - **E07-REQ-21 (OKR-3) — Une seule source en revue :** L'export PDF d'une Prévision affinée doit présenter la nouvelle prévision et la prévision initiale sur la même page.
 - **E07-REQ-22 — Paramètres de l'initiale signalés :** IF un paramètre de la prévision initiale diffère de sa valeur par défaut, THEN l'écran et chaque export doivent signaler ce paramètre (INV-5).
 - **E07-REQ-23 — Brouillon :** WHEN le PO rouvre l'outil en cours d'affinage, l'outil doit restituer la prévision initiale avec le brouillon local.
-- **E07-REQ-24 — Date d'export remise à zéro :** WHEN le PO change pour la première fois une Prévision réimportée, l'outil doit effacer la date d'export de la nouvelle prévision.
+- **E07-REQ-24 — Date d'export remise à zéro :** WHEN le PO change pour la première fois une Prévision réimportée, l'outil doit effacer la date d'export de la nouvelle prévision. Nommer un sprint ne l'efface pas (2026-12-17).
 
 Vérification
 - **E07-REQ-39 (OKR-5) — Temps de réponse :** La CI doit échouer si le meilleur de cinq calculs d'une Prévision affinée, les deux prévisions comprises, dépasse 500 ms.
@@ -148,3 +149,5 @@ Un seul couloir de code (`model`, `contract`, `forecast`, `ui`, `charts`, `expor
 - Decision: 2026-12-15 — états intermédiaires acceptés tels quels : entre 7.1 et 7.2, des vélocités tapées dans l'historique ne comptent pas encore comme sprints passés ; entre 7.2 et 7.4, le PDF donne des sprints depuis l'annonce sans la comparaison. Le PO fusionne les stories assez près pour que ces états ne servent pas en revue. Écartés : alerte en 7.1 et ligne d'hypothèse du PDF en 7.2. Choix du PO.
 - Parked: corriger le contrat UX, « PDF, page 1 », point 2 : l'exemple de P50 « sprint 8 (3 + 5) » est celui du P85 ; la story 7.4 écrit le P50 « sprint {x} ({n} + {r}) ».
 - Parked: reporter au PRD parent les écarts de « Changes to the parent » du PRD d'epic (nom partagé « Prévision initiale », échéance comptée depuis l'annonce). L'arch-spine porte déjà le format v6 et la décision différée fermée.
+- Decision: 2026-12-17 — epic clos à la demande du PO, après la rétrospective ([epic-affiner-en-cours-de-projet-retrospective.md](epic-affiner-en-cours-de-projet-retrospective.md), verdict accepted-with-open-items). Stories 7.1 à 7.4 fusionnées (PR #46, #47, #51, #52). Défauts et tests manquants suivis dans ses Action items.
+- Decision: 2026-12-18 — cible livrée : l'outil n'enregistre pas le sprint de la livraison (choix du PO). Le bandeau dit « Cible livrée », avec l'annonce et les sprints passés ; aucun champ ajouté au format.

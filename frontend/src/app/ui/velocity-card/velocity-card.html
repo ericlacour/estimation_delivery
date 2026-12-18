@@ -50,6 +50,9 @@
     @if (shortHistory(); as reason) {
       <p class="field-error" role="alert" data-testid="short-history">{{ reason }}</p>
     }
+    @if (announcedSprintsMoved(); as warning) {
+      <p class="field-error" role="status" data-testid="announced-sprints-moved">{{ warning }}</p>
+    }
     @if (errors().length > 0) {
       <div class="alert" role="alert" data-testid="ignored-sprints">
         <p class="alert-title">{{ errorTitle() }}</p>

@@ -7,6 +7,7 @@ import {
   HistorySprint,
   ParsedVelocityHistory,
   ValidatedBacklog,
+  hasMovedEntries,
   parseVelocityHistory,
   validateBacklog,
 } from '../backlog-import';
@@ -42,6 +43,7 @@ import {
   RUN_STEP,
   RUN_VARIATION_MAX,
   RUN_VARIATION_MIN,
+  RawUserStory,
   SprintShare,
   TARGET_KINDS,
   TEAM_CAPACITY_FLOOR,
@@ -242,6 +244,24 @@ export function refinementOf(
     withoutDelivery,
     missingSprints: 0,
   };
+}
+
+/**
+ * Un sprint d'avant l'annonce a changé de rang dans l'historique (retiré, ou précédé d'un sprint
+ * plus ancien) : les sprints passés, comptés par différence de longueur (AD-15), peuvent être faux.
+ * Une valeur seulement corrigée garde son rang. Faux sans annonce, et quand l'historique est plus
+ * court : `missingSprints` le dit déjà.
+ */
+export function announcedSprintsMoved(forecast: Forecast): boolean {
+  const { announcement, velocityHistory } = forecast;
+  if (announcement === null) {
+    return false;
+  }
+  const announced = parseVelocityHistory(announcement.velocityHistory).entryCount;
+  if (announced === 0 || parseVelocityHistory(velocityHistory).entryCount < announced) {
+    return false;
+  }
+  return hasMovedEntries(announcement.velocityHistory, velocityHistory);
 }
 
 /** Valeurs de l'historique à la première annonce, réannonces comprises (E09-REQ-22). */
@@ -455,7 +475,9 @@ export function observedRunOf(
   }
   const share = runPoints / velocity;
   const estimatedShare = runStartFor(hazards, progress);
-  const steps = Math.round(((share - estimatedShare) * 100) / RUN_STEP);
+  // Arrondi au milliardième d'abord : un écart d'un demi-pas tout rond ne dépend pas de l'erreur
+  // binaire de la soustraction.
+  const steps = Math.round(Math.round((((share - estimatedShare) * 100) / RUN_STEP) * 1e9) / 1e9);
   return {
     sprintCount,
     runPoints,
@@ -474,6 +496,8 @@ export interface ObservedFeedback {
   readonly reviewCount: number;
   /** US valides marquées « vient du feedback ». */
   readonly storyCount: number;
+  /** US marquées mais ignorées tant qu'elles ne sont pas corrigées (INV-11). */
+  readonly ignoredCount: number;
   /** US de feedback et leurs points, réels s'ils sont saisis, en moyenne par sprint review. */
   readonly storiesPerReview: number;
   readonly pointsPerReview: number;
@@ -482,6 +506,11 @@ export interface ObservedFeedback {
   readonly estimatedPoints: number;
   /** Comme pour le run : `same` quand l'écart, arrondi au pas du curseur, est nul. */
   readonly advice: 'raise' | 'lower' | 'same';
+}
+
+/** US entièrement vide : le backlog l'ignore sans message, elle n'est pas à corriger. */
+function isBlankStory({ title, points, priority }: RawUserStory): boolean {
+  return `${title}${points}${priority}`.trim() === '';
 }
 
 /**
@@ -497,7 +526,10 @@ export function observedFeedbackOf(
 ): ObservedFeedback | null {
   const reviewCount = finishedSprintsOf(forecast);
   const marked = stories.filter((story) => story.feedback);
-  if (reviewCount === 0 || (marked.length === 0 && !runObserved)) {
+  const ignoredCount =
+    forecast.userStories.filter((story) => story.feedback && !isBlankStory(story)).length -
+    marked.length;
+  if (reviewCount === 0 || (marked.length + ignoredCount === 0 && !runObserved)) {
     return null;
   }
   const storiesPerReview = marked.length / reviewCount;
@@ -507,6 +539,7 @@ export function observedFeedbackOf(
   return {
     reviewCount,
     storyCount: marked.length,
+    ignoredCount,
     storiesPerReview,
     pointsPerReview: sumPoints(marked) / reviewCount,
     estimatedStories,
@@ -1374,10 +1407,12 @@ function comparedForecastOf(result: ForecastResult, deadline: number): ComparedF
     chancesWithinDeadline:
       result.deadline === deadline
         ? chancesWithinDeadline
-        : distribution.reduce(
-            (sum, { sprints, share }) => (sprints <= deadline ? sum + share : sum),
+        : // En nombre de tirages : une somme de parts donnerait 0,999… au lieu de 1.
+          distribution.reduce(
+            (sum, { sprints, share }) =>
+              sprints <= deadline ? sum + Math.round(share * result.trials) : sum,
             0,
-          ),
+          ) / result.trials,
   };
 }
 

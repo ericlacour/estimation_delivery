@@ -109,16 +109,23 @@ export class BacklogCard {
     effect(() => {
       if (!this.hasRows()) {
         this.pasteOpen.set(false);
-        this.pasteText.set('');
+        this.setPasteText('');
       }
     });
   }
+
+  /**
+   * US suivies, absentes du collage, dont « Remplacer le backlog » perdrait les marques : demandées
+   * au premier clic, perdues au second. Vide tant que rien n'est à confirmer.
+   */
+  protected readonly lostStories = signal<readonly string[]>([]);
 
   protected readonly rows = computed<BacklogRow[]>(() => {
     const technique = this.technique();
     const backlog = this.service.backlog();
     const inTarget = this.service.targetSummary().storyNumbers;
-    const reviewed = this.service.finishedSprints() > 0;
+    const finishedSprints = this.service.finishedSprints();
+    const reviewed = finishedSprints > 0;
     const invalidFields = new Map<number, Set<string>>();
     for (const error of backlog.errors) {
       const fields = invalidFields.get(error.line) ?? new Set<string>();
@@ -150,7 +157,9 @@ export class BacklogCard {
         inTarget: inTarget.has(number),
         done: raw.done,
         feedback: reviewed && raw.addedAfterSprint !== null ? raw.feedback : null,
-        addedAfterSprint: raw.addedAfterSprint,
+        // Un sprint sans livraison retiré depuis : jamais plus que les sprints finis.
+        addedAfterSprint:
+          raw.addedAfterSprint === null ? null : Math.min(raw.addedAfterSprint, finishedSprints),
         invalidFields: invalidFields.get(number) ?? new Set<string>(),
       };
     });
@@ -290,7 +299,7 @@ export class BacklogCard {
   }
 
   protected openPaste(): void {
-    this.pasteText.set('');
+    this.setPasteText('');
     this.pasteOpen.set(true);
     this.focusAfterRender('#backlog-paste-more');
   }
@@ -300,7 +309,23 @@ export class BacklogCard {
     this.closePaste();
   }
 
+  /** Texte à coller ; modifié, il faut redemander la confirmation. */
+  protected setPasteText(text: string): void {
+    this.pasteText.set(text);
+    this.lostStories.set([]);
+  }
+
+  /** Remplace le backlog ; si des marques du suivi seraient perdues, demande d'abord (INV-11). */
   protected replacePaste(): void {
+    // Relu à chaque clic : le tableau reste modifiable pendant la demande.
+    const { userStories } = this.service.forecast();
+    const lost = this.store
+      .storiesLostByReplacement(this.pasteText())
+      .map((story) => `US ${userStories.indexOf(story) + 1} ${story.title.trim()}`.trim());
+    if (lost.length > 0 && lost.join('\n') !== this.lostStories().join('\n')) {
+      this.lostStories.set(lost);
+      return;
+    }
     this.store.replaceBacklogFromPaste(this.pasteText());
     this.closePaste();
   }
@@ -308,7 +333,7 @@ export class BacklogCard {
   /** Ferme la zone de collage ; le focus revient au bouton qui l'a ouverte. */
   protected closePaste(): void {
     this.pasteOpen.set(false);
-    this.pasteText.set('');
+    this.setPasteText('');
     // Si le backlog a été vidé, la zone du premier collage remplace le bouton.
     this.focusAfterRender('#paste-open, #backlog-paste');
   }
