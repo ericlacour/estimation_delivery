@@ -14,6 +14,7 @@ import {
   formatCapacity,
   hazardContributionsShortText,
   hazardContributionsText,
+  historyReliability,
   observedAdoptionText,
   observedFeedbackHypothesis,
   observedFeedbackText,
@@ -522,5 +523,22 @@ describe('observedFeedbackText (E09-REQ-07, 09, 10, 11)', () => {
     expect(outOfTargetWorkText({ points: 8, sprintCount: 3 })).toBe(
       'Hors cible : 8 points sur 3 sprints',
     );
+  });
+});
+
+describe('historyReliability (choix du PO du 2026-12-18)', () => {
+  it('dit très fragile sous 5 sprints, encore fragile sous 10, rien ensuite', () => {
+    expect(historyReliability(2)).toBeNull();
+    expect(historyReliability(4)).toEqual({
+      veryFragile: true,
+      text: "Historique de 4 sprints : prévision très fragile. Il en faut au moins 10 pour qu'elle soit fiable.",
+      short: 'très fragile, moins de 10 sprints',
+    });
+    expect(historyReliability(5)).toMatchObject({
+      veryFragile: false,
+      short: 'encore fragile, moins de 10 sprints',
+    });
+    expect(historyReliability(9)?.veryFragile).toBe(false);
+    expect(historyReliability(10)).toBeNull();
   });
 });

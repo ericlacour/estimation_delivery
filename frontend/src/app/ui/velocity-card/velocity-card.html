@@ -64,6 +64,16 @@
       </div>
     }
     <p class="hint" data-testid="velocity-stats">{{ statsText() }}</p>
+    @if (reliability(); as reliability) {
+      <p
+        class="history-reliability"
+        [class.field-error]="reliability.veryFragile"
+        role="status"
+        data-testid="history-reliability"
+      >
+        {{ reliability.text }}
+      </p>
+    }
   </div>
 
   <!-- Sprints de l'historique, un par ligne : leur nom et, dans « Suivi », la part de run de ceux

@@ -49,6 +49,7 @@ import {
   formatPercent,
   formatRunPercent,
   formatSprints,
+  historyReliability,
   ObservedText,
   observedAdoptionText,
   observedFeedbackText,
@@ -458,6 +459,11 @@ export class VelocityCard {
     const count = this.errors().length;
     return count > 1 ? `${count} sprints ignorés` : '1 sprint ignoré';
   });
+  /** Moins de 10 sprints valides : la prévision est dite fragile (choix du PO du 2026-12-18). */
+  protected readonly reliability = computed(() =>
+    historyReliability(this.service.velocityStats().count),
+  );
+
   protected readonly statsText = computed(() => {
     const stats = this.service.velocityStats();
     if (stats.count === 0) {

@@ -327,6 +327,14 @@ input.field-invalid {
   font-weight: 600;
 }
 
+/* Historique de moins de 10 sprints : la prévision est fragile ; sous 5, en rouge (field-error). */
+.history-reliability {
+  margin: 5px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texte-teinte);
+}
+
 /* ---------- Onglets « Nouvelle prévision » et « Suivi » ---------- */
 .screen-tabs {
   display: flex;
@@ -2033,6 +2041,12 @@ app-histogram-chart {
 }
 
 /* Seul usage du vert : la pastille « Paramètres par défaut » (DESIGN.md). */
+.tag-alert {
+  background: var(--danger-pale);
+  color: var(--erreur-texte);
+  font-weight: 600;
+}
+
 .tag-ok {
   background: var(--succes-pale);
   color: var(--succes);

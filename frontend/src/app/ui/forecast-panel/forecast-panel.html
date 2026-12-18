@@ -131,8 +131,8 @@
       </figure>
       @if (!refining()) {
         <ul class="hypotheses" aria-label="Hypothèses de la prévision" data-testid="hypotheses">
-          @for (hypothesis of hypotheses(); track hypothesis.text) {
-            <li class="tag" [attr.title]="hypothesis.title">{{ hypothesis.text }}</li>
+          @for (item of hypotheses(); track item.text) {
+            <li [class]="item.cls" [attr.title]="item.title">{{ item.text }}</li>
           }
           <li class="tag tag-ok">{{ parametersLabel }}</li>
           <li class="gauss-note" data-testid="gauss-note">{{ gaussNote }}</li>
