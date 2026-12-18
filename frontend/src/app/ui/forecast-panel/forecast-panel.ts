@@ -6,6 +6,7 @@ import { ForecastService } from '../../forecast/forecast.service';
 import { MAX_SPRINTS, TRIAL_COUNT, formatSprintNumber } from '../../model';
 import { PARAMETERS_LABEL, missingInputsText, targetLabel } from '../labels';
 import { AnnouncementGap } from '../announcement-gap/announcement-gap';
+import { DeadlineSimulation } from '../deadline-simulation/deadline-simulation';
 import { TargetComparison } from '../target-comparison/target-comparison';
 import {
   historyReliability,
@@ -34,7 +35,7 @@ import {
 /** Colonne de la prévision : encart vide, bandeau de calcul partiel, indicateur, graphique. */
 @Component({
   selector: 'app-forecast-panel',
-  imports: [AnnouncementGap, HistogramChart, ImportJson, TargetComparison],
+  imports: [AnnouncementGap, DeadlineSimulation, HistogramChart, ImportJson, TargetComparison],
   templateUrl: './forecast-panel.html',
 })
 export class ForecastPanel {

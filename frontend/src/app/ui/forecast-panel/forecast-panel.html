@@ -1,8 +1,15 @@
 <section class="card forecast-card" aria-labelledby="forecast-title">
-  <h2 id="forecast-title">La prévision</h2>
   @if (draftSaveError(); as error) {
     <div class="alert partial-banner" role="alert" data-testid="draft-save-error">{{ error }}</div>
   }
+  <!-- En tête, sur la ligne du titre : le levier principal de la simulation, dès qu'il y a une
+       prévision à faire varier (choix du PO du 2026-12-18). -->
+  <div class="forecast-header">
+    <h2 id="forecast-title">La prévision</h2>
+    @if (result() || shortHistory() || delivered()) {
+      <app-deadline-simulation />
+    }
+  </div>
   @if (refining()) {
     <app-announcement-gap />
   }
@@ -123,7 +130,7 @@
               ><i class="swatch swatch-past-sprints" aria-hidden="true"></i>Sprints passés</span
             >
           }
-          <span
+          <span class="legend-deadline"
             ><i class="swatch swatch-deadline" aria-hidden="true"></i>Échéance ; au-delà, barres
             estompées</span
           >

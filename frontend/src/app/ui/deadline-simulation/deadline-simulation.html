@@ -1,0 +1,34 @@
+<div class="deadline-simulation" data-testid="deadline-simulation">
+  <label class="field-label" for="deadline">Simulation échéance</label>
+  <button
+    type="button"
+    class="step-button"
+    aria-label="Un sprint de moins"
+    [disabled]="deadline() <= deadlineMin"
+    (click)="stepDeadline(-1)"
+  >
+    −
+  </button>
+  <input
+    id="deadline"
+    type="range"
+    step="1"
+    [min]="deadlineMin"
+    [max]="deadlineMax"
+    [value]="deadline()"
+    [attr.aria-valuetext]="deadlineText()"
+    [style.--fill]="deadlineFill()"
+    (input)="onDeadlineInput(deadlineInput.value)"
+    #deadlineInput
+  />
+  <button
+    type="button"
+    class="step-button"
+    aria-label="Un sprint de plus"
+    [disabled]="deadline() >= deadlineMax"
+    (click)="stepDeadline(1)"
+  >
+    +
+  </button>
+  <b class="deadline-value" data-testid="deadline-value">{{ deadlineText() }}</b>
+</div>

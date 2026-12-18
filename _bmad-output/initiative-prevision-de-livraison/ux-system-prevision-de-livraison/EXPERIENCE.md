@@ -28,8 +28,8 @@ Un seul écran, en deux colonnes, sous un bandeau.
 | Bandeau | Logo, titre « Prévision de livraison », pastille des paramètres, « Comment ça marche ? », « Nouvelle prévision », « Importer un JSON », « Exporter » | E01 (bandeau, aide, nouvelle prévision), E05 (import, export) |
 | Gauche · 1 Backlog | Technique de priorisation, tableau éditable des US, ajout, collage depuis Excel | E01 ; import CSV et Jira : E06 |
 | Gauche · 2 Cible livrée | Choix de la cible, total de points, part du backlog | E01 |
-| Gauche · 3 Vélocité et échéance | Historique de vélocité, curseur d'échéance | E01 ; run et feedback : E03 ; équipe : E04 |
-| Droite · La prévision | Indicateurs Monte Carlo et Gauss, comparaison des cibles, graphique, hypothèses | E01 (Monte Carlo), E02 (Gauss) |
+| Gauche · 3 Vélocité | Historique de vélocité | E01 ; run et feedback : E03 ; équipe : E04 |
+| Droite · La prévision | « Simulation échéance » sur la ligne du titre, indicateurs Monte Carlo et Gauss, comparaison des cibles, graphique, hypothèses | E01 (Monte Carlo), E02 (Gauss) |
 | Fenêtre d'aide | Les deux méthodes expliquées avec les chiffres en cours | E01 |
 
 Les saisies des epics à venir occupent un emplacement réservé et replié, déjà à sa place dans la colonne de gauche. E07 (affiner en cours de projet) ajoute le marquage des US réalisées dans le tableau du backlog, le bloc « Sprints depuis l'annonce » et le bandeau « Depuis l'annonce » : voir le [contrat UX E07](../tickets/epic-affiner-en-cours-de-projet/ux-epic-affiner-en-cours-de-projet/EXPERIENCE.md).
@@ -75,7 +75,7 @@ Les nombres s'écrivent à la française : virgule décimale, espace avant « % 
 
 **Historique de vélocité.** Un champ, une valeur par sprint, du plus ancien au plus récent, séparées par « ; » ou des espaces. La virgule décimale est acceptée. Sous le champ : nombre de sprints, moyenne et écart-type.
 
-**Curseur d'échéance.** De 2 à 20 sprints. Il se règle par glissement, par les boutons − et + ou par les flèches du clavier ; la valeur est affichée en clair au-dessus.
+**Curseur d'échéance.** De 2 à 20 sprints. Il se règle par glissement, par les boutons − et + ou par les flèches du clavier ; la valeur est affichée en clair à sa droite. Nommé « Simulation échéance », il se trouve en tête de la prévision, sur la ligne de son titre, à côté des chances qu'il fait bouger (choix du PO du 2026-12-18 ; il était au bas de la carte 3). Sous 700 px de haut, sa légende sous le graphique cède sa ligne.
 
 **Indicateurs de méthode.** Une carte par méthode. Elle donne le P85 en gros, le P50 à côté, puis les chances de livrer la cible dans l'échéance, en pourcentage et en barre. Jamais un nombre de sprints sans sa probabilité (INV-1).
 

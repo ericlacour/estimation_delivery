@@ -89,10 +89,10 @@ test('E03-REQ-01 à 04 : jauge du run et curseur du feedback sous l’échéance
     page.getByRole('slider', { name: 'US de feedback par sprint review' }),
   ).toBeVisible();
 
-  // Sous l'échéance, dans l'ordre, dans la carte « Vélocité et échéance ».
+  // Dans l'ordre, dans la carte « Vélocité » ; l'échéance est en tête de la prévision.
   const card = page.locator('app-velocity-card');
   const tops = await Promise.all(
-    ['#deadline', ...SLIDERS.map((id) => `#${id}`)].map(
+    SLIDERS.map((id) => `#${id}`).map(
       async (selector) => (await card.locator(selector).boundingBox())!.y,
     ),
   );
