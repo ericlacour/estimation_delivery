@@ -479,6 +479,8 @@ export interface ObservedText {
   readonly estimatedDetail: string;
   readonly question: string;
   readonly notDecisive: string | null;
+  /** Rien d'observé à chiffrer (aucune US de feedback cochée) : pas de comparaison, la question seule. */
+  readonly noFigures?: boolean;
 }
 
 /** « Observé sur 1 sprint : pas encore décisif… » sous trois sprints (E09-REQ-11) ; `null` sinon. */
@@ -515,6 +517,21 @@ export function observedFeedbackText(feedback: ObservedFeedback): ObservedText {
   const stories = roundToTenth(feedback.storiesPerReview);
   const gap = formatFeedback(roundToTenth(Math.abs(stories - feedback.estimatedStories)));
   const ignored = ignoredFeedbackText(feedback.ignoredCount);
+  if (feedback.storyCount === 0) {
+    // Aucune US cochée : le plus souvent un oubli de la case, pas un feedback nul (choix du PO du
+    // 2026-12-18). Pas de « 0 US » face à l'estimé.
+    return {
+      observed: '',
+      observedDetail: '',
+      estimated: '',
+      estimatedDetail: '',
+      question:
+        ignored ??
+        "Aucune US cochée « vient du feedback » : cochez dans le backlog celles nées d'une sprint review.",
+      notDecisive: null,
+      noFigures: true,
+    };
+  }
   return {
     observed: formatFeedback(stories),
     observedDetail: `${formatPoints(roundToTenth(feedback.pointsPerReview))} par sprint review, en ${formatSprints(feedback.reviewCount)}`,
@@ -524,14 +541,11 @@ export function observedFeedbackText(feedback: ObservedFeedback): ObservedText {
         ? 'par sprint review'
         : `environ ${formatPoints(Math.round(feedback.estimatedPoints))} par sprint review`,
     question:
-      feedback.storyCount === 0
-        ? (ignored ??
-          "Aucune US cochée « vient du feedback » : cochez dans le backlog celles nées d'une sprint review.")
-        : {
-            raise: `Le feedback observé dépasse l'estimation de ${gap} par sprint review : faut-il augmenter le feedback ?`,
-            lower: `Le feedback observé est sous l'estimation de ${gap} par sprint review : faut-il réduire le feedback ?`,
-            same: "Le feedback observé est proche de l'estimation : rien à ajuster.",
-          }[feedback.advice] + (ignored === null ? '' : ` ${ignored}`),
+      {
+        raise: `Le feedback observé dépasse l'estimation de ${gap} par sprint review : faut-il augmenter le feedback ?`,
+        lower: `Le feedback observé est sous l'estimation de ${gap} par sprint review : faut-il réduire le feedback ?`,
+        same: "Le feedback observé est proche de l'estimation : rien à ajuster.",
+      }[feedback.advice] + (ignored === null ? '' : ` ${ignored}`),
     notDecisive: notDecisiveText(feedback.reviewCount),
   };
 }

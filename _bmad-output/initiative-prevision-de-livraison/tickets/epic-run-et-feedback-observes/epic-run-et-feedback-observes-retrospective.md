@@ -84,7 +84,7 @@ L'epic précédent est E07, dont la rétrospective est écrite le même jour : r
 
 1. **Corriger les défauts de données et de calcul** (constats 1 à 5), avec leurs tests et ceux du constat 10. Responsable : Amelia (dev). *Proposé.*
 2. **Corriger les textes** (constats 6 et 7). Responsable : Amelia. *Proposé.*
-3. **Décider du cas des fichiers v6 à v8** (constat 8). Responsable : PO. *Proposé.*
+3. **Décider du cas des fichiers v6 à v8** (constat 8). Responsable : PO. *Fait le 2026-12-18 : toute US se coche dès un sprint fini.*
 4. **Leçon : pas de changement de format sans plan ni revue** (constat 11), à porter dans AGENTS.md si le PO est d'accord. Responsable : PO. *Proposé.*
 
 ## Decision records
@@ -101,5 +101,5 @@ Aucune décision proposée : les formats v8 et v9 ont leur ADR dans `contract/`,
 
 ## Open questions
 
-- Choix de la story S1 encore notés « à confirmer par le PO » dans les Notes de l'epic : case « vient du feedback » visible dans « Suivi » seulement, revues comptées depuis la première annonce, « 0 US » affiché avec une part de run, points réels préférés aux estimés, US hors cible comptée aussi en feedback, question posée pour le feedback.
+- Choix de la story S1 encore notés « à confirmer par le PO » dans les Notes de l'epic : case « vient du feedback » visible dans « Suivi » seulement, revues comptées depuis la première annonce, « 0 US » affiché avec une part de run, points réels préférés aux estimés, US hors cible comptée aussi en feedback, question posée pour le feedback. Tranchés par le PO le 2026-12-18 (voir les Notes de l'epic).
 - Deux choix de S2 sont dans le même cas : le texte affiché avant et après la reprise, et « comme à l'annonce » dans le PDF.

@@ -76,3 +76,9 @@ INV-2, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-10, INV-11 : voir le [ticke
   - quand une borne du run est ramenée à la limite de son curseur et que l'estimé reste loin de l'observé, un nouveau clic décale encore l'autre borne. Écartée : un seul clic, puis le réglage au curseur ;
   - quand rien ne changerait, le bouton reste affiché mais inactif. Écartée : le masquer.
 - Decision: 2026-12-17 — epic clos à la demande du PO, après la rétrospective ([epic-run-et-feedback-observes-retrospective.md](epic-run-et-feedback-observes-retrospective.md), verdict accepted-with-open-items). Construit sans tickets : PR #55, #56, #57, choix confirmés en PR #58. Défauts, tests manquants et choix encore à confirmer suivis dans la rétrospective.
+- Decision: 2026-12-18 — huit choix de la réalisation tranchés par le PO :
+  - confirmés : points d'une US de feedback (réels s'ils sont saisis, sinon estimés) ; question posée pour le feedback, avec son lien ; reprise dite avant et après le clic ; observé dans le PDF, avec « comme à l'annonce » ;
+  - revues comptées depuis la première annonce, réannonces comprises, comme le run : confirmé sur recommandation (un observé remis à zéro à chaque réannonce redeviendrait peu fiable). Écartée : repartir de l'annonce en cours ;
+  - US de feedback réalisée hors cible comptée aussi dans « Hors cible » : confirmé sur recommandation, pour donner le chiffre du bandeau d'écart. Écartées : feedback seul, hors cible seul ;
+  - changé : toute US se coche « vient du feedback » dès un sprint fini, même présente avant ; sans rattachement, elle est rattachée au dernier sprint fini au moment où elle est cochée (précise E09-REQ-05, 06). Les US des fichiers v6 à v8 deviennent ainsi cochables. La case reste dans « Suivi » seulement ;
+  - changé : sans US cochée, l'écran ne donne plus « 0 US » face à l'estimé, seulement le rappel de la case, comme le PDF (sur recommandation : c'est le plus souvent un oubli, pas un feedback nul).

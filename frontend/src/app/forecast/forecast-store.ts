@@ -246,17 +246,23 @@ export class ForecastStore {
   }
 
   /**
-   * Marque l'US `index` « vient du feedback », ou la décoche (E09-REQ-05). Refusé pour une US ajoutée
-   * avant le premier sprint fini depuis l'annonce. Aucune prévision ne lit cette marque.
+   * Marque l'US `index` « vient du feedback », ou la décoche (E09-REQ-05). Toute US peut l'être dès
+   * un sprint fini depuis la première annonce (choix du PO du 2026-12-18) ; une US qui n'était
+   * rattachée à aucun sprint l'est au dernier sprint fini, au moment où elle est cochée. Aucune
+   * prévision ne lit cette marque.
    */
   setStoryFeedback(index: number, feedback: boolean): void {
     const stories = this.state().userStories;
     const story = stories[index];
-    if (!story || story.feedback === feedback || (feedback && story.addedAfterSprint === null)) {
+    const finished = finishedSprintsOf(this.state());
+    if (!story || story.feedback === feedback || (feedback && finished === 0)) {
       return;
     }
+    const addedAfterSprint = story.addedAfterSprint ?? (feedback ? finished : null);
     this.update({
-      userStories: stories.map((item, i) => (i === index ? { ...item, feedback } : item)),
+      userStories: stories.map((item, i) =>
+        i === index ? { ...item, feedback, addedAfterSprint } : item,
+      ),
     });
   }
 

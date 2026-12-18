@@ -156,7 +156,8 @@ export class BacklogCard {
             ],
         inTarget: inTarget.has(number),
         done: raw.done,
-        feedback: reviewed && raw.addedAfterSprint !== null ? raw.feedback : null,
+        // Toute US peut venir du feedback dès un sprint fini (choix du PO du 2026-12-18).
+        feedback: reviewed ? raw.feedback : null,
         // Un sprint sans livraison retiré depuis : jamais plus que les sprints finis.
         addedAfterSprint:
           raw.addedAfterSprint === null ? null : Math.min(raw.addedAfterSprint, finishedSprints),

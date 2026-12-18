@@ -290,26 +290,28 @@
           [class.observed-gap]="block.gap"
         >
           <h4 [id]="'observed-' + block.id + '-title'">{{ block.title }}</h4>
-          <dl class="observed-figures">
-            <div>
-              <dt>Observé</dt>
-              <dd>
-                <b [attr.data-testid]="'observed-' + block.id + '-value'">{{
-                  block.text.observed
-                }}</b>
-                <span>{{ block.text.observedDetail }}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Estimé</dt>
-              <dd>
-                <b [attr.data-testid]="'estimated-' + block.id + '-value'">{{
-                  block.text.estimated
-                }}</b>
-                <span>{{ block.text.estimatedDetail }}</span>
-              </dd>
-            </div>
-          </dl>
+          @if (!block.text.noFigures) {
+            <dl class="observed-figures">
+              <div>
+                <dt>Observé</dt>
+                <dd>
+                  <b [attr.data-testid]="'observed-' + block.id + '-value'">{{
+                    block.text.observed
+                  }}</b>
+                  <span>{{ block.text.observedDetail }}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Estimé</dt>
+                <dd>
+                  <b [attr.data-testid]="'estimated-' + block.id + '-value'">{{
+                    block.text.estimated
+                  }}</b>
+                  <span>{{ block.text.estimatedDetail }}</span>
+                </dd>
+              </div>
+            </dl>
+          }
           <p class="observed-question" [attr.data-testid]="'observed-' + block.id + '-question'">
             {{ block.text.question }}
           </p>

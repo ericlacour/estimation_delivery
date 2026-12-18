@@ -31,13 +31,14 @@ export interface RawUserStory {
   readonly actualPoints: string | null;
   /**
    * US marquée « vient du feedback » par le PO (E09-REQ-05, format v9). Seule une US rattachée à un
-   * sprint fini (`addedAfterSprint`) peut l'être.
+   * sprint fini (`addedAfterSprint`) peut l'être : celle d'avant le premier sprint fini y est
+   * rattachée quand on la coche.
    */
   readonly feedback: boolean;
   /**
-   * Dernier sprint fini au moment de l'ajout de l'US (E09-REQ-06, format v9) : son rang depuis la
-   * première annonce, sprints sans livraison compris, à partir de 1 ; `null` si aucun sprint n'était
-   * fini.
+   * Dernier sprint fini au moment de l'ajout de l'US, ou au moment où elle a été cochée « vient du
+   * feedback » si elle n'en avait pas (E09-REQ-06, format v9) : son rang depuis la première annonce,
+   * sprints sans livraison compris, à partir de 1 ; `null` si aucun sprint n'était fini.
    */
   readonly addedAfterSprint: number | null;
 }

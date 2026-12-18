@@ -81,8 +81,8 @@ Saisie
 - **E09-REQ-02 — Champ de run :** WHEN le PO ajoute un sprint fini depuis l'annonce, l'outil doit proposer un champ facultatif « dont run », en points.
 - **E09-REQ-03 — Part de run gardée :** L'outil doit garder la part de run de chaque sprint ajouté, vide quand le PO ne l'a pas saisie.
 - **E09-REQ-04 — Run invalide :** IF la part de run est négative, non numérique ou dépasse la vélocité du sprint, THEN l'outil doit la refuser avec sa raison.
-- **E09-REQ-05 — Marque de feedback :** WHILE au moins un sprint fini a été ajouté depuis l'annonce, l'outil doit proposer de marquer chaque US ajoutée « vient du feedback ».
-- **E09-REQ-06 — Rattachement :** L'outil doit rattacher chaque US de feedback au dernier sprint fini au moment de son ajout.
+- **E09-REQ-05 — Marque de feedback :** WHILE au moins un sprint fini a été ajouté depuis l'annonce, l'outil doit proposer de marquer chaque US « vient du feedback », même présente avant le premier sprint fini (choix du PO du 2026-12-18).
+- **E09-REQ-06 — Rattachement :** L'outil doit rattacher chaque US de feedback au dernier sprint fini au moment de son ajout ; une US ajoutée avant le premier sprint fini, au dernier sprint fini au moment où elle est cochée (choix du PO du 2026-12-18).
 
 Observé
 - **E09-REQ-07 — Affichage :** WHILE au moins un sprint observé existe, l'écran doit afficher le run et le feedback observés à côté des hypothèses.
@@ -117,7 +117,8 @@ Mesure
 | US hors cible réalisée depuis l'annonce | Affichée à part (« Hors cible : 8 points sur 3 sprints »), ni dans le run observé ni reprise par le bouton : ni run ni feedback, faite par nécessité ou avec du temps restant en fin de sprint ; le PO juge (décision du PO du 2026-12-15) | E09-REQ-23 |
 | Part de run à 0 | Acceptée : sprint sans run, compté dans le run observé | E09-REQ-03 |
 | Sprint fini sans livraison | Hors du run observé (sa capacité n'est pas dans l'historique) ; sa revue compte pour le feedback | E09-REQ-08, E09-REQ-09 |
-| US de feedback ajoutée avant le premier sprint fini depuis l'annonce | Case « vient du feedback » indisponible : aucune revue n'a encore eu lieu | E09-REQ-05 |
+| Aucun sprint fini depuis l'annonce | Case « vient du feedback » indisponible : aucune revue n'a encore eu lieu | E09-REQ-05 |
+| US présente avant le premier sprint fini, cochée ensuite | Rattachée au dernier sprint fini au moment où elle est cochée | E09-REQ-06 |
 | US de feedback supprimée ou décochée | Sort du feedback observé | E09-REQ-06 |
 | Valeur reprise hors des bornes du curseur | Ramenée à la borne, arrondie au pas du curseur ; l'écran le dit | E09-REQ-14, E09-REQ-15 |
 | Aucun sprint observé | Ni observé ni bouton | E09-REQ-07 |

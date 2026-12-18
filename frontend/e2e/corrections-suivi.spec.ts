@@ -98,7 +98,7 @@ test('E09-REQ-06, 07 : rang borné aux sprints finis, US de feedback invalide si
 }) => {
   await withoutDelivery(page, 2);
   await addStory(page, 'Née de la revue', '8', 'M');
-  const mark = page.getByRole('checkbox', { name: /vient du feedback/ });
+  const mark = page.getByRole('checkbox', { name: /vient du feedback/ }).last();
   await mark.check();
   const rank = page.locator('[data-testid^="us-feedback-sprint-"]');
   await expect(rank).toContainText('n° 2');
@@ -111,6 +111,8 @@ test('E09-REQ-06, 07 : rang borné aux sprints finis, US de feedback invalide si
   await expect(page.getByTestId('observed-feedback-question')).toContainText(
     "1 US cochée « vient du feedback » est ignorée tant qu'elle n'est pas corrigée",
   );
+  // Rien de valide à compter : ni « 0 US » ni comparaison (choix du PO du 2026-12-18).
+  await expect(page.getByTestId('observed-feedback-value')).toHaveCount(0);
 });
 
 test('E07-REQ-06 : cible livrée, la comparaison le dit aux lecteurs d’écran', async ({ page }) => {
